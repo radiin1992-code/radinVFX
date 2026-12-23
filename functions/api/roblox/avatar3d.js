@@ -13,12 +13,11 @@ async function readText(url, headers = {}) {
 }
 export async function onRequest({request}) {
   if (request.method !== 'GET') return Response.json({error:'Method not allowed'}, {status:405});
-  const authorization=request.headers.get('authorization')||'';
-  if(!/^Bearer [A-Za-z0-9._~-]{20,}$/.test(authorization)) return Response.json({error:'Missing access token'}, {status:401});
+  // Roblox avatar-3D previews are public profile data; no account token is needed.
   const id=new URL(request.url).searchParams.get('userId')||'';
   if(!/^\d{1,20}$/.test(id)) return Response.json({error:'Invalid userId'}, {status:400});
   try {
-    const avatarResponse=await fetch('https://thumbnails.roblox.com/v1/users/avatar-3d?userId='+encodeURIComponent(id),{headers:{authorization,accept:'application/json'}});
+    const avatarResponse=await fetch('https://thumbnails.roblox.com/v1/users/avatar-3d?userId='+encodeURIComponent(id),{headers:{accept:'application/json'}});
     const avatarText=await avatarResponse.text();
     let avatar; try { avatar=JSON.parse(avatarText); } catch { avatar={}; }
     if(!avatarResponse.ok) return Response.json({error:avatar.errors?.[0]?.message||'Roblox avatar API returned HTTP '+avatarResponse.status,upstreamStatus:avatarResponse.status},{status:avatarResponse.status,headers:{'cache-control':'no-store'}});
