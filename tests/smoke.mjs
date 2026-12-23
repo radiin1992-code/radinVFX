@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomInt } from 'node:crypto';
+import vm from 'node:vm';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
@@ -17,6 +18,33 @@ assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed b
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out'), 'particle graph has explicit connections');
+assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
+assert.ok(html.includes("if(['Beam','Trail'].includes(o.className)){supported++;return beamTrailXml(o)}"), 'Beam and Trail are included in export');
+const rgbStart=moduleScript.indexOf('function xmlRgb(hex){');
+const rgbEnd=moduleScript.indexOf('function xmlColor3(hex){',rgbStart);
+const rgbContext={Math,parseInt,String};
+vm.runInNewContext(moduleScript.slice(rgbStart,rgbEnd)+'\nthis.xmlRgb=xmlRgb;',rgbContext);
+assert.deepEqual(Array.from(rgbContext.xmlRgb('#ff0080')),[255,0,128],'hex color is exported as correct RGB bytes');
+const beamStart=moduleScript.indexOf('function beamTrailXml(o){');
+const beamEnd=moduleScript.indexOf('function validateScene(){',beamStart);
+assert.ok(beamStart>=0&&beamEnd>beamStart,'Beam/Trail serializer can be isolated for unit test');
+let uuid=0;
+const xmlContext={crypto:{randomUUID:()=>String(++uuid).padStart(32,'0')},Math,Number,String,
+  xmlColorSequence:()=> '0 1 0 0 0 1 1 0 0 0',
+  xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>',
+  xmlCFrame:()=>'<CoordinateFrame name="CFrame"></CoordinateFrame>',
+  xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+};
+vm.runInNewContext(moduleScript.slice(beamStart,beamEnd)+'\nthis.beamTrailXml=beamTrailXml;',xmlContext);
+const beamXml=xmlContext.beamTrailXml({className:'Beam',name:'TestBeam',color:'#ff0000',position:[0,1,0],rotation:[0,0,0],size:[4,1,1],properties:{width0:.4,width1:.1,segments:12}});
+assert.ok(beamXml.includes('<Item class="Beam"')&&beamXml.includes('<Ref name="Attachment0">')&&beamXml.includes('<Ref name="Attachment1">'),'Beam has native class and attachment references');
+const beamAttachments=[...beamXml.matchAll(/<Item class="Attachment" referent="([^"]+)"/g)].map(m=>m[1]);
+assert.equal(beamAttachments.length,2);
+assert.ok(beamXml.includes('<Ref name="Attachment0">'+beamAttachments[0]+'</Ref>'));
+assert.ok(beamXml.includes('<Ref name="Attachment1">'+beamAttachments[1]+'</Ref>'));
+const trailXml=xmlContext.beamTrailXml({className:'Trail',name:'TestTrail',color:'#00ff80',position:[0,1,0],rotation:[0,0,0],size:[3,1,1],properties:{lifetime:.5}});
+assert.ok(trailXml.includes('<Item class="Trail"')&&trailXml.includes('<float name="Lifetime">0.5</float>'),'Trail serializes native lifetime property');
+
 assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
 assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
