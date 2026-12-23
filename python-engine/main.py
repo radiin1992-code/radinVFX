@@ -36,7 +36,7 @@ def capabilities():
         "version": "0.1.0",
         "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES},
-        "graph_nodes": ["Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife"],
+        "graph_nodes": ["Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"],
         "note": "Cloud Python processing engine; real-time viewport remains in browser WebGL."
     }
 
@@ -156,6 +156,36 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                 elif kind == "Drag":
                     factor = math.exp(-_number(node.get("amount"), 0, 0, 20, "Drag.amount") * dt)
                     v[:] = [x * factor for x in v]
+                elif kind == "Attractor":
+                    dx = _number(node.get("x"), 0, -100, 100, "Attractor.x") - p[0]
+                    dy = _number(node.get("y"), 0, -100, 100, "Attractor.y") - p[1]
+                    dz = _number(node.get("z"), 0, -100, 100, "Attractor.z") - p[2]
+                    radius = _number(node.get("radius"), 8, 0.1, 200, "Attractor.radius")
+                    strength = _number(node.get("strength"), 5, -100, 100, "Attractor.strength")
+                    distance_sq = dx*dx + dy*dy + dz*dz
+                    if distance_sq > 1e-8 and distance_sq < radius*radius:
+                        distance = math.sqrt(distance_sq)
+                        amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
+                        v[0] += dx * amount
+                        v[1] += dy * amount
+                        v[2] += dz * amount
+                elif kind == "Vortex":
+                    dx = p[0] - _number(node.get("x"), 0, -100, 100, "Vortex.x")
+                    dz = p[2] - _number(node.get("z"), 0, -100, 100, "Vortex.z")
+                    radius = _number(node.get("radius"), 8, 0.1, 200, "Vortex.radius")
+                    strength = _number(node.get("strength"), 3, -100, 100, "Vortex.strength")
+                    distance = math.sqrt(dx*dx + dz*dz)
+                    if 1e-6 < distance < radius:
+                        amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
+                        v[0] += -dz * amount
+                        v[2] += dx * amount
+                elif kind == "Noise":
+                    strength = _number(node.get("strength"), 1, 0, 50, "Noise.strength")
+                    frequency = _number(node.get("frequency"), 1, 0.05, 30, "Noise.frequency")
+                    phase = particle["age"] * frequency
+                    v[0] += math.sin(phase * 1.17 + p[1]) * strength * dt
+                    v[1] += math.cos(phase * 0.93 + p[2]) * strength * dt
+                    v[2] += math.sin(phase * 1.31 + p[0]) * strength * dt
             p[:] = [p[i] + v[i] * dt for i in range(3)]
             for node in graph:
                 if node.get("enabled") is False or node.get("type") != "Collision":
