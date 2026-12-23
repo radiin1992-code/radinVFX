@@ -232,7 +232,7 @@ let rustCore=null,rustCoreReady=false;
 async function initRustCore(){
   const status=document.querySelector('#rustStatus');
   try{
-    const response=await fetch('/wasm/radinvfx_core.wasm',{cache:'no-store'});
+    const response=await fetch('https://radinvfx-studio.pages.dev/wasm/radinvfx_core.wasm',{cache:'no-store'});
     if(!response.ok)throw Error('WASM asset HTTP '+response.status);
     const bytes=await response.arrayBuffer();
     const result=await WebAssembly.instantiate(bytes,{});
@@ -257,7 +257,8 @@ function rustIntegrateBatch(active,dt,gravity){
     const result=new Float32Array(rustCore.memory.buffer,ptr,length);
     for(let i=0;i<active.length;i++){const p=active[i],o=i*6;p.x=result[o];p.y=result[o+1];p.z=result[o+2];p.vx=result[o+3];p.vy=result[o+4];p.vz=result[o+5]}
     return true;
-  }finally{rustCore.radinvfx_free(ptr,length)}
+  }catch(error){return false}
+  finally{rustCore.radinvfx_free(ptr,length)}
 }
 function tickParticles(dt){
   particleSystems.forEach(sys=>{
