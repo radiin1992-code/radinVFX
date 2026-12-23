@@ -21,7 +21,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Limited Roblox XML model export (`.rbxmx`) for Parts, ParticleEmitters, Attachments, native Beam and Trail instances (with generated endpoint attachments), and common lights. Beam/Trail references are serialized as Roblox `Ref` properties. Unsupported classes are reported as skipped; this is not binary `.rbxm`.
 - Save projects to browser local storage with automatic periodic saves and a final save when the page is hidden or closed; import and export JSON project files. Keyframes are included in project JSON.
 
-The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline animation currently covers object transforms, not particle-property curves or a full node compositor.
+The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline support is limited to the properties implemented in the editor and is not a full curve editor or node compositor.
 
 ## MCP connection
 The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`. Tokens expire automatically after 24 hours, and expired tokens are cleaned up when new tokens are created. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately. The service caps active in-memory tokens at 1,000.
@@ -30,7 +30,7 @@ Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene
 
 ## Native RBXM through Roblox Studio
 
-A Studio bridge plugin is provided at [studio-plugin/radinVFX-Studio-Bridge.lua](studio-plugin/radinVFX-Studio-Bridge.lua). Export the project as JSON in the web editor, paste that JSON into the plugin's dock widget in Roblox Studio, then choose **Import into Workspace + Save .rbxm**. The plugin creates native Roblox Instances and uses Studio's own save-selection dialog to write a genuine binary model file. This Studio-only path is separate from the browser's XML exporter and requires Roblox Studio; it has not yet been executed in a live Studio session.
+A Studio bridge plugin is provided at [studio-plugin/radinVFX-Studio-Bridge.lua](studio-plugin/radinVFX-Studio-Bridge.lua). **Setup:** open Roblox Studio on a computer, create a local plugin Script from this source, save/enable it, then open the **radinVFX** toolbar widget. In radinVFX, choose **Export JSON project**, copy the complete downloaded JSON text, paste it into the plugin's text area, and choose **Import into Workspace + Save .rbxm**. The plugin creates native Roblox Instances and invokes Studio's native save-selection dialog to write a genuine binary model file. This Studio-only path is separate from the browser's XML exporter and requires Roblox Studio; it has not yet been executed in a live Studio session.
 
 The bridge supports Part, MeshPart (requires a valid mesh asset URI), SpecialMesh, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, and SurfaceLight. ParticleEmitter, Beam, Trail, Attachment, and lights are parented beneath generated host parts/attachments as required by the Roblox data model. Unsupported classes and MeshParts without a mesh asset are reported rather than silently replaced.
 
