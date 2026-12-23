@@ -231,11 +231,11 @@ body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
     const token=$('#tokenField')?.value?.trim();
     if(!token) { setStatus('Generate a token first.'); return; }
-    const full='https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp';
+    const full='https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp?access_token='+encodeURIComponent(token);
     try {
       if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(full);
       else { const area=document.createElement('textarea'); area.value=full; area.style.position='fixed'; area.style.opacity='0'; document.body.append(area); area.select(); if(!document.execCommand('copy')) throw new Error('copy failed'); area.remove(); }
-      setStatus('MCP URL copied. In ChatGPT choose OAuth. When radinVFX asks for approval, paste the project token using Copy token.');
+      setStatus('Full MCP URL copied with its access token. Keep it private: anyone with this URL can access this project.');
     } catch { setStatus('Copy failed. Select the full URL manually.'); }
   }, true);
   window.addEventListener('error', event => {
