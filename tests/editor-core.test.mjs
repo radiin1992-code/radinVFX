@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import {validateGraph,orderedGraph,clampFinite} from "../.tmp-editor-core.mjs";
+const supported=["Force","Gravity","Spring","PlaneCollision","SineForce","VelocityOverLife","RotationOverLife","Turbulence","VelocityScale","Drag","Attractor","Repulsor","RadialForce","Vortex","Tornado","Dampen","SpeedLimit","Noise","CurlNoise","Wind","Orbit","Collision","ColorOverLife","SizeOverLife","AlphaOverLife"];
+for(const type of supported)assert.deepEqual(validateGraph([{id:"node-"+type,type}],[]),[], "TypeScript core accepts "+type);
 const nodes=[{id:"c",type:"Noise"},{id:"a",type:"Force"},{id:"b",type:"Vortex"}],links=[{from:"a",to:"b"},{from:"b",to:"c"}];
 assert.deepEqual(validateGraph(nodes,links),[]);
 assert.deepEqual(orderedGraph(nodes,links).map(n=>n.id),["a","b","c"]);
