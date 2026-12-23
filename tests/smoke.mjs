@@ -11,6 +11,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
 assert.ok(html.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
@@ -104,6 +105,7 @@ assert.ok(html.includes('Trigger configured burst') && html.includes('burstRepea
 assert.ok(html.includes('COMPOSITOR · PARTICLE LAYER') && html.includes("compositeBlend==='screen'") && html.includes('compositeDepthTest') && html.includes('compositeOrder'), 'particle compositor exposes real blend, depth and render-order controls');
 assert.ok(html.includes('RENDER COMPOSITOR · POST FX') && html.includes('UnrealBloomPass') && html.includes('ShaderPass') && html.includes('postProcessingEnabled') && html.includes('composer.render()') && html.includes('gradeSaturation') && html.includes('gradeContrast'), 'render compositor exposes optional bloom, vignette and color grading passes');
 assert.ok(html.includes('RENDER MASK · SELECTIVE BLOOM') && html.includes('Include this object in Glow Mask') && html.includes('bloomComposer.render()') && html.includes('camera.layers.set(1)'), 'compositor supports per-object selective bloom masking');
+assert.ok(mcpServer.includes('o.properties?.bloomMask!==undefined&&typeof o.properties.bloomMask!==\'boolean\''), 'MCP scene validation accepts boolean selective bloom mask settings');
 assert.ok(html.includes('compositor:{enabled:postProcessingEnabled') && html.includes('applyCompositorSettings(saved.compositor||{})') && html.includes('persistLocalProject()'), 'post-processing settings persist with local project autosaves');
 assert.ok(html.includes('T.CustomBlending') && html.includes('T.AdditiveBlending') && html.includes('T.DstColorFactor') && html.includes('points.renderOrder'), 'particle compositor applies screen, multiply, additive and normal GPU blend passes');
 assert.ok(html.includes('COMPOSITOR STACK') && html.includes('higher order draws later') && html.includes('Move layer up') && html.includes('Move layer down'), 'particle compositor exposes interactive layer stack ordering controls');
