@@ -155,6 +155,17 @@ assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o,attachmentRefs)'), 'native Beam/Trail XML serializer exists');
 assert.ok(html.includes('function bakeFlipbook(emitter)') && html.includes('canvas.toBlob(resolve,\'image/png\')') && html.includes('function bakeRandom(seed)') && html.includes('Bake Flipbook locally') && !html.includes('radinvfx-python-engine.onrender.com'), 'flipbook baking runs locally with deterministic Canvas simulation and no Render dependency');
+const bakeStart=moduleScript.indexOf('function bakeRandom(seed)');
+const bakeEnd=moduleScript.indexOf('async function bakeWithPython()',bakeStart);
+const fakeGradient={addColorStop(){}};
+const fakeCanvasContext={save(){},restore(){},translate(){},rotate(){},createRadialGradient(){return fakeGradient},beginPath(){},arc(){},rect(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
+const fakeCanvas={width:0,height:0,getContext(){return fakeCanvasContext}};
+const bakeContext={document:{createElement(){return fakeCanvas}},clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),defaults:{rate:20},orderedGraph:nodes=>nodes};
+vm.runInNewContext(moduleScript.slice(bakeStart,bakeEnd)+'\nthis.bakeFlipbook=bakeFlipbook;',bakeContext);
+const bakedCanvas=bakeContext.bakeFlipbook({name:'SmokeBake',color:'#ffffff',properties:{rate:18,lifetime:[.4,1],speed:[1,3],size:[.1,.3,.5],colorSequence:['#ff0000','#00ff00','#0000ff'],transparency:[0,.2,1],maxParticles:48,particleShape:'Star',graph:[{type:'VelocityOverLife',startScale:1,endScale:.2},{type:'RotationOverLife',startDegrees:0,endDegrees:360},{type:'PlaneCollision',nx:0,ny:1,nz:0,offset:0,restitution:.5,friction:.2},{type:'ColorOverLife',startColor:'#ffffff',endColor:'#ff4d9d'},{type:'SizeOverLife',startSize:.2,endSize:.01},{type:'AlphaOverLife',startAlpha:1,endAlpha:0}] }});
+assert.equal(bakedCanvas.width,1024,'local flipbook canvas width');
+assert.equal(bakedCanvas.height,1024,'local flipbook canvas height');
+
 assert.ok(html.includes('function bakeSequence(values,t') && html.includes('bakeColorSequence(p.colorSequence') && html.includes("case'VelocityOverLife'") && html.includes("case'RotationOverLife'") && html.includes("if(node.type==='PlaneCollision')") && html.includes('const step=dt*clamp(Number(p.timeScale??1),0,1)'), 'local flipbook bake respects multi-point curves, velocity/rotation graph nodes, plane collisions and time scaling');
 assert.ok(edgeMcp.includes("flipbookMode:{type:'string',enum:['Loop','OneShot','PingPong','Random']}") && edgeMcp.includes('shapePartial:{type:\'number\'}') && edgeMcp.includes('gravity:{type:\'number\'}') && edgeMcp.includes('flipbookBlendFrames:{type:\'boolean\'}') && edgeMcp.includes('flipbookRows:a.flipbookRows'), 'Cloudflare MCP exposes native particle shape, gravity, flipbook mode and frame controls');
 assert.ok(edgeMcp.includes("transparency:{type:'array',items:{type:'number'}}") && edgeMcp.includes("rotation:{type:'array',items:{type:'number'}}") && edgeMcp.includes("lightEmission:{type:'number'}") && edgeMcp.includes("lockedToPart:{type:'boolean'}") && edgeMcp.includes("particleShape:{type:'string',enum:['Circle','Soft','Square','Diamond','Star']}"), 'Cloudflare MCP update schema exposes full emitter curves, rotation, lighting and particle shape');
