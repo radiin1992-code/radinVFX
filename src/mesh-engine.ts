@@ -109,22 +109,42 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  return modifiers.length?deform(data,modifiers):data;
 }
 export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
- let p=input.positions.slice();const indices=input.indices,adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
- for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];adj[a].add(b);adj[a].add(c);adj[b].add(a);adj[b].add(c);adj[c].add(a);adj[c].add(b)}
- for(const m of modifiers){const amount=clamp(finite(m.amount,.2),-4,4);
- if(m.type==="smooth"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
- else for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,y,z)||1;
- switch(m.type){
- case "inflate":p[i]=x+x/r*amount;p[i+1]=y+y/r*amount;p[i+2]=z+z/r*amount;break;
- case "twist":{const a=y*amount,c=Math.cos(a),s=Math.sin(a);p[i]=x*c-z*s;p[i+2]=x*s+z*c;break}
- case "bend":{const a=x*amount,c=Math.cos(a),s=Math.sin(a);p[i+1]=y*c-z*s;p[i+2]=y*s+z*c;break}
- case "taper":{const f=clamp(1+y*amount,.08,4);p[i]*=f;p[i+2]*=f;break}
- case "wave":p[i+1]+=Math.sin(x*5+z*4)*amount;break;
- case "noise":{const seed=finite(m.seed,13),q=Math.sin((i+seed)*12.9898)*43758.5453,n=(q-Math.floor(q))*2-1;p[i]+=n*amount;p[i+1]+=Math.sin((i+seed)*78.233)*amount;p[i+2]+=Math.cos((i+seed)*31.71)*amount;break}
+ let p=input.positions.slice(),indices=input.indices.slice();
+ for(const m of modifiers){
+  const amount=clamp(finite(m.amount,.2),-4,4);
+  if(m.type==="subdivide"){
+   if(p.length/3>25000)continue;
+   const nextP=p.slice(),cache=new Map<string,number>(),mid=(a:number,b:number)=>{const key=a<b?a+":"+b:b+":"+a;if(cache.has(key))return cache.get(key)!;const id=nextP.length/3;for(let k=0;k<3;k++)nextP.push((p[a*3+k]+p[b*3+k])*.5);cache.set(key,id);return id};
+   const nextI:number[]=[];for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nextI.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca)}
+   p=nextP;indices=nextI;continue;
+  }
+  if(m.type==="merge"){
+   const map=new Map<string,number>(),nextP:number[]=[],remap:number[]=[];
+   for(let i=0;i<p.length;i+=3){const key=[p[i],p[i+1],p[i+2]].map(v=>Math.round(v*10000)).join(",");let id=map.get(key);if(id===undefined){id=nextP.length/3;map.set(key,id);nextP.push(p[i],p[i+1],p[i+2])}remap.push(id)}
+   const nextI:number[]=[];for(let i=0;i<indices.length;i+=3){const a=remap[indices[i]],b=remap[indices[i+1]],c=remap[indices[i+2]];if(a!==b&&b!==c&&c!==a)nextI.push(a,b,c)}
+   p=nextP;indices=nextI;continue;
+  }
+  if(m.type==="extrude"){
+   const normals=new Array(p.length).fill(0);
+   for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const k of [a,b,c])for(let j=0;j<3;j++)normals[k+j]+=n[j]}
+   for(let i=0;i<p.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p[i]+=normals[i]/n*amount;p[i+1]+=normals[i+1]/n*amount;p[i+2]+=normals[i+2]/n*amount}continue;
+  }
+  const adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
+  for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];adj[a].add(b);adj[a].add(c);adj[b].add(a);adj[b].add(c);adj[c].add(a);adj[c].add(b)}
+  if(m.type==="smooth"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
+  else for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,y,z)||1;
+   switch(m.type){
+    case "inflate":p[i]=x+x/r*amount;p[i+1]=y+y/r*amount;p[i+2]=z+z/r*amount;break;
+    case "twist":{const a=y*amount,c=Math.cos(a),s=Math.sin(a);p[i]=x*c-z*s;p[i+2]=x*s+z*c;break}
+    case "bend":{const a=x*amount,c=Math.cos(a),s=Math.sin(a);p[i+1]=y*c-z*s;p[i+2]=y*s+z*c;break}
+    case "taper":{const f=clamp(1+y*amount,.08,4);p[i]*=f;p[i+2]*=f;break}
+    case "wave":p[i+1]+=Math.sin(x*5+z*4)*amount;break;
+    case "noise":{const seed=finite(m.seed,13),q=Math.sin((i+seed)*12.9898)*43758.5453,n=(q-Math.floor(q))*2-1;p[i]+=n*amount;p[i+1]+=Math.sin((i+seed)*78.233)*amount;p[i+2]+=Math.cos((i+seed)*31.71)*amount;break}
+   }
+  }
  }
- }}
- }
- return{positions:p,indices:indices.slice(),vertexCount:p.length/3,triangleCount:indices.length/3};
+ return{positions:p,indices,vertexCount:p.length/3,triangleCount:indices.length/3};
 }
+
 export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick"] as const;
-export const MESH_MODIFIERS=["smooth","inflate","twist","bend","taper","wave","noise"] as const;
+export const MESH_MODIFIERS=["subdivide","merge","extrude","smooth","inflate","twist","bend","taper","wave","noise"] as const;
