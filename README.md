@@ -15,9 +15,9 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Edit object names, colors, transforms, dimensions and transparency.
 - Live GPU point-particle preview with editable rate, lifetime, speed, spread, particle size and gravity.
 - Transform keyframe timeline: capture position/rotation/scale keys, scrub and play a 10-second timeline with linear interpolation.
-- Per-emitter modifier chain with Force, Turbulence, Velocity Scale, Drag, ground Collision, Color Over Life and Size Over Life. Nodes can be enabled, disabled, reordered and removed; they modify the live particle preview and are saved in project JSON.
+- Per-emitter particle modifier graph with Force, Turbulence, Velocity Scale, Drag, ground Collision, Color Over Life and Size Over Life. Nodes have connectable input/output ports, explicit links, topological execution ordering and cycle prevention; they modify the live particle preview and are saved in project JSON.
 - Timeline keyframes can animate emitter rate, lifetime, speed, spread, particle size and gravity as well as object transforms.
-- Authenticated bidirectional scene sync between the browser editor and MCP scene tools, so MCP-created or edited objects can appear in the open editor and local edits can be sent back to MCP.
+- Authenticated bidirectional scene sync between the browser editor and MCP scene tools, so MCP-created or edited objects can appear in the open editor and local edits can be sent back to MCP. Scene structure validation is available in the UI and as the MCP `scene_validate` tool.
 - Limited Roblox XML model export (`.rbxmx`) for Parts, ParticleEmitters, Attachments and common lights. Unsupported classes are reported as skipped; this is not binary `.rbxm`.
 - Save projects to browser local storage; import and export JSON project files. Keyframes are included in project JSON.
 
