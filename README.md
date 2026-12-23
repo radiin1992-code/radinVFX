@@ -9,6 +9,19 @@ npm start
 ```
 Open `http://localhost:3000`. Health check: `/health`.
 
+## Multi-language engine architecture
+
+radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
+
+- **Rust → WebAssembly:** batch particle integration in the live preview, compiled by the Cloudflare Pages build script and loaded by the browser editor.
+- **Python → cloud processing:** deterministic effect-graph evaluation and transparent PNG flipbook baking through FastAPI.
+- **JavaScript → editor runtime:** Three.js viewport, interaction, project state, and the WASM/API adapters.
+- **WGSL → GPU shader foundation:** portable point-particle shader source for a future WebGPU renderer. The current Android-compatible preview still uses Three.js WebGL.
+- **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
+- **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
+
+The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. Rust tests and a WASM compile are included in GitHub Actions.
+
 ## Python VFX processing engine
 
 A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The Cloudflare gateway's five-minute cron now pings both backend health endpoints to reduce cold starts; a short wake-up can still happen after an outage or redeploy.
