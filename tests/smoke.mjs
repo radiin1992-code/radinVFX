@@ -90,6 +90,8 @@ try {
   assert.deepEqual((await get.json()).objects, [object]);
   const invalid = await fetch(base + '/api/scene', { method: 'PUT', headers, body: JSON.stringify({ objects: [{ ...object, id: '' }] }) });
   assert.equal(invalid.status, 400, 'invalid scene is rejected');
+  const invalidGraph = await fetch(base + '/api/scene', { method: 'PUT', headers, body: JSON.stringify({ objects: [{ ...object, id: 'bad-graph', className: 'ParticleEmitter', properties: { graph: [], links: [null] } }] }) });
+  assert.equal(invalidGraph.status, 400, 'malformed particle graph links are rejected safely');
   const transport = new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { Authorization: 'Bearer ' + token } } });
   const client = new Client({ name: 'radinVFX-ci-smoke', version: '1.0.0' });
   await client.connect(transport);
