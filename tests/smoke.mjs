@@ -97,6 +97,8 @@ assert.equal((await tokenStatusAfter.json()).revoked, true, 'Pages Function repo
 assert.ok(!html.includes('}\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
 assert.ok(html.includes('function validateScene()'), 'scene validator exists');
 assert.ok(html.includes('timelineDuplicateKey') && html.includes('deleteTimelineKey') && html.includes('timelineLoopMode') && html.includes('timelineSpeed'), 'animation timeline exposes keyframe editing, playback speed and loop modes');
+assert.ok(html.includes('id="curveEditor"') && html.includes('id="curveX1"') && html.includes('id="curveY2"') && html.includes('function curveApply()'), 'animation editor exposes editable cubic Bezier handles and applies curves to selected keyframes');
+assert.ok(html.includes("e==='bezier'") && html.includes('b.bezier'), 'timeline playback and baking evaluate per-key cubic Bezier easing');
 assert.ok(html.includes("preset==='swim'") && html.includes("preset==='climb'") && html.includes("preset==='roar'") && html.includes("preset==='roll'"), 'character animator includes expanded full-body motion presets');
 assert.ok(html.includes('Trigger configured burst') && html.includes('burstRepeatDelay') && html.includes('burstCount') && html.includes('rotationMin') && html.includes('rotSpeedMax'), 'VFX emitter exposes configurable burst scheduling and particle variation');
 assert.ok(html.includes('colorStart') && html.includes('colorEnd') && html.includes('transparencyStart') && html.includes('flipbookRows') && html.includes('shapeInOut'), 'VFX emitter exposes lifetime color, alpha, shape and flipbook controls');
