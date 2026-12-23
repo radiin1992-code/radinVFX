@@ -12,6 +12,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
+assert.ok(html.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
 assert.ok(html.includes('id="lobby"') && html.includes('id="lobbyEnter"') && html.includes('id="lobbyNew"') && html.includes('id="lobbyMcp"'), 'blocky launch lobby exposes working editor, new project and MCP entry points');
 assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
 assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api('/api/token')") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
