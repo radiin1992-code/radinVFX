@@ -218,7 +218,7 @@ local function createObject(data, model, warnings)
 		local mesh = Instance.new("SpecialMesh")
 		mesh.Name = name
 		local meshType = tostring(properties.meshType or "FileMesh")
-		local enumType = Enum.MeshType:FindFirstChild(meshType)
+		local enumType = Enum.MeshType[meshType]
 		if enumType then
 			mesh.MeshType = enumType
 		end
