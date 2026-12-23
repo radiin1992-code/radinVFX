@@ -41,7 +41,7 @@ const call = (path, init) => fetch(origin + path, { redirect: "manual", ...init 
 try {
   const prm = await call("/.well-known/oauth-protected-resource");
   assert.equal(prm.status, 200);
-  assert.equal((await prm.json()).resource, "https://radinvfx-studio.onrender.com/mcp");
+  assert.equal((await prm.json()).resource, "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp");
 
   const metadata = await call("/.well-known/oauth-authorization-server");
   const meta = await metadata.json();
@@ -61,7 +61,7 @@ try {
     response_type: "code", client_id: client.client_id,
     redirect_uri: client.redirect_uris[0], state: "state-123",
     code_challenge: challenge, code_challenge_method: "S256",
-    resource: "https://radinvfx-studio.onrender.com/mcp", scope: "mcp:tools offline_access"
+    resource: "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp", scope: "mcp:tools offline_access"
   });
   const authorize = await call("/oauth/authorize?" + query);
   assert.equal(authorize.status, 200);
@@ -85,7 +85,7 @@ try {
     body: new URLSearchParams({
       grant_type: "authorization_code", code, client_id: client.client_id,
       redirect_uri: client.redirect_uris[0], code_verifier: verifier,
-      resource: "https://radinvfx-studio.onrender.com/mcp"
+      resource: "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp"
     })
   });
   assert.equal(exchanged.status, 200);
@@ -99,14 +99,14 @@ try {
     body: new URLSearchParams({
       grant_type: "authorization_code", code, client_id: client.client_id,
       redirect_uri: client.redirect_uris[0], code_verifier: verifier,
-      resource: "https://radinvfx-studio.onrender.com/mcp"
+      resource: "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp"
     })
   });
   assert.equal(replay.status, 400, "authorization codes are single use");
 
   const refreshed = await call("/oauth/token", {
     method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id, resource: "https://radinvfx-studio.onrender.com/mcp" })
+    body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: tokens.refresh_token, client_id: client.client_id, resource: "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp" })
   });
   assert.equal(refreshed.status, 200);
   const nextTokens = await refreshed.json();
