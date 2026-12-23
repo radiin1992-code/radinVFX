@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: radinvfx-mcp
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+  - type: web
+    name: radinvfx-web
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
