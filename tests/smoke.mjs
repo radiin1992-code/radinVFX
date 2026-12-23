@@ -184,6 +184,7 @@ try {
   await client.connect(transport);
   const toolList = await client.listTools();
   for (const name of ['scene_connect_graph_nodes','scene_add_graph_node','scene_remove_graph_node','scene_disconnect_graph_nodes']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP tool exists: '+name);
+  for (const name of ['engine_capabilities','scene_bake_particles']) assert.ok(toolList.tools.some(t => t.name === name), 'Python engine MCP tool exists: '+name);
   const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
   const emitter = JSON.parse(added.content[0].text);
   const connected = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
