@@ -433,6 +433,7 @@ function rigRobloxAvatarModel(model){
   for(const bucket of matBuckets.values())pending.push({bucket,material:Array.isArray(mesh.material)?mesh.material[bucket.mi]||mesh.material[0]:mesh.material});
   if(source!==mesh.geometry)source.dispose();
  }
+ for(const mesh of allMeshes){mesh.parent?.remove(mesh);mesh.geometry?.dispose()}
  const joints={};
  for(const key of partNames){const box=partBounds[key];if(box.isEmpty())continue;const pivotWorld=box.getCenter(new T.Vector3());
   if(key==='head')pivotWorld.y=box.min.y;
