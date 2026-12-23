@@ -13,7 +13,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Three.js scene viewport with orbit/zoom controls and grid.
 - Add Part, MeshPart, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, SurfaceLight and SpecialMesh scene entries.
 - Edit object names, colors, transforms, dimensions and transparency.
-- Live GPU point-particle preview with editable rate, lifetime, speed, spread, particle size and gravity.
+- Live GPU point-particle preview with editable rate, lifetime, speed, spread, particle size and gravity. Roblox export properties include custom asset texture URIs, LightEmission/LightInfluence, random rotation and rotation-speed ranges, and ZOffset.
 - Transform keyframe timeline: capture position/rotation/scale keys, scrub and play a 10-second timeline with linear interpolation.
 - Per-emitter particle modifier graph with Force, Turbulence, Velocity Scale, Drag, ground Collision, Color Over Life and Size Over Life. Nodes have connectable input/output ports, explicit links, topological execution ordering and cycle prevention; they modify the live particle preview and are saved in project JSON.
 - Timeline keyframes can animate emitter rate, lifetime, speed, spread, particle size and gravity as well as object transforms.
