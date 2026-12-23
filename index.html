@@ -433,7 +433,7 @@ function animatePlayerRig(p,dt,state,speed){
  }else{
   set('leftShoulder',jump?-.95:fall?-.6:walk?s*amp:0,0,fall?-.35:0);set('rightShoulder',jump?-.95:fall?-.6:walk?-s*amp:0,0,fall?.35:0);
   set('leftElbow',walk&&run?.18:0);set('rightElbow',walk&&run?.18:0);
-  set('leftHip',jump?.3:fall?-.12:walk?-s*amp:0);set('rightHip',jump?.3:fall?-.12:walk?s*amp:0);
+  set('leftHip',jump?.3:land?.3:fall?-.12:walk?-s*amp:0);set('rightHip',jump?.3:land?.3:fall?-.12:walk?s*amp:0);
   set('leftKnee',jump?.5:land?-.55:walk?Math.max(0,s)*.72:0);set('rightKnee',jump?.5:land?-.55:walk?Math.max(0,-s)*.72:0);
   set('leftAnkle',walk?-Math.max(0,-s)*.18:0);set('rightAnkle',walk?-Math.max(0,s)*.18:0);
   set('leftWrist',walk?Math.max(0,-s)*.12:0);set('rightWrist',walk?Math.max(0,s)*.12:0);
@@ -461,7 +461,7 @@ function updatePlayer(dt){
  if(state==='Land'&&!player._landPose){player._landPose=true}else if(state!=='Land')player._landPose=false;
  animatePlayerRig(player,dt,state,speed);
  const bob=player.grounded&&moving?Math.abs(Math.sin(player.walkPhase*2))*.035:0;
- if(player.robloxModel){player.robloxModel.position.y=player.robloxModel.userData.baseY+bob;player.robloxModel.rotation.z=state==='Run'?Math.sin(player.walkPhase)*.025:0;if(player.robloxRig?.articulated)player.robloxModel.rotation.z=state==='Run'?Math.sin(player.walkPhase)*.025:0}
+ if(player.robloxModel){player.robloxModel.position.y=player.robloxModel.userData.baseY+bob;player.robloxModel.rotation.z=state==='Run'?Math.sin(player.walkPhase)*.025:0}
  if(player.photoSprite)player.photoSprite.position.y=1.9+bob;
  const hint=document.querySelector('#playHint');if(hint){const mode=player.usingRobloxAvatar?(player.robloxRig?.articulated?'ROBLOX RIG '+player.robloxRig.articulated+'/6':'ROBLOX STATIC MESH'):'R15 PREVIEW';hint.textContent=mode+' · '+state.toUpperCase()+' · '+(sprinting?'SPRINT':'WALK')+' · WASD / SPACE'}
  const offset=new T.Vector3(0,4.7,8).applyAxisAngle(new T.Vector3(0,1,0),player.yaw),desired=player.root.position.clone().add(offset),look=player.root.position.clone().add(new T.Vector3(0,2,0));
