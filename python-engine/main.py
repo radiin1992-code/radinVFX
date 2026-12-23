@@ -105,6 +105,8 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
     size = _number(payload.get("particleSize", 0.12), 0.12, 0.005, 2, "particleSize")
     color = _rgb(payload.get("color"))
     seed = int(_number(payload.get("seed", 2026), 2026, 0, 2**31 - 1, "seed"))
+    emitter_shape = str(payload.get("emitterShape", "Point"))
+    shape_radius = _number(payload.get("shapeRadius", 0.5), 0.5, 0.01, 100, "shapeRadius")
     nodes = payload.get("graph", [])
     links = payload.get("links", [])
     if not isinstance(nodes, list) or len(nodes) > MAX_GRAPH_NODES:
@@ -144,7 +146,16 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
             vx = math.cos(angle) * math.sin(cone) * speed
             vz = math.sin(angle) * math.sin(cone) * speed
             vy = math.cos(cone) * speed
-            live.append({"p": [0.0, 0.0, 0.0], "v": [vx, vy, vz], "age": 0.0, "life": lifetime})
+            origin = [0.0, 0.0, 0.0]
+            if emitter_shape == "Sphere":
+                sy = rng.uniform(-1.0, 1.0)
+                angle = rng.random() * math.tau
+                radius = shape_radius * (rng.random() ** (1.0 / 3.0))
+                ring = math.sqrt(max(0.0, 1.0 - sy * sy))
+                origin = [radius * ring * math.cos(angle), radius * sy, radius * ring * math.sin(angle)]
+            elif emitter_shape == "Box":
+                origin = [rng.uniform(-shape_radius, shape_radius) for _ in range(3)]
+            live.append({"p": origin, "v": [vx, vy, vz], "age": 0.0, "life": lifetime})
         samples = []
         next_live = []
         for particle in live:
