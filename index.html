@@ -359,9 +359,9 @@ function makePlayer(){
 }
 function rigRobloxAvatarModel(model){
  const box=new T.Box3().setFromObject(model),size=box.getSize(new T.Vector3()),height=Math.max(.1,size.y),width=Math.max(.1,size.x);
- const anchors={head:new T.Vector3(0,height*.82,0),torso:new T.Vector3(0,height*.57,0),leftShoulder:new T.Vector3(-width*.23,height*.73,0),rightShoulder:new T.Vector3(width*.23,height*.73,0),leftHip:new T.Vector3(-width*.105,height*.39,0),rightHip:new T.Vector3(width*.105,height*.39,0)};
- const buckets={head:[],torso:[],leftShoulder:[],rightShoulder:[],leftHip:[],rightHip:[]};
- const classify=node=>{let names=[],n=node;while(n&&n!==model){names.push(n.name||'');n=n.parent}const v=names.join(' ').toLowerCase().replace(/[^a-z]/g,'');if(v.includes('head'))return'head';if(v.includes('leftupperarm')||v.includes('leftlowerarm')||v.includes('lefthand')||v.includes('leftarm'))return'leftShoulder';if(v.includes('rightupperarm')||v.includes('rightlowerarm')||v.includes('righthand')||v.includes('rightarm'))return'rightShoulder';if(v.includes('leftupperleg')||v.includes('leftlowerleg')||v.includes('leftfoot')||v.includes('leftleg'))return'leftHip';if(v.includes('rightupperleg')||v.includes('rightlowerleg')||v.includes('rightfoot')||v.includes('rightleg'))return'rightHip';if(v.includes('torso')||v.includes('body'))return'torso';return null};
+ const anchors={head:new T.Vector3(0,height*.82,0),torso:new T.Vector3(0,height*.57,0),leftShoulder:new T.Vector3(-width*.23,height*.73,0),rightShoulder:new T.Vector3(width*.23,height*.73,0),leftElbow:new T.Vector3(-width*.23,height*.56,0),rightElbow:new T.Vector3(width*.23,height*.56,0),leftHip:new T.Vector3(-width*.105,height*.39,0),rightHip:new T.Vector3(width*.105,height*.39,0),leftKnee:new T.Vector3(-width*.105,height*.2,0),rightKnee:new T.Vector3(width*.105,height*.2,0)};
+ const buckets={head:[],torso:[],leftShoulder:[],rightShoulder:[],leftElbow:[],rightElbow:[],leftHip:[],rightHip:[],leftKnee:[],rightKnee:[]};
+ const classify=node=>{let names=[],n=node;while(n&&n!==model){names.push(n.name||'');n=n.parent}const v=names.join(' ').toLowerCase().replace(/[^a-z]/g,'');if(v.includes('head'))return'head';if(v.includes('leftlowerarm')||v.includes('lefthand'))return'leftElbow';if(v.includes('rightlowerarm')||v.includes('righthand'))return'rightElbow';if(v.includes('leftupperarm')||v.includes('leftarm'))return'leftShoulder';if(v.includes('rightupperarm')||v.includes('rightarm'))return'rightShoulder';if(v.includes('leftlowerleg')||v.includes('leftfoot'))return'leftKnee';if(v.includes('rightlowerleg')||v.includes('rightfoot'))return'rightKnee';if(v.includes('leftupperleg')||v.includes('leftleg'))return'leftHip';if(v.includes('rightupperleg')||v.includes('rightleg'))return'rightHip';if(v.includes('torso')||v.includes('body'))return'torso';return null};
  model.updateMatrixWorld(true);model.traverse(node=>{if(node.isMesh){const key=classify(node);if(key)buckets[key].push(node)}});
  const joints={};for(const key of Object.keys(buckets)){if(!buckets[key].length)continue;const pivot=new T.Group();pivot.name='R15_'+key;pivot.position.copy(anchors[key]);model.add(pivot);for(const mesh of buckets[key])pivot.attach(mesh);joints[key]=pivot}
  const articulated=['head','torso','leftShoulder','rightShoulder','leftHip','rightHip'].filter(key=>joints[key]).length;
@@ -424,16 +424,17 @@ function collidesAt(x,z,y){for(const o of objects){if(!isSolidObject(o)||o.trans
 function movePlayer(dx,dz){if(!player)return;const x=player.root.position.x+dx,z=player.root.position.z+dz;if(!collidesAt(x,player.root.position.z,player.root.position.y))player.root.position.x=x;if(!collidesAt(player.root.position.x,z,player.root.position.y))player.root.position.z=z}
 function animatePlayerRig(p,dt,state,speed){
  const joints=p.robloxRig?.joints||p.parts,phase=p.walkPhase,walk=state==='Walk'||state==='Run',run=state==='Run',jump=state==='Jump',fall=state==='Fall',blend=1-Math.exp(-dt*13),amp=walk?(run?.88:.52):0,s=Math.sin(phase),c=Math.cos(phase);
- const set=(key,x,y=0,z=0)=>{const j=joints[key];if(j){j.rotation.x+=(x-j.rotation.x)*blend;j.rotation.y+=(y-j.rotation.y)*blend;j.rotation.z+=(z-j.rotation.z)*blend}};
+ const land=state==='Land';const set=(key,x,y=0,z=0)=>{const j=joints[key];if(j){j.rotation.x+=(x-j.rotation.x)*blend;j.rotation.y+=(y-j.rotation.y)*blend;j.rotation.z+=(z-j.rotation.z)*blend}};
  if(p.robloxRig){
   set('leftShoulder',jump?-.95:fall?-.55:walk?s*amp:0,0,fall?-.35:0);set('rightShoulder',jump?-.95:fall?-.55:walk?-s*amp:0,0,fall?.35:0);
-  set('leftHip',jump?.35:fall?-.12:walk?-s*amp:0);set('rightHip',jump?.35:fall?-.12:walk?s*amp:0);
+  set('leftElbow',walk&&run?.2:0);set('rightElbow',walk&&run?.2:0);set('leftKnee',jump?.45:walk?Math.max(0,s)*.55:0);set('rightKnee',jump?.45:walk?Math.max(0,-s)*.55:0);
+  set('leftHip',jump?.35:land?.3:fall?-.12:walk?-s*amp:0);set('rightHip',jump?.35:land?.3:fall?-.12:walk?s*amp:0);
   set('head',jump?-.12:fall?.1:walk?-.035:0);set('torso',jump?-.12:fall?.16:walk?-.045:0);
  }else{
   set('leftShoulder',jump?-.95:fall?-.6:walk?s*amp:0,0,fall?-.35:0);set('rightShoulder',jump?-.95:fall?-.6:walk?-s*amp:0,0,fall?.35:0);
   set('leftElbow',walk&&run?.18:0);set('rightElbow',walk&&run?.18:0);
   set('leftHip',jump?.3:fall?-.12:walk?-s*amp:0);set('rightHip',jump?.3:fall?-.12:walk?s*amp:0);
-  set('leftKnee',jump?.5:walk?Math.max(0,s)*.72:0);set('rightKnee',jump?.5:walk?Math.max(0,-s)*.72:0);
+  set('leftKnee',jump?.5:land?-.55:walk?Math.max(0,s)*.72:0);set('rightKnee',jump?.5:land?-.55:walk?Math.max(0,-s)*.72:0);
   set('leftAnkle',walk?-Math.max(0,-s)*.18:0);set('rightAnkle',walk?-Math.max(0,s)*.18:0);
   set('leftWrist',walk?Math.max(0,-s)*.12:0);set('rightWrist',walk?Math.max(0,s)*.12:0);
   p.upperTorso.position.y=p.baseTorsoY+(walk?Math.abs(c)*.055:Math.sin(phase*1.7)*.012);
