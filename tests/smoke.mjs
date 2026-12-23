@@ -23,7 +23,7 @@ assert.ok(moduleScript.includes("Automatic checkpoint") && moduleScript.includes
 
 assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
 assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api(forceNew") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
-assert.ok(moduleScript.includes("API_BASE+'/mcp'") && html.includes("const base='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && html.includes("window.radinMcpEndpoint=base+(data.endpoint||'/mcp')"), 'MCP connection dialog shows the Cloudflare endpoint');
+assert.ok(moduleScript.includes("API_BASE+'/mcp'") && html.includes("const base='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && html.includes("window.radinMcpEndpoint=base+'/mcp'"), 'MCP connection dialog shows the stable Cloudflare endpoint without creating a token');
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 assert.ok(cloudflareWorker.includes('radinvfx-studio.pages.dev') && cloudflareWorker.includes('Cloudflare D1') && cloudflareWorker.includes('X-RadinVFX-Gateway'), 'Cloudflare gateway warms the API and reports real origin health');
 assert.ok(!cloudflareWorker.includes('onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
