@@ -7,9 +7,9 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { randomInt } from 'node:crypto';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const moduleScript = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/)?.[1];
+const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
-assert.ok(!html.includes('}\\\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
+assert.ok(!html.includes('}\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
 assert.ok(html.includes('function validateScene()'), 'scene validator exists');
 assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed before download');
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
