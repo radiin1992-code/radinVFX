@@ -79,7 +79,9 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
     token_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
     scopes_supported: ["mcp:tools", "offline_access"],
-    client_id_metadata_document_supported: false,\n    authorization_response_iss_parameter_supported: true,\n    resource_parameter_supported: true
+    client_id_metadata_document_supported: false,
+    authorization_response_iss_parameter_supported: true,
+    resource_parameter_supported: true
   };
   const protectedMetadata = {
     resource: RESOURCE,
@@ -157,7 +159,8 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
       await record("delete", "request", requestId);
       const target = new URL(authRequest.redirectUri);
       target.searchParams.set("code", code);
-      target.searchParams.set("state", authRequest.state);\n      target.searchParams.set("iss", ISSUER);
+      target.searchParams.set("state", authRequest.state);
+      target.searchParams.set("iss", ISSUER);
       return r.redirect(302, target.toString());
     } catch (e) { return r.status(503).send("Could not complete authorization: " + escapeHtml(e.message)); }
   });
