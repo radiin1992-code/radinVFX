@@ -71,7 +71,7 @@ const tools = [
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-const ease = (t,e='linear') => e==='step'?0:e==='in'?t*t:e==='out'?1-(1-t)*(1-t):e==='in_out'?t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2:e==='smooth'?t*t*(3-2*t):e==='sine'?1-Math.cos(t*Math.PI/2):e==='quad'?t*t:e==='cubic'?t*t*t:t;
+const ease = (t,e='linear') => e==='step'?0:e==='in'?t*t:e==='out'?1-(1-t)*(1-t):e==='in_out'?t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2:e==='smooth'?t*t*(3-2*t):e==='sine'?1-Math.cos(t*Math.PI/2):e==='quad'?t*t:e==='cubic'?t*t*t:e==='back'?1+2.70158*Math.pow(t-1,3)+1.70158*Math.pow(t-1,2):e==='bounce'?t<1/2.75?7.5625*t*t:t<2/2.75?7.5625*(t-=1.5/2.75)*t+.75:t<2.5/2.75?7.5625*(t-=2.25/2.75)*t+.9375:7.5625*(t-=2.625/2.75)*t+.984375:t;
 function interp(a,b,t){
  if(typeof a==='number'&&typeof b==='number') return a+(b-a)*t;
  if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length) return a.map((v,i)=>interp(v,b[i],t));
@@ -108,7 +108,7 @@ local function mix(a,b,t,prop)
  return t<1 and a or b
 end
 local function ease(t,e)
- if e=="in" then return t*t elseif e=="out" then return 1-(1-t)*(1-t) elseif e=="in_out" then return t<.5 and 2*t*t or 1-((-2*t+2)^2)/2 elseif e=="step" then return 0 elseif e=="smooth" then return t*t*(3-2*t) elseif e=="sine" then return 1-math.cos(t*math.pi/2) elseif e=="quad" then return t*t elseif e=="cubic" then return t*t*t end
+ if e=="in" then return t*t elseif e=="out" then return 1-(1-t)*(1-t) elseif e=="in_out" then return t<.5 and 2*t*t or 1-((-2*t+2)^2)/2 elseif e=="step" then return 0 elseif e=="smooth" then return t*t*(3-2*t) elseif e=="sine" then return 1-math.cos(t*math.pi/2) elseif e=="quad" then return t*t elseif e=="cubic" then return t*t*t elseif e=="back" then return 1+2.70158*(t-1)^3+1.70158*(t-1)^2 elseif e=="bounce" then if t<1/2.75 then return 7.5625*t*t elseif t<2/2.75 then t=t-1.5/2.75;return 7.5625*t*t+.75 elseif t<2.5/2.75 then t=t-2.25/2.75;return 7.5625*t*t+.9375 else t=t-2.625/2.75;return 7.5625*t*t+.984375 end end
  return t
 end
 local function color(v) if typeof(v)=="string" and v:match("^#%x%x%x%x%x%x$") then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end return v end
@@ -135,7 +135,11 @@ local function apply(track,value)
  elseif p=="angle" and (obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Angle=value
  elseif p=="speed" and obj:IsA("ParticleEmitter") then obj.Speed=NumberRange.new(value[1],value[2])
  elseif p=="drag" and obj:IsA("ParticleEmitter") then obj.Drag=value
- elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=value
+ elseif p=="gravity" and obj:IsA("ParticleEmitter") then obj.Acceleration=Vector3.new(0,value,0)
+ elseif p=="timeScale" and obj:IsA("ParticleEmitter") then obj.TimeScale=value
+ elseif p=="sizeStart" and obj:IsA("ParticleEmitter") then obj.Size=NumberSequence.new(value,0)
+ elseif p=="sizeEnd" and obj:IsA("ParticleEmitter") then obj.Size=NumberSequence.new(0,value)
+ elseif p=="transparencyEnd" and obj:IsA("ParticleEmitter") then obj.Transparency=NumberSequence.new(0,value)
  elseif p=="lightEmission" and obj:IsA("ParticleEmitter") then obj.LightEmission=value
  elseif p=="lightInfluence" and obj:IsA("ParticleEmitter") then obj.LightInfluence=value
  elseif p=="transparencyStart" and obj:IsA("ParticleEmitter") then obj.Transparency=NumberSequence.new(value)
