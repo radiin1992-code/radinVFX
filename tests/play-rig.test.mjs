@@ -34,7 +34,7 @@ for (const feature of [
   'function bindPlayCamera()', 'playCameraYaw-=dx*.006',
   'const rightX=Math.cos(playCameraYaw)', 'speed=sprinting?24:16',
   'player.velocityY=16.5', '3D ROBLOX AVATAR',
-  'function classifyPoint(p)', 'geometry.toNonIndexed()', 'attach(\'leftShoulder\',\'leftElbow\')', 'attach(\'leftHip\',\'leftKnee\')', 'Roblox 3D avatar · segmented articulated mesh',
+  'const classifyPoint=p=>', 'geometry.toNonIndexed()', 'attach(\'leftShoulder\',\'leftElbow\')', 'attach(\'leftHip\',\'leftKnee\')', 'Roblox 3D avatar · segmented articulated mesh',
   'LOCAL R15 FALLBACK · 3D AVATAR UNAVAILABLE'
 ]) assert.ok(html.includes(feature), 'missing Roblox third-person controller feature: ' + feature);
 assert.ok(!html.includes('function loadRobloxAvatarThumbnail') && !html.includes('photoSprite'), 'Play must use a 3D character, not a 2D avatar image');
