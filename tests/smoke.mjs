@@ -17,7 +17,7 @@ assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed b
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out'), 'particle graph has explicit connections');
-const serverSyntax = spawnSync(process.execPath, ['--check', new URL('../mcp/server.js', import.meta.url)], { encoding: 'utf8' });
+const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
 assert.equal(serverSyntax.status, 0, 'MCP server syntax: ' + serverSyntax.stderr);
 const syntaxFile = join(tmpdir(), 'radinvfx-inline-check.mjs');
 await writeFile(syntaxFile, moduleScript);
