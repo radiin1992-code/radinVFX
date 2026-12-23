@@ -177,8 +177,8 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
   }
 
   if(["mirrorX","mirrorY","mirrorZ"].includes(m.type)){
-   const axis=m.type==="mirrorX"?0:m.type==="mirrorY"?1:2,baseCount=p.length/3,baseIndices=indices.slice();
-   for(let i=0;i<p.length;i+=3){const v=[p[i],p[i+1],p[i+2]];v[axis]*=-1;p.push(...v)}
+   const axis=m.type==="mirrorX"?0:m.type==="mirrorY"?1:2,original=p.slice(),baseCount=original.length/3,baseIndices=indices.slice();
+   for(let i=0;i<original.length;i+=3){const v=[original[i],original[i+1],original[i+2]];v[axis]*=-1;p.push(...v)}
    for(let i=0;i<baseIndices.length;i+=3)indices.push(baseIndices[i]+baseCount,baseIndices[i+2]+baseCount,baseIndices[i+1]+baseCount);
    continue;
   }
@@ -187,7 +187,7 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
   if(m.type==="center"||m.type==="normalize"){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],p[i+k]);max[k]=Math.max(max[k],p[i+k])}const mid=min.map((v,k)=>(v+max[k])*.5),span=Math.max(...max.map((v,k)=>v-min[k]),1e-8),scale=m.type==="normalize"?1/span:1;for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++)p[i+k]=(p[i+k]-mid[k])*scale;continue}
   if(m.type==="shell"){
    const normals=new Array(p.length).fill(0);for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const q of [a,b,c])for(let k=0;k<3;k++)normals[q+k]+=n[k]}
-   const base=p.length/3,thickness=Math.max(.001,Math.abs(amount));for(let i=0;i<p.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p.push(p[i]-normals[i]/n*thickness,p[i+1]-normals[i+1]/n*thickness,p[i+2]-normals[i+2]/n*thickness)}const old=indices.slice();for(let i=0;i<old.length;i+=3)indices.push(old[i]+base,old[i+2]+base,old[i+1]+base);continue;
+   const original=p.slice(),base=original.length/3,thickness=Math.max(.001,Math.abs(amount));for(let i=0;i<original.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p.push(original[i]-normals[i]/n*thickness,original[i+1]-normals[i+1]/n*thickness,original[i+2]-normals[i+2]/n*thickness)}const old=indices.slice();for(let i=0;i<old.length;i+=3)indices.push(old[i]+base,old[i+2]+base,old[i+1]+base);continue;
   }
   if(m.type==="extrude"){
    const normals=new Array(p.length).fill(0);
