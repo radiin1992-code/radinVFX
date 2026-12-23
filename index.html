@@ -358,7 +358,7 @@ async function loadRobloxAvatarModel(avatar){
    return 'https://t'+(shard%8)+'.rbxcdn.com/'+encodeURIComponent(hash);
   };
   const manager=new T.LoadingManager();
-  manager.setURLModifier(url=>{if(/^(data:|blob:|https?:\/\/[^/]*rbxcdn\.com\/)/i.test(url))return url;return cdnForHash(url)});
+  manager.setURLModifier(url=>{if(/^(data:|blob:)/i.test(url))return url;return cdnForHash(url)});
   let materials=null;
   if(typeof payload.mtl==='string'&&payload.mtl.trim()){
    const mtlLoader=new MTLLoader(manager);materials=mtlLoader.parse(payload.mtl,'https://t0.rbxcdn.com/');
