@@ -36,9 +36,10 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation"],
+        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
+        "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
         "note": "Cloud Python processing engine; real-time viewport remains in browser WebGL."
     }
 
@@ -90,6 +91,80 @@ def _graph_order(nodes: list[dict], links: list[dict]) -> list[dict]:
     if len(ordered) != len(by_id):
         raise HTTPException(422, "Effect graph contains a cycle")
     return ordered
+
+
+
+def _mesh_metrics(payload: dict) -> dict:
+    if not isinstance(payload, dict):
+        raise HTTPException(422, "Request body must be an object")
+    positions = payload.get("positions")
+    indices = payload.get("indices")
+    if not isinstance(positions, list) or not isinstance(indices, list):
+        raise HTTPException(422, "positions and indices must be arrays")
+    if len(positions) % 3 or len(positions) > 300_000:
+        raise HTTPException(422, "Mesh must contain 3D vertices and at most 100,000 vertices")
+    if len(indices) % 3 or len(indices) > 900_000:
+        raise HTTPException(422, "Mesh must contain triangle indices and at most 300,000 triangles")
+    vertices = []
+    for i in range(0, len(positions), 3):
+        try:
+            point = tuple(float(positions[i + j]) for j in range(3))
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(422, "Vertex coordinates must be finite numbers")
+        if not all(math.isfinite(v) for v in point):
+            raise HTTPException(422, "Vertex coordinates must be finite numbers")
+        vertices.append(point)
+    triangles = []
+    for i in range(0, len(indices), 3):
+        tri = []
+        for raw in indices[i:i + 3]:
+            if isinstance(raw, bool) or not isinstance(raw, int) or raw < 0 or raw >= len(vertices):
+                raise HTTPException(422, "Triangle index is outside the vertex buffer")
+            tri.append(raw)
+        triangles.append(tuple(tri))
+    if not vertices or not triangles:
+        raise HTTPException(422, "Mesh must contain at least one vertex and one triangle")
+    mins = [min(v[k] for v in vertices) for k in range(3)]
+    maxs = [max(v[k] for v in vertices) for k in range(3)]
+    edges = {}
+    area = 0.0
+    signed_volume = 0.0
+    degenerate = 0
+    for a, b, c in triangles:
+        va, vb, vc = vertices[a], vertices[b], vertices[c]
+        ab = tuple(vb[k] - va[k] for k in range(3))
+        ac = tuple(vc[k] - va[k] for k in range(3))
+        cross = (ab[1]*ac[2]-ab[2]*ac[1], ab[2]*ac[0]-ab[0]*ac[2], ab[0]*ac[1]-ab[1]*ac[0])
+        twice_area = math.sqrt(sum(v*v for v in cross))
+        if twice_area <= 1e-10:
+            degenerate += 1
+        area += twice_area * .5
+        signed_volume += (va[0]*(vb[1]*vc[2]-vb[2]*vc[1]) + va[1]*(vb[2]*vc[0]-vb[0]*vc[2]) + va[2]*(vb[0]*vc[1]-vb[1]*vc[0])) / 6.0
+        for edge in ((a,b),(b,c),(c,a)):
+            key = tuple(sorted(edge))
+            edges[key] = edges.get(key, 0) + 1
+    boundary = sum(1 for count in edges.values() if count == 1)
+    non_manifold = sum(1 for count in edges.values() if count > 2)
+    return {
+        "ok": True,
+        "vertices": len(vertices),
+        "triangles": len(triangles),
+        "edges": len(edges),
+        "bounds": {"min": mins, "max": maxs, "size": [maxs[k]-mins[k] for k in range(3)]},
+        "surface_area": round(area, 8),
+        "signed_volume": round(signed_volume, 8),
+        "volume": round(abs(signed_volume), 8),
+        "boundary_edges": boundary,
+        "non_manifold_edges": non_manifold,
+        "degenerate_faces": degenerate,
+        "watertight": boundary == 0 and non_manifold == 0 and degenerate == 0,
+    }
+
+
+@app.post("/v1/mesh/analyze")
+def analyze_mesh(payload: dict):
+    return _mesh_metrics(payload)
+
 
 
 def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
