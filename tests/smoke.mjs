@@ -36,11 +36,14 @@ await rm(cloudflareSyntaxFile, { force: true });
 assert.equal(cloudflareSyntax.status, 0, 'Cloudflare Worker syntax: ' + cloudflareSyntax.stderr);
 const { onRequest: storageHandler } = await import('../functions/api/storage/scene/[id].js');
 const { onRequest: historyHandler } = await import('../functions/api/storage/history/[id].js');
+const { onRequest: tokenHandler } = await import('../functions/api/storage/token/[id].js');
 const d1Rows = new Map();
 const historyRows = new Map();
+const revokedD1 = new Set();
 const mockD1 = { prepare(sql) { return { bind(...values) {
   return {
     first: async () => {
+      if (sql.includes('FROM revoked_tokens')) return revokedD1.has(values[0]) ? { token_id: values[0] } : null;
       if (sql.includes('FROM scene_versions') && sql.includes('version_id = ?')) {
         const row = historyRows.get(values[values.length-1]);
         return row && row.token_id === values[0] || row && sql.includes('SELECT created_at') ? (row ? { ...row, created_at: row.created_at } : null) : null;
@@ -52,6 +55,7 @@ const mockD1 = { prepare(sql) { return { bind(...values) {
       if (sql.startsWith('INSERT INTO scenes')) d1Rows.set(values[0], { scene_json: values[1], updated_at: '2026-01-01T00:00:00Z' });
       else if (sql.startsWith('DELETE FROM scenes')) d1Rows.delete(values[0]);
       else if (sql.startsWith('INSERT INTO scene_versions')) historyRows.set(values[0], { version_id: values[0], token_id: values[1], label: values[2], project_json: values[3], created_at: '2026-01-01T00:00:00Z' });
+      else if (sql.startsWith('INSERT OR IGNORE INTO revoked_tokens')) revokedD1.add(values[0]);
       else if (sql.startsWith('DELETE FROM scene_versions') && sql.includes('version_id = ?')) { const row=historyRows.get(values[1]); if(row?.token_id===values[0])historyRows.delete(values[1]); }
       return { success: true, meta: { changes: 1 } };
     }
@@ -75,6 +79,13 @@ const historyRead = await historyHandler({ request: new Request('https://pages.t
 assert.deepEqual((await historyRead.json()).project.objects, [{ id: 'v1', className: 'Part' }], 'Pages Function retrieves a full project snapshot');
 const historyDelete = await historyHandler({ request: new Request('https://pages.test/api/storage/history/' + storageId + '?versionId=' + savedVersion.id, { method: 'DELETE', headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
 assert.equal(historyDelete.status, 200, 'Pages Function deletes a selected version');
+const tokenStatusBefore = await tokenHandler({ request: new Request('https://pages.test/api/storage/token/' + storageId, { headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.equal((await tokenStatusBefore.json()).revoked, false, 'new MCP tokens are not revoked by default');
+const tokenRevocation = await tokenHandler({ request: new Request('https://pages.test/api/storage/token/' + storageId, { method: 'DELETE', headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.equal(tokenRevocation.status, 200, 'Pages Function persists token revocation');
+const tokenStatusAfter = await tokenHandler({ request: new Request('https://pages.test/api/storage/token/' + storageId, { headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.equal((await tokenStatusAfter.json()).revoked, true, 'Pages Function reports revoked tokens across requests');
+
 
 
 
