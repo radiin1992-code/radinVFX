@@ -55,4 +55,24 @@ await call('tools/call',{name:'animation_resume',arguments:{}});
 await call('tools/call',{name:'animation_seek',arguments:{time:1}});
 await call('tools/call',{name:'animation_set_speed',arguments:{speed:2}});
 await call('tools/call',{name:'animation_stop',arguments:{}});
+
+const vfxNames=['vfx_list','vfx_create_emitter','vfx_update','vfx_emit','vfx_create_attachment','vfx_create_beam','vfx_create_trail','vfx_create_light','vfx_set_enabled','vfx_delete','vfx_validate','vfx_export_luau'];
+for(const name of vfxNames) assert.ok(names.includes(name),'missing MCP tool '+name);
+const emitter=JSON.parse((await call('tools/call',{name:'vfx_create_emitter',arguments:{name:'VOID_Sparks',rate:80,lifetime:[0.2,0.8],speed:[4,12],lightEmission:0.8}})).content[0].text);
+assert.equal(emitter.className,'ParticleEmitter');
+await call('tools/call',{name:'vfx_emit',arguments:{id:emitter.id,count:120,delay:0.1}});
+await call('tools/call',{name:'vfx_update',arguments:{id:emitter.id,properties:{drag:2,timeScale:0.8}}});
+const at0=JSON.parse((await call('tools/call',{name:'vfx_create_attachment',arguments:{name:'VOID_A0',parent:'VOID_CORE'}})).content[0].text);
+const at1=JSON.parse((await call('tools/call',{name:'vfx_create_attachment',arguments:{name:'VOID_A1',parent:'VOID_CORE',position:[0,2,0]}})).content[0].text);
+await call('tools/call',{name:'vfx_create_beam',arguments:{name:'VOID_Beam',attachment0:at0.id,attachment1:at1.id,width0:2,width1:0.1}});
+await call('tools/call',{name:'vfx_create_trail',arguments:{name:'VOID_Trail',attachment0:at0.id,attachment1:at1.id,lifetime:0.7}});
+await call('tools/call',{name:'vfx_create_light',arguments:{name:'VOID_Glow',brightness:3,range:18}});
+const vfxValidation=JSON.parse((await call('tools/call',{name:'vfx_validate',arguments:{}})).content[0].text);
+assert.equal(vfxValidation.valid,true);
+const vfxExport=JSON.parse((await call('tools/call',{name:'vfx_export_luau',arguments:{model_name:'VOID'}})).content[0].text);
+assert.ok(vfxExport.luau.includes('ParticleEmitter'));
+assert.ok(vfxExport.luau.includes('HttpService'));
+await call('tools/call',{name:'vfx_set_enabled',arguments:{id:emitter.id,enabled:false}});
+await call('tools/call',{name:'vfx_delete',arguments:{id:emitter.id}});
+
 console.log('radinVFX animation MCP tests passed');
