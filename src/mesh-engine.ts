@@ -1,0 +1,100 @@
+export type MeshModifier={type:string;amount?:number;seed?:number};
+export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number};
+const TAU=Math.PI*2;
+const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
+const finite=(v:unknown,d:number)=>Number.isFinite(Number(v))?Number(v):d;
+function pushQuad(indices:number[],a:number,b:number,c:number,d:number){indices.push(a,b,d,b,c,d)}
+function lathe(profile:[number,number][],segments:number):MeshData{
+ const positions:number[]=[],indices:number[]=[];
+ for(let j=0;j<profile.length;j++){const [r,y]=profile[j];for(let i=0;i<=segments;i++){const a=i/segments*TAU;positions.push(Math.cos(a)*r,y,Math.sin(a)*r)}}
+ const row=segments+1;for(let j=0;j<profile.length-1;j++)for(let i=0;i<segments;i++){const a=j*row+i,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+ return finish(positions,indices);
+}
+function finish(positions:number[],indices:number[]):MeshData{return{positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3}}
+function sphere(detail:number,icosphere=false):MeshData{
+ const seg=icosphere?Math.max(12,detail*2):detail*2,rings=detail;
+ const positions:number[]=[],indices:number[]=[];
+ for(let y=0;y<=rings;y++){const v=y/rings,phi=v*Math.PI;for(let x=0;x<=seg;x++){const u=x/seg*TAU;positions.push(Math.sin(phi)*Math.cos(u),Math.cos(phi),Math.sin(phi)*Math.sin(u))}}
+ const row=seg+1;for(let y=0;y<rings;y++)for(let x=0;x<seg;x++){const a=y*row+x,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+ return finish(positions,indices);
+}
+function torus(detail:number,minor=.28):MeshData{
+ const radial=detail, tubular=detail*2,positions:number[]=[],indices:number[]=[];
+ for(let i=0;i<=radial;i++){const u=i/radial*TAU;for(let j=0;j<=tubular;j++){const v=j/tubular*TAU;const r=1+minor*Math.cos(v);positions.push(r*Math.cos(u),minor*Math.sin(v),r*Math.sin(u))}}
+ const row=tubular+1;for(let i=0;i<radial;i++)for(let j=0;j<tubular;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+ return finish(positions,indices);
+}
+function cylinder(detail:number,top=1,bottom=1):MeshData{
+ const profile:[number,number][]=[[0,-.5],[bottom,-.5],[bottom*.96,-.46],[top*.96,.46],[top,.5],[0,.5]];
+ return lathe(profile,detail*2);
+}
+function plane(detail:number):MeshData{
+ const n=detail,positions:number[]=[],indices:number[]=[];
+ for(let z=0;z<=n;z++)for(let x=0;x<=n;x++)positions.push(x/n-0.5,0,z/n-0.5);
+ const row=n+1;for(let z=0;z<n;z++)for(let x=0;x<n;x++){const a=z*row+x;pushQuad(indices,a,a+row,a+row+1,a+1)}
+ return finish(positions,indices);
+}
+function helix(detail:number):MeshData{
+ const turns=3,steps=detail*turns,radial=8,radius=.62,tube=.12,positions:number[]=[],indices:number[]=[];
+ for(let i=0;i<=steps;i++){const t=i/steps*turns*TAU,center=[radius*Math.cos(t),i/steps-0.5,radius*Math.sin(t)];for(let j=0;j<=radial;j++){const a=j/radial*TAU;positions.push(center[0]+tube*Math.cos(a)*Math.cos(t),center[1]+tube*Math.sin(a),center[2]+tube*Math.cos(a)*Math.sin(t))}}
+ const row=radial+1;for(let i=0;i<steps;i++)for(let j=0;j<radial;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+ return finish(positions,indices);
+}
+function gear(detail:number):MeshData{
+ const teeth=clamp(Math.round(detail/2),6,32),profile:[number,number][]=[];
+ for(let i=0;i<teeth*4;i++){const a=i/(teeth*4)*TAU;const k=i%4,r=k===0||k===3?.78:1;profile.push([r,.5*Math.cos(a)])}
+ return lathe(profile,Math.max(24,teeth*4));
+}
+function star(detail:number):MeshData{
+ const points=clamp(Math.round(detail/2),5,32),profile:[number,number][]=[];
+ for(let i=0;i<=points*2;i++){const a=i/(points*2)*TAU, r=i%2===0?1:.42;profile.push([r,.5*Math.cos(a)])}
+ return lathe(profile,Math.max(24,points*4));
+}
+function heart(detail:number):MeshData{
+ const profile:[number,number][]=[];const count=detail*4;
+ for(let i=0;i<=count;i++){const t=i/count*TAU,x=16*Math.pow(Math.sin(t),3)/18,y=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/18;profile.push([Math.max(.001,Math.hypot(x,y)),.5*Math.atan2(y,x)])}
+ return lathe(profile,Math.max(24,detail*2));
+}
+export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[]):MeshData{
+ const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
+ let data:MeshData;
+ switch(type){
+ case "Sphere":case "Head":case "Icosphere":case "UVSphere":data=sphere(detail,type==="Icosphere");break;
+ case "Torus":data=torus(detail);break;
+ case "TorusKnot":{data=torus(detail,.16);data=deform(data,[{type:"twist",amount:2.4}]);break}
+ case "Cylinder":case "Tube":data=cylinder(detail);break;
+ case "Cone":data=cylinder(detail,0,1);break;
+ case "Capsule":{const p:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,.5+Math.cos(a)*.5])}for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,-.5+Math.cos(a)*.5])}data=lathe(p,detail*2);break}
+ case "Plane":case "Grid":data=plane(detail);break;
+ case "Ring":data=torus(detail,.07);break;
+ case "Helix":data=helix(detail);break;
+ case "Gear":data=gear(detail);break;
+ case "Star":data=star(detail);break;
+ case "Heart":data=heart(detail);break;
+ case "Crystal":{data=cylinder(detail,.05,1);data=deform(data,[{type:"taper",amount:.9},{type:"noise",amount:.08,seed:7}]);break}
+ case "Wedge":data=finish([-.5,-.5,-.5,.5,-.5,-.5,-.5,-.5,.5,.5,-.5,.5,-.5,.5,.5,.5,.5,.5],[0,2,1,1,2,3,0,1,5,0,5,4,0,4,2,2,4,5,1,3,5,3,4,5]);break;
+ case "Brick":data=finish([-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);break;
+ default:data=sphere(detail);break;
+ }
+ return modifiers.length?deform(data,modifiers):data;
+}
+export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
+ let p=input.positions.slice();const indices=input.indices,adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
+ for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];adj[a].add(b);adj[a].add(c);adj[b].add(a);adj[b].add(c);adj[c].add(a);adj[c].add(b)}
+ for(const m of modifiers){const amount=clamp(finite(m.amount,.2),-4,4);
+ if(m.type==="smooth"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
+ else for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,y,z)||1;
+ switch(m.type){
+ case "inflate":p[i]=x+x/r*amount;p[i+1]=y+y/r*amount;p[i+2]=z+z/r*amount;break;
+ case "twist":{const a=y*amount,c=Math.cos(a),s=Math.sin(a);p[i]=x*c-z*s;p[i+2]=x*s+z*c;break}
+ case "bend":{const a=x*amount,c=Math.cos(a),s=Math.sin(a);p[i+1]=y*c-z*s;p[i+2]=y*s+z*c;break}
+ case "taper":{const f=clamp(1+y*amount,.08,4);p[i]*=f;p[i+2]*=f;break}
+ case "wave":p[i+1]+=Math.sin(x*5+z*4)*amount;break;
+ case "noise":{const seed=finite(m.seed,13),q=Math.sin((i+seed)*12.9898)*43758.5453,n=(q-Math.floor(q))*2-1;p[i]+=n*amount;p[i+1]+=Math.sin((i+seed)*78.233)*amount;p[i+2]+=Math.cos((i+seed)*31.71)*amount;break}
+ }
+ }}
+ }
+ return{positions:p,indices:indices.slice(),vertexCount:p.length/3,triangleCount:indices.length/3};
+}
+export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick"] as const;
+export const MESH_MODIFIERS=["smooth","inflate","twist","bend","taper","wave","noise"] as const;
