@@ -28,7 +28,30 @@ const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mj
 await writeFile(cloudflareSyntaxFile, cloudflareWorker);
 const cloudflareSyntax = spawnSync(process.execPath, ['--check', cloudflareSyntaxFile], { encoding: 'utf8' });
 await rm(cloudflareSyntaxFile, { force: true });
+
 assert.equal(cloudflareSyntax.status, 0, 'Cloudflare Worker syntax: ' + cloudflareSyntax.stderr);
+const { onRequest: storageHandler } = await import('../functions/api/storage/scene/[id].js');
+const d1Rows = new Map();
+const mockD1 = { prepare(sql) { return { bind(...values) {
+  return {
+    first: async () => { const row = d1Rows.get(values[0]); return row ? { scene_json: row.scene_json, updated_at: row.updated_at } : null; },
+    run: async () => {
+      if (sql.startsWith('INSERT INTO scenes')) d1Rows.set(values[0], { scene_json: values[1], updated_at: '2026-01-01T00:00:00Z' });
+      else if (sql.startsWith('DELETE FROM scenes')) d1Rows.delete(values[0]);
+      return { success: true };
+    }
+  };
+} }; } };
+const storageEnv = { RADINVFX_STORAGE_KEY: 'ci-pages-secret', RADINVFX_DB: mockD1 };
+const storageId = 'ci-project-token-id-123456789';
+const storageHeaders = { 'x-radin-storage-key': 'ci-pages-secret', 'content-type': 'application/json' };
+const storageWrite = await storageHandler({ request: new Request('https://pages.test/api/storage/scene/' + storageId, { method: 'PUT', headers: storageHeaders, body: JSON.stringify({ objects: [{ id: 'persisted', className: 'Part' }] }) }), env: storageEnv, params: { id: storageId } });
+assert.equal(storageWrite.status, 200, 'Pages Function writes scenes to D1');
+const storageRead = await storageHandler({ request: new Request('https://pages.test/api/storage/scene/' + storageId, { headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.deepEqual((await storageRead.json()).objects, [{ id: 'persisted', className: 'Part' }], 'Pages Function reads scenes from D1');
+const storageUnauthorized = await storageHandler({ request: new Request('https://pages.test/api/storage/scene/' + storageId), env: storageEnv, params: { id: storageId } });
+assert.equal(storageUnauthorized.status, 401, 'Pages Function rejects requests without the storage secret');
+
 
 assert.ok(!html.includes('}\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
 assert.ok(html.includes('function validateScene()'), 'scene validator exists');
