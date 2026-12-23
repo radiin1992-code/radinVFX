@@ -22,7 +22,7 @@ assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML seri
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
 const emitterStart=moduleScript.indexOf('function emitterXml(o){');
 const emitterEnd=moduleScript.indexOf('function beamTrailXml(o){',emitterStart);
-const emitterContext={xmlColorSequence:()=> '0 1 1 1 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',
+let emitterUuid=0;const emitterContext={crypto:{randomUUID:()=>String(++emitterUuid).padStart(32,'0')},xmlColorSequence:()=> '0 1 1 1 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',
   xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),
   xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>'};
 vm.runInNewContext(moduleScript.slice(emitterStart,emitterEnd)+'\nthis.emitterXml=emitterXml;',emitterContext);
