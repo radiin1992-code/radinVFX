@@ -11,6 +11,19 @@ function lathe(profile:[number,number][],segments:number):MeshData{
  return finish(positions,indices);
 }
 function finish(positions:number[],indices:number[]):MeshData{return{positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3}}
+function icosphere(detail:number):MeshData{
+ const t=(1+Math.sqrt(5))/2;
+ let vertices:number[][]=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
+ let faces:number[][]=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ const normalize=(v:number[])=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n)};
+ vertices=vertices.map(normalize);
+ const levels=clamp(Math.round(Math.log2(Math.max(8,detail)/8)),0,3);
+ for(let level=0;level<levels;level++){
+  const cache=new Map<string,number>(),mid=(a:number,b:number)=>{const key=a<b?a+":"+b:b+":"+a;if(cache.has(key))return cache.get(key)!;const v=normalize(vertices[a].map((x,i)=>(x+vertices[b][i])*.5));const id=vertices.length;vertices.push(v);cache.set(key,id);return id};
+  const next:number[][]=[];for(const [a,b,c] of faces){const ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);next.push([a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca])}faces=next;
+ }
+ return finish(vertices.flat(),faces.flat());
+}
 function sphere(detail:number,icosphere=false):MeshData{
  const seg=icosphere?Math.max(12,detail*2):detail*2,rings=detail;
  const positions:number[]=[],indices:number[]=[];
@@ -67,7 +80,7 @@ function heart(detail:number):MeshData{
  const count=detail*4,positions:number[]=[],indices:number[]=[];
  for(let side=0;side<2;side++)for(let i=0;i<count;i++){const t=i/count*TAU,x=16*Math.pow(Math.sin(t),3)/18,y=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/18;positions.push(x,y,side?-.12:.12)}
  const front=count*2,back=front+1;positions.push(0,0,.12,0,0,-.12);
- for(let i=0;i<count;i++){const n=(i+1)%count;indices.push(front,i,n);indices.push(back,count+n,count+i);indices.push(i,count+i,count+n);indices.push(i,count+n,n)}
+ for(let i=0;i<count;i++){const n=(i+1)%count;indices.push(front,n,i);indices.push(back,count+i,count+n);indices.push(i,count+i,count+n);indices.push(i,count+n,n)}
  return finish(positions,indices);
 }
 
@@ -75,7 +88,7 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
  let data:MeshData;
  switch(type){
- case "Sphere":case "Head":case "Icosphere":case "UVSphere":data=sphere(detail,type==="Icosphere");break;
+ case "Sphere":case "Head":case "UVSphere":data=sphere(detail);break;\n case "Icosphere":data=icosphere(detail);break;
  case "Torus":data=torus(detail);break;
  case "TorusKnot":data=torusKnot(detail);break
  case "Cylinder":case "Tube":data=cylinder(detail);break;
