@@ -26,6 +26,8 @@ assert.ok(studioBridge.includes('findNode("ColorOverLife")') && studioBridge.inc
 assert.ok(studioBridge.includes('MeshPart skipped (valid meshId is required)'), 'MeshPart without a real mesh asset is not replaced with a fake primitive');
 assert.ok(html.includes("field('Mesh asset URI','meshId'") && html.includes('Mesh scale') && html.includes('Mesh offset'), 'MeshPart and SpecialMesh asset controls are present');
 assert.ok(html.includes("field('Cone angle','angle'") && html.includes("field('Texture asset URI','texture',o.properties.texture||''") && html.includes("['shadows','Shadows']"), 'Light and Beam/Trail property controls are present');
+assert.ok(html.includes("<token name=\"TextureMode\">'+textureMode+'</token>") && html.includes("<Content name=\"Texture\"><url>"), 'RBXMX writes Beam/Trail texture and enum properties');
+assert.ok(html.includes("String(p.texture).startsWith('rbxasset://')") && html.includes("<token name=\"Face\">"), 'RBXMX validates asset URIs and serializes light face enum');
 assert.ok(studioBridge.includes('instance.Angle = math.clamp') && studioBridge.includes('instance.Shadows = properties.shadows == true') && studioBridge.includes('effect.TextureMode = textureModes') && studioBridge.includes('effect.CurveSize0 =') && studioBridge.includes('effect.WidthScale = NumberSequence.new'), 'Studio bridge imports light cone and Beam/Trail texture settings');
 
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
