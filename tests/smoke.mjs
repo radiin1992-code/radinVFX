@@ -12,6 +12,18 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
+assert.ok(html.includes('id="lobby"') && html.includes('id="lobbyEnter"') && html.includes('id="lobbyNew"') && html.includes('id="lobbyMcp"'), 'blocky launch lobby exposes working editor, new project and MCP entry points');
+assert.ok(html.includes("font-family:'Oxanium'") && html.includes("font-family:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
+assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api('/api/token')") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
+assert.ok(moduleScript.includes("API_BASE+'/mcp'") && moduleScript.includes("API_BASE+data.endpoint"), 'MCP connection dialog shows the Cloudflare endpoint');
+const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+assert.ok(cloudflareWorker.includes('radinvfx-studio.onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
+const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mjs');
+await writeFile(cloudflareSyntaxFile, cloudflareWorker);
+const cloudflareSyntax = spawnSync(process.execPath, ['--check', cloudflareSyntaxFile], { encoding: 'utf8' });
+await rm(cloudflareSyntaxFile, { force: true });
+assert.equal(cloudflareSyntax.status, 0, 'Cloudflare Worker syntax: ' + cloudflareSyntax.stderr);
+
 assert.ok(!html.includes('}\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
 assert.ok(html.includes('function validateScene()'), 'scene validator exists');
 assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed before download');
