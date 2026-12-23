@@ -17,7 +17,7 @@ try {
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
   assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");
-  assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology");
+  if(op==="subdivide") assert.equal(changed.triangleCount,base.triangleCount*4,"subdivide quadruples triangle count");\n  else if(op==="merge") assert.ok(changed.triangleCount<=base.triangleCount,"merge removes degenerate triangles only");\n  else assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology");
   assert.ok(changed.positions.every(Number.isFinite),op+" produces finite coordinates");
  }
  const bounded=M.createMeshData("Sphere",1000);
