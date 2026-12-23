@@ -3,6 +3,7 @@ import { readFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:http';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomInt } from 'node:crypto';
 import vm from 'node:vm';
@@ -145,10 +146,29 @@ const syntax = spawnSync(process.execPath, ['--check', syntaxFile], { encoding: 
 await rm(syntaxFile, { force: true });
 assert.equal(syntax.status, 0, 'browser module syntax: ' + syntax.stderr);
 
-const port = 32000 + randomInt(10000);
+const port = 32000 + randomInt(9000);
+const storagePort = port + 1;
+const restartPort = port + 2;
+const storageRows = new Map();
+const storageServer = createServer(async (req, res) => {
+  const send = (data, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
+  if (req.headers['x-radin-storage-key'] !== 'ci-storage-secret') return send({ error: 'Unauthorized' }, 401);
+  const id = decodeURIComponent(new URL(req.url, 'http://localhost').pathname.split('/').pop());
+  if (req.method === 'GET') return send({ objects: storageRows.get(id) || [] });
+  if (req.method === 'DELETE') { storageRows.delete(id); return send({ ok: true, deleted: true }); }
+  if (req.method === 'PUT') {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    try { const body = JSON.parse(raw); storageRows.set(id, body.objects); return send({ ok: true, count: body.objects.length }); }
+    catch { return send({ error: 'Invalid JSON' }, 400); }
+  }
+  return send({ error: 'Method not allowed' }, 405);
+});
+await new Promise(resolve => storageServer.listen(storagePort, '127.0.0.1', resolve));
+const serverEnv = { ...process.env, PORT: String(port), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum', RADINVFX_STORAGE_URL: 'http://127.0.0.1:' + storagePort, RADINVFX_STORAGE_KEY: 'ci-storage-secret' };
 const child = spawn(process.execPath, ['mcp/server.js'], {
   cwd: process.cwd(),
-  env: { ...process.env, PORT: String(port), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum' },
+  env: serverEnv,
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let childOutput='';child.stdout.on('data',d=>childOutput+=d);child.stderr.on('data',d=>childOutput+=d);
@@ -206,8 +226,7 @@ try {
   await client.close();
   child.kill('SIGTERM');
   await delay(250);
-  const restartPort = port + 1;
-  const restarted = spawn(process.execPath, ['mcp/server.js'], { cwd: process.cwd(), env: { ...process.env, PORT: String(restartPort), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  const restarted = spawn(process.execPath, ['mcp/server.js'], { cwd: process.cwd(), env: { ...serverEnv, PORT: String(restartPort) }, stdio: ['ignore', 'pipe', 'pipe'] });
   let restartOutput=''; restarted.stdout.on('data',d=>restartOutput+=d); restarted.stderr.on('data',d=>restartOutput+=d);
   const restartBase='http://127.0.0.1:'+restartPort;
   try {
@@ -216,7 +235,9 @@ try {
     assert.ok(restartHealthy,'server restarts with stable signing secret. child output: '+restartOutput);
     const restored=await fetch(restartBase+'/api/scene',{headers});
     assert.equal(restored.status,200,'signed MCP token remains valid after server restart');
-    assert.deepEqual((await restored.json()).objects,[],'in-memory scene is recreated after restart; local autosave can resync it');
+    const restoredScene = (await restored.json()).objects;
+    assert.equal(restoredScene.length, 2, 'scene objects survive a complete MCP server restart through persistent storage');
+    assert.ok(restoredScene.some(o => o.name === 'SmokeTestPart') && restoredScene.some(o => o.name === 'CIEmitter'), 'REST and MCP scene edits are both restored from persistent storage');
     const revoke = await fetch(restartBase + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
     assert.equal(revoke.status, 200);
     assert.equal((await fetch(restartBase + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
@@ -224,4 +245,5 @@ try {
   console.log('radinVFX smoke tests passed: browser syntax, autosave, restart-safe signed tokens, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
   child.kill('SIGTERM');
+  await new Promise(resolve => storageServer.close(resolve));
 }
