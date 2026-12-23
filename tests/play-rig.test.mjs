@@ -39,5 +39,6 @@ for (const feature of [
 ]) assert.ok(html.includes(feature), 'missing Roblox third-person controller feature: ' + feature);
 assert.ok(!html.includes('function loadRobloxAvatarThumbnail') && !html.includes('photoSprite'), 'Play must use a 3D character, not a 2D avatar image');
 assert.ok(html.includes('new T.BufferGeometry()') && html.includes('geometry.computeVertexNormals()'), 'Roblox avatar triangles must be rebuilt into animatable segment meshes');
+assert.ok(html.includes('mesh.parent?.remove(mesh)') && html.includes('mesh.geometry?.dispose()'), 'static source meshes must be replaced, not duplicated beneath the animated rig');
 assert.ok(html.includes("set('leftWrist'") && html.includes("set('rightAnkle'"), 'arm and leg end joints must animate');
 console.log('R15 character rig and animation smoke test passed.');
