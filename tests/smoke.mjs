@@ -19,6 +19,16 @@ assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'part
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
+assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
+const emitterStart=moduleScript.indexOf('function emitterXml(o){');
+const emitterEnd=moduleScript.indexOf('function beamTrailXml(o){',emitterStart);
+const emitterContext={xmlColorSequence:()=> '0 1 1 1 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',
+  xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),
+  xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>'};
+vm.runInNewContext(moduleScript.slice(emitterStart,emitterEnd)+'\nthis.emitterXml=emitterXml;',emitterContext);
+const emitterXml=emitterContext.emitterXml({name:'SmokeEmitter',color:'#ffffff',properties:{texture:'rbxassetid://12345',rate:20,lifetime:1,speed:2,spreadAngle:15,particleSize:.2,gravity:-1,lightEmission:.6,lightInfluence:.25,rotationMin:10,rotationMax:90,rotSpeedMin:-20,rotSpeedMax:30,zOffset:1}});
+for(const fragment of ['rbxassetid://12345','<float name="LightEmission">0.6</float>','<float name="LightInfluence">0.25</float>','<NumberRange name="Rotation">10 90</NumberRange>','<NumberRange name="RotSpeed">-20 30</NumberRange>','<float name="ZOffset">1</float>'])assert.ok(emitterXml.includes(fragment),'ParticleEmitter export includes '+fragment);
+
 assert.ok(html.includes("if(['Beam','Trail'].includes(o.className)){supported++;return beamTrailXml(o)}"), 'Beam and Trail are included in export');
 const rgbStart=moduleScript.indexOf('function xmlRgb(hex){');
 const rgbEnd=moduleScript.indexOf('function xmlColor3(hex){',rgbStart);
@@ -92,6 +102,8 @@ try {
   assert.equal(invalid.status, 400, 'invalid scene is rejected');
   const invalidGraph = await fetch(base + '/api/scene', { method: 'PUT', headers, body: JSON.stringify({ objects: [{ ...object, id: 'bad-graph', className: 'ParticleEmitter', properties: { graph: [], links: [null] } }] }) });
   assert.equal(invalidGraph.status, 400, 'malformed particle graph links are rejected safely');
+  const invalidTexture = await fetch(base + '/api/scene', { method: 'PUT', headers, body: JSON.stringify({ objects: [{ ...object, id: 'bad-texture', className: 'ParticleEmitter', properties: { texture: 'https://bad.example/image.png' } }] }) });
+  assert.equal(invalidTexture.status, 400, 'external texture URLs are rejected');
   const transport = new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { Authorization: 'Bearer ' + token } } });
   const client = new Client({ name: 'radinVFX-ci-smoke', version: '1.0.0' });
   await client.connect(transport);
