@@ -22,6 +22,7 @@ assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML seri
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
 assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox-style Baseplate') && html.includes('texture.repeat.set(32,32)'), 'viewport includes a studded Roblox-style baseplate');
+assert.ok(html.includes('grid.visible=false') && html.includes('id="grid">Grid: off'), 'viewport starts with the studded Baseplate instead of the editor grid');
 assert.ok(html.includes('id="playBtn"') && html.includes('id="stopPlayBtn"') && html.includes('function startPlay()') && html.includes('function stopPlay()'), 'Play and Stop controls enter and exit play mode');
 assert.ok(html.includes('function makePlayer()') && html.includes('function updatePlayer(dt)') && html.includes('function movePlayer(dx,dz)'), 'play mode spawns a controllable third-person avatar');
 assert.ok(html.includes('id="stickBase"') && html.includes('id="jumpBtn"') && html.includes('bindPlayControls()'), 'mobile play mode includes touch movement and jump controls');
