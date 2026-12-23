@@ -29,8 +29,9 @@ const port = 32000 + randomInt(10000);
 const child = spawn(process.execPath, ['mcp/server.js'], {
   cwd: process.cwd(),
   env: { ...process.env, PORT: String(port) },
-  stdio: 'ignore'
+  stdio: ['ignore', 'pipe', 'pipe']
 });
+let childOutput='';child.stdout.on('data',d=>childOutput+=d);child.stderr.on('data',d=>childOutput+=d);
 const base = 'http://127.0.0.1:' + port;
 try {
   let healthy = false;
