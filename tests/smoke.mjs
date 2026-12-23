@@ -148,7 +148,7 @@ assert.equal(syntax.status, 0, 'browser module syntax: ' + syntax.stderr);
 const port = 32000 + randomInt(10000);
 const child = spawn(process.execPath, ['mcp/server.js'], {
   cwd: process.cwd(),
-  env: { ...process.env, PORT: String(port) },
+  env: { ...process.env, PORT: String(port), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum' },
   stdio: ['ignore', 'pipe', 'pipe']
 });
 let childOutput='';child.stdout.on('data',d=>childOutput+=d);child.stderr.on('data',d=>childOutput+=d);
@@ -165,7 +165,8 @@ try {
   const tokenData = await tokenRes.json();
   const { token } = tokenData;
   assert.ok(token);
-  assert.ok(Number.isFinite(Date.parse(tokenData.expiresAt)) && Date.parse(tokenData.expiresAt) > Date.now(), 'MCP token has a future expiry');
+  assert.equal(tokenData.expiresAt, null, 'stable MCP tokens do not expire on server restarts');
+  assert.equal(tokenData.stable, true, 'token API marks restart-safe signed tokens as stable');
   const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
   const unauthorized = await fetch(base + '/api/scene');
   assert.equal(unauthorized.status, 401);
@@ -203,10 +204,26 @@ try {
   const validation = await client.callTool({ name: 'scene_validate', arguments: {} });
   assert.ok(JSON.parse(validation.content[0].text).valid);
   await client.close();
-  const revoke = await fetch(base + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
-  assert.equal(revoke.status, 200);
-  assert.equal((await fetch(base + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
-  console.log('radinVFX smoke tests passed: browser syntax, autosave, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
+  child.kill('SIGTERM');
+  await delay(250);
+  const restartPort = port + 1;
+  const restarted = spawn(process.execPath, ['mcp/server.js'], { cwd: process.cwd(), env: { ...process.env, PORT: String(restartPort), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum' }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let restartOutput=''; restarted.stdout.on('data',d=>restartOutput+=d); restarted.stderr.on('data',d=>restartOutput+=d);
+  const restartBase='http://127.0.0.1:'+restartPort;
+  try {
+    let restartHealthy=false;
+    for(let i=0;i<50;i++){try{const r=await fetch(restartBase+'/health');if(r.ok){restartHealthy=true;break;}}catch{}await delay(150);}
+    assert.ok(restartHealthy,'server restarts with stable signing secret. child output: '+restartOutput);
+    const restored=await fetch(restartBase+'/api/scene',{headers});
+    assert.equal(restored.status,200,'signed MCP token remains valid after server restart');
+    assert.deepEqual((await restored.json()).objects,[],'in-memory scene is recreated after restart; local autosave can resync it');
+    const revoke = await fetch(restartBase + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+    assert.equal(revoke.status, 200);
+    assert.equal((await fetch(restartBase + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
+  } finally { restarted.kill('SIGTERM'); }
+  /* token revocation is verified against the restarted server above */
+  /*
+  console.log('radinVFX smoke tests passed: browser syntax, autosave, restart-safe signed tokens, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
   child.kill('SIGTERM');
 }
