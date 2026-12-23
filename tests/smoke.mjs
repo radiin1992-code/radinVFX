@@ -221,8 +221,6 @@ try {
     assert.equal(revoke.status, 200);
     assert.equal((await fetch(restartBase + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
   } finally { restarted.kill('SIGTERM'); }
-  /* token revocation is verified against the restarted server above */
-  /*
   console.log('radinVFX smoke tests passed: browser syntax, autosave, restart-safe signed tokens, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
   child.kill('SIGTERM');
