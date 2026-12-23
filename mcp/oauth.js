@@ -79,7 +79,7 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
     token_endpoint_auth_methods_supported: ["none"],
     code_challenge_methods_supported: ["S256"],
     scopes_supported: ["mcp:tools", "offline_access"],
-    client_id_metadata_document_supported: false
+    client_id_metadata_document_supported: false,\n    authorization_response_iss_parameter_supported: true,\n    resource_parameter_supported: true
   };
   const protectedMetadata = {
     resource: RESOURCE,
@@ -157,7 +157,7 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
       await record("delete", "request", requestId);
       const target = new URL(authRequest.redirectUri);
       target.searchParams.set("code", code);
-      target.searchParams.set("state", authRequest.state);
+      target.searchParams.set("state", authRequest.state);\n      target.searchParams.set("iss", ISSUER);
       return r.redirect(302, target.toString());
     } catch (e) { return r.status(503).send("Could not complete authorization: " + escapeHtml(e.message)); }
   });
@@ -170,7 +170,7 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
         const clientId = String(body.client_id || "");
         const redirectUri = String(body.redirect_uri || "");
         const verifier = String(body.code_verifier || "");
-        if (!/^[A-Za-z0-9_-]{40,100}$/.test(code) || !/^[A-Za-z0-9_-]{43,128}$/.test(verifier)) return r.status(400).json({ error: "invalid_grant" });
+        if (!/^[A-Za-z0-9_-]{40,100}$/.test(code) || !/^[A-Za-z0-9._~-]{43,128}$/.test(verifier)) return r.status(400).json({ error: "invalid_grant" });
         const grant = await record("get", "code", code);
         if (!grant || grant.clientId !== clientId || grant.redirectUri !== redirectUri || body.resource !== grant.resource ||
             sha(verifier) !== grant.challenge) return r.status(400).json({ error: "invalid_grant" });
