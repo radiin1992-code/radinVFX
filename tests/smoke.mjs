@@ -21,6 +21,11 @@ assert.ok(html.includes('function orderedGraph') && html.includes('Connect out')
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
+assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox-style Baseplate') && html.includes('texture.repeat.set(32,32)'), 'viewport includes a studded Roblox-style baseplate');
+assert.ok(html.includes('id="playBtn"') && html.includes('id="stopPlayBtn"') && html.includes('function startPlay()') && html.includes('function stopPlay()'), 'Play and Stop controls enter and exit play mode');
+assert.ok(html.includes('function makePlayer()') && html.includes('function updatePlayer(dt)') && html.includes('function movePlayer(dx,dz)'), 'play mode spawns a controllable third-person avatar');
+assert.ok(html.includes('id="stickBase"') && html.includes('id="jumpBtn"') && html.includes('bindPlayControls()'), 'mobile play mode includes touch movement and jump controls');
+assert.ok(html.includes('if(playMode)updatePlayer(dt);else controls.update()'), 'render loop switches from editor orbit controls to player follow camera');
 assert.ok(html.includes('new T.PlaneGeometry') && html.includes('for(const a of [-.34,0,.34])for(const b of [-.34,0,.34])'), 'SurfaceLight preview samples the emitting face instead of using a point light');
 assert.ok(html.includes('Light preview is an approximation; verify final lighting in Roblox Studio.'), 'viewport discloses lighting preview limitations');
 const studioBridge = await readFile(new URL('../studio-plugin/radinVFX-Studio-Bridge.lua', import.meta.url), 'utf8');
