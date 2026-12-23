@@ -180,7 +180,7 @@ body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1
 <div class="char-anim-grid"><label>Duration s <input id="timelineDuration" type="number" min=".1" max="3600" step=".1" value="10"></label><label>FPS <select id="timelineFps"><option>12</option><option>24</option><option selected>30</option><option>60</option><option>120</option></select></label></div>
 <div class="char-anim-grid"><label>Playback × <input id="timelineSpeed" type="number" min=".05" max="8" step=".05" value="1"></label><label>Loop mode <select id="timelineLoop"><option value="once">Once</option><option value="loop" selected>Loop</option><option value="pingpong">Ping-pong</option></select></label></div>
 <div class="field"><label>New key easing</label><select id="timelineEasing"><option value="linear">Linear</option><option value="smooth" selected>Smooth</option><option value="in">Ease In</option><option value="out">Ease Out</option><option value="in_out">Ease In-Out</option><option value="sine">Sine</option><option value="cubic">Cubic</option><option value="step">Hold / Step</option><option value="back">Back</option><option value="bounce">Bounce</option></select></div>
-<label class="char-loop"><input id="timelineAutoKey" type="checkbox"> Auto-key after gizmo edits</label>
+<label class="char-loop"><input id="timelineAutoKey" type="checkbox"> Auto-key after gizmo edits</label><div id="timelineStatus" style="font-size:10px;color:#9eabc2;margin:5px 0">TIMELINE READY</div>
 <div id="keyList" class="keyList">Select an object to animate.</div></div>
 <h3>Character Animation Editor</h3>
 <section id="characterAnimator" class="char-anim">
