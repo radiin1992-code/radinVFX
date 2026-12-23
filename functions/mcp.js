@@ -30,9 +30,7 @@ const tools = [
  {name:'animation_seek',description:'Set the playhead time in seconds.',inputSchema:{type:'object',properties:{time:{type:'number'}},required:['time']}},
  {name:'animation_set_speed',description:'Set playback speed multiplier between 0.05 and 8.',inputSchema:{type:'object',properties:{speed:{type:'number'}},required:['speed']}},
  {name:'animation_stop',description:'Stop the active animation playback state.',inputSchema:schemas.obj},
- {name:'animation_export_luau',description:'Generate a standalone Roblox Luau script for a clip using RunService interpolation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},model_path:{type:'string'}},required:['clip_id']}}
-];
-
+ {name:'animation_export_luau',description:'Generate a standalone Roblox Luau script for a clip using RunService interpolation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},model_path:{type:'string'}},required:['clip_id']}},
 
  {name:'vfx_list',description:'List all VFX objects in the current scene.',inputSchema:schemas.obj},
  {name:'vfx_create_emitter',description:'Create a configurable Roblox ParticleEmitter with texture, emission, lifetime, speed, spread, drag, acceleration, size, transparency, color, rotation, light, flipbook and simulation settings.',inputSchema:{type:'object',properties:{name:{type:'string'},parent:{type:'string'},texture:{type:'string'},rate:{type:'number'},enabled:{type:'boolean'},lifetime:{type:'array',items:{type:'number'}},speed:{type:'array',items:{type:'number'}},spread:{type:'array',items:{type:'number'}},acceleration:{type:'array',items:{type:'number'}},drag:{type:'number'},windAffectsDrag:{type:'boolean'},emissionDirection:{type:'string'},orientation:{type:'string'},shape:{type:'string'},shapeInOut:{type:'string'},shapeStyle:{type:'string'},size:{type:'array'},transparency:{type:'array'},colorSequence:{type:'array'},rotation:{type:'array'},rotSpeed:{type:'array'},lightEmission:{type:'number'},lightInfluence:{type:'number'},brightness:{type:'number'},zOffset:{type:'number'},lockedToPart:{type:'boolean'},velocityInheritance:{type:'number'},squash:{type:'array'},timeScale:{type:'number'},properties:{type:'object'}}}},
@@ -46,6 +44,7 @@ const tools = [
  {name:'vfx_delete',description:'Delete a VFX object by id.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
  {name:'vfx_validate',description:'Validate VFX references, emitter ranges, attachment links and scene limits.',inputSchema:schemas.obj},
  {name:'vfx_export_luau',description:'Export scene VFX settings as Roblox Luau creation/runtime code. Review and run the generated script in Roblox Studio.',inputSchema:{type:'object',properties:{model_name:{type:'string'}},}},
+];
 
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
