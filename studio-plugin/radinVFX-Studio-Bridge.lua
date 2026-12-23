@@ -134,6 +134,52 @@ local function assetUri(value)
 	return nil
 end
 
+local function numberRange(value, fallbackMin, fallbackMax)
+	if type(value) == "table" then
+		local first = tonumber(value[1]) or fallbackMin
+		local last = tonumber(value[#value]) or first
+		return NumberRange.new(first, last)
+	end
+	local number = tonumber(value)
+	if number == nil then return NumberRange.new(fallbackMin, fallbackMax or fallbackMin) end
+	return NumberRange.new(number, number)
+end
+
+local function numberSequence(values, fallbackStart, fallbackEnd)
+	if type(values) ~= "table" or #values < 2 then
+		return NumberSequence.new(tonumber(values) or fallbackStart, fallbackEnd or fallbackStart)
+	end
+	local points = {}
+	for index, item in ipairs(values) do
+		local value = type(item) == "table" and tonumber(item.value or item.v) or tonumber(item)
+		local time = type(item) == "table" and tonumber(item.time) or nil
+		if value == nil then value = fallbackStart end
+		if time == nil then time = (index - 1) / (#values - 1) end
+		table.insert(points, NumberSequenceKeypoint.new(math.clamp(time, 0, 1), value, 0))
+	end
+	table.sort(points, function(a, b) return a.Time < b.Time end)
+	if points[1].Time > 0 then table.insert(points, 1, NumberSequenceKeypoint.new(0, points[1].Value, 0)) end
+	if points[#points].Time < 1 then table.insert(points, NumberSequenceKeypoint.new(1, points[#points].Value, 0)) end
+	return NumberSequence.new(points)
+end
+
+local function colorSequence(values, fallbackStart, fallbackEnd)
+	if type(values) ~= "table" or #values < 2 then
+		return ColorSequence.new(color3(fallbackStart), color3(fallbackEnd or fallbackStart))
+	end
+	local points = {}
+	for index, item in ipairs(values) do
+		local value = type(item) == "table" and (item.color or item.value) or item
+		local time = type(item) == "table" and tonumber(item.time) or nil
+		if time == nil then time = (index - 1) / (#values - 1) end
+		table.insert(points, ColorSequenceKeypoint.new(math.clamp(time, 0, 1), color3(value)))
+	end
+	table.sort(points, function(a, b) return a.Time < b.Time end)
+	if points[1].Time > 0 then table.insert(points, 1, ColorSequenceKeypoint.new(0, points[1].Value)) end
+	if points[#points].Time < 1 then table.insert(points, ColorSequenceKeypoint.new(1, points[#points].Value)) end
+	return ColorSequence.new(points)
+end
+
 local function makeHost(parent, name, position, rotation, size)
 	local host = Instance.new("Part")
 	host.Name = name .. "_Host"
@@ -246,58 +292,84 @@ local function createObject(data, model, warnings)
 		local host = makeHost(model, name, position, rotation, size)
 		return makeAttachment(host, name, Vector3.zero)
 	elseif className == "ParticleEmitter" then
-		local host = makeHost(model, name, position, rotation, size)
-		local attachment = makeAttachment(host, name .. "_Attachment", Vector3.zero)
+		local parentRef = tostring(data.parent or properties.parent or "")
+		local parentObject = refs and refs[parentRef]
+		local host = parentObject and parentObject:IsA("BasePart") and parentObject or nil
+		local attachment = parentObject and parentObject:IsA("Attachment") and parentObject or nil
+		if not host and not attachment then
+			host = makeHost(model, name, position, rotation, size)
+			attachment = makeAttachment(host, name .. "_Attachment", Vector3.zero)
+		end
 		local emitter = Instance.new("ParticleEmitter")
 		emitter.Name = name
+		emitter.Enabled = properties.enabled ~= false
 		emitter.Rate = math.max(0, tonumber(properties.rate) or 35)
-		local lifetime = math.max(0.1, tonumber(properties.lifetime) or 1.6)
-		emitter.Lifetime = NumberRange.new(lifetime, lifetime)
-		local speed = math.max(0, tonumber(properties.speed) or 3.5)
-		emitter.Speed = NumberRange.new(speed, speed)
-		local spread = math.clamp(tonumber(properties.spreadAngle) or 35, 0, 180)
-		emitter.SpreadAngle = Vector2.new(spread, spread)
-		emitter.Acceleration = Vector3.new(0, tonumber(properties.gravity) or -1.5, 0)
+		emitter.Lifetime = numberRange(properties.lifetime, 1.6, 1.6)
+		emitter.Speed = numberRange(properties.speed, 3.5, 3.5)
+		local spread = type(properties.spread) == "table" and properties.spread or { properties.spreadAngle or 35, properties.spreadAngle or 35 }
+		emitter.SpreadAngle = Vector2.new(math.clamp(tonumber(spread[1]) or 35, 0, 180), math.clamp(tonumber(spread[2]) or tonumber(spread[1]) or 35, 0, 180))
+		emitter.Acceleration = vector3(properties.acceleration or properties.gravityVector, Vector3.new(0, tonumber(properties.gravity) or -1.5, 0))
 		local graph = type(properties.graph) == "table" and properties.graph or {}
 		local function findNode(kind)
-			for _, node in ipairs(graph) do
-				if node.type == kind and node.enabled ~= false then return node end
-			end
+			for _, node in ipairs(graph) do if node.type == kind and node.enabled ~= false then return node end end
 			return nil
 		end
 		local dragNode = findNode("Drag")
 		emitter.Drag = math.max(0, tonumber(dragNode and dragNode.amount) or tonumber(properties.drag) or 0)
 		emitter.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
 		emitter.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 1, 0, 1)
-		emitter.Rotation = NumberRange.new(tonumber(properties.rotationMin) or 0, tonumber(properties.rotationMax) or 0)
-		emitter.RotSpeed = NumberRange.new(tonumber(properties.rotSpeedMin) or 0, tonumber(properties.rotSpeedMax) or 0)
+		emitter.Brightness = math.max(0, tonumber(properties.brightness) or 1)
+		emitter.Rotation = numberRange({ properties.rotationMin or 0, properties.rotationMax or 0 }, 0, 0)
+		emitter.RotSpeed = numberRange({ properties.rotSpeedMin or 0, properties.rotSpeedMax or 0 }, 0, 0)
 		emitter.ZOffset = tonumber(properties.zOffset) or 0
+		emitter.LockedToPart = properties.lockedToPart == true
+		emitter.VelocityInheritance = math.clamp(tonumber(properties.velocityInheritance) or 0, 0, 1)
+		emitter.WindAffectsDrag = properties.windAffectsDrag == true
+		emitter.TimeScale = math.clamp(tonumber(properties.timeScale) or 1, 0, 1)
+		pcall(function() emitter.EmissionDirection = Enum.NormalId[properties.emissionDirection or "Top"] end)
+		pcall(function() emitter.Orientation = Enum.ParticleOrientation[properties.orientation or "FacingCamera"] end)
+		local shape = properties.shape or properties.emitterShape or "Box"
+		if shape == "Point" then shape = "Box" end
+		pcall(function() emitter.Shape = Enum.ParticleEmitterShape[shape] end)
+		pcall(function() emitter.ShapeInOut = Enum.ParticleEmitterShapeInOut[properties.shapeInOut or "Outward"] end)
+		pcall(function() emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle[properties.shapeStyle or "Volume"] end)
+		emitter.ShapePartial = math.clamp(tonumber(properties.shapePartial) or 1, 0, 1)
+		emitter.Squash = numberSequence(properties.squash, 0, 0)
 		local sizeNode = findNode("SizeOverLife")
-		local sizeStart = math.max(0, tonumber(sizeNode and sizeNode.startSize) or tonumber(properties.particleSize) or 0.12)
-		local sizeEnd = math.max(0, tonumber(sizeNode and sizeNode.endSize) or sizeStart)
-		emitter.Size = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, sizeStart),
-			NumberSequenceKeypoint.new(1, sizeEnd),
-		})
+		local sizeValues = properties.size
+		if sizeNode then sizeValues = { tonumber(sizeNode.startSize) or tonumber(properties.particleSize) or 0.12, tonumber(sizeNode.endSize) or 0 } end
+		emitter.Size = numberSequence(sizeValues or { properties.sizeStart or properties.particleSize or 0.12, properties.sizeEnd or 0.01 }, 0.12, 0.01)
 		local colorNode = findNode("ColorOverLife")
 		if colorNode then
-			emitter.Color = ColorSequence.new(color3(colorNode.startColor), color3(colorNode.endColor))
+			emitter.Color = colorSequence({ colorNode.startColor or tint, colorNode.endColor or tint }, tint, tint)
+		elseif type(properties.colorSequence) == "table" then
+			emitter.Color = colorSequence(properties.colorSequence, tint, tint)
 		else
 			emitter.Color = ColorSequence.new(tint)
 		end
+		local alphaNode = findNode("AlphaOverLife")
+		local transparency = properties.transparency
+		if alphaNode then transparency = { 1 - (tonumber(alphaNode.startAlpha) or 1), 1 - (tonumber(alphaNode.endAlpha) or 0) } end
+		emitter.Transparency = numberSequence(transparency or { properties.transparencyStart or 0, properties.transparencyEnd or 1 }, 0, 1)
+		local rows = math.clamp(math.floor(tonumber(properties.flipbookRows) or 1), 1, 64)
+		local columns = math.clamp(math.floor(tonumber(properties.flipbookColumns) or 1), 1, 64)
+		local layout = rows == 1 and columns == 1 and "None" or rows == 2 and columns == 2 and "Grid2x2" or rows == 4 and columns == 4 and "Grid4x4" or rows == 8 and columns == 8 and "Grid8x8" or "Custom"
+		pcall(function() emitter.FlipbookLayout = Enum.ParticleFlipbookLayout[layout] end)
+		pcall(function() emitter.FlipbookMode = Enum.ParticleFlipbookMode[properties.flipbookMode or "Loop"] end)
+		emitter.FlipbookFramerate = numberRange(properties.flipbookFramerate, 12, 12)
+		emitter.FlipbookSizeX = columns
+		emitter.FlipbookSizeY = rows
+		emitter.FlipbookStartRandom = properties.flipbookStartRandom == true
+		emitter.FlipbookBlendFrames = properties.flipbookBlendFrames == true
 		local texture = assetUri(properties.texture)
-		if texture then
-			emitter.Texture = texture
-		elseif properties.texture then
-			table.insert(warnings, name .. ": invalid particle texture URI ignored")
-		end
+		if texture then emitter.Texture = texture elseif properties.texture then table.insert(warnings, name .. ": invalid particle texture URI ignored") end
 		for _, node in ipairs(graph) do
-			if node.enabled ~= false and node.type ~= "Drag" and node.type ~= "SizeOverLife" and node.type ~= "ColorOverLife" then
+			if node.enabled ~= false and node.type ~= "Drag" and node.type ~= "SizeOverLife" and node.type ~= "ColorOverLife" and node.type ~= "AlphaOverLife" then
 				table.insert(warnings, name .. ": graph node " .. tostring(node.type) .. " is preview-only and was not converted to a native ParticleEmitter property")
 			end
 		end
-		emitter.Parent = attachment
-		return host
+		emitter.Parent = attachment or host
+		return host or parentObject
 	elseif className == "Beam" or className == "Trail" then
 		local host = makeHost(model, name, position, rotation, Vector3.new(math.max(0.2, size.X), 0.2, 0.2))
 		local a0 = makeAttachment(host, "Attachment0", Vector3.new(-math.abs(size.X) / 2, 0, 0))
