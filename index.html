@@ -408,7 +408,7 @@ function rigRobloxAvatarModel(model){
  const classifyPoint=p=>{const y=(p.y-overall.min.y)/overallSize.y,dx=p.x-overall.getCenter(new T.Vector3()).x,side=dx<0?'left':'right',limbThreshold=Math.min(overallSize.x*.2,overallSize.y*.19);
   if(y>.79)return'head';
   if(Math.abs(dx)<limbThreshold&&y>.39)return'torso';
-  if(Math.abs(dx)>=limbThreshold&&y>.49)return side+(y>.60?'Shoulder':'Elbow');
+  if(Math.abs(dx)>=limbThreshold&&y>.32)return side+(y>.58?'Shoulder':'Elbow');
   if(y>.205)return side+'Hip';
   return side+'Knee';
  };
