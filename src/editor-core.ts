@@ -1,7 +1,7 @@
 export type EffectNode={id:string;type:string;enabled?:boolean;[key:string]:unknown};
 export type EffectLink={from:string;to:string};
 export type GraphIssue={code:string;message:string};
-export const SUPPORTED_NODE_TYPES=["Force","Turbulence","VelocityScale","Drag","Attractor","Vortex","Noise","Collision","ColorOverLife","SizeOverLife"] as const;
+export const SUPPORTED_NODE_TYPES=["Force","Gravity","Spring","PlaneCollision","SineForce","VelocityOverLife","RotationOverLife","Turbulence","VelocityScale","Drag","Attractor","Repulsor","RadialForce","Vortex","Tornado","Dampen","SpeedLimit","Noise","CurlNoise","Wind","Orbit","Collision","ColorOverLife","SizeOverLife","AlphaOverLife"] as const;
 export function validateGraph(nodes:unknown,links:unknown):GraphIssue[]{
  const issues:GraphIssue[]=[];
  if(!Array.isArray(nodes))return[{code:"nodes",message:"Graph nodes must be an array."}];
