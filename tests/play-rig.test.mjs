@@ -21,11 +21,12 @@ for (const feature of [
   'radinvfx.characterClip.v1', 'radinVFX-character-animation'
 ]) assert.ok(html.includes(feature), 'missing character animation editor feature: ' + feature);
 for (const feature of [
-  'id="robloxStartGate"', 'id="robloxGateSignIn"', 'id="robloxGateEnter"',
+  'id="robloxStartGate"', 'id="robloxGateUsername"', 'id="robloxGateSignIn"', 'id="robloxGateEnter"',
   'id="robloxGateAvatar"', 'function showGate()', 'async function unlockGate(user)',
-  'await unlockGate(user);hide()', 'Sign in is required to continue.',
+  "radinvfx-roblox-avatar-user", "api/roblox/resolve-username", "PUBLIC AVATAR LOOKUP · NO LOGIN",
   "new T.BoxGeometry(512,1,512)", "texture.repeat.set(128,128)",
   "scene.background=new T.Color('#87ceeb')", 'Roblox SpawnLocation',
-  "if(!window.radinRobloxUser||!window.radinRobloxAccessToken)"
-]) assert.ok(html.includes(feature), 'missing Roblox-first startup or Baseplate feature: ' + feature);
+  "if(!window.radinRobloxUser?.sub)", "api/roblox/avatar3d?userId="
+]) assert.ok(html.includes(feature), 'missing username-based Roblox avatar or Baseplate feature: ' + feature);
+assert.ok(!html.includes('radinRobloxAccessToken') && !html.includes('robloxClientId'), 'avatar selection must not require OAuth or account tokens');
 console.log('R15 character rig and animation smoke test passed.');
