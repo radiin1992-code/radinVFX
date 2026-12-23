@@ -291,7 +291,76 @@ export async function onRequest({request,env}){
     else if(p.name==='vfx_set_enabled'){out=s.find(x=>x.id===a.id);if(!out)throw Error('VFX object not found');out.properties={...(out.properties||{}),enabled:a.enabled};}
     else if(p.name==='vfx_delete'){const n=s.length;s=s.filter(x=>x.id!==a.id);out={deleted:s.length!==n,id:a.id};}
     else if(p.name==='vfx_validate'){const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className));const ids=new Set(fx.map(x=>x.id)),names=new Set(fx.map(x=>x.name));const errors=[],warnings=[];for(const o of fx){const p=o.properties||{};if(o.className==='ParticleEmitter'){if((p.rate??0)<0)errors.push(o.name+': rate cannot be negative');if(!Array.isArray(p.lifetime)||p.lifetime.length!==2||p.lifetime[0]<0||p.lifetime[1]<p.lifetime[0])errors.push(o.name+': invalid lifetime range');if(!Array.isArray(p.speed)||p.speed.length!==2||p.speed[1]<p.speed[0])errors.push(o.name+': invalid speed range');}if(o.className==='Beam'||o.className==='Trail'){for(const k of ['attachment0','attachment1'])if(!p[k]||(!ids.has(p[k])&&!names.has(p[k])))errors.push(o.name+': missing '+k+' reference');}}out={valid:errors.length===0,errors,warnings,count:fx.length};}
-    else if(p.name==='vfx_export_luau'){const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className));const safe=x=>String(x||'VFX_Model').replace(/[^A-Za-z0-9_]/g,'_');const data=JSON.stringify(fx).replace(/\\/g,'\\\\').replace(/"/g,'\\"');out={filename:'radinVFX_'+safe(a.model_name)+'.server.lua',luau:'-- radinVFX generated VFX setup\\nlocal HttpService=game:GetService("HttpService")\\nlocal DATA=HttpService:JSONDecode("'+data+'")\\nlocal ROOT=workspace:FindFirstChild("'+safe(a.model_name)+'") or workspace\\nlocal function vec(v) return Vector3.new(v[1] or 0,v[2] or 0,v[3] or 0) end\\nlocal function find(n) return ROOT:FindFirstChild(n,true) end\\nfor _,d in ipairs(DATA) do local parent=(d.parent and find(d.parent)) or ROOT; local obj=Instance.new(d.className); obj.Name=d.name; if d.className=="Attachment" then obj.Position=vec(d.position); obj.Orientation=vec(d.rotation) elseif d.className=="ParticleEmitter" then local p=d.properties or {}; obj.Texture=p.texture or ""; obj.Rate=p.rate or 20; obj.Enabled=p.enabled~=false; obj.Lifetime=NumberRange.new((p.lifetime or {1,2})[1],(p.lifetime or {1,2})[2]); obj.Speed=NumberRange.new((p.speed or {5,10})[1],(p.speed or {5,10})[2]); obj.Drag=p.drag or 0; obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0 elseif d.className=="PointLight" or d.className=="SpotLight" or d.className=="SurfaceLight" then local p=d.properties or {}; obj.Brightness=p.brightness or 1; obj.Range=p.range or 8; obj.Shadows=p.shadows or false; obj.Enabled=p.enabled~=false end; obj.Parent=parent end\\n'};}
+    else if(p.name==='vfx_export_luau'){
+     const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className));
+     const safe=x=>String(x||'VFX_Model').replace(/[^A-Za-z0-9_]/g,'_');
+     const data=JSON.stringify(fx).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+     const luau=`-- radinVFX generated VFX setup
+local HttpService=game:GetService("HttpService")
+local DATA=HttpService:JSONDecode("${data}")
+local ROOT=workspace:FindFirstChild("${safe(a.model_name)}") or workspace
+local function vec(v) return Vector3.new(v and v[1] or 0,v and v[2] or 0,v and v[3] or 0) end
+local function find(n) return n and ROOT:FindFirstChild(n,true) end
+local function color(v)
+ if typeof(v)=="Color3" then return v end
+ if type(v)=="string" and v:match("^#%x%x%x%x%x%x$") then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end
+ return Color3.new(1,1,1)
+end
+local function seq(v,defaultA,defaultB)
+ if type(v)=="table" then return NumberSequence.new(tonumber(v[1]) or defaultA,tonumber(v[#v]) or defaultB) end
+ return NumberSequence.new(tonumber(v) or defaultA)
+end
+local function colorSeq(v)
+ if type(v)=="table" and #v>1 then return ColorSequence.new(color(v[1]),color(v[#v])) end
+ return ColorSequence.new(color(type(v)=="table" and v[1] or v))
+end
+local function range(v,a,b)
+ if type(v)=="table" then return NumberRange.new(tonumber(v[1]) or a,tonumber(v[2]) or tonumber(v[1]) or b) end
+ return NumberRange.new(tonumber(v) or a)
+end
+for _,d in ipairs(DATA) do
+ local parent=find(d.parent) or ROOT
+ local obj=Instance.new(d.className)
+ obj.Name=d.name or d.className
+ local p=d.properties or {}
+ if d.className=="Attachment" then
+  obj.Position=vec(d.position); obj.Orientation=vec(d.rotation)
+ elseif d.className=="ParticleEmitter" then
+  obj.Texture=p.texture or ""; obj.Rate=p.rate or 20; obj.Enabled=p.enabled~=false
+  obj.Lifetime=range(p.lifetime,1,2); obj.Speed=range(p.speed,5,10); obj.SpreadAngle=Vector2.new((p.spread or {0,0})[1] or 0,(p.spread or {0,0})[2] or 0)
+  obj.Acceleration=vec(p.acceleration); obj.Drag=p.drag or 0; obj.EmissionDirection=Enum.NormalId[p.emissionDirection or "Top"] or Enum.NormalId.Top
+  obj.Orientation=Enum.ParticleOrientation[p.orientation or "FacingCamera"] or Enum.ParticleOrientation.FacingCamera
+  obj.Shape=Enum.ParticleEmitterShape[p.shape or "Box"] or Enum.ParticleEmitterShape.Box
+  obj.ShapeInOut=Enum.ParticleEmitterShapeInOut[p.shapeInOut or "Outward"] or Enum.ParticleEmitterShapeInOut.Outward
+  obj.ShapeStyle=Enum.ParticleEmitterShapeStyle[p.shapeStyle or "Volume"] or Enum.ParticleEmitterShapeStyle.Volume
+  obj.Size=seq(p.size,.2,1); obj.Transparency=seq(p.transparency,0,1); obj.Color=colorSeq(p.colorSequence)
+  obj.Rotation=range(p.rotation,0,360); obj.RotSpeed=range(p.rotSpeed,0,0)
+  obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Brightness=p.brightness or 1
+  obj.ZOffset=p.zOffset or 0; obj.LockedToPart=p.lockedToPart or false; obj.VelocityInheritance=p.velocityInheritance or 0
+  obj.TimeScale=p.timeScale or 1; obj.Squash=seq(p.squash,0,0)
+  local rows=math.max(1,math.floor(p.flipbookRows or 1)); local cols=math.max(1,math.floor(p.flipbookColumns or 1))
+  local layout=rows==2 and cols==2 and "Grid2x2" or rows==4 and cols==4 and "Grid4x4" or rows==8 and cols==8 and "Grid8x8" or rows==16 and cols==16 and "Grid16x16" or "None"
+  obj.FlipbookLayout=Enum.ParticleFlipbookLayout[layout] or Enum.ParticleFlipbookLayout.None
+  obj.FlipbookFramerate=range(p.flipbookFramerate,12,12); obj.FlipbookMode=Enum.ParticleFlipbookMode.Loop
+ elseif d.className=="Beam" then
+  obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Width0=p.width0 or 1; obj.Width1=p.width1 or 1
+  obj.CurveSize0=p.curveSize0 or p.curve0 or 0; obj.CurveSize1=p.curveSize1 or p.curve1 or 0; obj.Segments=p.segments or 20
+  obj.FaceCamera=p.faceCamera~=false; obj.Texture=p.texture or ""; obj.TextureSpeed=p.textureSpeed or 0; obj.TextureLength=p.textureLength or 1
+  obj.Color=colorSeq(p.colorSequence); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.ZOffset=p.zOffset or 0; obj.Enabled=p.enabled~=false
+ elseif d.className=="Trail" then
+  obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Lifetime=p.lifetime or .5; obj.MinLength=p.minLength or 0
+  obj.WidthScale=NumberSequence.new(p.widthStart or 1,p.widthEnd or 0); obj.Texture=p.texture or ""; obj.TextureLength=p.textureLength or 1
+  obj.TextureSpeed=p.textureSpeed or 0; obj.TextureMode=Enum.TextureMode[p.textureMode or "Stretch"] or Enum.TextureMode.Stretch
+  obj.Color=colorSeq(p.colorSequence); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Enabled=p.enabled~=false
+ elseif d.className=="PointLight" or d.className=="SpotLight" or d.className=="SurfaceLight" then
+  obj.Color=color(d.color); obj.Brightness=p.brightness or 1; obj.Range=p.range or 8; obj.Shadows=p.shadows or false; obj.Enabled=p.enabled~=false
+  if obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then obj.Angle=p.angle or 90 end
+ end
+ obj.Parent=parent
+end
+`;
+     out={filename:'radinVFX_'+safe(a.model_name)+'.server.lua',luau};
+    }
 
     else throw Error('Unknown tool');
     if(!['scene_list','scene_validate','vfx_export_luau'].includes(p.name))await db.prepare("UPDATE scenes SET scene_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE token_id=?").bind(JSON.stringify(s),tid).run();
