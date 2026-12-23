@@ -1,0 +1,358 @@
+-- radinVFX Studio Bridge
+-- Imports a radinVFX project JSON file into native Roblox Instances and saves
+-- the selected Model through Studio's native save-selection dialog (.rbxm).
+-- Install this Script as a Roblox Studio plugin.
+
+local HttpService = game:GetService("HttpService")
+local Selection = game:GetService("Selection")
+local ChangeHistoryService = game:GetService("ChangeHistoryService")
+
+local TOOLBAR = plugin:CreateToolbar("radinVFX")
+local BUTTON = TOOLBAR:CreateButton("radinVFX Import", "Import a radinVFX JSON project and save it as a native RBXM model", "")
+BUTTON.ClickableWhenViewportHidden = true
+
+local widgetInfo = DockWidgetPluginGuiInfo.new(
+	Enum.InitialDockState.Float,
+	false,
+	false,
+	520,
+	620,
+	360,
+	300
+)
+local widget = plugin:CreateDockWidgetPluginGuiAsync("radinVFX_StudioBridge", widgetInfo)
+widget.Title = "radinVFX · Studio Bridge"
+
+local root = Instance.new("Frame")
+root.Name = "Root"
+root.BackgroundColor3 = Color3.fromRGB(24, 23, 34)
+root.BorderSizePixel = 0
+root.Size = UDim2.fromScale(1, 1)
+root.Parent = widget
+
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1
+title.Position = UDim2.fromOffset(14, 10)
+title.Size = UDim2.new(1, -28, 0, 28)
+title.Font = Enum.Font.GothamBold
+title.Text = "radinVFX → Native Roblox Model"
+title.TextColor3 = Color3.fromRGB(240, 235, 255)
+title.TextSize = 16
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = root
+
+local help = Instance.new("TextLabel")
+help.BackgroundTransparency = 1
+help.Position = UDim2.fromOffset(14, 42)
+help.Size = UDim2.new(1, -28, 0, 40)
+help.Font = Enum.Font.Gotham
+help.Text = "Paste the complete project JSON exported by radinVFX. Import creates native Instances; Studio then opens its own .rbxm save dialog."
+help.TextColor3 = Color3.fromRGB(174, 168, 193)
+help.TextSize = 11
+help.TextWrapped = true
+help.TextXAlignment = Enum.TextXAlignment.Left
+help.TextYAlignment = Enum.TextYAlignment.Top
+help.Parent = root
+
+local input = Instance.new("TextBox")
+input.Name = "ProjectJSON"
+input.Position = UDim2.fromOffset(14, 88)
+input.Size = UDim2.new(1, -28, 1, -190)
+input.BackgroundColor3 = Color3.fromRGB(15, 15, 23)
+input.BorderColor3 = Color3.fromRGB(68, 62, 91)
+input.ClearTextOnFocus = false
+input.Font = Enum.Font.Code
+input.MultiLine = true
+input.Text = ""
+input.TextColor3 = Color3.fromRGB(229, 224, 245)
+input.TextSize = 12
+input.TextXAlignment = Enum.TextXAlignment.Left
+input.TextYAlignment = Enum.TextYAlignment.Top
+input.TextWrapped = false
+input.PlaceholderText = "Paste radinVFX-project.json here…"
+input.Parent = root
+
+local importButton = Instance.new("TextButton")
+importButton.Position = UDim2.new(0, 14, 1, -88)
+importButton.Size = UDim2.new(1, -28, 0, 34)
+importButton.BackgroundColor3 = Color3.fromRGB(111, 78, 196)
+importButton.BorderSizePixel = 0
+importButton.Font = Enum.Font.GothamBold
+importButton.Text = "Import into Workspace + Save .rbxm"
+importButton.TextColor3 = Color3.new(1, 1, 1)
+importButton.TextSize = 12
+importButton.Parent = root
+
+local status = Instance.new("TextLabel")
+status.Position = UDim2.new(0, 14, 1, -48)
+status.Size = UDim2.new(1, -28, 0, 38)
+status.BackgroundTransparency = 1
+status.Font = Enum.Font.Gotham
+status.Text = "Ready · no project imported"
+status.TextColor3 = Color3.fromRGB(177, 220, 190)
+status.TextSize = 11
+status.TextWrapped = true
+status.TextXAlignment = Enum.TextXAlignment.Left
+status.Parent = root
+
+local function vector3(value, fallback)
+	if type(value) ~= "table" then
+		return fallback
+	end
+	return Vector3.new(
+		tonumber(value[1]) or fallback.X,
+		tonumber(value[2]) or fallback.Y,
+		tonumber(value[3]) or fallback.Z
+	)
+end
+
+local function color3(hex)
+	if type(hex) ~= "string" then
+		return Color3.fromRGB(155, 131, 232)
+	end
+	local raw = hex:gsub("#", "")
+	if #raw == 3 then
+		raw = raw:sub(1, 1):rep(2) .. raw:sub(2, 2):rep(2) .. raw:sub(3, 3):rep(2)
+	end
+	if #raw ~= 6 or not raw:match("^%x%x%x%x%x%x$") then
+		return Color3.fromRGB(155, 131, 232)
+	end
+	return Color3.fromRGB(
+		tonumber(raw:sub(1, 2), 16),
+		tonumber(raw:sub(3, 4), 16),
+		tonumber(raw:sub(5, 6), 16)
+	)
+end
+
+local function assetUri(value)
+	if type(value) ~= "string" then
+		return nil
+	end
+	if value:match("^rbxassetid://%d+$") or value:match("^rbxasset://[%w%._/%-]+$") then
+		return value
+	end
+	return nil
+end
+
+local function makeHost(parent, name, position, rotation, size)
+	local host = Instance.new("Part")
+	host.Name = name .. "_Host"
+	host.Size = size or Vector3.new(0.2, 0.2, 0.2)
+	host.CFrame = CFrame.new(position) * CFrame.Angles(
+		math.rad(rotation.X),
+		math.rad(rotation.Y),
+		math.rad(rotation.Z)
+	)
+	host.Anchored = true
+	host.CanCollide = false
+	host.CanTouch = false
+	host.CanQuery = false
+	host.Transparency = 1
+	host.CastShadow = false
+	host.Parent = parent
+	return host
+end
+
+local function makeAttachment(parent, name, position)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = name
+	attachment.Position = position or Vector3.zero
+	attachment.Parent = parent
+	return attachment
+end
+
+local function applyLight(instance, properties)
+	instance.Brightness = tonumber(properties.brightness) or 2
+	instance.Range = tonumber(properties.range) or 12
+	instance.Enabled = properties.enabled ~= false
+end
+
+local function createObject(data, model, warnings)
+	local className = data.className
+	local name = tostring(data.name or className or "RadinVFXObject")
+	local position = vector3(data.position, Vector3.new(0, 1, 0))
+	local rotation = vector3(data.rotation, Vector3.zero)
+	local size = vector3(data.size, Vector3.one)
+	local tint = color3(data.color)
+	local properties = type(data.properties) == "table" and data.properties or {}
+
+	if className == "Part" then
+		local part = Instance.new("Part")
+		part.Name = name
+		part.Size = size
+		part.CFrame = CFrame.new(position) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+		part.Color = tint
+		part.Transparency = math.clamp(tonumber(data.transparency) or 0, 0, 1)
+		part.Anchored = true
+		part.Parent = model
+		return part
+	elseif className == "MeshPart" then
+		local meshId = assetUri(properties.meshId)
+		if not meshId then
+			table.insert(warnings, name .. ": MeshPart skipped (valid meshId is required)")
+			return nil
+		end
+		local mesh = Instance.new("MeshPart")
+		mesh.Name = name
+		mesh.Size = size
+		mesh.CFrame = CFrame.new(position) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+		mesh.Color = tint
+		mesh.Transparency = math.clamp(tonumber(data.transparency) or 0, 0, 1)
+		local ok, err = pcall(function()
+			mesh.MeshId = meshId
+			local texture = assetUri(properties.textureId)
+			if texture then
+				mesh.TextureID = texture
+			end
+		end)
+		if not ok then
+			mesh:Destroy()
+			table.insert(warnings, name .. ": MeshPart asset rejected by Studio: " .. tostring(err))
+			return nil
+		end
+		mesh.Anchored = true
+		mesh.Parent = model
+		return mesh
+	elseif className == "SpecialMesh" then
+		local host = makeHost(model, name, position, rotation, size)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.Name = name
+		local meshType = tostring(properties.meshType or "FileMesh")
+		local enumType = Enum.MeshType:FindFirstChild(meshType)
+		if enumType then
+			mesh.MeshType = enumType
+		end
+		local meshId = assetUri(properties.meshId)
+		local textureId = assetUri(properties.textureId)
+		if meshId then mesh.MeshId = meshId end
+		if textureId then mesh.TextureId = textureId end
+		mesh.Scale = vector3(properties.scale, Vector3.one)
+		mesh.Offset = vector3(properties.offset, Vector3.zero)
+		mesh.Parent = host
+		return host
+	elseif className == "Attachment" then
+		local host = makeHost(model, name, position, rotation, size)
+		return makeAttachment(host, name, Vector3.zero)
+	elseif className == "ParticleEmitter" then
+		local host = makeHost(model, name, position, rotation, size)
+		local attachment = makeAttachment(host, name .. "_Attachment", Vector3.zero)
+		local emitter = Instance.new("ParticleEmitter")
+		emitter.Name = name
+		emitter.Rate = math.max(0, tonumber(properties.rate) or 35)
+		local lifetime = math.max(0.1, tonumber(properties.lifetime) or 1.6)
+		emitter.Lifetime = NumberRange.new(lifetime, lifetime)
+		local speed = math.max(0, tonumber(properties.speed) or 3.5)
+		emitter.Speed = NumberRange.new(speed, speed)
+		local spread = math.clamp(tonumber(properties.spreadAngle) or 35, 0, 180)
+		emitter.SpreadAngle = Vector2.new(spread, spread)
+		emitter.Acceleration = Vector3.new(0, tonumber(properties.gravity) or -1.5, 0)
+		emitter.Drag = math.max(0, tonumber(properties.drag) or 0)
+		emitter.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
+		emitter.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 1, 0, 1)
+		emitter.Rotation = NumberRange.new(tonumber(properties.rotationMin) or 0, tonumber(properties.rotationMax) or 0)
+		emitter.RotSpeed = NumberRange.new(tonumber(properties.rotSpeedMin) or 0, tonumber(properties.rotSpeedMax) or 0)
+		emitter.ZOffset = tonumber(properties.zOffset) or 0
+		emitter.Size = NumberSequence.new(math.max(0, tonumber(properties.particleSize) or 0.12))
+		emitter.Color = ColorSequence.new(tint)
+		local texture = assetUri(properties.texture)
+		if texture then emitter.Texture = texture end
+		emitter.Parent = attachment
+		return host
+	elseif className == "Beam" or className == "Trail" then
+		local host = makeHost(model, name, position, rotation, Vector3.new(math.max(0.2, size.X), 0.2, 0.2))
+		local a0 = makeAttachment(host, "Attachment0", Vector3.new(-math.abs(size.X) / 2, 0, 0))
+		local a1 = makeAttachment(host, "Attachment1", Vector3.new(math.abs(size.X) / 2, 0, 0))
+		local effect = Instance.new(className)
+		effect.Name = name
+		effect.Attachment0 = a0
+		effect.Attachment1 = a1
+		effect.Color = ColorSequence.new(tint)
+		effect.Enabled = properties.enabled ~= false
+		effect.FaceCamera = properties.faceCamera ~= false
+		effect.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
+		effect.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 0, 0, 1)
+		if className == "Beam" then
+			effect.Width0 = math.max(0, tonumber(properties.width0) or 0.35)
+			effect.Width1 = math.max(0, tonumber(properties.width1) or 0.08)
+			effect.Segments = math.clamp(math.floor(tonumber(properties.segments) or 12), 1, 100)
+		else
+			effect.Lifetime = math.max(0.03, tonumber(properties.lifetime) or 0.35)
+			effect.MinLength = math.max(0, tonumber(properties.minLength) or 0.1)
+		end
+		effect.Parent = host
+		return host
+	elseif className == "PointLight" or className == "SpotLight" or className == "SurfaceLight" then
+		local host = makeHost(model, name, position, rotation, size)
+		local light = Instance.new(className)
+		light.Name = name
+		light.Color = tint
+		applyLight(light, properties)
+		light.Parent = host
+		return host
+	end
+
+	table.insert(warnings, name .. ": unsupported class " .. tostring(className))
+	return nil
+end
+
+local busy = false
+local function importAndSave()
+	if busy then return end
+	busy = true
+	importButton.Active = false
+	importButton.Text = "Importing…"
+	local ok, result = pcall(function()
+		if #input.Text == 0 then error("Paste a project JSON document first.") end
+		if #input.Text > 2 * 1024 * 1024 then error("Project JSON exceeds the 2 MB safety limit.") end
+		local data = HttpService:JSONDecode(input.Text)
+		local objects = type(data) == "table" and data.objects
+		if type(objects) ~= "table" then error("Project JSON must contain an objects array.") end
+		if #objects > 5000 then error("This importer is limited to 5,000 objects per project.") end
+
+		local model = Instance.new("Model")
+		local projectName = tostring(data.projectName or data.name or "radinVFX_Project")
+		projectName = projectName:gsub("[^%w_%- ]", ""):sub(1, 64)
+		if projectName == "" then projectName = "radinVFX_Project" end
+		model.Name = projectName
+		local warnings = {}
+		local imported = 0
+		for _, objectData in ipairs(objects) do
+			if type(objectData) == "table" then
+				local created = createObject(objectData, model, warnings)
+				if created then imported += 1 end
+			else
+				table.insert(warnings, "Skipped malformed object entry")
+			end
+		end
+		if imported == 0 then
+			model:Destroy()
+			error("No supported objects were imported. Check the class names and required MeshPart asset IDs.")
+		end
+		model.Parent = workspace
+		Selection:Set({ model })
+		ChangeHistoryService:SetWaypoint("radinVFX import")
+		status.Text = string.format("Imported %d item(s). %d warning(s). Choose a location and save the native model.", imported, #warnings)
+		if #warnings > 0 then
+			warn("[radinVFX] Import warnings:\n" .. table.concat(warnings, "\n"))
+		end
+		local saved = plugin:PromptSaveSelectionAsync(projectName .. ".rbxm")
+		if saved then
+			status.Text = string.format("Saved native .rbxm · %d item(s) · %d warning(s)", imported, #warnings)
+		else
+			status.Text = string.format("Imported into Workspace; save dialog cancelled · %d warning(s)", #warnings)
+		end
+		return true
+	end)
+	if not ok then
+		status.Text = "Import failed: " .. tostring(result)
+		warn("[radinVFX] " .. tostring(result))
+	end
+	importButton.Text = "Import into Workspace + Save .rbxm"
+	importButton.Active = true
+	busy = false
+end
+
+importButton.Activated:Connect(importAndSave)
+BUTTON.Click:Connect(function()
+	widget.Enabled = not widget.Enabled
+end)
