@@ -1,0 +1,52 @@
+import base64
+import unittest
+
+from fastapi import HTTPException
+
+from main import _sprite_sheet, simulate
+
+
+class ParticleEngineTests(unittest.TestCase):
+    def test_simulation_is_deterministic(self):
+        payload = {"duration": 0.5, "fps": 12, "rate": 24, "seed": 77}
+        first, _ = simulate(payload)
+        second, _ = simulate(payload)
+        self.assertEqual(first, second)
+        self.assertEqual(len(first), 6)
+        self.assertTrue(any(frame["count"] > 0 for frame in first))
+
+    def test_graph_order_and_particle_modifiers(self):
+        payload = {
+            "duration": 0.5,
+            "fps": 12,
+            "rate": 24,
+            "graph": [
+                {"id": "a", "type": "Force", "x": 1, "y": 0, "z": 0},
+                {"id": "b", "type": "Drag", "amount": 0.2},
+            ],
+            "links": [{"from": "a", "to": "b"}],
+        }
+        frames, ordered = simulate(payload)
+        self.assertEqual([node["type"] for node in ordered], ["Force", "Drag"])
+        self.assertEqual(len(frames), 6)
+
+    def test_graph_cycles_are_rejected(self):
+        payload = {
+            "duration": 0.2,
+            "fps": 10,
+            "graph": [{"id": "a", "type": "Force"}, {"id": "b", "type": "Drag"}],
+            "links": [{"from": "a", "to": "b"}, {"from": "b", "to": "a"}],
+        }
+        with self.assertRaises(HTTPException):
+            simulate(payload)
+
+    def test_sprite_sheet_is_a_png(self):
+        payload = {"duration": 0.25, "fps": 8, "rate": 20}
+        frames, _ = simulate(payload)
+        encoded = _sprite_sheet(frames, payload)
+        raw = base64.b64decode(encoded)
+        self.assertTrue(raw.startswith(b"\x89PNG\r\n\x1a\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
