@@ -27,7 +27,7 @@ button{border-radius:3px;text-transform:uppercase;letter-spacing:.045em;font-wei
 <section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">↖ Select</button><button id="toolMove" title="Move (W)">✥ Move</button><button id="toolRotate" title="Rotate (E)">⟳ Rotate</button><button id="toolScale" title="Scale (R)">⤢ Scale</button><button id="focusSelection" title="Focus selection (F)">◎ Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: off</button><button id="preview">▶ Preview</button><button id="playBtn" class="primary">▶ Play</button><button id="stopPlayBtn" style="display:none">■ Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state"><strong>3D Viewport is ready</strong><p>Your scene is empty. Create a Part to see it here, then select it and use the Move, Rotate or Scale gizmo.</p><button id="createFirstPart" class="primary">＋ Create first Part</button></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><button id="jumpBtn" class="jump-btn">JUMP</button></div><div class="hint">Orbit: drag · Zoom: pinch / scroll · Roblox-style Baseplate</div></section>
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><h3>Animation timeline</h3><div class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">＋ Keyframe</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button></div><div id="keyList" class="keyList">Select an object to animate.</div></div><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><button id="stop" style="width:100%">Stop particle preview</button></aside></main>
 <nav class="mobile"><button id="mobObjects">Objects</button><button id="mobProps">Properties</button><button id="mobAdd">＋ Part</button><button id="mobMcp">MCP</button></nav>
-<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Creating a personal token…</p><input id="tokenField" readonly><div class="buttons"><button class="primary" id="copyToken">Copy token</button><button id="copyEndpoint">Copy endpoint</button><button id="revokeToken">Revoke token</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this token private. It grants access to this token's scene.</div></div></div>
+<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Creating a personal token…</p><input id="tokenField" readonly><div class="buttons"><button class="primary" id="copyFullUrl">Copy full MCP URL</button><button id="copyToken">Copy token</button><button id="copyEndpoint">Copy endpoint</button><button id="revokeToken">Revoke token</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this token private. It grants access to this token's scene.</div></div></div>
 <script>
 (()=> {
   const $ = s => document.querySelector(s);
@@ -79,6 +79,19 @@ button{border-radius:3px;text-transform:uppercase;letter-spacing:.045em;font-wei
     } else if(button.id==='lobbyMcp') {
       openMcp();
     }
+  }, true);
+  document.addEventListener('click', async event => {
+    const button=event.target.closest('#copyFullUrl');
+    if(!button) return;
+    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+    const token=$('#tokenField')?.value?.trim();
+    if(!token) { setStatus('Generate a token first.'); return; }
+    const full='https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp?access_token='+encodeURIComponent(token);
+    try {
+      if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(full);
+      else { const area=document.createElement('textarea'); area.value=full; area.style.position='fixed'; area.style.opacity='0'; document.body.append(area); area.select(); if(!document.execCommand('copy')) throw new Error('copy failed'); area.remove(); }
+      setStatus('Full MCP URL copied. Keep it private; it contains your access token.');
+    } catch { setStatus('Copy failed. Select the full URL manually.'); }
   }, true);
   window.addEventListener('error', event => {
     window.radinEditorBootError=event.message||'Editor startup error';
