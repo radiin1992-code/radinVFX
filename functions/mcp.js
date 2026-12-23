@@ -32,7 +32,7 @@ const tools = [
 const now = () => new Date().toISOString();
 const uid = () => crypto.randomUUID();
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
-const ease = (t,e='linear') => e==='step'?0:e==='in'?t*t:e==='out'?1-(1-t)*(1-t):e==='in_out'?t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2:t;
+const ease = (t,e='linear') => e==='step'?0:e==='in'?t*t:e==='out'?1-(1-t)*(1-t):e==='in_out'?t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2:e==='smooth'?t*t*(3-2*t):e==='sine'?1-Math.cos(t*Math.PI/2):e==='quad'?t*t:e==='cubic'?t*t*t:t;
 function interp(a,b,t){
  if(typeof a==='number'&&typeof b==='number') return a+(b-a)*t;
  if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length) return a.map((v,i)=>interp(v,b[i],t));
@@ -69,7 +69,7 @@ local function mix(a,b,t,prop)
  return t<1 and a or b
 end
 local function ease(t,e)
- if e=="in" then return t*t elseif e=="out" then return 1-(1-t)*(1-t) elseif e=="in_out" then return t<.5 and 2*t*t or 1-((-2*t+2)^2)/2 elseif e=="step" then return 0 end
+ if e=="in" then return t*t elseif e=="out" then return 1-(1-t)*(1-t) elseif e=="in_out" then return t<.5 and 2*t*t or 1-((-2*t+2)^2)/2 elseif e=="step" then return 0 elseif e=="smooth" then return t*t*(3-2*t) elseif e=="sine" then return 1-math.cos(t*math.pi/2) elseif e=="quad" then return t*t elseif e=="cubic" then return t*t*t end
  return t
 end
 local function color(v) if typeof(v)=="string" and v:match("^#%x%x%x%x%x%x$") then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end return v end
