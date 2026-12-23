@@ -312,11 +312,35 @@ local function color(v)
  return Color3.new(1,1,1)
 end
 local function seq(v,defaultA,defaultB)
- if type(v)=="table" then return NumberSequence.new(tonumber(v[1]) or defaultA,tonumber(v[#v]) or defaultB) end
- return NumberSequence.new(tonumber(v) or defaultA)
+ if type(v)=="table" and #v>1 then
+  local points={}
+  for i,item in ipairs(v) do
+   local value=type(item)=="table" and tonumber(item.value or item.v) or tonumber(item)
+   local time=type(item)=="table" and tonumber(item.time) or nil
+   if not time then time=(i-1)/(#v-1) end
+   table.insert(points,NumberSequenceKeypoint.new(math.clamp(time,0,1),value or defaultA,0))
+  end
+  table.sort(points,function(a,b) return a.Time<b.Time end)
+  if points[1].Time>0 then table.insert(points,1,NumberSequenceKeypoint.new(0,points[1].Value,0)) end
+  if points[#points].Time<1 then table.insert(points,NumberSequenceKeypoint.new(1,points[#points].Value,0)) end
+  return NumberSequence.new(points)
+ end
+ return NumberSequence.new(tonumber(v) or defaultA,defaultB or defaultA)
 end
 local function colorSeq(v)
- if type(v)=="table" and #v>1 then return ColorSequence.new(color(v[1]),color(v[#v])) end
+ if type(v)=="table" and #v>1 then
+  local points={}
+  for i,item in ipairs(v) do
+   local value=type(item)=="table" and (item.color or item.value) or item
+   local time=type(item)=="table" and tonumber(item.time) or nil
+   if not time then time=(i-1)/(#v-1) end
+   table.insert(points,ColorSequenceKeypoint.new(math.clamp(time,0,1),color(value)))
+  end
+  table.sort(points,function(a,b) return a.Time<b.Time end)
+  if points[1].Time>0 then table.insert(points,1,ColorSequenceKeypoint.new(0,points[1].Value)) end
+  if points[#points].Time<1 then table.insert(points,ColorSequenceKeypoint.new(1,points[#points].Value)) end
+  return ColorSequence.new(points)
+ end
  return ColorSequence.new(color(type(v)=="table" and v[1] or v))
 end
 local function range(v,a,b)
@@ -334,39 +358,67 @@ for _,d in ipairs(DATA) do
  elseif d.className=="ParticleEmitter" then
   obj.Texture=p.texture or ""; obj.Rate=p.rate or 20; obj.Enabled=p.enabled~=false
   obj.Lifetime=range(p.lifetime,1,2); obj.Speed=range(p.speed,5,10); obj.SpreadAngle=Vector2.new((p.spread or {0,0})[1] or 0,(p.spread or {0,0})[2] or 0)
-  obj.Acceleration=vec(p.acceleration); obj.Drag=p.drag or 0; obj.EmissionDirection=Enum.NormalId[p.emissionDirection or "Top"] or Enum.NormalId.Top
+  obj.Acceleration=vec(p.acceleration or p.gravityVector or {0,p.gravity or -1.5,0}); obj.Drag=p.drag or 0; obj.EmissionDirection=Enum.NormalId[p.emissionDirection or "Top"] or Enum.NormalId.Top
   obj.Orientation=Enum.ParticleOrientation[p.orientation or "FacingCamera"] or Enum.ParticleOrientation.FacingCamera
   obj.Shape=Enum.ParticleEmitterShape[p.shape or "Box"] or Enum.ParticleEmitterShape.Box
   obj.ShapeInOut=Enum.ParticleEmitterShapeInOut[p.shapeInOut or "Outward"] or Enum.ParticleEmitterShapeInOut.Outward
   obj.ShapeStyle=Enum.ParticleEmitterShapeStyle[p.shapeStyle or "Volume"] or Enum.ParticleEmitterShapeStyle.Volume
-  obj.Size=seq(p.size,.2,1); obj.Transparency=seq(p.transparency,0,1); obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'})
+  obj.ShapePartial=math.clamp(tonumber(p.shapePartial) or 1,0,1)
+  obj.Size=seq(p.size or {p.sizeStart or .2,p.sizeEnd or .01},.2,.01); obj.Transparency=seq(p.transparency or {p.transparencyStart or 0,p.transparencyEnd or 1},0,1); obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'})
   obj.Rotation=range(p.rotation,0,360); obj.RotSpeed=range(p.rotSpeed,0,0)
   obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Brightness=p.brightness or 1
   obj.ZOffset=p.zOffset or 0; obj.LockedToPart=p.lockedToPart or false; obj.VelocityInheritance=p.velocityInheritance or 0
-  obj.TimeScale=p.timeScale or 1; obj.Squash=seq(p.squash,0,0)
+  obj.WindAffectsDrag=p.windAffectsDrag or false; obj.TimeScale=math.clamp(p.timeScale or 1,0,1); obj.Squash=seq(p.squash,0,0)
   local rows=math.max(1,math.floor(p.flipbookRows or 1)); local cols=math.max(1,math.floor(p.flipbookColumns or 1))
-  local layout=rows==2 and cols==2 and "Grid2x2" or rows==4 and cols==4 and "Grid4x4" or rows==8 and cols==8 and "Grid8x8" or rows==16 and cols==16 and "Grid16x16" or "None"
+  local layout=rows==1 and cols==1 and "None" or rows==2 and cols==2 and "Grid2x2" or rows==4 and cols==4 and "Grid4x4" or rows==8 and cols==8 and "Grid8x8" or "Custom"
   obj.FlipbookLayout=Enum.ParticleFlipbookLayout[layout] or Enum.ParticleFlipbookLayout.None
-  obj.FlipbookFramerate=range(p.flipbookFramerate,12,12); obj.FlipbookMode=Enum.ParticleFlipbookMode.Loop
+  obj.FlipbookSizeX=cols; obj.FlipbookSizeY=rows; obj.FlipbookFramerate=range(p.flipbookFramerate,12,12)
+  obj.FlipbookMode=Enum.ParticleFlipbookMode[p.flipbookMode or "Loop"] or Enum.ParticleFlipbookMode.Loop
+  obj.FlipbookStartRandom=p.flipbookStartRandom or false; obj.FlipbookBlendFrames=p.flipbookBlendFrames or false
  elseif d.className=="Beam" then
   obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Width0=p.width0 or 1; obj.Width1=p.width1 or 1
   obj.CurveSize0=p.curveSize0 or p.curve0 or 0; obj.CurveSize1=p.curveSize1 or p.curve1 or 0; obj.Segments=p.segments or 20
   obj.FaceCamera=p.faceCamera~=false; obj.Texture=p.texture or ""; obj.TextureSpeed=p.textureSpeed or 0; obj.TextureLength=p.textureLength or 1
-  obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'}); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.ZOffset=p.zOffset or 0; obj.Enabled=p.enabled~=false
+  obj.TextureMode=Enum.TextureMode[p.textureMode or "Stretch"] or Enum.TextureMode.Stretch
+  obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'}); obj.Transparency=seq(p.transparency or {p.transparencyStart or 0,p.transparencyEnd or 0},0,0); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.ZOffset=p.zOffset or 0; obj.Enabled=p.enabled~=false
  elseif d.className=="Trail" then
   obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Lifetime=p.lifetime or .5; obj.MinLength=p.minLength or 0
-  obj.WidthScale=NumberSequence.new(p.widthStart or 1,p.widthEnd or 0); obj.Texture=p.texture or ""; obj.TextureLength=p.textureLength or 1
+  obj.WidthScale=seq(p.widthScale or {p.widthStart or 1,p.widthEnd or 0},1,0); obj.Texture=p.texture or ""; obj.TextureLength=p.textureLength or 1
   obj.TextureSpeed=p.textureSpeed or 0; obj.TextureMode=Enum.TextureMode[p.textureMode or "Stretch"] or Enum.TextureMode.Stretch
   obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'}); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Enabled=p.enabled~=false
  elseif d.className=="PointLight" or d.className=="SpotLight" or d.className=="SurfaceLight" then
   obj.Color=color(d.color); obj.Brightness=p.brightness or 1; obj.Range=p.range or 8; obj.Shadows=p.shadows or false; obj.Enabled=p.enabled~=false
   if obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then obj.Angle=p.angle or 90 end
  end
- obj.Parent=ROOT
  if d.id then CREATED[d.id]=obj end
  if d.name then CREATED[d.name]=obj end
 end
-for _,d in ipairs(DATA) do local obj=CREATED[d.id]; if obj then obj.Parent=find(d.parent) or ROOT end end
+local function hostFor(d)
+ local host=Instance.new("Part"); host.Name=(d.name or "VFX").."_Host"; host.Size=Vector3.new(.2,.2,.2); host.Anchored=true; host.CanCollide=false; host.CanTouch=false; host.CanQuery=false; host.Transparency=1
+ local r=vec(d.rotation); host.CFrame=CFrame.new(vec(d.position))*CFrame.Angles(math.rad(r.X),math.rad(r.Y),math.rad(r.Z)); host.Parent=ROOT; return host
+end
+for _,d in ipairs(DATA) do
+ local obj=CREATED[d.id]
+ if obj then
+  local parent=find(d.parent)
+  if d.className=="Attachment" then
+   if parent and (parent:IsA("BasePart") or parent:IsA("Attachment")) then obj.Parent=parent
+   else local host=hostFor(d); obj.Position=Vector3.zero; obj.Orientation=Vector3.zero; obj.Parent=host end
+  elseif d.className=="ParticleEmitter" then
+   if parent and (parent:IsA("BasePart") or parent:IsA("Attachment")) then obj.Parent=parent
+   else local host=hostFor(d); local attachment=Instance.new("Attachment"); attachment.Name=(d.name or "Emitter").."_Attachment"; attachment.Parent=host; obj.Parent=attachment end
+  elseif d.className=="Beam" or d.className=="Trail" then
+   if not obj.Attachment0 or not obj.Attachment1 then error((d.name or d.className)..": both Attachment references must resolve") end
+   local effectParent=parent and parent:IsA("BasePart") and parent or (obj.Attachment0.Parent and obj.Attachment0.Parent:IsA("BasePart") and obj.Attachment0.Parent) or hostFor(d)
+   obj.Parent=effectParent
+  elseif d.className=="PointLight" or d.className=="SpotLight" or d.className=="SurfaceLight" then
+   if parent and (parent:IsA("BasePart") or parent:IsA("Attachment")) then obj.Parent=parent
+   else obj.Parent=hostFor(d) end
+  else
+   obj.Parent=parent or ROOT
+  end
+ end
+end
 `;
      out={filename:'radinVFX_'+safe(a.model_name)+'.server.lua',luau};
     }
