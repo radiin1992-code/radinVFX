@@ -290,17 +290,22 @@ export async function onRequest({request,env}){
     else if(p.name==='vfx_emit'){const o=s.find(x=>x.id===a.id);if(!o||o.className!=='ParticleEmitter')throw Error('ParticleEmitter not found');o.properties={...(o.properties||{}),burst:{id:uid(),count:Math.max(0,Math.min(10000,a.count)),delay:Math.max(0,a.delay||0),repeat_count:Math.max(1,a.repeat_count||1),repeat_delay:Math.max(0,a.repeat_delay||0)}};out={id:o.id,burst:o.properties.burst};}
     else if(p.name==='vfx_set_enabled'){out=s.find(x=>x.id===a.id);if(!out)throw Error('VFX object not found');out.properties={...(out.properties||{}),enabled:a.enabled};}
     else if(p.name==='vfx_delete'){const n=s.length;s=s.filter(x=>x.id!==a.id);out={deleted:s.length!==n,id:a.id};}
-    else if(p.name==='vfx_validate'){const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className));const ids=new Set(fx.map(x=>x.id)),names=new Set(fx.map(x=>x.name));const errors=[],warnings=[];for(const o of fx){const p=o.properties||{};if(o.className==='ParticleEmitter'){if((p.rate??0)<0)errors.push(o.name+': rate cannot be negative');if(!Array.isArray(p.lifetime)||p.lifetime.length!==2||p.lifetime[0]<0||p.lifetime[1]<p.lifetime[0])errors.push(o.name+': invalid lifetime range');if(!Array.isArray(p.speed)||p.speed.length!==2||p.speed[1]<p.speed[0])errors.push(o.name+': invalid speed range');}if(o.className==='Beam'||o.className==='Trail'){for(const k of ['attachment0','attachment1'])if(!p[k]||(!ids.has(p[k])&&!names.has(p[k])))errors.push(o.name+': missing '+k+' reference');}}out={valid:errors.length===0,errors,warnings,count:fx.length};}
+    else if(p.name==='vfx_validate'){const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className)),attachments=s.filter(x=>x.className==='Attachment'),allRefs=new Map(),errors=[],warnings=[];for(const o of s){if(o.id)allRefs.set(o.id,o);if(o.name){if([...allRefs.values()].some(x=>x.name===o.name&&x.id!==o.id))warnings.push('Duplicate object name: '+o.name);else allRefs.set(o.name,o)}}const resolveAttachment=ref=>attachments.find(x=>x.id===ref||x.name===ref);for(const o of fx){const p=o.properties||{};if(o.className==='ParticleEmitter'){if(!Number.isFinite(Number(p.rate??0))||(p.rate??0)<0)errors.push(o.name+': rate must be a non-negative number');if(p.lifetime!==undefined&&(!Array.isArray(p.lifetime)||p.lifetime.length!==2||!Number.isFinite(Number(p.lifetime[0]))||!Number.isFinite(Number(p.lifetime[1]))||p.lifetime[0]<0||p.lifetime[1]<p.lifetime[0]))errors.push(o.name+': invalid lifetime range');if(p.speed!==undefined&&(!Array.isArray(p.speed)||p.speed.length!==2||!Number.isFinite(Number(p.speed[0]))||!Number.isFinite(Number(p.speed[1]))||p.speed[1]<p.speed[0]))errors.push(o.name+': invalid speed range');if((p.maxParticles??0)<0)errors.push(o.name+': maxParticles cannot be negative')}if(o.className==='Attachment'){const parentRef=o.parent||p.parent;if(parentRef&&!allRefs.has(parentRef))errors.push(o.name+': parent reference not found')}if(o.className==='Beam'||o.className==='Trail'){const a0=resolveAttachment(p.attachment0),a1=resolveAttachment(p.attachment1);if(!a0)errors.push(o.name+': attachment0 must reference an Attachment by id or name');if(!a1)errors.push(o.name+': attachment1 must reference an Attachment by id or name');if(a0&&a1&&a0.id===a1.id)errors.push(o.name+': attachment0 and attachment1 must be different');if(o.className==='Beam'){if((p.width0??1)<0||(p.width1??1)<0)errors.push(o.name+': beam widths cannot be negative');if((p.segments??20)<1||(p.segments??20)>100)errors.push(o.name+': segments must be between 1 and 100')}else{if((p.lifetime??.5)<=0||(p.lifetime??.5)>30)errors.push(o.name+': trail lifetime must be between 0 and 30 seconds');if((p.minLength??0)<0)errors.push(o.name+': trail minLength cannot be negative')}}}out={valid:errors.length===0,errors,warnings,count:fx.length,attachmentCount:attachments.length};}
     else if(p.name==='vfx_export_luau'){
      const fx=s.filter(x=>['ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment'].includes(x.className));
      const safe=x=>String(x||'VFX_Model').replace(/[^A-Za-z0-9_]/g,'_');
      const data=JSON.stringify(fx).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+     const refs=JSON.stringify(s.map(o=>({id:o.id,name:o.name}))).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
      const luau=`-- radinVFX generated VFX setup
 local HttpService=game:GetService("HttpService")
 local DATA=HttpService:JSONDecode("${data}")
+local REF_NAMES=HttpService:JSONDecode("${refs}")
 local ROOT=workspace:FindFirstChild("${safe(a.model_name)}") or workspace
+local CREATED={}
+local REF_LOOKUP={}
+for _,r in ipairs(REF_NAMES) do if r.id and r.name then REF_LOOKUP[r.id]=r.name end end
 local function vec(v) return Vector3.new(v and v[1] or 0,v and v[2] or 0,v and v[3] or 0) end
-local function find(n) return n and ROOT:FindFirstChild(n,true) end
+local function find(n) if not n then return nil end return CREATED[n] or ROOT:FindFirstChild(REF_LOOKUP[n] or n,true) end
 local function color(v)
  if typeof(v)=="Color3" then return v end
  if type(v)=="string" and v:match("^#%x%x%x%x%x%x$") then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end
@@ -318,8 +323,9 @@ local function range(v,a,b)
  if type(v)=="table" then return NumberRange.new(tonumber(v[1]) or a,tonumber(v[2]) or tonumber(v[1]) or b) end
  return NumberRange.new(tonumber(v) or a)
 end
+local ORDER={Attachment=1,ParticleEmitter=2,PointLight=2,SpotLight=2,SurfaceLight=2,Beam=3,Trail=3}
+table.sort(DATA,function(a,b) return (ORDER[a.className] or 2)<(ORDER[b.className] or 2) end)
 for _,d in ipairs(DATA) do
- local parent=find(d.parent) or ROOT
  local obj=Instance.new(d.className)
  obj.Name=d.name or d.className
  local p=d.properties or {}
@@ -356,8 +362,11 @@ for _,d in ipairs(DATA) do
   obj.Color=color(d.color); obj.Brightness=p.brightness or 1; obj.Range=p.range or 8; obj.Shadows=p.shadows or false; obj.Enabled=p.enabled~=false
   if obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then obj.Angle=p.angle or 90 end
  end
- obj.Parent=parent
+ obj.Parent=ROOT
+ if d.id then CREATED[d.id]=obj end
+ if d.name then CREATED[d.name]=obj end
 end
+for _,d in ipairs(DATA) do local obj=CREATED[d.id]; if obj then obj.Parent=find(d.parent) or ROOT end end
 `;
      out={filename:'radinVFX_'+safe(a.model_name)+'.server.lua',luau};
     }
