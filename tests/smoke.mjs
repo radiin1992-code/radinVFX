@@ -126,7 +126,7 @@ for (const id of staticButtonIds) {
   assert.ok(moduleScript.includes(selector) || moduleScript.includes("getElementById('" + id + "')") || (id==='jumpBtn' && moduleScript.includes("querySelector('#jumpBtn')")), 'static button has a script binding: ' + id);
 }
 assert.ok(moduleScript.includes('async function copyToClipboard(value)') && moduleScript.includes("document.execCommand('copy')"), 'MCP copy buttons have a clipboard fallback');
-assert.ok(moduleScript.includes("if(mcpToken)window.radinMcpEndpoint=location.origin+'/mcp'"), 'MCP endpoint copy survives a page reload');
+assert.ok(moduleScript.includes("if(mcpToken)window.radinMcpEndpoint=API_BASE+'/mcp'"), 'MCP endpoint copy survives a page reload');
 assert.ok(moduleScript.includes("reader.onloadend=()=>{document.querySelector('#file').value=''}"), 'import picker can import the same JSON file more than once');
 assert.ok(moduleScript.includes("else if(o.className==='SpecialMesh')") && moduleScript.includes("type==='Sphere'||type==='Head'") && moduleScript.includes("o.className==='Attachment'"), 'SpecialMesh and Attachment have dedicated viewport representations');
 assert.ok(moduleScript.includes("m.scale.set(...(o.size||[1,1,1]))"), 'gizmo scaling is reflected by all preview root objects');
