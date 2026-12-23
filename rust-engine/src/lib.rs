@@ -41,7 +41,7 @@ pub unsafe extern "C" fn radinvfx_integrate_batch(
 ) -> u32 {
     if ptr.is_null() || float_count == 0 || float_count > MAX_FLOATS
         || float_count % 6 != 0 || !dt.is_finite() || !gravity.is_finite()
-        || dt < 0.0 || dt > 0.1 {
+        || dt < 0.0 || dt > 1.0 {
         return 0;
     }
     let data = core::slice::from_raw_parts_mut(ptr, float_count);
