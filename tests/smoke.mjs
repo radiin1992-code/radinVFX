@@ -107,6 +107,17 @@ assert.ok(moduleScript.includes('function captureHistory()') && moduleScript.inc
 assert.ok(moduleScript.includes("Object.keys(tracks).forEach(k=>delete tracks[k]);selected=null;currentTime=0;timelinePlaying=false;graphPendingFrom=null"), 'New scene clears objects, animation tracks and timeline state');
 assert.ok(moduleScript.includes("ts.onchange=()=>{captureHistory();o.properties.textureMode=ts.value;rebuildAfterProperty(o)}") && moduleScript.includes("s.onchange=()=>{captureHistory();o.properties.meshType=s.value;rebuildAfterProperty(o)}"), 'SpecialMesh and Trail property controls refresh the preview');
 assert.ok(moduleScript.includes("const open=left.style.display==='block'") && moduleScript.includes("const open=right.style.display==='block'"), 'mobile Objects and Properties drawers can toggle closed');
+
+const staticButtonIds = [...html.matchAll(/<button\\b(?=[^>]*\\bid="([^"]+)")[^>]*>/g)].map(match=>match[1]);
+for (const id of staticButtonIds) {
+  const selector = "document.querySelector('#" + id + "')";
+  assert.ok(moduleScript.includes(selector) || moduleScript.includes("getElementById('" + id + "')") || (id==='jumpBtn' && moduleScript.includes("querySelector('#jumpBtn')")), 'static button has a script binding: ' + id);
+}
+assert.ok(moduleScript.includes('async function copyToClipboard(value)') && moduleScript.includes("document.execCommand('copy')"), 'MCP copy buttons have a clipboard fallback');
+assert.ok(moduleScript.includes("if(mcpToken)window.radinMcpEndpoint=location.origin+'/mcp'"), 'MCP endpoint copy survives a page reload');
+assert.ok(moduleScript.includes("reader.onloadend=()=>{document.querySelector('#file').value=''}"), 'import picker can import the same JSON file more than once');
+assert.ok(moduleScript.includes("else if(o.className==='SpecialMesh')") && moduleScript.includes("type==='Sphere'||type==='Head'") && moduleScript.includes("o.className==='Attachment'"), 'SpecialMesh and Attachment have dedicated viewport representations');
+assert.ok(moduleScript.includes("m.scale.set(...(o.size||[1,1,1]))"), 'gizmo scaling is reflected by all preview root objects');
 assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
 assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
