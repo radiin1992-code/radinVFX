@@ -20,4 +20,12 @@ for (const feature of [
   'function charApplyAt(time)', 'function charTick(dt)',
   'radinvfx.characterClip.v1', 'radinVFX-character-animation'
 ]) assert.ok(html.includes(feature), 'missing character animation editor feature: ' + feature);
+for (const feature of [
+  'id="robloxStartGate"', 'id="robloxGateSignIn"', 'id="robloxGateEnter"',
+  'id="robloxGateAvatar"', 'function showGate()', 'async function unlockGate(user)',
+  'await unlockGate(user);hide()', 'Sign in is required to continue.',
+  "new T.BoxGeometry(512,1,512)", "texture.repeat.set(128,128)",
+  "scene.background=new T.Color('#87ceeb')", 'Roblox SpawnLocation',
+  "if(!window.radinRobloxUser||!window.radinRobloxAccessToken)"
+]) assert.ok(html.includes(feature), 'missing Roblox-first startup or Baseplate feature: ' + feature);
 console.log('R15 character rig and animation smoke test passed.');
