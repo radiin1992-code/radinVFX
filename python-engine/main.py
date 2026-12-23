@@ -22,6 +22,8 @@ app.add_middleware(
 MAX_PARTICLES = 1200
 MAX_FRAMES = 180
 MAX_GRAPH_NODES = 128
+MAX_GRAPH_LINKS = 512
+SUPPORTED_NODES = {"Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"}
 
 
 @app.get("/health")
@@ -35,8 +37,8 @@ def capabilities():
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
         "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation"],
-        "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES},
-        "graph_nodes": ["Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"],
+        "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
+        "graph_nodes": sorted(SUPPORTED_NODES),
         "note": "Cloud Python processing engine; real-time viewport remains in browser WebGL."
     }
 
@@ -107,8 +109,23 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
     links = payload.get("links", [])
     if not isinstance(nodes, list) or len(nodes) > MAX_GRAPH_NODES:
         raise HTTPException(422, f"graph must contain at most {MAX_GRAPH_NODES} nodes")
-    if not isinstance(links, list) or len(links) > MAX_GRAPH_NODES * 4:
-        raise HTTPException(422, "invalid graph links")
+    if not isinstance(links, list) or len(links) > MAX_GRAPH_LINKS:
+        raise HTTPException(422, f"graph must contain at most {MAX_GRAPH_LINKS} links")
+    seen_ids = set()
+    for index, node in enumerate(nodes):
+        if not isinstance(node, dict):
+            raise HTTPException(422, f"graph node {index} must be an object")
+        node_id = node.get("id")
+        if not isinstance(node_id, str) or not node_id:
+            raise HTTPException(422, f"graph node {index} needs a non-empty id")
+        if node_id in seen_ids:
+            raise HTTPException(422, f"duplicate graph node id: {node_id}")
+        seen_ids.add(node_id)
+        if node.get("type") not in SUPPORTED_NODES:
+            raise HTTPException(422, f"unsupported graph node type: {node.get('type')}")
+    for link in links:
+        if not isinstance(link, dict) or link.get("from") not in seen_ids or link.get("to") not in seen_ids:
+            raise HTTPException(422, "graph links must reference existing node IDs")
     graph = _graph_order(nodes, links)
     rng = random.Random(seed)
     dt = 1.0 / fps
