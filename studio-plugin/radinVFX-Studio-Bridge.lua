@@ -199,10 +199,12 @@ local function makeHost(parent, name, position, rotation, size)
 	return host
 end
 
-local function makeAttachment(parent, name, position)
+local function makeAttachment(parent, name, position, rotation)
 	local attachment = Instance.new("Attachment")
 	attachment.Name = name
-	attachment.Position = position or Vector3.zero
+	local offset = position or Vector3.zero
+	local angles = rotation or Vector3.zero
+	attachment.CFrame = CFrame.new(offset) * CFrame.Angles(math.rad(angles.X), math.rad(angles.Y), math.rad(angles.Z))
 	attachment.Parent = parent
 	return attachment
 end
@@ -220,7 +222,7 @@ local function applyLight(instance, properties)
 	instance.Shadows = properties.shadows == true
 end
 
-local function createObject(data, model, warnings)
+local function createObject(data, model, warnings, refs)
 	local className = data.className
 	local name = tostring(data.name or className or "RadinVFXObject")
 	local position = vector3(data.position, Vector3.new(0, 1, 0))
@@ -289,6 +291,11 @@ local function createObject(data, model, warnings)
 		end
 		return host
 	elseif className == "Attachment" then
+		local parentRef = tostring(data.parent or properties.parent or "")
+		local parentObject = refs and refs[parentRef]
+		if parentObject and (parentObject:IsA("BasePart") or parentObject:IsA("Attachment")) then
+			return makeAttachment(parentObject, name, position, rotation)
+		end
 		local host = makeHost(model, name, position, rotation, size)
 		return makeAttachment(host, name, Vector3.zero)
 	elseif className == "ParticleEmitter" then
@@ -369,16 +376,19 @@ local function createObject(data, model, warnings)
 			end
 		end
 		emitter.Parent = attachment or host
-		return host or parentObject
+		return emitter
 	elseif className == "Beam" or className == "Trail" then
-		local host = makeHost(model, name, position, rotation, Vector3.new(math.max(0.2, size.X), 0.2, 0.2))
-		local a0 = makeAttachment(host, "Attachment0", Vector3.new(-math.abs(size.X) / 2, 0, 0))
-		local a1 = makeAttachment(host, "Attachment1", Vector3.new(math.abs(size.X) / 2, 0, 0))
+		local attachment0 = refs and refs[tostring(properties.attachment0 or "")]
+		local attachment1 = refs and refs[tostring(properties.attachment1 or "")]
+		if not attachment0 or not attachment0:IsA("Attachment") or not attachment1 or not attachment1:IsA("Attachment") then
+			table.insert(warnings, name .. ": Beam/Trail skipped because both attachment0 and attachment1 must resolve to imported Attachment objects")
+			return nil
+		end
 		local effect = Instance.new(className)
 		effect.Name = name
-		effect.Attachment0 = a0
-		effect.Attachment1 = a1
-		effect.Color = ColorSequence.new(tint)
+		effect.Attachment0 = attachment0
+		effect.Attachment1 = attachment1
+		effect.Color = colorSequence(properties.colorSequence or { properties.colorStart or tint, properties.colorEnd or tint }, tint, tint)
 		effect.Enabled = properties.enabled ~= false
 		effect.FaceCamera = properties.faceCamera ~= false
 		effect.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
@@ -389,6 +399,10 @@ local function createObject(data, model, warnings)
 		effect.TextureSpeed = tonumber(properties.textureSpeed) or 0
 		local textureModes = { Stretch = Enum.TextureMode.Stretch, Wrap = Enum.TextureMode.Wrap, Static = Enum.TextureMode.Static }
 		effect.TextureMode = textureModes[tostring(properties.textureMode or "Stretch")] or Enum.TextureMode.Stretch
+		local effectParent = attachment0.Parent
+		if not effectParent or not effectParent:IsA("BasePart") then
+			effectParent = makeHost(model, name, position, rotation, Vector3.new(math.max(0.2, size.X), 0.2, 0.2))
+		end
 		if className == "Beam" then
 			effect.CurveSize0 = tonumber(properties.curveSize0) or 0
 			effect.CurveSize1 = tonumber(properties.curveSize1) or 0
@@ -396,13 +410,15 @@ local function createObject(data, model, warnings)
 			effect.Width0 = math.max(0, tonumber(properties.width0) or 0.35)
 			effect.Width1 = math.max(0, tonumber(properties.width1) or 0.08)
 			effect.Segments = math.clamp(math.floor(tonumber(properties.segments) or 12), 1, 100)
+			effect.Transparency = numberSequence(properties.transparency or { properties.transparencyStart or 0, properties.transparencyEnd or 0 }, 0, 0)
 		else
 			effect.Lifetime = math.max(0.03, tonumber(properties.lifetime) or 0.35)
 			effect.MinLength = math.max(0, tonumber(properties.minLength) or 0.1)
-			effect.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, math.max(0, tonumber(properties.widthStart) or 1)), NumberSequenceKeypoint.new(1, math.max(0, tonumber(properties.widthEnd) or 0)) })
+			effect.WidthScale = numberSequence(properties.widthScale or { properties.widthStart or 1, properties.widthEnd or 0 }, 1, 0)
+			effect.Transparency = numberSequence(properties.transparency or { properties.transparencyStart or 0, properties.transparencyEnd or 1 }, 0, 1)
 		end
-		effect.Parent = host
-		return host
+		effect.Parent = effectParent
+		return effect
 	elseif className == "PointLight" or className == "SpotLight" or className == "SurfaceLight" then
 		local host = makeHost(model, name, position, rotation, size)
 		local light = Instance.new(className)
@@ -438,11 +454,24 @@ local function importAndSave()
 		model.Name = projectName
 		local warnings = {}
 		local imported = 0
-		for _, objectData in ipairs(objects) do
+		local refs = {}
+		local orderedObjects = table.clone(objects)
+		local function importPriority(objectData)
+			local className = type(objectData) == "table" and objectData.className or ""
+			if className == "Part" or className == "MeshPart" or className == "SpecialMesh" then return 1 end
+			if className == "Attachment" then return 2 end
+			if className == "ParticleEmitter" or className == "PointLight" or className == "SpotLight" or className == "SurfaceLight" then return 3 end
+			if className == "Beam" or className == "Trail" then return 4 end
+			return 5
+		end
+		table.sort(orderedObjects, function(a, b) return importPriority(a) < importPriority(b) end)
+		for _, objectData in ipairs(orderedObjects) do
 			if type(objectData) == "table" then
-				local objectOk, created = pcall(createObject, objectData, model, warnings)
+				local objectOk, created = pcall(createObject, objectData, model, warnings, refs)
 				if objectOk and created then
 					imported += 1
+					if objectData.id ~= nil then refs[tostring(objectData.id)] = created end
+					if objectData.name ~= nil then refs[tostring(objectData.name)] = created end
 				elseif not objectOk then
 					table.insert(warnings, tostring(objectData.name or objectData.className or "Object") .. ": import error: " .. tostring(created))
 				end
