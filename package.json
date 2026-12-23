@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node mcp/server.js",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs && node scripts/test-editor-core.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
