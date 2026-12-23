@@ -1,0 +1,18 @@
+# radinVFX Python Engine
+
+Independent cloud Python processing service for radinVFX. The browser remains a lightweight Three.js/WebGL editor; this service performs deterministic particle simulation and PNG flipbook baking.
+
+## Run
+
+```bash
+pip install -r requirements.txt
+uvicorn main:app --host 0.0.0.0 --port 8000
+```
+
+## Endpoints
+- `GET /health`
+- `GET /v1/capabilities`
+- `POST /v1/particles/simulate`
+- `POST /v1/particles/bake` (returns a transparent PNG sprite sheet as base64)
+
+Requests accept emitter fields (`rate`, `lifetime`, `speed`, `spreadAngle`, `particleSize`, `gravity`, `color`, `duration`, `fps`) plus optional `graph` and `links`. Limits are enforced server-side.
