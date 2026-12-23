@@ -184,6 +184,10 @@ assert.ok(moduleScript.includes('function captureHistory()') && moduleScript.inc
 assert.ok(moduleScript.includes("Object.keys(tracks).forEach(k=>delete tracks[k]);selected=null;currentTime=0;timelinePlaying=false;graphPendingFrom=null"), 'New scene clears objects, animation tracks and timeline state');
 assert.ok(moduleScript.includes("ts.onchange=()=>{captureHistory();o.properties.textureMode=ts.value;rebuildAfterProperty(o)}") && moduleScript.includes("s.onchange=()=>{captureHistory();o.properties.meshType=s.value;delete o.properties.proceduralType;delete o.properties.meshModifiers;rebuildAfterProperty(o)}"), 'SpecialMesh and Trail property controls refresh the preview');
 assert.ok(moduleScript.includes("const open=left.style.display==='block'") && moduleScript.includes("const open=right.style.display==='block'"), 'mobile Objects and Properties drawers can toggle closed');
+assert.ok(moduleScript.includes("slider.max='100'") && moduleScript.includes("o.transparency=Number(slider.value)/100") && moduleScript.includes('depthWrite:opacity>=1'), 'material transparency is exposed as a real 0–100% slider with transparent depth sorting');
+assert.ok(moduleScript.includes('uniform float opacity') && moduleScript.includes('))*opacity;'), 'particle shader respects the same transparency setting');
+assert.ok(html.includes("body.classList.toggle('show-right',opening)") && html.includes("right.style.display='block'") && html.includes("props.onclick=(event)"), 'mobile Properties button opens and closes the right drawer reliably');
+assert.ok(moduleScript.includes("field('Roughness'") && moduleScript.includes("field('Metalness'") && moduleScript.includes("field('Emission strength'") && moduleScript.includes("'doubleSided','Render both sides'"), 'VFX material properties expose roughness, metalness, emission and double-sided rendering');
 
 const staticButtonIds = [...html.matchAll(/<button\\b(?=[^>]*\\bid="([^"]+)")[^>]*>/g)].map(match=>match[1]);
 for (const id of staticButtonIds) {
