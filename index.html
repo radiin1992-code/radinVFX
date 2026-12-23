@@ -341,26 +341,50 @@ async function loadRobloxAvatarThumbnail(avatar){
  const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.scale.set(2.55,3.8,1);sprite.position.set(0,1.9,0);sprite.name='Roblox Avatar Full Body';avatar.root.add(sprite);avatar.fallback.visible=false;avatar.photoSprite=sprite;avatar.usingRobloxAvatar=true;return true;
 }
 async function loadRobloxAvatarModel(avatar){
- const user=window.radinRobloxUser,token=window.radinRobloxAccessToken;if(!user?.sub||!token||!avatar||avatar.usingRobloxAvatar)return;
+ const user=window.radinRobloxUser,token=window.radinRobloxAccessToken;
+ if(!user?.sub||!token||!avatar||avatar.usingRobloxAvatar)return;
  try{
   const response=await fetch('/api/roblox/avatar3d?userId='+encodeURIComponent(user.sub),{headers:{Authorization:'Bearer '+token},cache:'no-store'});
-  if(!response.ok)throw new Error('Roblox avatar model API returned HTTP '+response.status);
-  const payload=await response.json(),objText=typeof payload.obj==='string'?payload.obj:(typeof payload.data?.obj==='string'?payload.data.obj:'');
-  if(!objText)throw new Error('Roblox did not return a 3D avatar mesh for this account.');
-  const loader=new OBJLoader();
-  const mtlText=typeof payload.mtl==='string'?payload.mtl:(typeof payload.data?.mtl==='string'?payload.data.mtl:'');
-  if(mtlText){try{const materials=new MTLLoader().parse(mtlText,'https://tr.rbxcdn.com/');materials.preload();loader.setMaterials(materials)}catch{}}
-  const model=loader.parse(objText);model.name='Authenticated Roblox Avatar';model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){node.material.side=T.DoubleSide;node.material.needsUpdate=true}}});
-  let bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());if(!Number.isFinite(size.y)||size.y<.01)throw new Error('Avatar mesh has invalid dimensions.');
-  model.scale.setScalar(3.8/size.y);bounds.setFromObject(model);const center=bounds.getCenter(new T.Vector3());model.position.x-=center.x;model.position.z-=center.z;model.position.y-=bounds.min.y;
+  const payload=await response.json().catch(()=>({}));
+  if(response.status===202)throw new Error('Roblox is still preparing the 3D avatar. Please try Play again in a moment.');
+  if(!response.ok)throw new Error(payload.error||'Roblox avatar API returned HTTP '+response.status);
+  if(typeof payload.obj!=='string'||!payload.obj.trim())throw new Error('Roblox did not return an OBJ mesh.');
+  const cdnForHash=(value)=>{
+   if(!value)return value;
+   let hash=String(value).split('?')[0].split('/').pop();
+   try{hash=decodeURIComponent(hash)}catch{}
+   if(hash.length<38)return value;
+   let shard=31;for(let i=0;i<38;i++)shard^=hash.charCodeAt(i);
+   return 'https://t'+(shard%8)+'.rbxcdn.com/'+encodeURIComponent(hash);
+  };
+  const manager=new T.LoadingManager();
+  manager.setURLModifier(url=>{if(/^(data:|blob:|https?:\/\/[^/]*rbxcdn\.com\/)/i.test(url))return url;return cdnForHash(url)});
+  let materials=null;
+  if(typeof payload.mtl==='string'&&payload.mtl.trim()){
+   const mtlLoader=new MTLLoader(manager);materials=mtlLoader.parse(payload.mtl,'https://t0.rbxcdn.com/');
+   for(const material of Object.values(materials.materials||{})){material.transparent=false;material.alphaTest=0;material.side=T.DoubleSide}
+   materials.preload();
+  }
+  const objLoader=new OBJLoader(manager);if(materials)objLoader.setMaterials(materials);
+  const model=objLoader.parse(payload.obj);model.name='Roblox Avatar · '+(user.preferred_username||user.name||user.sub);
+  model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;if(node.material){for(const mat of (Array.isArray(node.material)?node.material:[node.material])){mat.side=T.DoubleSide;mat.transparent=false;mat.needsUpdate=true}}}});
+  const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+  if(!Number.isFinite(size.y)||size.y<.01)throw new Error('Roblox avatar mesh has invalid dimensions.');
+  model.scale.setScalar(3.8/size.y);const scaledBounds=new T.Box3().setFromObject(model),center=scaledBounds.getCenter(new T.Vector3());
+  model.position.set(-center.x,-scaledBounds.min.y,-center.z);model.userData.baseY=model.position.y;
   avatar.root.add(model);avatar.fallback.visible=false;avatar.usingRobloxAvatar=true;avatar.robloxModel=model;
-  const hint=document.querySelector('#playHint');if(hint)hint.textContent='Roblox avatar loaded · WASD / arrows · Space / JUMP · Stop to return';
- }catch(error){console.warn('[radinVFX] Roblox 3D avatar unavailable; trying full-body thumbnail:',error);try{await loadRobloxAvatarThumbnail(avatar);const hint=document.querySelector('#playHint');if(hint)hint.textContent='Roblox avatar preview · move / jump · Stop to return'}catch(thumbnailError){console.warn('[radinVFX] Roblox thumbnail unavailable; using local rig:',thumbnailError);const hint=document.querySelector('#playHint');if(hint&&window.radinRobloxUser)hint.textContent='Roblox account connected · local rig fallback · move / jump'}}}
+  const hint=document.querySelector('#playHint');if(hint)hint.textContent='Roblox 3D avatar loaded · WASD / arrows · Space / JUMP · Stop to return';
+ }catch(error){
+  console.warn('[radinVFX] Roblox 3D avatar unavailable; trying full-body thumbnail:',error);
+  try{await loadRobloxAvatarThumbnail(avatar);const hint=document.querySelector('#playHint');if(hint)hint.textContent='Roblox avatar preview · WASD / arrows · Space / JUMP'}
+  catch(thumbnailError){console.warn('[radinVFX] Roblox thumbnail unavailable; using local rig:',thumbnailError);const hint=document.querySelector('#playHint');if(hint&&window.radinRobloxUser)hint.textContent='Roblox account connected · local rig fallback · move / jump'}
+ }
 }
+
 function isSolidObject(o){return o.className==='Part'||o.className==='MeshPart'}
 function collidesAt(x,z,y){for(const o of objects){if(!isSolidObject(o)||o.transparency>=1)continue;const sx=Math.abs(o.size?.[0]||1),sy=Math.abs(o.size?.[1]||1),sz=Math.abs(o.size?.[2]||1),bottom=o.position[1]-sy/2,top=o.position[1]+sy/2;if(y>=top||y+3.8<=bottom)continue;if(Math.abs(x-o.position[0])<sx/2+.48&&Math.abs(z-o.position[2])<sz/2+.48)return true}return false}
 function movePlayer(dx,dz){if(!player)return;const x=player.root.position.x+dx,z=player.root.position.z+dz;if(!collidesAt(x,player.root.position.z,player.root.position.y))player.root.position.x=x;if(!collidesAt(player.root.position.x,z,player.root.position.y))player.root.position.z=z}
-function updatePlayer(dt){if(!player)return;const kx=(playKeys.KeyD||playKeys.ArrowRight?1:0)-(playKeys.KeyA||playKeys.ArrowLeft?1:0),kz=(playKeys.KeyS||playKeys.ArrowDown?1:0)-(playKeys.KeyW||playKeys.ArrowUp?1:0);let ix=kx+stickVector.x,iz=kz+stickVector.z;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}const moving=Math.hypot(ix,iz)>.08;if(moving){movePlayer(ix*12*dt,iz*12*dt);player.yaw=Math.atan2(ix,-iz);player.root.rotation.y=player.yaw}if((jumpQueued||playKeys.Space||playKeys.TouchJump)&&player.grounded){player.velocityY=14;player.grounded=false}jumpQueued=false;player.velocityY-=38*dt;player.root.position.y+=player.velocityY*dt;const onPad=Math.hypot(player.root.position.x,player.root.position.z)<2.05,ground=onPad?.3:0;if(player.root.position.y<=ground){player.root.position.y=ground;player.velocityY=0;player.grounded=true}if(player.root.position.y < -15){player.root.position.set(0,.3,0);player.velocityY=0;player.grounded=true}player.walkPhase+=dt*(moving?11:3);const swing=moving?Math.sin(player.walkPhase)*.58:0;player.parts.leftArm.rotation.x=swing;player.parts.rightArm.rotation.x=-swing;player.parts.leftLeg.rotation.x=-swing;player.parts.rightLeg.rotation.x=swing;const offset=new T.Vector3(0,4.7,8).applyAxisAngle(new T.Vector3(0,1,0),player.yaw),desired=player.root.position.clone().add(offset),look=player.root.position.clone().add(new T.Vector3(0,2,0));camera.position.lerp(desired,1-Math.exp(-dt*8));camera.lookAt(look)}
+function updatePlayer(dt){if(!player)return;const kx=(playKeys.KeyD||playKeys.ArrowRight?1:0)-(playKeys.KeyA||playKeys.ArrowLeft?1:0),kz=(playKeys.KeyS||playKeys.ArrowDown?1:0)-(playKeys.KeyW||playKeys.ArrowUp?1:0);let ix=kx+stickVector.x,iz=kz+stickVector.z;const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len}const moving=Math.hypot(ix,iz)>.08;if(moving){movePlayer(ix*12*dt,iz*12*dt);player.yaw=Math.atan2(ix,-iz);player.root.rotation.y=player.yaw}if((jumpQueued||playKeys.Space||playKeys.TouchJump)&&player.grounded){player.velocityY=14;player.grounded=false}jumpQueued=false;player.velocityY-=38*dt;player.root.position.y+=player.velocityY*dt;const onPad=Math.hypot(player.root.position.x,player.root.position.z)<2.05,ground=onPad?.3:0;if(player.root.position.y<=ground){player.root.position.y=ground;player.velocityY=0;player.grounded=true}if(player.root.position.y < -15){player.root.position.set(0,.3,0);player.velocityY=0;player.grounded=true}player.walkPhase+=dt*(moving?11:3);const swing=moving?Math.sin(player.walkPhase)*.58:0;player.parts.leftArm.rotation.x=swing;player.parts.rightArm.rotation.x=-swing;player.parts.leftLeg.rotation.x=-swing;player.parts.rightLeg.rotation.x=swing;const avatarBob=moving?Math.abs(Math.sin(player.walkPhase*2))*.075:Math.sin(player.walkPhase)*.012;if(player.robloxModel){player.robloxModel.position.y=player.robloxModel.userData.baseY+avatarBob;player.robloxModel.rotation.z=moving?Math.sin(player.walkPhase)*.025:0}if(player.photoSprite)player.photoSprite.position.y=1.9+avatarBob;const offset=new T.Vector3(0,4.7,8).applyAxisAngle(new T.Vector3(0,1,0),player.yaw),desired=player.root.position.clone().add(offset),look=player.root.position.clone().add(new T.Vector3(0,2,0));camera.position.lerp(desired,1-Math.exp(-dt*8));camera.lookAt(look)}
 function startPlay(){if(playMode)return;playMode=true;transform.detach();playPreviousPreview=preview;setPreview(true);player=makePlayer();player.root.position.set(0,.3,0);loadRobloxAvatarModel(player);controls.enabled=false;document.body.classList.add('play-mode');document.querySelector('#playBtn').style.display='none';document.querySelector('#stopPlayBtn').style.display='inline-block';document.querySelector('#playControls').classList.add('active');document.querySelector('#playHint').classList.add('active');camera.position.set(0,5,8);camera.lookAt(0,2,0);stickVector={x:0,z:0};jumpQueued=false}
 function stopPlay(){if(!playMode)return;playMode=false;if(player){scene.remove(player.root);disposeVisual(player.root);player=null}controls.enabled=true;attachTransform(objects.find(o=>o.id===selected));document.body.classList.remove('play-mode');document.querySelector('#playBtn').style.display='';document.querySelector('#stopPlayBtn').style.display='none';document.querySelector('#playControls').classList.remove('active');document.querySelector('#playHint').classList.remove('active');document.querySelector('#stickKnob').style.transform='translate(0,0)';stickVector={x:0,z:0};Object.keys(playKeys).forEach(k=>delete playKeys[k]);setPreview(playPreviousPreview);camera.position.set(7,6,9);controls.target.set(0,.5,0)}
 function bindPlayControls(){const base=document.querySelector('#stickBase'),knob=document.querySelector('#stickKnob');const update=e=>{const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=36,len=Math.hypot(dx,dy),scale=len>max?max/len:1;stickVector={x:dx*scale/max,z:dy*scale/max};knob.style.transform='translate('+stickVector.x*36+'px,'+stickVector.z*36+'px)'};base.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;base.setPointerCapture(e.pointerId);update(e)});base.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)update(e)});const release=e=>{if(e.pointerId!==stickPointer)return;stickPointer=null;stickVector={x:0,z:0};knob.style.transform='translate(0,0)'};base.addEventListener('pointerup',release);base.addEventListener('pointercancel',release);document.querySelector('#jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true})}
