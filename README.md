@@ -11,7 +11,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 
 ## Python VFX processing engine
 
-A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The free Render service may sleep when idle, so the first Python request can take time to wake.
+A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The Cloudflare gateway's five-minute cron now pings both backend health endpoints to reduce cold starts; a short wake-up can still happen after an outage or redeploy.
 
 ## Editor features
 - Three.js scene viewport with orbit, pan, pinch/scroll zoom, a Roblox-style studded Baseplate, and camera focus/reset.
