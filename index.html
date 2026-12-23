@@ -148,7 +148,7 @@ body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><h3>Animation timeline</h3><div class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">＋ Keyframe</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button></div><div id="keyList" class="keyList">Select an object to animate.</div></div><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><h3>Python processing engine</h3><p id="pythonStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Python cloud engine: checking connection…</p><p id="rustStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Rust WASM core: loading…</p><button id="pythonBake" class="primary" style="width:100%;margin-bottom:6px">Bake Flipbook with Python</button><button id="pythonCheck" style="width:100%;margin-bottom:8px">Check Python Engine</button><button id="stop" style="width:100%">Stop particle preview</button></aside></main>
 <nav class="mobile"><button id="mobObjects">Objects</button><button id="mobProps">Properties</button><button id="mobAdd">＋ Part</button><button id="mobMcp">MCP</button><button id="mobVersions">Versions</button></nav>
 <div class="modal" id="versionsModal"><div class="dialog versions-dialog"><h3 style="margin-top:0">Project Version History</h3><p id="versionsStatus">Connect MCP to access cloud backups.</p><div class="version-create"><input id="versionLabel" maxlength="80" placeholder="Checkpoint name (optional)"><button id="createVersion" class="primary">＋ Create checkpoint</button></div><div id="versionsList" class="versions-list"></div><div class="buttons"><button id="connectVersions">Connect MCP</button><button id="refreshVersions">Refresh</button><button id="closeVersions">Close</button></div></div></div>
-<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><div class="buttons"><button class="primary" id="copyFullUrl">Copy MCP URL</button><button id="copyToken">Copy token</button><button id="copyEndpoint">Copy endpoint</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
+<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><input id="mcpUrlField" readonly placeholder="Full MCP URL will appear here"><div class="buttons"><button class="primary" id="copyFullUrl">Copy MCP URL + token</button><button id="copyToken">Copy token</button><button id="copyEndpoint">Copy full URL</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
 <script>
 (()=> {
   const $ = s => document.querySelector(s);
@@ -226,16 +226,19 @@ body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1
     }
   }, true);
   document.addEventListener('click', async event => {
-    const button=event.target.closest('#copyFullUrl');
+    const button=event.target.closest('#copyFullUrl,#copyEndpoint');
     if(!button) return;
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
     const token=$('#tokenField')?.value?.trim();
     if(!token) { setStatus('Generate a token first.'); return; }
-    const full='https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp?access_token='+encodeURIComponent(token);
+    const full=new URL('https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp');
+    full.searchParams.set('access_token',token);
+    const fullUrl=full.toString();
+    const preview=$('#mcpUrlField'); if(preview) preview.value=fullUrl;
     try {
-      if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(full);
-      else { const area=document.createElement('textarea'); area.value=full; area.style.position='fixed'; area.style.opacity='0'; document.body.append(area); area.select(); if(!document.execCommand('copy')) throw new Error('copy failed'); area.remove(); }
-      setStatus('Full MCP URL copied with its access token. Keep it private: anyone with this URL can access this project.');
+      if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(fullUrl);
+      else { const area=document.createElement('textarea'); area.value=fullUrl; area.style.position='fixed'; area.style.opacity='0'; document.body.append(area); area.select(); if(!document.execCommand('copy')) throw new Error('copy failed'); area.remove(); }
+      setStatus('Full MCP URL + access token copied. The complete link is also shown above. Keep it private.');
     } catch { setStatus('Copy failed. Select the full URL manually.'); }
   }, true);
   window.addEventListener('error', event => {
