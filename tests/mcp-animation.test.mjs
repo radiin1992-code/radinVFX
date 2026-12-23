@@ -58,6 +58,24 @@ await call('tools/call',{name:'animation_seek',arguments:{time:1}});
 await call('tools/call',{name:'animation_set_speed',arguments:{speed:2}});
 await call('tools/call',{name:'animation_stop',arguments:{}});
 
+
+const hairNames=['hair_create_system','hair_set_strand','hair_add_keyframe','hair_generate_motion','hair_validate','hair_export_data'];
+for(const name of hairNames) assert.ok(names.includes(name),'missing MCP tool '+name);
+const hair=JSON.parse((await call('tools/call',{name:'hair_create_system',arguments:{name:'HeroHair',strand_count:2,segments_per_strand:1000,root:[0,0,0],tip:[0,2,0],radius:.04}})).content[0].text);
+assert.equal(hair.className,'HairSystem');
+assert.equal(hair.properties.segmentsPerStrand,1000);
+assert.equal(hair.properties.strands.length,2);
+await call('tools/call',{name:'hair_set_strand',arguments:{system_id:hair.id,strand_index:0,tip:[.2,2.1,0],stiffness:.9,wind:[1,0,0]}});
+await call('tools/call',{name:'hair_add_keyframe',arguments:{system_id:hair.id,strand_index:0,time:0,tip:[.2,2.1,0]}});
+const hairMotion=JSON.parse((await call('tools/call',{name:'hair_generate_motion',arguments:{system_id:hair.id,motion:'sway',duration:1,fps:12,amplitude:.2}})).content[0].text);
+assert.equal(hairMotion.strand_count,2);
+const hairValidation=JSON.parse((await call('tools/call',{name:'hair_validate',arguments:{system_id:hair.id}})).content[0].text);
+assert.equal(hairValidation.valid,true);
+assert.equal(hairValidation.total_mesh_segments,2000);
+assert.equal(hairValidation.physics_parts,0);
+const hairExport=JSON.parse((await call('tools/call',{name:'hair_export_data',arguments:{system_id:hair.id}})).content[0].text);
+assert.equal(hairExport.data.segments_per_strand,1000);
+
 const vfxNames=['vfx_list','vfx_create_emitter','vfx_update','vfx_emit','vfx_create_attachment','vfx_create_beam','vfx_create_trail','vfx_create_light','vfx_set_enabled','vfx_delete','vfx_validate','vfx_export_luau'];
 for(const name of vfxNames) assert.ok(names.includes(name),'missing MCP tool '+name);
 const emitter=JSON.parse((await call('tools/call',{name:'vfx_create_emitter',arguments:{name:'VOID_Sparks',rate:80,lifetime:[0.2,0.8],speed:[4,12],lightEmission:0.8}})).content[0].text);
