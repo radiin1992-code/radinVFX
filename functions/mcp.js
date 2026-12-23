@@ -3,7 +3,7 @@ import { json, auth } from './_shared/radin-auth.js';
 const schemas = {
   obj: { type: 'object', properties: {} },
   clip: { type: 'object', properties: { name:{type:'string'}, duration:{type:'number'}, fps:{type:'number'}, loop:{type:'boolean'}, priority:{type:'number'}, id:{type:'string'} } },
-  track: { type:'object', properties: { clip_id:{type:'string'}, target:{type:'string'}, property:{type:'string'}, interpolation:{type:'string',enum:['linear','smooth','sine','quad','cubic','step']}, id:{type:'string'} }, required:['clip_id','target','property'] },
+  track: { type:'object', properties: { clip_id:{type:'string'}, target:{type:'string'}, property:{type:'string'}, interpolation:{type:'string',enum:['linear','smooth','sine','quad','cubic','step','in','out','in_out','back','bounce']}, id:{type:'string'} }, required:['clip_id','target','property'] },
   key: { type:'object', properties: { clip_id:{type:'string'}, track_id:{type:'string'}, time:{type:'number'}, value:{}, easing:{type:'string',enum:['linear','in','out','in_out','smooth','sine','quad','cubic','step','back','bounce']}, id:{type:'string'} }, required:['clip_id','track_id','time','value'] }
 };
 const tools = [
@@ -18,7 +18,7 @@ const tools = [
  {name:'animation_get',description:'Get one complete animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
  {name:'animation_update',description:'Update clip name, duration, FPS or loop.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},priority:{type:'number'}},required:['clip_id']}},
  {name:'animation_delete',description:'Delete an animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
- {name:'animation_add_track',description:'Add a property track targeting a scene object by exact name or id. Supported properties: position, rotation, size, transparency, color, enabled, brightness, rate.',inputSchema:schemas.track},
+ {name:'animation_add_track',description:'Add a property track targeting a scene object by exact name or id. Supported properties: position, rotation, size, transparency, color, enabled, brightness, range, angle, rate, speed, drag, gravity, timeScale, lightEmission, lightInfluence, sizeStart, sizeEnd, transparencyStart, transparencyEnd.',inputSchema:schemas.track},
  {name:'animation_add_keyframe',description:'Add a keyframe to a track. Values may be numbers, booleans, hex colors or numeric arrays.',inputSchema:schemas.key},
  {name:'animation_update_keyframe',description:'Update an existing keyframe time/value/easing.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},track_id:{type:'string'},keyframe_id:{type:'string'},time:{type:'number'},value:{},easing:{type:'string'}},required:['clip_id','track_id','keyframe_id']}},
  {name:'animation_remove_keyframe',description:'Remove a keyframe from a track.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},track_id:{type:'string'},keyframe_id:{type:'string'}},required:['clip_id','track_id','keyframe_id']}},
@@ -117,7 +117,7 @@ local function sample(track,t)
  local k=track.keyframes; table.sort(k,function(a,b)return a.time<b.time end)
  if #k==0 then return nil end
  if t<=k[1].time then return k[1].value end
- for i=1,#k-1 do local a,b=k[i],k[i+1]; if t<=b.time then local f=ease(math.clamp((t-a.time)/math.max(.00001,b.time-a.time),0,1),b.easing); return mix(a.value,b.value,f,track.property) end end
+ for i=1,#k-1 do local a,b=k[i],k[i+1]; if t<=b.time then local f=ease(math.clamp((t-a.time)/math.max(.00001,b.time-a.time),0,1),b.easing or track.interpolation); return mix(a.value,b.value,f,track.property) end end
  return k[#k].value
 end
 local function apply(track,value)
@@ -130,7 +130,16 @@ local function apply(track,value)
  elseif p=="color" and obj:IsA("BasePart") then obj.Color=color(value)
  elseif p=="enabled" and obj:IsA("ParticleEmitter") then obj.Enabled=value
  elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=value
- elseif p=="brightness" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Brightness=value end
+ elseif p=="brightness" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Brightness=value
+ elseif p=="range" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Range=value
+ elseif p=="angle" and (obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Angle=value
+ elseif p=="speed" and obj:IsA("ParticleEmitter") then obj.Speed=NumberRange.new(value[1],value[2])
+ elseif p=="drag" and obj:IsA("ParticleEmitter") then obj.Drag=value
+ elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=value
+ elseif p=="lightEmission" and obj:IsA("ParticleEmitter") then obj.LightEmission=value
+ elseif p=="lightInfluence" and obj:IsA("ParticleEmitter") then obj.LightInfluence=value
+ elseif p=="transparencyStart" and obj:IsA("ParticleEmitter") then obj.Transparency=NumberSequence.new(value)
+ elseif p=="enabled" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Enabled=value end
 end
 local duration=CLIP.duration or 1; local elapsed=0; local speed=${speed}; local looped=${clip.loop?'true':'false'}
 local connection; connection=RunService.Heartbeat:Connect(function(dt)
@@ -158,7 +167,7 @@ function validateClip(clip,scene){
  const ids=new Set((scene||[]).map(x=>x.id)),names=new Set((scene||[]).map(x=>x.name));
  for(const tr of clip.tracks||[]){
   if(!ids.has(tr.target)&&!names.has(tr.target))errors.push('Missing target: '+tr.target);
-  if(!['position','rotation','size','transparency','color','enabled','brightness','rate'].includes(tr.property))errors.push('Unsupported property: '+tr.property);
+  if(!['position','rotation','size','transparency','color','enabled','brightness','range','angle','rate','speed','drag','gravity','timeScale','lightEmission','lightInfluence','sizeStart','sizeEnd','transparencyStart','transparencyEnd'].includes(tr.property))errors.push('Unsupported property: '+tr.property);
   if(!tr.keyframes?.length)warnings.push('Track '+tr.id+' has no keyframes');
   const ks=[...(tr.keyframes||[])].sort((a,b)=>a.time-b.time);
   for(let i=0;i<ks.length;i++){if(ks[i].time<0||ks[i].time>clip.duration)errors.push('Keyframe outside clip duration in '+tr.id);if(i&&ks[i].time===ks[i-1].time)errors.push('Duplicate keyframe time in '+tr.id)}
