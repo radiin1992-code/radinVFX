@@ -1,4 +1,7 @@
 export default {
+  async scheduled(_controller, _env, ctx) {
+    ctx.waitUntil(fetch("https://radinvfx-studio.onrender.com/health", { signal: AbortSignal.timeout(12000) }).then(r => r.text()).catch(() => null));
+  },
   async fetch(request) {
     const incoming = new URL(request.url);
     const origin = "https://radinvfx-studio.onrender.com";
@@ -6,10 +9,13 @@ export default {
       return new Response(null, { status: 204, headers: corsHeaders() });
     }
     if (incoming.pathname === "/" || incoming.pathname === "/gateway-health") {
+      const originHealth = await fetch(origin + "/health", { signal: AbortSignal.timeout(8000) }).then(async r => ({ ok: r.ok, status: r.status })).catch(() => ({ ok: false, status: 0 }));
       return Response.json({
         ok: true,
+        gateway: "online",
+        origin: originHealth.ok ? "online" : "waking",
+        originStatus: originHealth.status,
         service: "radinVFX Cloudflare MCP Gateway",
-        origin: "Render",
         routes: ["/api/token", "/api/scene", "/mcp"],
         transport: "Streamable HTTP"
       }, { headers: corsHeaders() });
