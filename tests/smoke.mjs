@@ -22,7 +22,7 @@ assert.ok(moduleScript.includes("async function versionRequest(path,options={})"
 assert.ok(moduleScript.includes("Automatic checkpoint") && moduleScript.includes("Manual save · ") && moduleScript.includes("Before restore · "), 'cloud version history supports automatic checkpoints, manual saves and pre-restore safety snapshots');
 
 assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
-assert.ok(html.includes('id="creativeDock"')&&html.includes('data-pane=')&&html.includes('CREATIVE CONTROL DECK')&&html.includes('Character animation')&&html.includes('VFX graph lab'), 'creative workspace has dedicated timeline, character and VFX dock tabs');
+assert.ok(html.includes("dock.id='creativeDock'")&&html.includes('data-pane=')&&html.includes('CREATIVE CONTROL DECK')&&html.includes('Character animation')&&html.includes('VFX graph lab'), 'creative workspace has dedicated timeline, character and VFX dock tabs');
 assert.ok(html.includes('--cyan:#31e7ff')&&html.includes('--pink:#ff54c8')&&html.includes('--lime:#c6ff6a')&&html.includes('neon glass workstation'), 'futuristic UI theme includes multi-accent neon palette and glass panels');
 assert.ok(html.includes('grid-template-columns:252px minmax(0,1fr) 300px')&&html.includes('@media(max-width:640px)'), 'new responsive workstation layout supports desktop and mobile');
 assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api(forceNew") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
