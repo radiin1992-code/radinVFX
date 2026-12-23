@@ -19,6 +19,12 @@ assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'part
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
+const studioBridge = await readFile(new URL('../studio-plugin/radinVFX-Studio-Bridge.lua', import.meta.url), 'utf8');
+for (const className of ['Part','MeshPart','SpecialMesh','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight']) assert.ok(studioBridge.includes('className == '+JSON.stringify(className)) || studioBridge.includes('className == "Beam" or className == "Trail"'), 'Studio bridge supports '+className);
+assert.ok(studioBridge.includes('PromptSaveSelectionAsync') && studioBridge.includes('Selection:Set({ model })'), 'Studio bridge uses native selection save workflow for binary model export');
+assert.ok(studioBridge.includes('MeshPart skipped (valid meshId is required)'), 'MeshPart without a real mesh asset is not replaced with a fake primitive');
+assert.ok(html.includes("field('Mesh asset URI','meshId'") && html.includes('Mesh scale') && html.includes('Mesh offset'), 'MeshPart and SpecialMesh asset controls are present');
+
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
 const emitterStart=moduleScript.indexOf('function emitterXml(o){');
 const emitterEnd=moduleScript.indexOf('function beamTrailXml(o){',emitterStart);
