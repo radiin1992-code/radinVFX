@@ -25,6 +25,12 @@ const rgbEnd=moduleScript.indexOf('function xmlColor3(hex){',rgbStart);
 const rgbContext={Math,parseInt,String};
 vm.runInNewContext(moduleScript.slice(rgbStart,rgbEnd)+'\nthis.xmlRgb=xmlRgb;',rgbContext);
 assert.deepEqual(Array.from(rgbContext.xmlRgb('#ff0080')),[255,0,128],'hex color is exported as correct RGB bytes');
+const seqStart=moduleScript.indexOf('function xmlColorSequence(a,b){');
+const seqEnd=moduleScript.indexOf('function xmlNumberSequence(a,b){',seqStart);
+const seqContext={xmlRgb:rgbContext.xmlRgb};
+vm.runInNewContext(moduleScript.slice(seqStart,seqEnd)+'\nthis.xmlColorSequence=xmlColorSequence;',seqContext);
+assert.ok(seqContext.xmlColorSequence('#ff0000','#00ff80').includes('1 0 0 0 1 0 1 0.5019607843137255 0'),'ColorSequence uses un-gamma-shifted RGB values');
+
 const beamStart=moduleScript.indexOf('function beamTrailXml(o){');
 const beamEnd=moduleScript.indexOf('function validateScene(){',beamStart);
 assert.ok(beamStart>=0&&beamEnd>beamStart,'Beam/Trail serializer can be isolated for unit test');
