@@ -16,7 +16,7 @@ try {
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
-  assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");
+  if(op==="subdivide") assert.ok(changed.vertexCount>base.vertexCount,"subdivide creates midpoint vertices");\n  else if(op==="merge") assert.ok(changed.vertexCount<=base.vertexCount,"merge welds coincident vertices");\n  else assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");
   if(op==="subdivide") assert.equal(changed.triangleCount,base.triangleCount*4,"subdivide quadruples triangle count");
   else if(op==="merge") assert.ok(changed.triangleCount<=base.triangleCount,"merge removes degenerate triangles only");
   else assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology");
