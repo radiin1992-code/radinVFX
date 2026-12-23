@@ -55,5 +55,14 @@ if (start < 0 || end < 0) throw new Error('Missing TypeScript runtime marker');
 const bundled = html.slice(0, start) + '<script id="radin-core-runtime">' + core + '</script>' + html.slice(end + 9);
 await fs.writeFile('dist/index.html', bundled);
 NODE
+npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+const html=await fs.readFile('dist/index.html','utf8');
+const mesh=(await fs.readFile('/tmp/radinvfx-mesh-engine.js','utf8'))+'\nwindow.RadinMesh=RadinMeshBundle;';
+const marker='<script id="radin-mesh-runtime"></script>';
+if(!html.includes(marker)) throw new Error('Missing procedural mesh runtime marker');
+await fs.writeFile('dist/index.html',html.replace(marker,'<script id="radin-mesh-runtime">'+mesh+'</script>'));
+NODE
 cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
