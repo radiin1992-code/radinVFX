@@ -23,6 +23,7 @@ assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new 
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
 assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox-style Baseplate') && html.includes('texture.repeat.set(32,32)'), 'viewport includes a studded Roblox-style baseplate');
 assert.ok(moduleScript.includes("from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js'") && moduleScript.includes('new TransformControls(camera,canvas)'), 'viewport uses native Three.js transform gizmos');
+assert.ok(moduleScript.includes('scene.add(transform)') && !moduleScript.includes('transform.getHelper()'), 'TransformControls is attached using the Three.js r160 Object3D API');
 assert.ok(html.includes('id="toolSelect"') && html.includes('id="toolMove"') && html.includes('id="toolRotate"') && html.includes('id="toolScale"'), 'Select, Move, Rotate and Scale toolbar controls exist');
 assert.ok(moduleScript.includes('function setTool(mode)') && moduleScript.includes("transform.setMode(mode)") && moduleScript.includes('function attachTransform(o)'), 'transform tools attach and switch gizmo modes');
 assert.ok(moduleScript.includes('function pickViewport(e)') && moduleScript.includes('new T.Raycaster()') && moduleScript.includes('canvas.addEventListener(\'pointerup\''), 'viewport ray-picking selects visible objects');
