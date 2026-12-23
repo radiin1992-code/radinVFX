@@ -24,7 +24,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline animation currently covers object transforms, not particle-property curves or a full node compositor.
 
 ## MCP connection
-The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately.
+The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`. Tokens expire automatically after 24 hours, and expired tokens are cleaned up when new tokens are created. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately. The service caps active in-memory tokens at 1,000.
 
 Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`.
 
