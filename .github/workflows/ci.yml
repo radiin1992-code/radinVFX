@@ -18,3 +18,13 @@ jobs:
           npm audit --json > /tmp/radin-audit.json || true
           node -e "const a=require('/tmp/radin-audit.json'); for (const [name, issue] of Object.entries(a.vulnerabilities || {})) console.log(name, JSON.stringify(issue))"
       - run: npm test
+
+  python-engine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12.8"
+      - run: pip install -r python-engine/requirements.txt
+      - run: python -m unittest discover -s python-engine -p "test_*.py"
