@@ -22,6 +22,14 @@ assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML seri
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
 assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox-style Baseplate') && html.includes('texture.repeat.set(32,32)'), 'viewport includes a studded Roblox-style baseplate');
+assert.ok(moduleScript.includes("from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js'") && moduleScript.includes('new TransformControls(camera,canvas)'), 'viewport uses native Three.js transform gizmos');
+assert.ok(html.includes('id="toolSelect"') && html.includes('id="toolMove"') && html.includes('id="toolRotate"') && html.includes('id="toolScale"'), 'Select, Move, Rotate and Scale toolbar controls exist');
+assert.ok(moduleScript.includes('function setTool(mode)') && moduleScript.includes("transform.setMode(mode)") && moduleScript.includes('function attachTransform(o)'), 'transform tools attach and switch gizmo modes');
+assert.ok(moduleScript.includes('function pickViewport(e)') && moduleScript.includes('new T.Raycaster()') && moduleScript.includes('canvas.addEventListener(\'pointerup\''), 'viewport ray-picking selects visible objects');
+assert.ok(moduleScript.includes('function focusObject(o)') && html.includes('id="focusSelection"') && moduleScript.includes("KeyF:'focus'"), 'new objects and F shortcut can frame the selected object');
+assert.ok(moduleScript.includes("KeyQ:'select'") && moduleScript.includes("KeyW:'translate'") && moduleScript.includes("KeyE:'rotate'") && moduleScript.includes("KeyR:'scale'"), 'Q/W/E/R transform shortcuts are wired');
+assert.ok(moduleScript.includes("document.querySelector('#mobAdd').onclick=()=>add('Part')"), 'mobile Add creates a visible Part instead of a tiny emitter marker');
+assert.ok(moduleScript.includes('renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))') && moduleScript.includes('camera.aspect=w/h'), 'viewport resize updates renderer and camera dimensions');
 assert.ok(html.includes('grid.visible=false') && html.includes('id="grid">Grid: off'), 'viewport starts with the studded Baseplate instead of the editor grid');
 assert.ok(html.includes('id="playBtn"') && html.includes('id="stopPlayBtn"') && html.includes('function startPlay()') && html.includes('function stopPlay()'), 'Play and Stop controls enter and exit play mode');
 assert.ok(html.includes('function makePlayer()') && html.includes('function updatePlayer(dt)') && html.includes('function movePlayer(dx,dz)'), 'play mode spawns a controllable third-person avatar');
