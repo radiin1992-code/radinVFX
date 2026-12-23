@@ -30,6 +30,21 @@ class ParticleEngineTests(unittest.TestCase):
         self.assertEqual([node["type"] for node in ordered], ["Force", "Drag"])
         self.assertEqual(len(frames), 6)
 
+    def test_attractor_vortex_and_noise_are_deterministic(self):
+        payload = {
+            "duration": 0.75, "fps": 12, "rate": 20, "seed": 91,
+            "graph": [
+                {"id": "a", "type": "Attractor", "x": 0, "y": 2, "z": 0, "strength": 5, "radius": 10},
+                {"id": "b", "type": "Vortex", "strength": 2, "radius": 8},
+                {"id": "c", "type": "Noise", "strength": 0.4, "frequency": 2},
+            ],
+            "links": [{"from": "a", "to": "b"}, {"from": "b", "to": "c"}],
+        }
+        first, _ = simulate(payload)
+        second, _ = simulate(payload)
+        self.assertEqual(first, second)
+        self.assertTrue(any(frame["count"] for frame in first))
+
     def test_graph_cycles_are_rejected(self):
         payload = {
             "duration": 0.2,
