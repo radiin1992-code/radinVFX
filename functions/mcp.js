@@ -50,7 +50,7 @@ function sampleClip(clip,time){
  }
  return {clip_id:clip.id,time:t,values};
 }
-function makeLuau(clip,modelPath='workspace'){
+function makeLuau(clip,modelPath='workspace',speed=1){
  const payload=JSON.stringify(clip).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
  return `-- radinVFX animation: ${clip.name}
 -- Generated runtime. Place in a Script under the target Model or adjust MODEL.
@@ -156,9 +156,9 @@ export async function onRequest({request,env}){
     else if(p.name==='animation_remove_keyframe'){const c=findClip(clips,a.clip_id),tr=c.tracks.find(x=>x.id===a.track_id);if(!tr)throw Error('Track not found');const n=tr.keyframes.length;tr.keyframes=tr.keyframes.filter(k=>k.id!==a.keyframe_id);out={removed:tr.keyframes.length!==n};}
     else if(p.name==='animation_validate'){const c=findClip(clips,a.clip_id),row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let scene=[];try{scene=JSON.parse(row?.scene_json||'[]')}catch{}out=validateClip(c,scene);changed=false;}
     else if(p.name==='animation_sample'){const c=findClip(clips,a.clip_id);out=sampleClip(c,a.time);changed=false;}
-    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop})};}
+    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop},'workspace',playback.speed)};}
     else if(p.name==='animation_stop'){playback={playing:false,stopped_at:now()};out=playback;}
-    else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace')};changed=false;}
+    else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace',1)};changed=false;}
     else throw Error('Unknown animation tool');
     if(changed)await saveAnimations(db,tid,clips,playback);
    }else{
