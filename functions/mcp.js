@@ -25,6 +25,10 @@ const tools = [
  {name:'animation_validate',description:'Validate clip timing, track targets and keyframes.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
  {name:'animation_sample',description:'Evaluate an animation clip at a specific time and return interpolated property values for preview/runtime.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},time:{type:'number'}},required:['clip_id','time']}},
  {name:'animation_play',description:'Start playback state and return the clip plus generated Roblox Luau runtime. Execute the returned Luau in Roblox to play the animation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},loop:{type:'boolean'},speed:{type:'number'}},required:['clip_id']}},
+ {name:'animation_pause',description:'Pause the active animation clip state.',inputSchema:schemas.obj},
+ {name:'animation_resume',description:'Resume the paused animation clip state.',inputSchema:schemas.obj},
+ {name:'animation_seek',description:'Set the playhead time in seconds.',inputSchema:{type:'object',properties:{time:{type:'number'}},required:['time']}},
+ {name:'animation_set_speed',description:'Set playback speed multiplier between 0.05 and 8.',inputSchema:{type:'object',properties:{speed:{type:'number'}},required:['speed']}},
  {name:'animation_stop',description:'Stop the active animation playback state.',inputSchema:schemas.obj},
  {name:'animation_export_luau',description:'Generate a standalone Roblox Luau script for a clip using RunService interpolation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},model_path:{type:'string'}},required:['clip_id']}}
 ];
@@ -157,6 +161,10 @@ export async function onRequest({request,env}){
     else if(p.name==='animation_validate'){const c=findClip(clips,a.clip_id),row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let scene=[];try{scene=JSON.parse(row?.scene_json||'[]')}catch{}out=validateClip(c,scene);changed=false;}
     else if(p.name==='animation_sample'){const c=findClip(clips,a.clip_id);out=sampleClip(c,a.time);changed=false;}
     else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop},'workspace',playback.speed)};}
+    else if(p.name==='animation_pause'){if(!playback.clip_id)throw Error('No active clip');playback.playing=false;playback.paused=true;playback.paused_at=now();out=playback;}
+    else if(p.name==='animation_resume'){if(!playback.clip_id)throw Error('No active clip');playback.playing=true;playback.paused=false;playback.resumed_at=now();out=playback;}
+    else if(p.name==='animation_seek'){if(!playback.clip_id)throw Error('No active clip');const c=findClip(clips,playback.clip_id);playback.time=clamp(a.time,0,c.duration);playback.seeked_at=now();out={playback,sample:sampleClip(c,playback.time)};}
+    else if(p.name==='animation_set_speed'){if(!playback.clip_id)throw Error('No active clip');playback.speed=clamp(a.speed,.05,8);playback.speed_changed_at=now();out=playback;}
     else if(p.name==='animation_stop'){playback={playing:false,stopped_at:now()};out=playback;}
     else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace',1)};changed=false;}
     else throw Error('Unknown animation tool');
