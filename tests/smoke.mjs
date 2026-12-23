@@ -199,7 +199,7 @@ assert.ok(moduleScript.includes('function renderMeshControls') && moduleScript.i
 assert.ok(moduleScript.includes('function emitterSpawnPoint') && moduleScript.includes("'Mesh Surface'"), 'particle emitters can sample a selected mesh surface');
 assert.ok(moduleScript.includes("MESH ENGINE 10 · PROCEDURAL WORKSHOP") && moduleScript.includes("Analyze Mesh · Python"), 'Mesh Engine 10 exposes expanded modeling controls and Python mesh analysis');
 assert.ok(html.includes("mirrorX") && html.includes("decimate") && html.includes("spherize") && html.includes("Mobius") && html.includes("Terrain"), 'Mesh Engine 10 includes advanced primitives and topology modifiers');
-assert.ok(moduleScript.includes("function deleteSelected()") && moduleScript.includes("item-delete") && moduleScript.includes("Delete selected"), 'selected objects can be deleted from hierarchy and toolbar');
+assert.ok(moduleScript.includes("function deleteSelected()") && moduleScript.includes("item-delete") && html.includes("Delete selected"), 'selected objects can be deleted from hierarchy and toolbar');
 assert.ok(html.includes("radinvfx-button-icons-v1") && html.includes("#delete,.btn-danger") && html.includes("lobbyMcp:'⌘'"), 'buttons have contextual icons and destructive actions are red');
 
 
