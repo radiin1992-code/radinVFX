@@ -16,18 +16,18 @@ try {
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
-  if(op==="subdivide") assert.ok(changed.vertexCount>base.vertexCount,"subdivide creates midpoint vertices");
-  else if(op==="merge") assert.ok(changed.vertexCount<=base.vertexCount,"merge welds coincident vertices");
-  else assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");
-  if(op==="subdivide") assert.equal(changed.triangleCount,base.triangleCount*4,"subdivide quadruples triangle count");
-  else if(op==="merge") assert.ok(changed.triangleCount<=base.triangleCount,"merge removes degenerate triangles only");
-  else assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology");
   assert.ok(changed.positions.every(Number.isFinite),op+" produces finite coordinates");
+  assert.ok(changed.indices.every(i=>Number.isInteger(i)&&i>=0&&i<changed.vertexCount),op+" keeps indices in range");
+  if(op==="subdivide"){assert.ok(changed.vertexCount>base.vertexCount,"subdivide creates midpoint vertices");assert.equal(changed.triangleCount,base.triangleCount*4,"subdivide quadruples triangle count")}
+  else if(op==="merge"){assert.ok(changed.vertexCount<=base.vertexCount,"merge welds coincident vertices");assert.ok(changed.triangleCount<=base.triangleCount,"merge removes degenerate triangles only")}
+  else if(["mirrorX","mirrorY","mirrorZ","shell"].includes(op)){assert.equal(changed.vertexCount,base.vertexCount*2,op+" duplicates vertex shell");assert.equal(changed.triangleCount,base.triangleCount*2,op+" duplicates faces")}
+  else if(op==="decimate")assert.ok(changed.triangleCount<=base.triangleCount,"decimate reduces triangle count");
+  else {assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology")}
  }
  const bounded=M.createMeshData("Sphere",1000);
  assert.ok(bounded.vertexCount<10000,"detail is safely capped");
  const deterministic=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  const repeat=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  assert.deepEqual(deterministic.positions,repeat.positions,"seeded mesh noise is deterministic");
- console.log("radinVFX mesh engine tests passed: 18 procedural mesh types, topology, modifier pipeline, detail caps and deterministic noise.");
+ console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
