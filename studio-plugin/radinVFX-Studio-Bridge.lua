@@ -315,15 +315,19 @@ local function createObject(data, model, warnings)
 		if texture then effect.Texture = texture elseif properties.texture and properties.texture ~= "" then table.insert(warnings, name .. ": invalid Beam/Trail texture URI ignored") end
 		effect.TextureLength = math.max(0.01, tonumber(properties.textureLength) or 1)
 		effect.TextureSpeed = tonumber(properties.textureSpeed) or 0
+		local textureModes = { Stretch = Enum.TextureMode.Stretch, Wrap = Enum.TextureMode.Wrap, Static = Enum.TextureMode.Static }
+		effect.TextureMode = textureModes[tostring(properties.textureMode or "Stretch")] or Enum.TextureMode.Stretch
 		if className == "Beam" then
+			effect.CurveSize0 = tonumber(properties.curveSize0) or 0
+			effect.CurveSize1 = tonumber(properties.curveSize1) or 0
+			effect.ZOffset = tonumber(properties.zOffset) or 0
 			effect.Width0 = math.max(0, tonumber(properties.width0) or 0.35)
 			effect.Width1 = math.max(0, tonumber(properties.width1) or 0.08)
 			effect.Segments = math.clamp(math.floor(tonumber(properties.segments) or 12), 1, 100)
 		else
 			effect.Lifetime = math.max(0.03, tonumber(properties.lifetime) or 0.35)
 			effect.MinLength = math.max(0, tonumber(properties.minLength) or 0.1)
-			local modes = { Stretch = Enum.TextureMode.Stretch, Wrap = Enum.TextureMode.Wrap, Static = Enum.TextureMode.Static }
-			effect.TextureMode = modes[tostring(properties.textureMode or "Stretch")] or Enum.TextureMode.Stretch
+			effect.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, math.max(0, tonumber(properties.widthStart) or 1)), NumberSequenceKeypoint.new(1, math.max(0, tonumber(properties.widthEnd) or 0)) })
 		end
 		effect.Parent = host
 		return host
