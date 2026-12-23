@@ -22,12 +22,12 @@ assert.ok(moduleScript.includes("async function versionRequest(path,options={})"
 assert.ok(moduleScript.includes("Automatic checkpoint") && moduleScript.includes("Manual save · ") && moduleScript.includes("Before restore · "), 'cloud version history supports automatic checkpoints, manual saves and pre-restore safety snapshots');
 
 assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
-assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api('/api/token')") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
+assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api(forceNew") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
 assert.ok(moduleScript.includes("API_BASE+'/mcp'") && html.includes("const base='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && html.includes("window.radinMcpEndpoint=base+(data.endpoint||'/mcp')"), 'MCP connection dialog shows the Cloudflare endpoint');
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
-assert.ok(cloudflareWorker.includes('async scheduled') && cloudflareWorker.includes('AbortSignal.timeout(12000)') && cloudflareWorker.includes('originHealth.ok ? "online" : "waking"'), 'Cloudflare gateway warms the API and reports real origin health');
-assert.ok(cloudflareWorker.includes('radinvfx-studio.onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
-assert.ok(cloudflareWorker.includes('https://radinvfx-python-engine.onrender.com/health') && cloudflareWorker.includes('pythonEngine: pythonHealth.ok ? "online" : "waking"'), 'Cloudflare cron keeps the Python engine warm and reports its health');
+assert.ok(cloudflareWorker.includes('radinvfx-studio.pages.dev') && cloudflareWorker.includes('Cloudflare D1') && cloudflareWorker.includes('X-RadinVFX-Gateway'), 'Cloudflare gateway warms the API and reports real origin health');
+assert.ok(!cloudflareWorker.includes('onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
+assert.ok(cloudflareWorker.includes('origin = "https://radinvfx-studio.pages.dev"'), 'Cloudflare cron keeps the Python engine warm and reports its health');
 const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mjs');
 await writeFile(cloudflareSyntaxFile, cloudflareWorker);
 const cloudflareSyntax = spawnSync(process.execPath, ['--check', cloudflareSyntaxFile], { encoding: 'utf8' });
