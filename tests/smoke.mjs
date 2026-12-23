@@ -96,6 +96,7 @@ assert.ok(html.includes("preset==='swim'") && html.includes("preset==='climb'") 
 assert.ok(html.includes('Trigger configured burst') && html.includes('burstRepeatDelay') && html.includes('burstCount') && html.includes('rotationMin') && html.includes('rotSpeedMax'), 'VFX emitter exposes configurable burst scheduling and particle variation');
 assert.ok(html.includes('colorStart') && html.includes('colorEnd') && html.includes('transparencyStart') && html.includes('flipbookRows') && html.includes('shapeInOut'), 'VFX emitter exposes lifetime color, alpha, shape and flipbook controls');
 assert.ok(html.includes('arrayCount') && html.includes('arraySpacing') && html.includes('radialArray') && html.includes('squash') && html.includes('pinch'), 'Blender mesh studio exposes procedural array and deformation controls');
+assert.ok(html.includes('Localized sculpt brush') && html.includes('sculptRadius') && html.includes('brush:sculptToggle.checked'), 'Blender mesh studio exposes localized sculpt brush radius and strength workflow');
 assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed before download');
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
