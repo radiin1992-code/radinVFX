@@ -29,7 +29,68 @@ button{border-radius:3px;text-transform:uppercase;letter-spacing:.045em;font-wei
 <nav class="mobile"><button id="mobObjects">Objects</button><button id="mobProps">Properties</button><button id="mobAdd">＋ Part</button><button id="mobMcp">MCP</button></nav>
 <div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Creating a personal token…</p><input id="tokenField" readonly><div class="buttons"><button class="primary" id="copyToken">Copy token</button><button id="copyEndpoint">Copy endpoint</button><button id="revokeToken">Revoke token</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this token private. It grants access to this token's scene.</div></div></div>
 <script>
-(()=>{const $=s=>document.querySelector(s);let editorBootError='';const showError=message=>{editorBootError=String(message||'Editor startup failed');const lead=$('.lobby-lead');if(lead)lead.textContent='The editor could not start: '+editorBootError+'. Your project is safe; check your connection and reload.';$('#lobby')?.classList.remove('hidden')};window.addEventListener('error',e=>showError(e.message||'Editor script error'));window.addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason||'Editor startup error'));const hide=()=>{if(editorBootError){showError(editorBootError);return}$('#lobby')?.classList.add('hidden')};$('#lobbyEnter').onclick=hide;$('#lobbyResume').onclick=hide;$('#lobbyNew').onclick=()=>{try{localStorage.removeItem('radinvfx-project');localStorage.removeItem('radinvfx-mcp-token')}catch{}hide();location.reload()};$('#lobbyMcp').onclick=async()=>{if(typeof window.radinOpenMcp==='function'){window.radinOpenMcp();return}const modal=$('#modal');if(modal)modal.classList.add('open');const info=$('#mcpInfo'),field=$('#tokenField'),status=$('#mcpStatus');if(info)info.textContent='Creating a private MCP token…';try{const base='https://radinvfx-mcp-gateway.radiin1992.workers.dev';const old=localStorage.getItem('radinvfx-mcp-token');if(old)await fetch(base+'/api/token',{method:'DELETE',headers:{Authorization:'Bearer '+old}}).catch(()=>{});const r=await fetch(base+'/api/token',{method:'POST'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();localStorage.setItem('radinvfx-mcp-token',d.token);if(field)field.value=d.token;if(info)info.textContent='MCP endpoint: '+base+d.endpoint+' · Authorization: Bearer token';if(status)status.textContent='Token generated. Keep it private.';window.radinMcpEndpoint=base+d.endpoint}catch(e){if(info)info.textContent='MCP unavailable: '+e.message;if(status)status.textContent='The API service did not respond. Try again shortly.'}};})();
+(()=> {
+  const $ = s => document.querySelector(s);
+  const lobby = $('#lobby');
+  const modal = $('#modal');
+  const setStatus = (msg) => { const el=$('#mcpStatus'); if(el) el.textContent=msg; };
+  const showModal = () => { if(modal) modal.classList.add('open'); };
+  const hideLobby = () => { if(lobby) lobby.classList.add('hidden'); };
+  const openMcp = async () => {
+    showModal();
+    const info=$('#mcpInfo'), field=$('#tokenField');
+    if(info) info.textContent='Connecting to the radinVFX MCP gateway…';
+    if(field) field.value='';
+    setStatus('Requesting a private connection token. Keep it secret.');
+    try {
+      const base='https://radinvfx-mcp-gateway.radiin1992.workers.dev';
+      const response=await fetch(base+'/api/token',{method:'POST',cache:'no-store'});
+      if(!response.ok) throw new Error('Gateway returned HTTP '+response.status);
+      const data=await response.json();
+      if(!data.token) throw new Error('The gateway response did not include a token.');
+      try { localStorage.setItem('radinvfx-mcp-token',data.token); } catch {}
+      if(field) field.value=data.token;
+      if(info) info.textContent='MCP endpoint: '+base+(data.endpoint||'/mcp')+' · Authorization: Bearer token';
+      setStatus('Connected to gateway. Copy the token and keep it private.');
+      window.radinMcpEndpoint=base+(data.endpoint||'/mcp');
+    } catch(error) {
+      if(info) info.textContent='Connection failed: '+error.message;
+      setStatus('The MCP gateway could not create a token. Check your internet connection and retry.');
+    }
+  };
+  document.addEventListener('click', event => {
+    const button=event.target.closest('#lobbyEnter,#lobbyResume,#lobbyNew,#lobbyMcp');
+    if(!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    if(button.id==='lobbyEnter'||button.id==='lobbyResume') {
+      hideLobby();
+      if(window.radinEditorBootError) {
+        const status=$('#autosaveStatus');
+        if(status) status.textContent='Editor startup warning: '+window.radinEditorBootError;
+      }
+    } else if(button.id==='lobbyNew') {
+      try { localStorage.removeItem('radinvfx-project'); } catch {}
+      hideLobby();
+      const create=$('#new');
+      if(create) create.click();
+      else location.reload();
+    } else if(button.id==='lobbyMcp') {
+      openMcp();
+    }
+  }, true);
+  window.addEventListener('error', event => {
+    window.radinEditorBootError=event.message||'Editor startup error';
+    const lead=$('.lobby-lead');
+    if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
+  });
+  window.addEventListener('unhandledrejection', event => {
+    window.radinEditorBootError=event.reason?.message||String(event.reason||'Editor startup error');
+    const lead=$('.lobby-lead');
+    if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
+  });
+})();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
