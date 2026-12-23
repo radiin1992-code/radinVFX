@@ -42,6 +42,16 @@ The live editor, Python simulation/bake API, and MCP graph tools support these g
 
 The TypeScript graph core validates unsupported node types, missing/duplicate IDs, dangling links, size limits, and cycles; the same core provides deterministic topological ordering for the live editor. The engine currently limits each graph to 128 nodes and 512 links.
 
+## Mesh Engine 10
+
+The procedural mesh engine now includes 30 geometry presets: Sphere, Icosphere, UVSphere, Torus, TorusKnot, Cylinder, Cone, Capsule, Plane, Grid, Ring, Helix, Gear, Star, Heart, Crystal, Wedge, Brick, Pyramid, Octahedron, Prism, Pipe, Dome, Bowl, Vase, Mobius, Terrain, Stairs, Arrow and Diamond.
+
+Its 24-operation modifier stack includes Subdivide, Weld/Merge, Extrude, Shell, Mirror X/Y/Z, Smooth, Relax, Inflate, Spherize, Flatten, Twist on all three axes, Bend, Taper, Wave, Noise, Displace, Decimate, Flip Normals, Center Pivot and Normalize. Mesh detail is bounded for mobile use, and procedural parameters/modifiers are stored in the scene project.
+
+The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. It reports bounds, vertex/triangle/edge counts, surface area, signed/absolute volume, boundary edges, non-manifold edges, degenerate faces and a watertightness check. Limits: 100,000 vertices and 300,000 triangles. This is a geometry diagnostic endpoint, not a claim that arbitrary meshes are automatically repaired.
+
+The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
+
 ## Python VFX processing engine
 
 A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The Cloudflare gateway's five-minute cron now pings both backend health endpoints to reduce cold starts; a short wake-up can still happen after an outage or redeploy.
