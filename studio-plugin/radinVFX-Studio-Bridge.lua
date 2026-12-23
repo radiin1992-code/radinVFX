@@ -171,7 +171,7 @@ local function applyLight(instance, properties)
 		local face = Enum.NormalId[faceName]
 		if face then instance.Face = face end
 	end
-	if instance:IsA("PointLight") then instance.Shadows = properties.shadows == true end
+	instance.Shadows = properties.shadows == true
 end
 
 local function createObject(data, model, warnings)
