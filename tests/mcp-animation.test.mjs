@@ -4,6 +4,7 @@ import { onRequest } from '../functions/mcp.js';
 let clipsJson = '[]';
 let playbackJson = '{}';
 const scene = [{id:'obj-1',name:'VOID_CORE',className:'Part'}];
+let sceneJson=JSON.stringify(scene);
 const db = {
   prepare(sql) {
     return { bind(...values) {
@@ -11,11 +12,12 @@ const db = {
         first: async () => {
           if (sql.includes('FROM project_tokens')) return {token_id:'ci-animation-token'};
           if (sql.includes('SELECT clips_json,playback_json')) return {clips_json:clipsJson,playback_json:playbackJson};
-          if (sql.includes('SELECT scene_json')) return {scene_json:JSON.stringify(scene)};
+          if (sql.includes('SELECT scene_json')) return {scene_json:sceneJson};
           return null;
         },
         run: async () => {
           if (sql.includes('INSERT INTO animations')) { clipsJson=values[1]; playbackJson=values[2]; }
+          if (sql.includes('UPDATE scenes SET scene_json')) sceneJson=values[0];
           return {success:true};
         }
       };
