@@ -51,5 +51,10 @@ export async function onRequest({ request, env, params }) {
     return json({ ok: true, deleted: !!result.meta?.changes });
   }
 
+  if (request.method === "DELETE") {
+    await db.prepare("DELETE FROM scene_versions WHERE token_id = ?").bind(id).run();
+    return json({ ok: true, deleted: true });
+  }
+
   return json({ error: "Method not allowed" }, 405);
 }
