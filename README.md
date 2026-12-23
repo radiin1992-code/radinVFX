@@ -52,3 +52,8 @@ This is an actively developed foundation, not a finished production VFX engine.
 The browser editor exports a human-readable `.rbxmx` XML model for Parts, ParticleEmitters, Attachments, Beams, Trails, and Point/Spot/Surface Lights. Beam export includes attachment references, widths, curve sizes, segments, Z offset, texture URI, texture mode/length/speed, and light settings. Trail export includes lifetime, minimum length, width-scale endpoints, texture settings, and light settings. Light export includes brightness, range, enabled state, shadows, and cone angle/face where applicable.
 
 The Roblox Studio bridge also maps Beam curves and Trail width-scale sequences to native Instances before opening Studio's native save-selection dialog for a genuine binary `.rbxm` file. The XML exporter and plugin source are covered by automated smoke/static tests; neither format has yet been validated by an actual import in a running Roblox Studio session. Treat XML output as an interoperability preview until that manual Studio import check is completed.
+
+
+## Hosting
+
+The browser studio is served from **Cloudflare Pages** at https://radinvfx-studio.pages.dev. The Render service is API-only: it does not serve the website. Cloudflare Worker provides the public MCP gateway and pings the Render API on a five-minute schedule to reduce free-tier cold starts. GitHub is connected to the Cloudflare Pages project so updates to the frontend can trigger deployments.
