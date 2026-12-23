@@ -98,6 +98,15 @@ const richTrailXml=xmlContext.beamTrailXml({className:'Trail',name:'TaperedTrail
 for(const fragment of ['<NumberSequence name="WidthScale">0 0.75 0 1 0.1 0</NumberSequence>','<token name="TextureMode">2</token>','<float name="TextureLength">3</float>'])assert.ok(richTrailXml.includes(fragment),'Trail export includes '+fragment);
 
 
+
+assert.ok(html.includes('id="undo"') && html.includes('id="redo"') && moduleScript.includes('function undo()') && moduleScript.includes('function redo()'), 'Undo and Redo controls are wired');
+assert.ok(html.includes('id="duplicate"') && html.includes('id="delete"') && moduleScript.includes('function duplicateSelected()') && moduleScript.includes('function deleteSelected()'), 'Duplicate and Delete controls are wired');
+assert.ok(moduleScript.includes("document.querySelector('#undo').onclick=undo") && moduleScript.includes("document.querySelector('#redo').onclick=redo") && moduleScript.includes("document.querySelector('#duplicate').onclick=duplicateSelected") && moduleScript.includes("document.querySelector('#delete').onclick=deleteSelected"), 'hierarchy action buttons have click handlers');
+assert.ok(moduleScript.includes("if(mod&&e.code==='KeyZ'){e.preventDefault();undo();return}") && moduleScript.includes("if(mod&&e.code==='KeyD'){e.preventDefault();duplicateSelected();return}") && moduleScript.includes("if(e.code==='Delete'||e.code==='Backspace')"), 'undo, duplicate and delete keyboard shortcuts are wired');
+assert.ok(moduleScript.includes('function captureHistory()') && moduleScript.includes('function restoreHistorySnapshot(snapshot)'), 'editor mutations can be undone and redone');
+assert.ok(moduleScript.includes("Object.keys(tracks).forEach(k=>delete tracks[k]);selected=null;currentTime=0;timelinePlaying=false;graphPendingFrom=null"), 'New scene clears objects, animation tracks and timeline state');
+assert.ok(moduleScript.includes("ts.onchange=()=>{captureHistory();o.properties.textureMode=ts.value;rebuildAfterProperty(o)}") && moduleScript.includes("s.onchange=()=>{captureHistory();o.properties.meshType=s.value;rebuildAfterProperty(o)}"), 'SpecialMesh and Trail property controls refresh the preview');
+assert.ok(moduleScript.includes("const open=left.style.display==='block'") && moduleScript.includes("const open=right.style.display==='block'"), 'mobile Objects and Properties drawers can toggle closed');
 assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
 assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
