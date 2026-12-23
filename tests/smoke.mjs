@@ -20,6 +20,7 @@ assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
+assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
 assert.ok(html.includes('new T.PlaneGeometry') && html.includes('for(const a of [-.34,0,.34])for(const b of [-.34,0,.34])'), 'SurfaceLight preview samples the emitting face instead of using a point light');
 assert.ok(html.includes('Light preview is an approximation; verify final lighting in Roblox Studio.'), 'viewport discloses lighting preview limitations');
 const studioBridge = await readFile(new URL('../studio-plugin/radinVFX-Studio-Bridge.lua', import.meta.url), 'utf8');
