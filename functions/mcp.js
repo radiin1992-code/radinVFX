@@ -258,7 +258,7 @@ export async function onRequest({request,env}){
     }
     else if(p.name==='modeling_add_modifier'||p.name==='modeling_sculpt'){
      out=s.find(x=>x.id===a.id);if(!out||!['MeshPart','SpecialMesh'].includes(out.className))throw Error('Editable mesh not found');const props=out.properties||(out.properties={}),stack=props.meshModifiers||(props.meshModifiers=[]);
-     const map={grab:'displace',pinch:'spherize',twist:'twist'};const type=p.name==='modeling_sculpt'?(map[a.mode]||a.mode):a.modifier;
+     const map={grab:'displace',pinch:'pinch',twist:'twist'};const type=p.name==='modeling_sculpt'?(map[a.mode]||a.mode):a.modifier;
      const allowed=['subdivide','merge','extrude','shell','solidify','mirrorX','mirrorY','mirrorZ','arrayX','arrayY','arrayZ','radialArray','smooth','relax','inflate','spherize','squash','pinch','flatten','twist','twistX','twistZ','bend','taper','wave','noise','displace','decimate','flipNormals','center','normalize'];if(!allowed.includes(type))throw Error('Unsupported mesh modifier: '+type);
      const amount=p.name==='modeling_sculpt'?(a.strength??.25):(a.amount??.2);stack.push({type,amount,seed:a.seed??17,radius:a.radius??.5,center:a.center||[0,0,0],count:clamp(a.count||3,2,8),spacing:Math.max(.05,Number(a.spacing)||1.25),brush:p.name==='modeling_sculpt'?a.mode:undefined});out.properties=props;out.mesh_revision=(out.mesh_revision||0)+1;out={id:out.id,modifier:stack[stack.length-1],modifier_count:stack.length,mesh_revision:out.mesh_revision};
     }
