@@ -60,8 +60,10 @@ local CLIP = game:GetService("HttpService"):JSONDecode("${payload}")
 local function findTarget(name)
  return MODEL:FindFirstChild(name, true)
 end
-local function mix(a,b,t)
+local function mix(a,b,t,prop)
  if typeof(a)=="number" and typeof(b)=="number" then return a+(b-a)*t end
+ if type(a)=="table" and type(b)=="table" and #a==3 and #b==3 then return Vector3.new(a[1],a[2],a[3]):Lerp(Vector3.new(b[1],b[2],b[3]),t) end
+ if prop=="color" then local function c(v) if typeof(v)=="string" then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end return v end; return c(a):Lerp(c(b),t) end
  if typeof(a)=="Vector3" and typeof(b)=="Vector3" then return a:Lerp(b,t) end
  if typeof(a)=="Color3" and typeof(b)=="Color3" then return a:Lerp(b,t) end
  return t<1 and a or b
@@ -76,7 +78,7 @@ local function sample(track,t)
  local k=track.keyframes; table.sort(k,function(a,b)return a.time<b.time end)
  if #k==0 then return nil end
  if t<=k[1].time then return k[1].value end
- for i=1,#k-1 do local a,b=k[i],k[i+1]; if t<=b.time then local f=ease(math.clamp((t-a.time)/math.max(.00001,b.time-a.time),0,1),b.easing); return mix(a.value,b.value,f) end end
+ for i=1,#k-1 do local a,b=k[i],k[i+1]; if t<=b.time then local f=ease(math.clamp((t-a.time)/math.max(.00001,b.time-a.time),0,1),b.easing); return mix(a.value,b.value,f,track.property) end end
  return k[#k].value
 end
 local function apply(track,value)
@@ -91,7 +93,7 @@ local function apply(track,value)
  elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=value
  elseif p=="brightness" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Brightness=value end
 end
-local duration=CLIP.duration or 1; local elapsed=0; local speed=1; local looped=${clip.loop?'true':'false'}
+local duration=CLIP.duration or 1; local elapsed=0; local speed=${speed}; local looped=${clip.loop?'true':'false'}
 local connection; connection=RunService.Heartbeat:Connect(function(dt)
  elapsed+=dt*speed
  if elapsed>=duration then if looped then elapsed%=duration else elapsed=duration end end
