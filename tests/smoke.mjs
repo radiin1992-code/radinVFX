@@ -17,7 +17,7 @@ assert.ok(html.includes('function validateScene()'), 'scene validator exists');
 assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed before download');
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
-assert.ok(html.includes('function orderedGraph') && html.includes('Connect out'), 'particle graph has explicit connections');
+assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
 assert.ok(html.includes("if(['Beam','Trail'].includes(o.className)){supported++;return beamTrailXml(o)}"), 'Beam and Trail are included in export');
 const rgbStart=moduleScript.indexOf('function xmlRgb(hex){');
@@ -96,11 +96,19 @@ try {
   const client = new Client({ name: 'radinVFX-ci-smoke', version: '1.0.0' });
   await client.connect(transport);
   const toolList = await client.listTools();
-  assert.ok(toolList.tools.some(t => t.name === 'scene_connect_graph_nodes'));
+  for (const name of ['scene_connect_graph_nodes','scene_add_graph_node','scene_remove_graph_node','scene_disconnect_graph_nodes']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP tool exists: '+name);
   const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
   const emitter = JSON.parse(added.content[0].text);
   const connected = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
   assert.ok(connected.content[0].text.includes('"connected": true'));
+  const disconnected = await client.callTool({ name: 'scene_disconnect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
+  assert.ok(disconnected.content[0].text.includes('"disconnected":true'));
+  await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
+  const addedNode = await client.callTool({ name: 'scene_add_graph_node', arguments: { emitterId: emitter.id, type: 'ColorOverLife', config: { startColor: '#ffffff', endColor: '#ff00aa' } } });
+  const addedNodeData = JSON.parse(addedNode.content[0].text);
+  assert.equal(addedNodeData.type, 'ColorOverLife');
+  const removedNode = await client.callTool({ name: 'scene_remove_graph_node', arguments: { emitterId: emitter.id, nodeId: addedNodeData.id } });
+  assert.ok(removedNode.content[0].text.includes('"removed":true'));
   const cycle = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-b', to: 'node-a' } });
   assert.equal(cycle.isError, true, 'graph cycles are rejected');
   const validation = await client.callTool({ name: 'scene_validate', arguments: {} });
@@ -109,7 +117,7 @@ try {
   const revoke = await fetch(base + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
   assert.equal(revoke.status, 200);
   assert.equal((await fetch(base + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
-  console.log('radinVFX smoke tests passed: browser syntax, autosave, token revocation, REST auth/sync, MCP handshake/tools, graph links and cycle validation');
+  console.log('radinVFX smoke tests passed: browser syntax, autosave, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
   child.kill('SIGTERM');
 }
