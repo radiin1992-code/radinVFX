@@ -112,7 +112,7 @@ export function registerOAuthRoutes(app, { storageUrl, storageKey, tokenStatus, 
         response_types: ["code"], token_endpoint_auth_method: "none",
         scope: "mcp:tools offline_access", client_id_issued_at: Math.floor(Date.now() / 1000)
       };
-      await record("put", "client", clientId, client, Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365);
+      await record("put", "client", clientId, client, Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 90);
       return r.status(201).json(client);
     } catch (e) { return r.status(503).json({ error: "server_error", error_description: e.message }); }
   });
