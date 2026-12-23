@@ -14,6 +14,29 @@ rustup target add wasm32-unknown-unknown
 cargo test --manifest-path rust-engine/Cargo.toml
 RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
 
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const wasmPath = 'rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm';
+const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
+const e = instance.exports;
+assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
+assert.equal(e.radinvfx_version(), 1, 'Rust ABI version mismatch');
+const ptr = e.radinvfx_alloc(6);
+assert.ok(ptr, 'Rust allocator returned a null pointer');
+try {
+  const values = new Float32Array(e.memory.buffer, ptr, 6);
+  values.set([1, 2, 3, 2, 4, -1]);
+  assert.equal(e.radinvfx_integrate_batch(ptr, 6, 0.5, -2), 1);
+  const out = new Float32Array(e.memory.buffer, ptr, 6);
+  const expected = [2, 3.5, 2.5, 2, 3, -1];
+  expected.forEach((value, i) => assert.ok(Math.abs(out[i] - value) < 1e-5, `WASM output mismatch at ${i}`));
+} finally {
+  e.radinvfx_free(ptr, 6);
+}
+console.log('Rust WASM ABI smoke test passed.');
+NODE
+
 mkdir -p dist/wasm
 cat > dist/_headers <<'HEADERS'
 /wasm/*
