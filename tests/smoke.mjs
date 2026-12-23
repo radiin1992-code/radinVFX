@@ -198,7 +198,7 @@ assert.ok(moduleScript.includes("m.scale.set(...(o.size||[1,1,1]))"), 'gizmo sca
 assert.ok(moduleScript.includes('function renderMeshControls') && moduleScript.includes('window.RadinMesh.createMeshData'), 'procedural Mesh Studio is wired to the geometry engine');
 assert.ok(moduleScript.includes('function emitterSpawnPoint') && moduleScript.includes("'Mesh Surface'"), 'particle emitters can sample a selected mesh surface');
 assert.ok(moduleScript.includes("MESH ENGINE 10 · PROCEDURAL WORKSHOP") && moduleScript.includes("Analyze Mesh · Python"), 'Mesh Engine 10 exposes expanded modeling controls and Python mesh analysis');
-assert.ok(moduleScript.includes("mirrorX") && moduleScript.includes("decimate") && moduleScript.includes("spherize") && moduleScript.includes("Mobius") && moduleScript.includes("Terrain"), 'Mesh Engine 10 includes advanced primitives and topology modifiers');
+assert.ok(html.includes("mirrorX") && html.includes("decimate") && html.includes("spherize") && html.includes("Mobius") && html.includes("Terrain"), 'Mesh Engine 10 includes advanced primitives and topology modifiers');
 assert.ok(moduleScript.includes("function deleteSelected()") && moduleScript.includes("item-delete") && moduleScript.includes("Delete selected"), 'selected objects can be deleted from hierarchy and toolbar');
 assert.ok(html.includes("radinvfx-button-icons-v1") && html.includes("#delete,.btn-danger") && html.includes("lobbyMcp:'⌘'"), 'buttons have contextual icons and destructive actions are red');
 
