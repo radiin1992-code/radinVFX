@@ -20,6 +20,7 @@ assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font
 assert.ok(moduleScript.includes("const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev'") && moduleScript.includes("fetch(api('/api/token')") && moduleScript.includes("fetch(api('/api/scene')"), 'browser token creation and scene sync use Cloudflare gateway');
 assert.ok(moduleScript.includes("API_BASE+'/mcp'") && moduleScript.includes("API_BASE+data.endpoint"), 'MCP connection dialog shows the Cloudflare endpoint');
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
+assert.ok(cloudflareWorker.includes('async scheduled') && cloudflareWorker.includes('AbortSignal.timeout(12000)') && cloudflareWorker.includes('originHealth.ok ? "online" : "waking"'), 'Cloudflare gateway warms the API and reports real origin health');
 assert.ok(cloudflareWorker.includes('radinvfx-studio.onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
 const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mjs');
 await writeFile(cloudflareSyntaxFile, cloudflareWorker);
