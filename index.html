@@ -89,6 +89,49 @@ h3{font-family:Inter,"Segoe UI",sans-serif;font-size:10px;font-weight:800;letter
 @media(max-width:760px){header{height:56px;padding:0 9px}.layout{height:calc(100dvh - 56px)}header .actions{gap:4px}header .actions button{padding:7px 8px;font-size:10px}.panel{backdrop-filter:blur(18px);border:1px solid #3a465e;border-radius:12px;top:62px;bottom:62px;width:min(88vw,340px);box-shadow:0 18px 60px #000a}.mobile{background:#101725f5;border-top:1px solid #303b51;backdrop-filter:blur(16px);padding:8px 6px calc(8px + env(safe-area-inset-bottom))}.mobile button{border-radius:8px;min-width:76px}.toolbar{top:9px;left:8px;right:8px;gap:5px}.toolbar button{font-size:9px;padding:8px}.hint{font-size:9px;bottom:68px}.lobby{padding-top:calc(14px + env(safe-area-inset-top));padding-bottom:calc(14px + env(safe-area-inset-bottom))}}
 @media(max-width:520px){.brand-name{font-size:15px}.lobby-copy h1{font-size:clamp(45px,13vw,68px)}.lobby-status{font-size:7px}.lobby-card{padding:13px}.lobby-actions button{min-height:46px}.lobby-bottom{font-size:7px}}
 
+
+/* RADINVFX_EDITOR_WORKSPACE_V3 */
+:root{--left-width:clamp(210px,19vw,286px);--right-width:clamp(260px,23vw,340px);--workspace-border:#303c53}
+.layout{grid-template-columns:var(--left-width) 5px minmax(0,1fr) 5px var(--right-width);height:calc(100dvh - 62px);background:#0b1019}
+#left{grid-column:1;grid-row:1}#view{grid-column:3;grid-row:1}#right{grid-column:5;grid-row:1}
+.panel{min-width:0;padding:14px 13px;background:linear-gradient(180deg,#141c2b 0%,#101722 100%);border:0;overflow:auto}
+#left{border-right:1px solid #29364b}#right{border-left:1px solid #29364b}
+#left h3,#right h3{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 9px;margin:12px 0 9px;border:1px solid #29364b;border-radius:8px;background:linear-gradient(100deg,#202a3d,#151e2d);color:#aebbd2}
+#left h3:first-child,#right h3:first-child{margin-top:0}
+.panel-toggle{flex:0 0 auto;padding:3px 7px;border-radius:5px;font:700 11px system-ui;background:#2a3550;color:#d9d4ff;border:1px solid #4a5876}
+.workspace-grip{grid-row:1;z-index:9;cursor:col-resize;background:transparent;position:relative;touch-action:none}
+.workspace-grip:after{content:"";position:absolute;top:0;bottom:0;left:1px;width:2px;background:#28344a;transition:.15s}
+.workspace-grip:hover:after,.workspace-grip.dragging:after{background:#a78bfa;box-shadow:0 0 12px #a78bfa}
+#leftGrip{grid-column:2}#rightGrip{grid-column:4}
+#view{position:relative;min-width:0;min-height:0;overflow:hidden;background:radial-gradient(ellipse at 50% 43%,#252d46 0%,#151c2b 46%,#0b111c 100%)}
+#view canvas{outline:none}
+#view:before{content:"RADINVFX  /  LIVE COMPOSITION";position:absolute;z-index:2;right:14px;top:14px;font:700 9px system-ui;letter-spacing:.18em;color:#8998b4;background:#101827c9;border:1px solid #34415a;border-radius:6px;padding:8px 10px;pointer-events:none}
+#view:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#dce7ff08 1px,transparent 1px),linear-gradient(90deg,#dce7ff08 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent)}
+#left .tools button{min-height:45px;text-align:left;padding-left:10px;background:linear-gradient(145deg,#202c40,#172131);border-color:#34445f}
+#left .tools button:before{color:#b9a5ff}
+#tree .item{border:1px solid transparent;margin:2px 0}
+#tree .item.active{background:linear-gradient(90deg,#493c78,#242e44);border-color:#8272c6;box-shadow:inset 3px 0 #b9a5ff}
+#props .field{padding:9px;background:#172131;border:1px solid #2c3a52;border-radius:8px}
+#props .field label{color:#9eacc5}
+#props input,#props select{background:#0b121e;border-color:#34445d}
+#right .timelineBox{background:linear-gradient(145deg,#1b2639,#121b29);border-color:#34445d}
+#right .graphNode{background:linear-gradient(145deg,#202b40,#151e2d);border-color:#3a4964;box-shadow:0 5px 16px #0003}
+#right .graphNode strong{color:#c6b5ff}
+#right .graphTools button{background:#28344b}
+.toolbar{top:12px;left:12px;right:12px;max-width:calc(100% - 24px)}
+.toolbar button{border-radius:7px;background:#121c2beF;border-color:#3a4964}
+.toolbar button.tool-active{background:linear-gradient(135deg,#8975db,#514b91)}
+#autosaveStatus{background:#172335;border:1px solid #33425a;border-radius:6px;padding:6px 8px}
+#undo,#redo{min-width:36px}
+body.left-collapsed .layout{grid-template-columns:0 0 minmax(0,1fr) 5px var(--right-width)}
+body.left-collapsed #left,body.right-collapsed #right{display:none}
+body.left-collapsed #leftGrip{display:none}
+body.right-collapsed .layout{grid-template-columns:var(--left-width) 5px minmax(0,1fr) 0 0}
+body.right-collapsed #rightGrip{display:none}
+body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1fr) 0 0}
+@media(max-width:760px){.layout{grid-template-columns:1fr!important;height:calc(100dvh - 56px)}#left,#right{position:fixed;top:62px;bottom:65px;width:min(88vw,350px);z-index:12;border:1px solid #3a4964;border-radius:12px;background:#111a29f7;box-shadow:0 18px 60px #000b;display:none}#left{left:8px}#right{right:8px}#view{grid-column:1;grid-row:1}.workspace-grip{display:none!important}body.left-collapsed #left,body.right-collapsed #right{display:none!important}.mobile{z-index:15;background:#101827f5;border-top:1px solid #34425b}.mobile button{min-width:68px;padding:9px 10px}.toolbar{max-width:calc(100% - 12px);left:6px;right:6px;top:8px;gap:4px}.toolbar button{font-size:9px;padding:8px 9px}#view:before{top:auto;bottom:72px;right:8px;font-size:7px}.panel-toggle{display:none}}
+@media(min-width:761px) and (max-width:1000px){:root{--left-width:205px;--right-width:260px}.layout{grid-template-columns:var(--left-width) 5px minmax(0,1fr) 5px var(--right-width)}}
+
 </style></head><body>
 <div id="lobby" class="lobby">
   <div class="lobby-top"><div class="brand-lockup"><span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z" fill="currentColor"/><path d="M20 17h8v8h-8z" fill="#14121e"/></svg></span><span class="brand-name">radin<span>VFX</span><small>CREATION STUDIO</small></span></div><div class="lobby-status"><i></i> CLOUD WORKSPACE <b id="cloudStatus">CHECKING</b></div></div>
@@ -385,4 +428,26 @@ try{const saved=JSON.parse(localStorage.getItem('radinvfx-project')||'null');if(
 function resize(){const rect=canvas.getBoundingClientRect(),w=Math.max(1,Math.floor(rect.width)),h=Math.max(1,Math.floor(rect.height));renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();if(transform)transform.camera=camera}new ResizeObserver(resize).observe(canvas);function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastTime)/1000||0);lastTime=now;if(playMode)updatePlayer(dt);else controls.update();tickParticles(dt);if(timelinePlaying){currentTime+=dt;if(currentTime>10)currentTime=0;applyTimeline(currentTime)}renderer.render(scene,camera)}resize();initRustCore();requestAnimationFrame(loop);
 document.querySelector('#mobObjects').onclick=()=>{const left=document.querySelector('#left'),right=document.querySelector('#right');const open=left.style.display==='block';left.style.display=open?'none':'block';right.style.display='none'};document.querySelector('#mobProps').onclick=()=>{const right=document.querySelector('#right'),left=document.querySelector('#left');const open=right.style.display==='block';right.style.display=open?'none':'block';left.style.display='none'};document.querySelector('#mobAdd').onclick=()=>add('Part');document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelector('#modal').classList.remove('open');if(playMode)stopPlay()}});
 </script><!-- MCP combined URL copy enabled; gateway query token support -->
+
+<script id="radinvfx-workspace-v3">
+(()=>{
+ const $=s=>document.querySelector(s),layout=$('.layout'),left=$('#left'),right=$('#right'),view=$('#view');
+ if(!layout||!left||!right||!view)return;
+ const addGrip=(id,after)=>{const g=document.createElement('div');g.className='workspace-grip';g.id=id;after.after(g);return g};
+ const lg=addGrip('leftGrip',left),rg=addGrip('rightGrip',view);
+ const toggle=(panel,side)=>{const h=panel.querySelector('h3');if(!h)return;const b=document.createElement('button');b.className='panel-toggle';b.type='button';b.textContent='−';b.title='Collapse panel';b.onclick=()=>{const cls=side+'-collapsed',closed=document.body.classList.toggle(cls);b.textContent=closed?'+':'−';b.title=closed?'Expand panel':'Collapse panel';};h.append(b)};
+ toggle(left,'left');toggle(right,'right');
+ const saved=JSON.parse(localStorage.getItem('radinvfx-workspace-layout')||'{}');
+ if(saved.leftCollapsed)document.body.classList.add('left-collapsed');
+ if(saved.rightCollapsed)document.body.classList.add('right-collapsed');
+ const persist=()=>{const x={left:document.documentElement.style.getPropertyValue('--left-width'),right:document.documentElement.style.getPropertyValue('--right-width'),leftCollapsed:document.body.classList.contains('left-collapsed'),rightCollapsed:document.body.classList.contains('right-collapsed')};localStorage.setItem('radinvfx-workspace-layout',JSON.stringify(x))};
+ const drag=(grip,which)=>{let start=0,base=0;grip.addEventListener('pointerdown',e=>{if(innerWidth<=760)return;start=e.clientX;base=parseFloat(getComputedStyle(document.documentElement).getPropertyValue(which))||260;grip.classList.add('dragging');grip.setPointerCapture(e.pointerId);e.preventDefault()});grip.addEventListener('pointermove',e=>{if(!grip.hasPointerCapture(e.pointerId))return;const delta=e.clientX-start;let n=which==='--left-width'?base+delta:base-delta;n=Math.max(which==='--left-width'?190:230,Math.min(which==='--left-width'?360:420,n));document.documentElement.style.setProperty(which,n+'px')});const end=()=>{grip.classList.remove('dragging');persist()};grip.addEventListener('pointerup',end);grip.addEventListener('pointercancel',end)};
+ drag(lg,'--left-width');drag(rg,'--right-width');
+ const original=window.radinSetMcpVisual;window.radinSetMcpVisual=(active)=>{if(original)original(active);const s=$('.lobby-status');if(s)s.dataset.connection=active?'connected':'disconnected'};
+ const mobL=$('#mobObjects'),mobR=$('#mobProps');
+ if(mobL)mobL.addEventListener('click',()=>{document.body.classList.remove('left-collapsed');persist()});
+ if(mobR)mobR.addEventListener('click',()=>{document.body.classList.remove('right-collapsed');persist()});
+ window.addEventListener('resize',()=>{if(innerWidth>760){left.style.display='';right.style.display=''}});
+})();
+</script>
 </body></html>
