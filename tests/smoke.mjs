@@ -22,6 +22,7 @@ assert.ok(moduleScript.includes("API_BASE+'/mcp'") && html.includes("const base=
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 assert.ok(cloudflareWorker.includes('async scheduled') && cloudflareWorker.includes('AbortSignal.timeout(12000)') && cloudflareWorker.includes('originHealth.ok ? "online" : "waking"'), 'Cloudflare gateway warms the API and reports real origin health');
 assert.ok(cloudflareWorker.includes('radinvfx-studio.onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
+assert.ok(cloudflareWorker.includes('https://radinvfx-python-engine.onrender.com/health') && cloudflareWorker.includes('pythonEngine: pythonHealth.ok ? "online" : "waking"'), 'Cloudflare cron keeps the Python engine warm and reports its health');
 const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mjs');
 await writeFile(cloudflareSyntaxFile, cloudflareWorker);
 const cloudflareSyntax = spawnSync(process.execPath, ['--check', cloudflareSyntaxFile], { encoding: 'utf8' });
