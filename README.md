@@ -11,7 +11,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 
 ## Editor features
 - Three.js scene viewport with orbit, pan, pinch/scroll zoom, a Roblox-style studded Baseplate, and camera focus/reset.
-- Studio-inspired Select / Move / Rotate / Scale gizmos with axis handles, viewport click-selection, and Q/W/E/R/F shortcuts. New Parts are larger, auto-selected, and framed in the viewport; mobile Add creates a visible Part.
+- Studio-inspired Select / Move / Rotate / Scale gizmos with axis handles, viewport click-selection, Q/W/E/R/F shortcuts, optional translation/rotation/scale snapping, and World/Local axes. Empty scenes show a working Create first Part action. New Parts are larger, auto-selected, and framed in the viewport; mobile Add creates a visible Part.
 - Roblox-style studded Baseplate floor and a visible Spawn pad in the viewport. The editor environment floor is a visual aid and is not included in model exports.
 - Local third-person Play mode: click **Play** to spawn a block-style test avatar on the Spawn pad; move with WASD/arrow keys, jump with Space, or use the on-screen joystick and Jump button on touch devices. **Stop** returns to the editor camera and restores the previous particle-preview state.
 - Add Part, MeshPart, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, SurfaceLight and SpecialMesh scene entries.
