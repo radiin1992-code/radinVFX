@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { randomInt } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
@@ -14,6 +16,7 @@ assert.ok(html.includes('function validateScene()'), 'scene validator exists');
 assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed before download');
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
+assert.ok(html.includes('function orderedGraph') && html.includes('Connect out'), 'particle graph has explicit connections');
 const syntaxFile = join(tmpdir(), 'radinvfx-inline-check.mjs');
 await writeFile(syntaxFile, moduleScript);
 const syntax = spawnSync(process.execPath, ['--check', syntaxFile], { encoding: 'utf8' });
@@ -48,7 +51,21 @@ try {
   assert.deepEqual((await get.json()).objects, [object]);
   const invalid = await fetch(base + '/api/scene', { method: 'PUT', headers, body: JSON.stringify({ objects: [{ ...object, id: '' }] }) });
   assert.equal(invalid.status, 400, 'invalid scene is rejected');
-  console.log('radinVFX smoke tests passed: browser syntax, health, token auth, scene sync, validation');
+  const transport = new StreamableHTTPClientTransport(new URL(base + '/mcp'), { requestInit: { headers: { Authorization: 'Bearer ' + token } } });
+  const client = new Client({ name: 'radinVFX-ci-smoke', version: '1.0.0' });
+  await client.connect(transport);
+  const toolList = await client.listTools();
+  assert.ok(toolList.tools.some(t => t.name === 'scene_connect_graph_nodes'));
+  const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
+  const emitter = JSON.parse(added.content[0].text);
+  const connected = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
+  assert.ok(connected.content[0].text.includes('"connected": true'));
+  const cycle = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-b', to: 'node-a' } });
+  assert.equal(cycle.isError, true, 'graph cycles are rejected');
+  const validation = await client.callTool({ name: 'scene_validate', arguments: {} });
+  assert.ok(JSON.parse(validation.content[0].text).valid);
+  await client.close();
+  console.log('radinVFX smoke tests passed: browser syntax, REST auth/sync, MCP handshake/tools, graph links and cycle validation');
 } finally {
   child.kill('SIGTERM');
 }
