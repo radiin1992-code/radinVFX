@@ -15,5 +15,5 @@ RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/
 
 mkdir -p dist/wasm
 cp index.html dist/index.html
-cp target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
+cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
