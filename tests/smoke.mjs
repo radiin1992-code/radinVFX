@@ -194,10 +194,26 @@ const port = 32000 + randomInt(9000);
 const storagePort = port + 1;
 const restartPort = port + 2;
 const storageRows = new Map();
+const versionRows = new Map();
 const storageServer = createServer(async (req, res) => {
   const send = (data, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
   if (req.headers['x-radin-storage-key'] !== 'ci-storage-secret') return send({ error: 'Unauthorized' }, 401);
-  const id = decodeURIComponent(new URL(req.url, 'http://localhost').pathname.split('/').pop());
+  const url = new URL(req.url, 'http://localhost');
+  const id = decodeURIComponent(url.pathname.split('/').pop());
+  if (url.pathname.includes('/history/')) {
+    if (req.method === 'GET' && url.searchParams.has('versionId')) {
+      const row = versionRows.get(url.searchParams.get('versionId'));
+      return row && row.tokenId === id ? send({ version: { id: row.id, label: row.label, createdAt: row.createdAt }, project: row.project }) : send({ error: 'Version not found' }, 404);
+    }
+    if (req.method === 'GET') return send({ versions: [...versionRows.values()].filter(row => row.tokenId === id).map(row => ({ id: row.id, label: row.label, createdAt: row.createdAt })) });
+    if (req.method === 'POST') {
+      let raw=''; for await (const chunk of req) raw+=chunk;
+      try { const body=JSON.parse(raw), version={id:crypto.randomUUID(),tokenId:id,label:body.label||'Checkpoint',createdAt:new Date().toISOString(),project:body.project};versionRows.set(version.id,version);return send({ok:true,version:{id:version.id,label:version.label,createdAt:version.createdAt}},201); }
+      catch { return send({error:'Invalid JSON'},400); }
+    }
+    if (req.method === 'DELETE') { const versionId=url.searchParams.get('versionId');if(versionId)versionRows.delete(versionId);else for(const [key,row] of versionRows)if(row.tokenId===id)versionRows.delete(key);return send({ok:true,deleted:true}); }
+    return send({error:'Method not allowed'},405);
+  }
   if (req.method === 'GET') return send({ objects: storageRows.get(id) || [] });
   if (req.method === 'DELETE') { storageRows.delete(id); return send({ ok: true, deleted: true }); }
   if (req.method === 'PUT') {
@@ -251,10 +267,23 @@ try {
   const toolList = await client.listTools();
   for (const name of ['scene_connect_graph_nodes','scene_add_graph_node','scene_remove_graph_node','scene_disconnect_graph_nodes']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP tool exists: '+name);
   for (const name of ['engine_capabilities','scene_bake_particles']) assert.ok(toolList.tools.some(t => t.name === name), 'Python engine MCP tool exists: '+name);
+for (const name of ['project_version_list','project_version_create','project_version_restore']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP project version tool exists: '+name);
   const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
   const emitter = JSON.parse(added.content[0].text);
   const connected = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
   assert.ok(connected.content[0].text.includes('"connected": true'));
+  
+  const checkpoint = await client.callTool({ name: 'project_version_create', arguments: { label: 'CI checkpoint' } });
+  const checkpointData = JSON.parse(checkpoint.content[0].text);
+  assert.ok(checkpointData.id, 'MCP creates a persistent project checkpoint');
+  await client.callTool({ name: 'scene_add_object', arguments: { className: 'Part', name: 'PostCheckpoint' } });
+  const versionList = await client.callTool({ name: 'project_version_list', arguments: {} });
+  assert.ok(versionList.content[0].text.includes(checkpointData.id), 'MCP lists saved project checkpoints');
+  const restoredCheckpoint = await client.callTool({ name: 'project_version_restore', arguments: { versionId: checkpointData.id } });
+  assert.ok(restoredCheckpoint.content[0].text.includes('"restored": true'), 'MCP restores a saved project checkpoint');
+  const sceneAfterRestore = await client.callTool({ name: 'scene_list', arguments: {} });
+  assert.ok(!sceneAfterRestore.content[0].text.includes('PostCheckpoint'), 'MCP checkpoint restore removes changes made after the snapshot');
+
   const disconnected = await client.callTool({ name: 'scene_disconnect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
   assert.ok(disconnected.content[0].text.includes('"disconnected":true'));
   await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
