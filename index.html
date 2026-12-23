@@ -353,8 +353,8 @@ async function loadRobloxAvatarModel(avatar){
    if(!value)return value;
    let hash=String(value).split('?')[0].split('/').pop();
    try{hash=decodeURIComponent(hash)}catch{}
-   if(hash.length<38)return value;
-   let shard=31;for(let i=0;i<38;i++)shard^=hash.charCodeAt(i);
+   if(hash.length<32)return value;
+   let shard=31;for(let i=0;i<Math.min(38,hash.length);i++)shard^=hash.charCodeAt(i);
    return 'https://t'+(shard%8)+'.rbxcdn.com/'+encodeURIComponent(hash);
   };
   const manager=new T.LoadingManager();
