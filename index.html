@@ -209,6 +209,8 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 <div class="field"><label for="gradeSaturation">Color saturation</label><input id="gradeSaturation" type="range" min="0" max="2" step=".01" value="1"></div>
 <div class="field"><label for="gradeContrast">Color contrast</label><input id="gradeContrast" type="range" min=".5" max="1.5" step=".01" value="1"></div>
 <div class="field"><label for="postQuality">Render quality</label><select id="postQuality"><option value=".5">Performance · 50%</option><option value=".75" selected>Balanced · 75%</option><option value="1">High · 100%</option></select></div>
+<div class="field"><label for="compositorPreset">Compositor look preset</label><select id="compositorPreset"><option value="custom">Custom</option><option value="cinematic">Cinematic · film contrast</option><option value="neon">Neon · intense glow</option><option value="dream">Dream · soft bloom</option><option value="horror">Horror · dark atmosphere</option><option value="clean">Clean · neutral render</option></select></div>
+<button id="applyCompositorPreset" style="width:100%;margin:5px 0 8px">Apply look preset</button>
 <p id="postStatus" style="font-size:9px;color:#93a6c4;margin:6px 0 0">Post FX disabled · native viewport rendering · per-object Glow Mask</p>
 </section>
 <h3>Animation timeline</h3><div id="animationWorkspace" class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">＋ Keyframe</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button><button id="deleteTimelineKey">Delete selected</button><button id="reverseTimeline">Reverse</button><button id="bakeTimeline">Bake frames</button><button id="exportTimeline">Export</button><button id="importTimeline">Import</button><input id="importTimelineFile" type="file" accept=".json,application/json" hidden></div>
@@ -975,6 +977,21 @@ const postEnabledInput=document.querySelector('#postEnabled'),postStatus=documen
 function applyCompositorSettings(settings={}){postProcessingEnabled=!!settings.enabled;bloomPass.strength=clamp(Number(settings.bloomStrength??.7),0,3);bloomPass.radius=clamp(Number(settings.bloomRadius??.45),0,1);bloomPass.threshold=clamp(Number(settings.bloomThreshold??.82),0,1);vignettePass.uniforms.darkness.value=clamp(Number(settings.vignette??.22),0,1);gradePass.uniforms.saturation.value=clamp(Number(settings.saturation??1),0,2);gradePass.uniforms.contrast.value=clamp(Number(settings.contrast??1),.5,1.5);postQuality=clamp(Number(settings.quality??.75),.5,1);postEnabledInput.checked=postProcessingEnabled;document.querySelector('#bloomStrength').value=String(bloomPass.strength);document.querySelector('#bloomRadius').value=String(bloomPass.radius);document.querySelector('#bloomThreshold').value=String(bloomPass.threshold);document.querySelector('#vignetteAmount').value=String(vignettePass.uniforms.darkness.value);document.querySelector('#gradeSaturation').value=String(gradePass.uniforms.saturation.value);document.querySelector('#gradeContrast').value=String(gradePass.uniforms.contrast.value);document.querySelector('#postQuality').value=String(postQuality);postStatus.textContent=postProcessingEnabled?'Bloom + vignette active · GPU post-processing':'Post FX disabled · native viewport rendering';resize()}
 
 postEnabledInput.onchange=()=>{postProcessingEnabled=postEnabledInput.checked;postStatus.textContent=postProcessingEnabled?'Bloom + vignette active · GPU post-processing':'Post FX disabled · native viewport rendering';resize();persistLocalProject()};
+const compositorLooks={
+ cinematic:{enabled:true,bloomStrength:.85,bloomRadius:.32,bloomThreshold:.78,vignette:.38,saturation:.92,contrast:1.16,quality:.75},
+ neon:{enabled:true,bloomStrength:1.8,bloomRadius:.72,bloomThreshold:.48,vignette:.18,saturation:1.42,contrast:1.12,quality:.75},
+ dream:{enabled:true,bloomStrength:1.25,bloomRadius:.88,bloomThreshold:.68,vignette:.12,saturation:1.12,contrast:.92,quality:.5},
+ horror:{enabled:true,bloomStrength:.42,bloomRadius:.25,bloomThreshold:.88,vignette:.72,saturation:.58,contrast:1.28,quality:.5},
+ clean:{enabled:false,bloomStrength:0,bloomRadius:.2,bloomThreshold:.9,vignette:0,saturation:1,contrast:1,quality:.75}
+};
+document.querySelector('#applyCompositorPreset').onclick=()=>{
+ const key=document.querySelector('#compositorPreset').value;
+ if(key==='custom')return;
+ applyCompositorSettings(compositorLooks[key]);
+ persistLocalProject();
+ postStatus.textContent=key.toUpperCase()+' look applied · '+(postProcessingEnabled?'GPU post-processing active':'native viewport rendering');
+};
+
 for(const [id,apply] of [['bloomStrength',v=>bloomPass.strength=v],['bloomRadius',v=>bloomPass.radius=v],['bloomThreshold',v=>bloomPass.threshold=v],['vignetteAmount',v=>vignettePass.uniforms.darkness.value=v],['gradeSaturation',v=>gradePass.uniforms.saturation.value=v],['gradeContrast',v=>gradePass.uniforms.contrast.value=v]]){const input=document.querySelector('#'+id);input.oninput=e=>apply(Number(e.target.value));input.onchange=()=>persistLocalProject()}
 document.querySelector('#postQuality').onchange=e=>{postQuality=clamp(Number(e.target.value),.5,1);resize();persistLocalProject()};
 resize();initRustCore();charBindUI();charSyncUI();requestAnimationFrame(loop);
