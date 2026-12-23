@@ -333,7 +333,7 @@ for _,d in ipairs(DATA) do
   obj.Shape=Enum.ParticleEmitterShape[p.shape or "Box"] or Enum.ParticleEmitterShape.Box
   obj.ShapeInOut=Enum.ParticleEmitterShapeInOut[p.shapeInOut or "Outward"] or Enum.ParticleEmitterShapeInOut.Outward
   obj.ShapeStyle=Enum.ParticleEmitterShapeStyle[p.shapeStyle or "Volume"] or Enum.ParticleEmitterShapeStyle.Volume
-  obj.Size=seq(p.size,.2,1); obj.Transparency=seq(p.transparency,0,1); obj.Color=colorSeq(p.colorSequence)
+  obj.Size=seq(p.size,.2,1); obj.Transparency=seq(p.transparency,0,1); obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'})
   obj.Rotation=range(p.rotation,0,360); obj.RotSpeed=range(p.rotSpeed,0,0)
   obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Brightness=p.brightness or 1
   obj.ZOffset=p.zOffset or 0; obj.LockedToPart=p.lockedToPart or false; obj.VelocityInheritance=p.velocityInheritance or 0
@@ -346,12 +346,12 @@ for _,d in ipairs(DATA) do
   obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Width0=p.width0 or 1; obj.Width1=p.width1 or 1
   obj.CurveSize0=p.curveSize0 or p.curve0 or 0; obj.CurveSize1=p.curveSize1 or p.curve1 or 0; obj.Segments=p.segments or 20
   obj.FaceCamera=p.faceCamera~=false; obj.Texture=p.texture or ""; obj.TextureSpeed=p.textureSpeed or 0; obj.TextureLength=p.textureLength or 1
-  obj.Color=colorSeq(p.colorSequence); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.ZOffset=p.zOffset or 0; obj.Enabled=p.enabled~=false
+  obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'}); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.ZOffset=p.zOffset or 0; obj.Enabled=p.enabled~=false
  elseif d.className=="Trail" then
   obj.Attachment0=find(p.attachment0); obj.Attachment1=find(p.attachment1); obj.Lifetime=p.lifetime or .5; obj.MinLength=p.minLength or 0
   obj.WidthScale=NumberSequence.new(p.widthStart or 1,p.widthEnd or 0); obj.Texture=p.texture or ""; obj.TextureLength=p.textureLength or 1
   obj.TextureSpeed=p.textureSpeed or 0; obj.TextureMode=Enum.TextureMode[p.textureMode or "Stretch"] or Enum.TextureMode.Stretch
-  obj.Color=colorSeq(p.colorSequence); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Enabled=p.enabled~=false
+  obj.Color=colorSeq(p.colorSequence or {p.colorStart or '#ffffff',p.colorEnd or '#ffffff'}); obj.Transparency=seq(p.transparency,0,1); obj.LightEmission=p.lightEmission or 0; obj.LightInfluence=p.lightInfluence or 0; obj.Enabled=p.enabled~=false
  elseif d.className=="PointLight" or d.className=="SpotLight" or d.className=="SurfaceLight" then
   obj.Color=color(d.color); obj.Brightness=p.brightness or 1; obj.Range=p.range or 8; obj.Shadows=p.shadows or false; obj.Enabled=p.enabled~=false
   if obj:IsA("SpotLight") or obj:IsA("SurfaceLight") then obj.Angle=p.angle or 90 end
