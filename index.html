@@ -983,11 +983,11 @@ function applyCompositorSettings(settings={}){postProcessingEnabled=!!settings.e
 
 postEnabledInput.onchange=()=>{postProcessingEnabled=postEnabledInput.checked;postStatus.textContent=postProcessingEnabled?'Bloom + vignette active · GPU post-processing':'Post FX disabled · native viewport rendering';resize();persistLocalProject()};
 const compositorLooks={
- cinematic:{enabled:true,bloomStrength:.85,bloomRadius:.32,bloomThreshold:.78,vignette:.38,saturation:.92,contrast:1.16,quality:.75,exposure:1.04,temperature:.08,chromatic:.0015,grain:.025},
- neon:{enabled:true,bloomStrength:1.8,bloomRadius:.72,bloomThreshold:.48,vignette:.18,saturation:1.42,contrast:1.12,quality:.75,exposure:1.08,temperature:-.08,chromatic:.006,grain:.035},
- dream:{enabled:true,bloomStrength:1.25,bloomRadius:.88,bloomThreshold:.68,vignette:.12,saturation:1.12,contrast:.92,quality:.5,exposure:1.02,temperature:.12,chromatic:.002,grain:.018},
- horror:{enabled:true,bloomStrength:.42,bloomRadius:.25,bloomThreshold:.88,vignette:.72,saturation:.58,contrast:1.28,quality:.5,exposure:.82,temperature:-.18,chromatic:.001,grain:.065},
- clean:{enabled:false,bloomStrength:0,bloomRadius:.2,bloomThreshold:.9,vignette:0,saturation:1,contrast:1,quality:.75,exposure:1,temperature:0,chromatic:0,grain:0}
+ cinematic:{enabled:true,bloomStrength:.85,bloomRadius:.32,bloomThreshold:.78,vignette:.38,saturation:.92,contrast:1.16,quality:.75,exposure:1.04,temperature:.08,chromatic:.0015,grain:.025,distortion:-.035},
+ neon:{enabled:true,bloomStrength:1.8,bloomRadius:.72,bloomThreshold:.48,vignette:.18,saturation:1.42,contrast:1.12,quality:.75,exposure:1.08,temperature:-.08,chromatic:.006,grain:.035,distortion:.018},
+ dream:{enabled:true,bloomStrength:1.25,bloomRadius:.88,bloomThreshold:.68,vignette:.12,saturation:1.12,contrast:.92,quality:.5,exposure:1.02,temperature:.12,chromatic:.002,grain:.018,distortion:-.012},
+ horror:{enabled:true,bloomStrength:.42,bloomRadius:.25,bloomThreshold:.88,vignette:.72,saturation:.58,contrast:1.28,quality:.5,exposure:.82,temperature:-.18,chromatic:.001,grain:.065,distortion:.075},
+ clean:{enabled:false,bloomStrength:0,bloomRadius:.2,bloomThreshold:.9,vignette:0,saturation:1,contrast:1,quality:.75,exposure:1,temperature:0,chromatic:0,grain:0,distortion:0}
 };
 document.querySelector('#applyCompositorPreset').onclick=()=>{
  const key=document.querySelector('#compositorPreset').value;
