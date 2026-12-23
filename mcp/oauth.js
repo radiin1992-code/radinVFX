@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 
 const ISSUER = "https://radinvfx-studio.onrender.com";
-const RESOURCE = ISSUER + "/mcp";
+const RESOURCE = "https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp";
 const ACCESS_TTL = 60 * 60;
 const REFRESH_TTL = 60 * 60 * 24 * 30;
 const CODE_TTL = 300;
