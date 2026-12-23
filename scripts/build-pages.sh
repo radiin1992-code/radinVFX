@@ -49,9 +49,11 @@ node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 const html=await fs.readFile('index.html','utf8');
 const core=(await fs.readFile('/tmp/radinvfx-editor-core.js','utf8'))+'\\nwindow.RadinCore=RadinCoreBundle;';
-const marker=/<script id="radin-core-runtime">[\\s\\S]*?<\\/script>/;
-if(!marker.test(html))throw new Error('Missing TypeScript runtime marker');
-await fs.writeFile('dist/index.html',html.replace(marker,'<script id="radin-core-runtime">'+core+'</script>'));
+const start = html.indexOf('<script id="radin-core-runtime">');
+const end = start < 0 ? -1 : html.indexOf('</script>', start);
+if (start < 0 || end < 0) throw new Error('Missing TypeScript runtime marker');
+const bundled = html.slice(0, start) + '<script id="radin-core-runtime">' + core + '</script>' + html.slice(end + 9);
+await fs.writeFile('dist/index.html', bundled);
 NODE
 cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
