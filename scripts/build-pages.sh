@@ -12,6 +12,9 @@ fi
 
 rustup target add wasm32-unknown-unknown
 cargo test --manifest-path rust-engine/Cargo.toml
+
+# Run the complete editor, MCP, OAuth, mesh-engine and play-rig regression suite before publishing.
+npm test
 RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
 
 node --input-type=module <<'NODE'
