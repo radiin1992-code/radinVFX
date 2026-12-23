@@ -165,6 +165,13 @@ local function applyLight(instance, properties)
 	instance.Brightness = tonumber(properties.brightness) or 2
 	instance.Range = tonumber(properties.range) or 12
 	instance.Enabled = properties.enabled ~= false
+	if instance:IsA("SpotLight") or instance:IsA("SurfaceLight") then
+		instance.Angle = math.clamp(tonumber(properties.angle) or 90, 0, 180)
+		local faceName = tostring(properties.face or "Front")
+		local face = Enum.NormalId[faceName]
+		if face then instance.Face = face end
+	end
+	if instance:IsA("PointLight") then instance.Shadows = properties.shadows == true end
 end
 
 local function createObject(data, model, warnings)
@@ -304,6 +311,10 @@ local function createObject(data, model, warnings)
 		effect.FaceCamera = properties.faceCamera ~= false
 		effect.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
 		effect.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 0, 0, 1)
+		local texture = assetUri(properties.texture)
+		if texture then effect.Texture = texture elseif properties.texture and properties.texture ~= "" then table.insert(warnings, name .. ": invalid Beam/Trail texture URI ignored") end
+		effect.TextureLength = math.max(0.01, tonumber(properties.textureLength) or 1)
+		effect.TextureSpeed = tonumber(properties.textureSpeed) or 0
 		if className == "Beam" then
 			effect.Width0 = math.max(0, tonumber(properties.width0) or 0.35)
 			effect.Width1 = math.max(0, tonumber(properties.width1) or 0.08)
@@ -311,6 +322,8 @@ local function createObject(data, model, warnings)
 		else
 			effect.Lifetime = math.max(0.03, tonumber(properties.lifetime) or 0.35)
 			effect.MinLength = math.max(0, tonumber(properties.minLength) or 0.1)
+			local modes = { Stretch = Enum.TextureMode.Stretch, Wrap = Enum.TextureMode.Wrap, Static = Enum.TextureMode.Static }
+			effect.TextureMode = modes[tostring(properties.textureMode or "Stretch")] or Enum.TextureMode.Stretch
 		end
 		effect.Parent = host
 		return host
