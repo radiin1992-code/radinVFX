@@ -99,7 +99,7 @@ await call('tools/call',{name:'vfx_create_beam',arguments:{name:'VOID_Beam',atta
 await call('tools/call',{name:'vfx_create_trail',arguments:{name:'VOID_Trail',attachment0:at0.id,attachment1:at1.id,lifetime:0.7}});
 await call('tools/call',{name:'vfx_create_light',arguments:{name:'VOID_Glow',brightness:3,range:18}});
 const vfxValidation=JSON.parse((await call('tools/call',{name:'vfx_validate',arguments:{}})).content[0].text);
-assert.equal(vfxValidation.valid,true);
+assert.equal(vfxValidation.valid,true,'VFX fixture validation failed: '+JSON.stringify(vfxValidation.errors));
 const vfxExport=JSON.parse((await call('tools/call',{name:'vfx_export_luau',arguments:{model_name:'VOID'}})).content[0].text);
 assert.ok(vfxExport.luau.includes('ParticleEmitter'));
 assert.ok(vfxExport.luau.includes('HttpService'));
