@@ -11,6 +11,8 @@ Open `http://localhost:3000`. Health check: `/health`.
 
 ## Editor features
 - Three.js scene viewport with orbit/zoom controls and grid.
+- Roblox-style studded Baseplate floor and a visible Spawn pad in the viewport. The editor environment floor is a visual aid and is not included in model exports.
+- Local third-person Play mode: click **Play** to spawn a block-style test avatar on the Spawn pad; move with WASD/arrow keys, jump with Space, or use the on-screen joystick and Jump button on touch devices. **Stop** returns to the editor camera and restores the previous particle-preview state.
 - Add Part, MeshPart, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, SurfaceLight and SpecialMesh scene entries.
 - Edit object names, colors, transforms, dimensions and transparency.
 - Live GPU point-particle preview with editable rate, lifetime, speed, spread, particle size and gravity. Roblox export properties include custom asset texture URIs, LightEmission/LightInfluence, random rotation and rotation-speed ranges, and ZOffset.
@@ -21,7 +23,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Limited Roblox XML model export (`.rbxmx`) for Parts, ParticleEmitters, Attachments, native Beam and Trail instances (with generated endpoint attachments), and common lights. Beam/Trail references are serialized as Roblox `Ref` properties. Unsupported classes are reported as skipped; this is not binary `.rbxm`.
 - Save projects to browser local storage with automatic periodic saves and a final save when the page is hidden or closed; import and export JSON project files. Keyframes are included in project JSON.
 
-The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline support is limited to the properties implemented in the editor and is not a full curve editor or node compositor.
+The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Play mode is also a lightweight local Three.js preview with simple movement, gravity, basic Part/MeshPart blocking, and a follow camera; it is not the Rustudio/Roblox engine, does not execute Luau, and does not provide full Roblox physics, character controllers, replication, or multiplayer. Timeline support is limited to the properties implemented in the editor and is not a full curve editor or node compositor.
 
 ## MCP connection
 The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`. Tokens expire automatically after 24 hours, and expired tokens are cleaned up when new tokens are created. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately. The service caps active in-memory tokens at 1,000.
