@@ -19,14 +19,14 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Timeline keyframes can animate emitter rate, lifetime, speed, spread, particle size and gravity as well as object transforms.
 - Authenticated bidirectional scene sync between the browser editor and MCP scene tools, so MCP-created or edited objects can appear in the open editor and local edits can be sent back to MCP. Scene structure validation is available in the UI and as the MCP `scene_validate` tool.
 - Limited Roblox XML model export (`.rbxmx`) for Parts, ParticleEmitters, Attachments and common lights. Unsupported classes are reported as skipped; this is not binary `.rbxm`.
-- Save projects to browser local storage; import and export JSON project files. Keyframes are included in project JSON.
+- Save projects to browser local storage with automatic periodic saves and a final save when the page is hidden or closed; import and export JSON project files. Keyframes are included in project JSON.
 
 The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline animation currently covers object transforms, not particle-property curves or a full node compositor.
 
 ## MCP connection
-The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`.
+The editor's **Generate MCP token** button calls `POST /api/token`. The response contains a bearer token for an isolated scene. Connect an MCP client that supports Streamable HTTP to `/mcp` and provide `Authorization: Bearer <token>`. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately.
 
-Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_export_json`.
+Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_connect_graph_nodes`, `scene_validate`, `scene_export_json`.
 
 ## Important limitations
 MCP projects and bearer tokens are currently held in server memory and reset when the service restarts; durable storage and multi-instance coordination are not yet implemented. The current MCP scene schema supports Roblox class names and basic object transforms/properties, but does not yet expose the full property surface of every Roblox VFX class. The `.rbxmx` writer is a limited XML serializer and has not yet been validated by importing the output into Roblox Studio. Genuine binary RBXM export is not implemented. Some advanced preview graph nodes (especially force/turbulence/velocity behavior) are not translated one-to-one into native Roblox properties. Beam/Trail visuals are guides, not full Roblox attachment-driven simulations. Node graph compositing, particle-property animation curves and advanced physics are not implemented yet.
