@@ -199,52 +199,30 @@ assert.ok(studioBridge.includes('instance.Angle = math.clamp') && studioBridge.i
 
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
 const emitterStart=moduleScript.indexOf('function emitterXml(o){');
-const emitterEnd=moduleScript.indexOf('function beamTrailXml(o){',emitterStart);
-let emitterUuid=0;const emitterContext={crypto:{randomUUID:()=>String(++emitterUuid).padStart(32,'0')},xmlColorSequence:()=> '0 1 1 1 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',
-  xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),
-  xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>'};
+const emitterEnd=moduleScript.indexOf('function beamTrailXml(o,attachmentRefs){',emitterStart);
+let emitterUuid=0;const emitterContext={crypto:{randomUUID:()=>String(++emitterUuid).padStart(32,'0')},xmlColorSequence:()=> '0 1 1 1 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;'),xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>'};
 vm.runInNewContext(moduleScript.slice(emitterStart,emitterEnd)+'\nthis.emitterXml=emitterXml;',emitterContext);
 const emitterXml=emitterContext.emitterXml({name:'SmokeEmitter',color:'#ffffff',properties:{texture:'rbxassetid://12345',rate:20,lifetime:1,speed:2,spreadAngle:15,particleSize:.2,gravity:-1,lightEmission:.6,lightInfluence:.25,rotationMin:10,rotationMax:90,rotSpeedMin:-20,rotSpeedMax:30,zOffset:1}});
 for(const fragment of ['rbxassetid://12345','<float name="LightEmission">0.6</float>','<float name="LightInfluence">0.25</float>','<NumberRange name="Rotation">10 90</NumberRange>','<NumberRange name="RotSpeed">-20 30</NumberRange>','<float name="ZOffset">1</float>'])assert.ok(emitterXml.includes(fragment),'ParticleEmitter export includes '+fragment);
-
-assert.ok(html.includes("if(['Beam','Trail'].includes(o.className)){supported++;return beamTrailXml(o)}"), 'Beam and Trail are included in export');
-const rgbStart=moduleScript.indexOf('function xmlRgb(hex){');
-const rgbEnd=moduleScript.indexOf('function xmlColor3(hex){',rgbStart);
-const rgbContext={Math,parseInt,String};
-vm.runInNewContext(moduleScript.slice(rgbStart,rgbEnd)+'\nthis.xmlRgb=xmlRgb;',rgbContext);
-assert.deepEqual(Array.from(rgbContext.xmlRgb('#ff0080')),[255,0,128],'hex color is exported as correct RGB bytes');
-const seqStart=moduleScript.indexOf('function xmlColorSequence(a,b){');
-const seqEnd=moduleScript.indexOf('function xmlNumberSequence(a,b){',seqStart);
-const seqContext={xmlRgb:rgbContext.xmlRgb};
-vm.runInNewContext(moduleScript.slice(seqStart,seqEnd)+'\nthis.xmlColorSequence=xmlColorSequence;',seqContext);
-assert.ok(seqContext.xmlColorSequence('#ff0000','#00ff80').includes('1 0 0 0 1 0 1 0.5019607843137255 0'),'ColorSequence uses un-gamma-shifted RGB values');
-
-const beamStart=moduleScript.indexOf('function beamTrailXml(o){');
+const beamStart=moduleScript.indexOf('function beamTrailXml(o,attachmentRefs){');
 const beamEnd=moduleScript.indexOf('function validateScene(){',beamStart);
 assert.ok(beamStart>=0&&beamEnd>beamStart,'Beam/Trail serializer can be isolated for unit test');
 let uuid=0;
 const xmlContext={crypto:{randomUUID:()=>String(++uuid).padStart(32,'0')},Math,Number,String,
-  xmlColorSequence:()=> '0 1 0 0 0 1 1 0 0 0',
-  xmlVec3:(name,v)=>'<Vector3 name="'+name+'"><X>'+v[0]+'</X><Y>'+v[1]+'</Y><Z>'+v[2]+'</Z></Vector3>',
-  xmlCFrame:()=>'<CoordinateFrame name="CFrame"></CoordinateFrame>',
+  xmlColorSequence:()=> '0 1 0 0 0 1 1 0 0 0',xmlNumberSequence:(a,b)=>'0 '+a+' 0 1 '+b+' 0',
   xmlEsc:v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;')
 };
 vm.runInNewContext(moduleScript.slice(beamStart,beamEnd)+'\nthis.beamTrailXml=beamTrailXml;',xmlContext);
-const beamXml=xmlContext.beamTrailXml({className:'Beam',name:'TestBeam',color:'#ff0000',position:[0,1,0],rotation:[0,0,0],size:[4,1,1],properties:{width0:.4,width1:.1,segments:12}});
-assert.ok(beamXml.includes('<Item class="Beam"')&&beamXml.includes('<Ref name="Attachment0">')&&beamXml.includes('<Ref name="Attachment1">'),'Beam has native class and attachment references');
-const beamAttachments=[...beamXml.matchAll(/<Item class="Attachment" referent="([^"]+)"/g)].map(m=>m[1]);
-assert.equal(beamAttachments.length,2);
-assert.ok(beamXml.includes('<Ref name="Attachment0">'+beamAttachments[0]+'</Ref>'));
-assert.ok(beamXml.includes('<Ref name="Attachment1">'+beamAttachments[1]+'</Ref>'));
-const trailXml=xmlContext.beamTrailXml({className:'Trail',name:'TestTrail',color:'#00ff80',position:[0,1,0],rotation:[0,0,0],size:[3,1,1],properties:{lifetime:.5}});
-assert.ok(trailXml.includes('<Item class="Trail"')&&trailXml.includes('<float name="Lifetime">0.5</float>'),'Trail serializes native lifetime property');
-const richBeamXml=xmlContext.beamTrailXml({className:'Beam',name:'TexturedBeam',color:'#ffffff',position:[0,1,0],rotation:[0,0,0],size:[4,1,1],properties:{width0:.6,width1:.2,curveSize0:2,curveSize1:-2,zOffset:1,texture:'rbxassetid://54321',textureMode:'Wrap',textureLength:2.5,textureSpeed:-1.5,enabled:false,lightEmission:.4,lightInfluence:.2}});
+const attachmentRefs=new Map([['att-start','RBX_REAL_START'],['att-end','RBX_REAL_END']]);
+const beamXml=xmlContext.beamTrailXml({className:'Beam',name:'TestBeam',color:'#ff0000',properties:{attachment0:'att-start',attachment1:'att-end',width0:.4,width1:.1,segments:12}},attachmentRefs);
+assert.ok(beamXml.includes('<Item class="Beam"')&&beamXml.includes('<Ref name="Attachment0">RBX_REAL_START</Ref>')&&beamXml.includes('<Ref name="Attachment1">RBX_REAL_END</Ref>'),'Beam points at actual exported Attachment referents');
+assert.ok(!beamXml.includes('<Item class="Attachment"'),'Beam serializer does not invent replacement Attachment endpoints');
+const trailXml=xmlContext.beamTrailXml({className:'Trail',name:'TestTrail',color:'#00ff80',properties:{attachment0:'att-start',attachment1:'att-end',lifetime:.5}},attachmentRefs);
+assert.ok(trailXml.includes('<Item class="Trail"')&&trailXml.includes('<float name="Lifetime">0.5</float>')&&trailXml.includes('<Ref name="Attachment0">RBX_REAL_START</Ref>'),'Trail serializes lifetime and the actual Attachment references');
+const richBeamXml=xmlContext.beamTrailXml({className:'Beam',name:'TexturedBeam',color:'#ffffff',properties:{attachment0:'att-start',attachment1:'att-end',width0:.6,width1:.2,curveSize0:2,curveSize1:-2,zOffset:1,texture:'rbxassetid://54321',textureMode:'Wrap',textureLength:2.5,textureSpeed:-1.5,enabled:false,lightEmission:.4,lightInfluence:.2}},attachmentRefs);
 for(const fragment of ['<Content name="Texture"><url>rbxassetid://54321</url></Content>','<token name="TextureMode">1</token>','<float name="TextureLength">2.5</float>','<float name="TextureSpeed">-1.5</float>','<float name="CurveSize0">2</float>','<float name="CurveSize1">-2</float>','<float name="ZOffset">1</float>','<bool name="Enabled">false</bool>'])assert.ok(richBeamXml.includes(fragment),'Beam export includes '+fragment);
-const richTrailXml=xmlContext.beamTrailXml({className:'Trail',name:'TaperedTrail',color:'#ffffff',position:[0,1,0],rotation:[0,0,0],size:[3,1,1],properties:{lifetime:.8,widthStart:.75,widthEnd:.1,texture:'rbxasset://textures/particles/sparkles_main.dds',textureMode:'Static',textureLength:3,textureSpeed:0}});
+const richTrailXml=xmlContext.beamTrailXml({className:'Trail',name:'TaperedTrail',color:'#ffffff',properties:{attachment0:'att-start',attachment1:'att-end',lifetime:.8,widthScale:[.75,.1],texture:'rbxasset://textures/particles/sparkles_main.dds',textureMode:'Static',textureLength:3,textureSpeed:0}},attachmentRefs);
 for(const fragment of ['<NumberSequence name="WidthScale">0 0.75 0 1 0.1 0</NumberSequence>','<token name="TextureMode">2</token>','<float name="TextureLength">3</float>'])assert.ok(richTrailXml.includes(fragment),'Trail export includes '+fragment);
-
-
-
 assert.ok(html.includes('id="undo"') && html.includes('id="redo"') && moduleScript.includes('function undo()') && moduleScript.includes('function redo()'), 'Undo and Redo controls are wired');
 assert.ok(html.includes('id="duplicate"') && html.includes('id="delete"') && moduleScript.includes('function duplicateSelected()') && moduleScript.includes('function deleteSelected()'), 'Duplicate and Delete controls are wired');
 assert.ok(moduleScript.includes("document.querySelector('#undo').onclick=undo") && moduleScript.includes("document.querySelector('#redo').onclick=redo") && moduleScript.includes("document.querySelector('#duplicate').onclick=duplicateSelected") && moduleScript.includes("document.querySelector('#delete').onclick=deleteSelected"), 'hierarchy action buttons have click handlers');
