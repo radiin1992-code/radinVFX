@@ -76,12 +76,28 @@ Procedural mesh geometry and its modifier stack are saved in project JSON and re
 
 ## Cloudflare gateway and MCP connection
 
-The Cloudflare Worker `radinvfx-mcp-gateway` is deployed on the account's `radiin1992.workers.dev` subdomain. It is a thin, streaming HTTP gateway to the existing Render MCP service; it does not store bearer tokens or scene data. The Render origin remains the source of truth. The account currently has no Cloudflare-managed zone, so a custom hostname cannot be attached until a domain is added to Cloudflare. The gateway URL is public, but scene access still requires each user's bearer token.
+The Cloudflare Worker `radinvfx-mcp-gateway` is deployed on the account's `radiin1992.workers.dev` subdomain. It is a thin, streaming HTTP gateway to the Render MCP service. The browser editor uses the same gateway for scene synchronization. Project scenes and version history are persisted through Cloudflare Pages Functions and D1; the Render process is not the durable source of truth.
 
-## MCP connection
-The editor's **Generate MCP token** button calls `POST /api/token` through the Cloudflare Worker gateway. The gateway forwards `/api/*` and `/mcp` requests to the Render origin without buffering the MCP request/response streams. The public MCP URL is `https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp`; provide `Authorization: Bearer <token>` to an MCP client that supports Streamable HTTP. The browser editor also uses this gateway for bidirectional scene sync, so MCP edits can reach the open editor. Tokens expire automatically after 24 hours, and expired tokens are cleaned up when new tokens are created. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately. The service caps active in-memory tokens at 1,000. The Worker source is maintained in `cloudflare/worker.js`; its Cloudflare Logs and Traces are enabled. The account currently has no Cloudflare-managed DNS zone, so the gateway uses its `workers.dev` address rather than a custom domain.
+## MCP connection and ChatGPT OAuth
 
-Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`, `engine_capabilities`, `scene_bake_particles`.
+The public Streamable HTTP MCP URL is:
+
+`https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp`
+
+The editor's **Generate MCP token** button calls `POST /api/token` through the gateway and stores a stable project-owner token in this browser. That token is used by the editor's scene sync and to approve a ChatGPT OAuth connection. It is not a static credential to paste into ChatGPT's connector authentication field.
+
+For ChatGPT's **Add custom MCP server** flow:
+1. Enter the public MCP URL above.
+2. Select **OAuth** authentication.
+3. Continue to the radinVFX authorization page when ChatGPT opens it.
+4. Copy the project token from the radinVFX connection panel and paste it into the radinVFX authorization page.
+5. Approve access. The authorization server uses OAuth 2.1 authorization code with PKCE S256, one-time authorization codes, short-lived access tokens, and rotating refresh tokens.
+
+The OAuth authorization server publishes protected-resource and authorization-server discovery metadata, supports Dynamic Client Registration, and stores client, authorization-code, and refresh-token records in D1. Access tokens are audience-bound to the public MCP resource. Revoking the project token invalidates subsequent MCP access and refresh attempts. Legacy static bearer tokens remain supported for existing MCP clients, but ChatGPT should use OAuth.
+
+The Worker source is maintained in `cloudflare/worker.js`. The account currently has no Cloudflare-managed DNS zone, so the gateway uses its `workers.dev` address rather than a custom domain.
+
+Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`, `engine_capabilities`, `scene_bake_particles`, `project_version_list`, `project_version_create`, `project_version_restore`.
 
 ## Native RBXM through Roblox Studio
 
@@ -90,7 +106,7 @@ A Studio bridge plugin is provided at [studio-plugin/radinVFX-Studio-Bridge.lua]
 The bridge supports Part, MeshPart (requires a valid mesh asset URI), SpecialMesh, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, and SurfaceLight. ParticleEmitter, Beam, Trail, Attachment, and lights are parented beneath generated host parts/attachments as required by the Roblox data model. Unsupported classes and MeshParts without a mesh asset are reported rather than silently replaced.
 
 ## Important limitations
-MCP projects and bearer tokens are currently held in server memory and reset when the service restarts; durable storage and multi-instance coordination are not yet implemented. The current MCP scene schema supports Roblox class names, core transforms, and particle graph node editing, but does not yet expose the full property surface of every Roblox VFX class. The `.rbxmx` writer is a limited XML serializer and has not yet been validated by importing the output into Roblox Studio. The browser itself does not directly write binary RBXM; the Studio bridge plugin uses Roblox Studio's native selection-save workflow to create the binary file. Some advanced preview graph nodes (especially force/turbulence/velocity behavior) are not translated one-to-one into native Roblox properties. Beam/Trail viewport visuals remain guides rather than full attachment-driven simulations. Native Beam/Trail XML has not yet been imported and verified in Roblox Studio. Node graph compositing, particle-property animation curves and advanced physics are not implemented yet.
+Project scenes and version history use Cloudflare D1 persistence. OAuth authorization records are stored in D1; Render must have its configured storage URL, storage key, and stable token-signing secret available for the durable auth flow. The current MCP scene schema supports Roblox class names, core transforms, and particle graph node editing, but does not yet expose the full property surface of every Roblox VFX class. The `.rbxmx` writer is a limited XML serializer and has not yet been validated by importing the output into Roblox Studio. The browser itself does not directly write binary RBXM; the Studio bridge plugin uses Roblox Studio's native selection-save workflow to create the binary file. Some advanced preview graph nodes (especially force/turbulence/velocity behavior) are not translated one-to-one into native Roblox properties. Beam/Trail viewport visuals remain guides rather than full attachment-driven simulations. Native Beam/Trail XML has not yet been imported and verified in Roblox Studio. Node graph compositing, particle-property animation curves and advanced physics are not implemented yet.
 
 This is an actively developed foundation, not a finished production VFX engine.
 
