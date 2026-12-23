@@ -271,7 +271,7 @@ assert.ok(moduleScript.includes('async function copyToClipboard(value)') && modu
 assert.ok(moduleScript.includes("if(mcpToken)window.radinMcpEndpoint=API_BASE+'/mcp'"), 'MCP endpoint copy survives a page reload');
 assert.ok(moduleScript.includes("reader.onloadend=()=>{document.querySelector('#file').value=''}"), 'import picker can import the same JSON file more than once');
 assert.ok(moduleScript.includes("else if(o.className==='SpecialMesh'||o.className==='MeshPart')") && moduleScript.includes("type==='Sphere'||type==='Head'") && moduleScript.includes("o.className==='Attachment'"), 'SpecialMesh and Attachment have dedicated viewport representations');
-assert.ok(moduleScript.includes("m.scale.set(...(o.size||[1,1,1]))"), 'gizmo scaling is reflected by all preview root objects');
+assert.ok(moduleScript.includes("m.scale.set(...(o.className==='Attachment'?[1,1,1]:(o.size||[1,1,1])))"), 'gizmo scaling is reflected by all preview root objects');
 assert.ok(moduleScript.includes('function renderMeshControls') && moduleScript.includes('window.RadinMesh.createMeshData'), 'procedural Mesh Studio is wired to the geometry engine');
 assert.ok(moduleScript.includes('function emitterSpawnPoint') && moduleScript.includes("'Mesh Surface'"), 'particle emitters can sample a selected mesh surface');
 assert.ok(moduleScript.includes("BLENDER WORKSPACE · PROCEDURAL MESH & SCULPT") && moduleScript.includes("Analyze Mesh · Python"), 'Mesh Engine 10 exposes expanded modeling controls and Python mesh analysis');
