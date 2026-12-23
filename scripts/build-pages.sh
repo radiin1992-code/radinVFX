@@ -11,6 +11,7 @@ if ! command -v cargo >/dev/null 2>&1; then
 fi
 
 rustup target add wasm32-unknown-unknown
+cargo test --manifest-path rust-engine/Cargo.toml
 RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
 
 mkdir -p dist/wasm
