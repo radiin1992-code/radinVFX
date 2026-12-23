@@ -193,7 +193,7 @@ body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1
       if(!data.token) throw new Error('The gateway response did not include a token.');
       try { localStorage.setItem('radinvfx-mcp-token',data.token); } catch {}
       if(field) field.value=data.token;
-      if(info) info.textContent='New MCP token created. Endpoint: '+base+(data.endpoint||'/mcp')+' · Authorization: Bearer token';
+      if(info) info.textContent='Project token ready. OAuth MCP endpoint: '+base+(data.endpoint||'/mcp')+'. Choose OAuth in ChatGPT and paste this token only on the radinVFX approval page.';
       setStatus('New token created and saved on this device. Keep it private.');
       window.radinMcpEndpoint=base+(data.endpoint||'/mcp');
       setMcpVisual(true);
