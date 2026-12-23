@@ -15,6 +15,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 - Edit object names, colors, transforms, dimensions and transparency.
 - Live GPU point-particle preview with editable rate, lifetime, speed, spread, particle size and gravity.
 - Transform keyframe timeline: capture position/rotation/scale keys, scrub and play a 10-second timeline with linear interpolation.
+- Per-emitter modifier node chain with Force, Turbulence and Velocity Scale nodes. Nodes can be enabled, disabled, reordered and removed; they modify particle motion during Preview and are saved in project JSON.
 - Save projects to browser local storage; import and export JSON project files. Keyframes are included in project JSON.
 
 The particle simulation is a browser preview approximation; it does not reproduce Roblox rendering exactly. Timeline animation currently covers object transforms, not particle-property curves or a full node compositor.
