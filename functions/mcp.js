@@ -142,7 +142,7 @@ export async function onRequest({request,env}){
   else if(m==='tools/call'){
    const a=p.arguments||{},db=env.RADINVFX_DB;let out;
    if(p.name.startsWith('animation_')){
-    const {clips,playback}=await loadAnimations(db,tid);let changed=true;
+    const {clips,playback}=await loadAnimations(db,tid);let changed=!['animation_list','animation_get','animation_validate','animation_sample','animation_export_luau'].includes(p.name);
     if(p.name==='animation_create'){
      if(!(a.duration>0&&a.duration<=3600))throw Error('duration must be 0..3600 seconds');
      out={id:uid(),name:a.name,duration:a.duration,fps:a.fps||60,loop:!!a.loop,priority:a.priority||1,tracks:[],created_at:now()};clips.push(out);
