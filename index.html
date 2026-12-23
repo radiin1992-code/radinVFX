@@ -453,7 +453,7 @@ function rigRobloxAvatarModel(model){
  attach('torso','head');attach('torso','leftShoulder');attach('leftShoulder','leftElbow');attach('torso','rightShoulder');attach('rightShoulder','rightElbow');attach('torso','leftHip');attach('leftHip','leftKnee');attach('torso','rightHip');attach('rightHip','rightKnee');
  model.updateMatrixWorld(true);
  const articulated=['head','torso','leftShoulder','rightShoulder','leftHip','rightHip'].filter(key=>joints[key]).length;
- return {joints,articulated,full:articulated===6,partBounds:Object.fromEntries(Object.entries(partBounds).filter(([,v])=>!v.isEmpty()).map(([k,v])=>[k,{min:v.min.toArray(),max:v.max.toArray()}])),source:'Roblox 3D avatar · segmented articulated mesh'};
+ return {joints,articulated,jointGroups:Object.keys(joints).length,full:partNames.every(key=>!!joints[key]),partBounds:Object.fromEntries(Object.entries(partBounds).filter(([,v])=>!v.isEmpty()).map(([k,v])=>[k,{min:v.min.toArray(),max:v.max.toArray()}])),source:'Roblox 3D avatar · segmented articulated mesh'};
 }
 async function loadRobloxAvatarModel(avatar){
  const user=window.radinRobloxUser;
@@ -559,7 +559,7 @@ function updatePlayer(dt){
  if(characterClipPlaying)charTick(dt);else animatePlayerRig(player,dt,state,speed);
  const bob=player.grounded&&moving?Math.abs(Math.sin(player.walkPhase*2))*.025:0;
  if(player.robloxModel){player.robloxModel.position.y=player.robloxModel.userData.baseY+bob;player.robloxModel.rotation.z=state==='Run'?Math.sin(player.walkPhase)*.018:0}
- const hint=document.querySelector('#playHint');if(hint){const mode=player.usingRobloxAvatar?(player.robloxRig?.articulated?'3D ROBLOX AVATAR · '+player.robloxRig.articulated+'/6 JOINT GROUPS':'3D ROBLOX AVATAR · LIMITED RIG'):'R15 3D FALLBACK';hint.textContent=mode+' · '+state.toUpperCase()+' · '+(sprinting?'SPRINT':'WALK')+' · WASD / SPACE'}
+ const hint=document.querySelector('#playHint');if(hint){const mode=player.usingRobloxAvatar?(player.robloxRig?.jointGroups?'3D ROBLOX AVATAR · '+player.robloxRig.jointGroups+'/10 ANIMATED SEGMENTS':'3D ROBLOX AVATAR · LIMITED RIG'):'R15 3D FALLBACK';hint.textContent=mode+' · '+state.toUpperCase()+' · '+(sprinting?'SPRINT':'WALK')+' · WASD / SPACE'}
  const target=player.root.position.clone().add(new T.Vector3(0,2.05,0)),cp=Math.cos(playCameraPitch),sp=Math.sin(playCameraPitch);
  const offset=new T.Vector3(Math.sin(playCameraYaw)*cp*playCameraDistance,2.05+sp*playCameraDistance,Math.cos(playCameraYaw)*cp*playCameraDistance);
  camera.position.lerp(player.root.position.clone().add(offset),1-Math.exp(-dt*10));camera.lookAt(target)
