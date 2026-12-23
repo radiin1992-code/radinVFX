@@ -208,7 +208,7 @@ assert.ok(html.includes("radinvfx-button-icons-v1") && html.includes("#delete,.b
 
 
 assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
-assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
+assert.ok(html.includes('id="tokenField"') && html.includes('id="copyToken"') && html.includes('New link'), 'UI can create, display and copy a fresh MCP link');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
 assert.equal(serverSyntax.status, 0, 'MCP server syntax: ' + serverSyntax.stderr);
 const syntaxFile = join(tmpdir(), 'radinvfx-inline-check.mjs');
