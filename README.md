@@ -76,7 +76,7 @@ Procedural mesh geometry and its modifier stack are saved in project JSON and re
 
 ## Roblox account and avatar preview
 
-Register a Roblox OAuth application and add the exact redirect URI shown in the radinVFX sign-in dialog (the deployed site's origin plus `/`). Paste its public Client ID into the dialog. Sign-in uses PKCE and the `openid profile` scopes; the access token stays in page memory. Cloudflare Pages Functions proxy the token exchange and userinfo calls. The avatar-3D API is beta and may deny access or return no OBJ for some accounts; in that case Play keeps the locally animated fallback rig. A loaded OBJ avatar is a static mesh in this preview and does not yet include Roblox skeletal animation.
+Register a Roblox OAuth application and add the exact redirect URI shown in the radinVFX sign-in dialog (the deployed site's origin plus `/`). Paste its public Client ID into the dialog. Sign-in uses PKCE and the `openid profile` scopes; the access token stays in page memory. Cloudflare Pages Functions proxy the token exchange and userinfo calls. The avatar-3D API is beta and may deny access or return no OBJ for some accounts; in that case Play tries the Roblox full-body thumbnail as a billboard before falling back to the locally animated rig. A loaded OBJ avatar or thumbnail is a visual preview, not a rigged Roblox character; the OBJ path does not yet include Roblox skeletal animation.
 
 ## Cloudflare gateway and MCP connection
 
