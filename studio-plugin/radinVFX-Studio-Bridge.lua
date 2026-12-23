@@ -217,18 +217,23 @@ local function createObject(data, model, warnings)
 		local host = makeHost(model, name, position, rotation, size)
 		local mesh = Instance.new("SpecialMesh")
 		mesh.Name = name
-		local meshType = tostring(properties.meshType or "FileMesh")
-		local enumType = Enum.MeshType[meshType]
-		if enumType then
-			mesh.MeshType = enumType
+		local ok, err = pcall(function()
+			local meshType = tostring(properties.meshType or "FileMesh")
+			local enumType = Enum.MeshType[meshType]
+			if enumType then mesh.MeshType = enumType end
+			local meshId = assetUri(properties.meshId)
+			local textureId = assetUri(properties.textureId)
+			if meshId then mesh.MeshId = meshId end
+			if textureId then mesh.TextureId = textureId end
+			mesh.Scale = vector3(properties.scale, Vector3.one)
+			mesh.Offset = vector3(properties.offset, Vector3.zero)
+			mesh.Parent = host
+		end)
+		if not ok then
+			host:Destroy()
+			table.insert(warnings, name .. ": SpecialMesh asset rejected by Studio: " .. tostring(err))
+			return nil
 		end
-		local meshId = assetUri(properties.meshId)
-		local textureId = assetUri(properties.textureId)
-		if meshId then mesh.MeshId = meshId end
-		if textureId then mesh.TextureId = textureId end
-		mesh.Scale = vector3(properties.scale, Vector3.one)
-		mesh.Offset = vector3(properties.offset, Vector3.zero)
-		mesh.Parent = host
 		return host
 	elseif className == "Attachment" then
 		local host = makeHost(model, name, position, rotation, size)
@@ -246,16 +251,44 @@ local function createObject(data, model, warnings)
 		local spread = math.clamp(tonumber(properties.spreadAngle) or 35, 0, 180)
 		emitter.SpreadAngle = Vector2.new(spread, spread)
 		emitter.Acceleration = Vector3.new(0, tonumber(properties.gravity) or -1.5, 0)
-		emitter.Drag = math.max(0, tonumber(properties.drag) or 0)
+		local graph = type(properties.graph) == "table" and properties.graph or {}
+		local function findNode(kind)
+			for _, node in ipairs(graph) do
+				if node.type == kind and node.enabled ~= false then return node end
+			end
+			return nil
+		end
+		local dragNode = findNode("Drag")
+		emitter.Drag = math.max(0, tonumber(dragNode and dragNode.amount) or tonumber(properties.drag) or 0)
 		emitter.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
 		emitter.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 1, 0, 1)
 		emitter.Rotation = NumberRange.new(tonumber(properties.rotationMin) or 0, tonumber(properties.rotationMax) or 0)
 		emitter.RotSpeed = NumberRange.new(tonumber(properties.rotSpeedMin) or 0, tonumber(properties.rotSpeedMax) or 0)
 		emitter.ZOffset = tonumber(properties.zOffset) or 0
-		emitter.Size = NumberSequence.new(math.max(0, tonumber(properties.particleSize) or 0.12))
-		emitter.Color = ColorSequence.new(tint)
+		local sizeNode = findNode("SizeOverLife")
+		local sizeStart = math.max(0, tonumber(sizeNode and sizeNode.startSize) or tonumber(properties.particleSize) or 0.12)
+		local sizeEnd = math.max(0, tonumber(sizeNode and sizeNode.endSize) or sizeStart)
+		emitter.Size = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, sizeStart),
+			NumberSequenceKeypoint.new(1, sizeEnd),
+		})
+		local colorNode = findNode("ColorOverLife")
+		if colorNode then
+			emitter.Color = ColorSequence.new(color3(colorNode.startColor), color3(colorNode.endColor))
+		else
+			emitter.Color = ColorSequence.new(tint)
+		end
 		local texture = assetUri(properties.texture)
-		if texture then emitter.Texture = texture end
+		if texture then
+			emitter.Texture = texture
+		elseif properties.texture then
+			table.insert(warnings, name .. ": invalid particle texture URI ignored")
+		end
+		for _, node in ipairs(graph) do
+			if node.enabled ~= false and node.type ~= "Drag" and node.type ~= "SizeOverLife" and node.type ~= "ColorOverLife" then
+				table.insert(warnings, name .. ": graph node " .. tostring(node.type) .. " is preview-only and was not converted to a native ParticleEmitter property")
+			end
+		end
 		emitter.Parent = attachment
 		return host
 	elseif className == "Beam" or className == "Trail" then
@@ -318,8 +351,12 @@ local function importAndSave()
 		local imported = 0
 		for _, objectData in ipairs(objects) do
 			if type(objectData) == "table" then
-				local created = createObject(objectData, model, warnings)
-				if created then imported += 1 end
+				local objectOk, created = pcall(createObject, objectData, model, warnings)
+				if objectOk and created then
+					imported += 1
+				elseif not objectOk then
+					table.insert(warnings, tostring(objectData.name or objectData.className or "Object") .. ": import error: " .. tostring(created))
+				end
 			else
 				table.insert(warnings, "Skipped malformed object entry")
 			end
