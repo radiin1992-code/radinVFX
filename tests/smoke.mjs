@@ -26,7 +26,7 @@ assert.ok(studioBridge.includes('findNode("ColorOverLife")') && studioBridge.inc
 assert.ok(studioBridge.includes('MeshPart skipped (valid meshId is required)'), 'MeshPart without a real mesh asset is not replaced with a fake primitive');
 assert.ok(html.includes("field('Mesh asset URI','meshId'") && html.includes('Mesh scale') && html.includes('Mesh offset'), 'MeshPart and SpecialMesh asset controls are present');
 assert.ok(html.includes("field('Cone angle','angle'") && html.includes("field('Texture asset URI','texture',o.properties.texture||''") && html.includes("['shadows','Shadows']"), 'Light and Beam/Trail property controls are present');
-assert.ok(studioBridge.includes('instance.Angle = math.clamp') && studioBridge.includes('instance.Shadows = properties.shadows == true') && studioBridge.includes('effect.TextureMode = modes'), 'Studio bridge imports light cone and Beam/Trail texture settings');
+assert.ok(studioBridge.includes('instance.Angle = math.clamp') && studioBridge.includes('instance.Shadows = properties.shadows == true') && studioBridge.includes('effect.TextureMode = textureModes') && studioBridge.includes('effect.CurveSize0 =') && studioBridge.includes('effect.WidthScale = NumberSequence.new'), 'Studio bridge imports light cone and Beam/Trail texture settings');
 
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
 const emitterStart=moduleScript.indexOf('function emitterXml(o){');
@@ -69,6 +69,11 @@ assert.ok(beamXml.includes('<Ref name="Attachment0">'+beamAttachments[0]+'</Ref>
 assert.ok(beamXml.includes('<Ref name="Attachment1">'+beamAttachments[1]+'</Ref>'));
 const trailXml=xmlContext.beamTrailXml({className:'Trail',name:'TestTrail',color:'#00ff80',position:[0,1,0],rotation:[0,0,0],size:[3,1,1],properties:{lifetime:.5}});
 assert.ok(trailXml.includes('<Item class="Trail"')&&trailXml.includes('<float name="Lifetime">0.5</float>'),'Trail serializes native lifetime property');
+const richBeamXml=xmlContext.beamTrailXml({className:'Beam',name:'TexturedBeam',color:'#ffffff',position:[0,1,0],rotation:[0,0,0],size:[4,1,1],properties:{width0:.6,width1:.2,curveSize0:2,curveSize1:-2,zOffset:1,texture:'rbxassetid://54321',textureMode:'Wrap',textureLength:2.5,textureSpeed:-1.5,enabled:false,lightEmission:.4,lightInfluence:.2}});
+for(const fragment of ['<Content name="Texture"><url>rbxassetid://54321</url></Content>','<token name="TextureMode">1</token>','<float name="TextureLength">2.5</float>','<float name="TextureSpeed">-1.5</float>','<float name="CurveSize0">2</float>','<float name="CurveSize1">-2</float>','<float name="ZOffset">1</float>','<bool name="Enabled">false</bool>'])assert.ok(richBeamXml.includes(fragment),'Beam export includes '+fragment);
+const richTrailXml=xmlContext.beamTrailXml({className:'Trail',name:'TaperedTrail',color:'#ffffff',position:[0,1,0],rotation:[0,0,0],size:[3,1,1],properties:{lifetime:.8,widthStart:.75,widthEnd:.1,texture:'rbxasset://textures/particles/sparkles_main.dds',textureMode:'Static',textureLength:3,textureSpeed:0}});
+for(const fragment of ['<NumberSequence name="WidthScale">0 0.75 0 1 0.1 0</NumberSequence>','<token name="TextureMode">2</token>','<float name="TextureLength">3</float>'])assert.ok(richTrailXml.includes(fragment),'Trail export includes '+fragment);
+
 
 assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
 assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
