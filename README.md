@@ -22,6 +22,25 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 
 The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. Rust tests and a WASM compile are included in GitHub Actions.
 
+## Particle graph modifiers
+
+The live editor, Python simulation/bake API, and MCP graph tools support these graph node types:
+
+| Node | Behavior |
+|---|---|
+| Force | Constant XYZ acceleration |
+| Turbulence | Seeded random acceleration in Python bake |
+| VelocityScale | Time-scaled velocity multiplier |
+| Drag | Exponential velocity damping |
+| Attractor | Pull particles toward an XYZ point within a radius |
+| Vortex | Tangential force around a vertical axis |
+| Noise | Smooth procedural time-varying acceleration |
+| Collision | Ground-plane bounce with restitution |
+| ColorOverLife | Interpolate particle color over normalized lifetime |
+| SizeOverLife | Interpolate particle size over normalized lifetime |
+
+Graph validation rejects unsupported node types, missing/duplicate IDs, dangling links, and cycles. The engine currently limits each graph to 128 nodes and 512 links.
+
 ## Python VFX processing engine
 
 A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The Cloudflare gateway's five-minute cron now pings both backend health endpoints to reduce cold starts; a short wake-up can still happen after an outage or redeploy.
