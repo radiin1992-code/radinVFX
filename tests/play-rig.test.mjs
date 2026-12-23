@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {spawnSync} from 'node:child_process';
+
+const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const scripts = [...html.matchAll(/<script type="module">([\\s\\S]*?)<\\/script>/g)];
+assert.equal(scripts.length, 1, 'editor must contain exactly one module script');
+const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: scripts[0][1], encoding: 'utf8'});
+assert.equal(syntax.status, 0, 'editor module must parse: ' + syntax.stderr);
+for (const feature of [
+  'function makePlayer()', 'function rigRobloxAvatarModel(model)',
+  'function animatePlayerRig(p,dt,state,speed)', "state==='Walk'", "state==='Run'",
+  "state==='Jump'", "state==='Fall'", "state==='Land'", "id=\"sprintBtn\"",
+  "window.addEventListener('radin:roblox-user'"
+]) assert.ok(html.includes(feature), 'missing playable character feature: ' + feature);
+console.log('R15 character rig and animation smoke test passed.');
