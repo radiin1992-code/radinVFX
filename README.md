@@ -15,12 +15,13 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 
 - **Rust → WebAssembly:** batch particle integration in the live preview, compiled by the Cloudflare Pages build script and loaded by the browser editor.
 - **Python → cloud processing:** deterministic effect-graph evaluation and transparent PNG flipbook baking through FastAPI.
+- **TypeScript → editor core:** typed effect-graph validation, cycle detection, link integrity, and deterministic topological ordering. Cloudflare builds compile this module and inline it into the generated HTML; the source HTML keeps a compact JavaScript fallback so the Android HTML-to-APK workflow stays single-file.
 - **JavaScript → editor runtime:** Three.js viewport, interaction, project state, and the WASM/API adapters.
 - **WGSL → GPU shader foundation:** portable point-particle shader source for a future WebGPU renderer. The current Android-compatible preview still uses Three.js WebGL.
 - **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
 - **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
 
-The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. Rust tests and a WASM compile are included in GitHub Actions.
+The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
 
 ## Particle graph modifiers
 
@@ -39,7 +40,7 @@ The live editor, Python simulation/bake API, and MCP graph tools support these g
 | ColorOverLife | Interpolate particle color over normalized lifetime |
 | SizeOverLife | Interpolate particle size over normalized lifetime |
 
-Graph validation rejects unsupported node types, missing/duplicate IDs, dangling links, and cycles. The engine currently limits each graph to 128 nodes and 512 links.
+The TypeScript graph core validates unsupported node types, missing/duplicate IDs, dangling links, size limits, and cycles; the same core provides deterministic topological ordering for the live editor. The engine currently limits each graph to 128 nodes and 512 links.
 
 ## Python VFX processing engine
 
