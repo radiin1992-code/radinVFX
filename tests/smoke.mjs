@@ -199,11 +199,16 @@ const storagePort = port + 1;
 const restartPort = port + 2;
 const storageRows = new Map();
 const versionRows = new Map();
+const revokedRows = new Set();
 const storageServer = createServer(async (req, res) => {
   const send = (data, status = 200) => { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(data)); };
   if (req.headers['x-radin-storage-key'] !== 'ci-storage-secret') return send({ error: 'Unauthorized' }, 401);
   const url = new URL(req.url, 'http://localhost');
   const id = decodeURIComponent(url.pathname.split('/').pop());
+  if (url.pathname.includes('/token/')) {
+    if (req.method === 'GET') return send({ revoked: revokedRows.has(id) });
+    if (req.method === 'DELETE') { revokedRows.add(id); return send({ ok: true, revoked: true }); }
+  }
   if (url.pathname.includes('/history/')) {
     if (req.method === 'GET' && url.searchParams.has('versionId')) {
       const row = versionRows.get(url.searchParams.get('versionId'));
@@ -318,6 +323,16 @@ for (const name of ['project_version_list','project_version_create','project_ver
     const revoke = await fetch(restartBase + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
     assert.equal(revoke.status, 200);
     assert.equal((await fetch(restartBase + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
+    const finalRestartPort=port+3;
+    const finalRestart=spawn(process.execPath,['mcp/server.js'],{cwd:process.cwd(),env:{...serverEnv,PORT:String(finalRestartPort)},stdio:['ignore','pipe','pipe']});
+    const finalBase='http://127.0.0.1:'+finalRestartPort;
+    try {
+      let finalHealthy=false;
+      for(let i=0;i<50;i++){try{const r=await fetch(finalBase+'/health');if(r.ok){finalHealthy=true;break;}}catch{}await delay(150);}
+      assert.ok(finalHealthy,'server starts after token revocation');
+      assert.equal((await fetch(finalBase+'/api/scene',{headers})).status,401,'revoked token remains invalid after another complete server restart');
+    } finally { finalRestart.kill('SIGTERM'); }
+
   } finally { restarted.kill('SIGTERM'); }
   console.log('radinVFX smoke tests passed: browser syntax, autosave, restart-safe signed tokens, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
