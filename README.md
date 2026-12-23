@@ -9,6 +9,10 @@ npm start
 ```
 Open `http://localhost:3000`. Health check: `/health`.
 
+## Python VFX processing engine
+
+A separate cloud Python service (`python-engine/`) now provides deterministic particle simulation, effect-graph evaluation, and transparent PNG flipbook baking. The browser editor exposes **Bake Flipbook with Python** for the selected ParticleEmitter, and MCP exposes `engine_capabilities` plus `scene_bake_particles`. The Android APK remains a web client; Python processing runs online on the cloud service rather than inside the HTML-to-APK wrapper. The free Render service may sleep when idle, so the first Python request can take time to wake.
+
 ## Editor features
 - Three.js scene viewport with orbit, pan, pinch/scroll zoom, a Roblox-style studded Baseplate, and camera focus/reset.
 - Studio-inspired Select / Move / Rotate / Scale gizmos with axis handles, viewport click-selection, Q/W/E/R/F shortcuts, optional translation/rotation/scale snapping, and World/Local axes. Empty scenes show a working Create first Part action. New Parts are larger, auto-selected, and framed in the viewport; mobile Add creates a visible Part.
@@ -34,7 +38,7 @@ The Cloudflare Worker `radinvfx-mcp-gateway` is deployed on the account's `radii
 ## MCP connection
 The editor's **Generate MCP token** button calls `POST /api/token` through the Cloudflare Worker gateway. The gateway forwards `/api/*` and `/mcp` requests to the Render origin without buffering the MCP request/response streams. The public MCP URL is `https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp`; provide `Authorization: Bearer <token>` to an MCP client that supports Streamable HTTP. The browser editor also uses this gateway for bidirectional scene sync, so MCP edits can reach the open editor. Tokens expire automatically after 24 hours, and expired tokens are cleaned up when new tokens are created. Regenerating a token revokes the previous token; the **Revoke token** action calls `DELETE /api/token` and invalidates that credential immediately. The service caps active in-memory tokens at 1,000. The Worker source is maintained in `cloudflare/worker.js`; its Cloudflare Logs and Traces are enabled. The account currently has no Cloudflare-managed DNS zone, so the gateway uses its `workers.dev` address rather than a custom domain.
 
-Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`.
+Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`, `engine_capabilities`, `scene_bake_particles`.
 
 ## Native RBXM through Roblox Studio
 
