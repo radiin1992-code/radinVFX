@@ -27,7 +27,7 @@ assert.equal(syntax.status, 0, 'browser module syntax: ' + syntax.stderr);
 
 const port = 32000 + randomInt(10000);
 const child = spawn(process.execPath, ['mcp/server.js'], {
-  cwd: new URL('..', import.meta.url),
+  cwd: process.cwd(),
   env: { ...process.env, PORT: String(port) },
   stdio: 'ignore'
 });
@@ -38,7 +38,7 @@ try {
     try { const r = await fetch(base + '/health'); if (r.ok) { healthy = true; break; } } catch {}
     await delay(150);
   }
-  assert.ok(healthy, 'server starts and health endpoint responds');
+  assert.ok(healthy, 'server starts and health endpoint responds. child output: '+childOutput+' exitCode: '+child.exitCode);
   const tokenRes = await fetch(base + '/api/token', { method: 'POST' });
   assert.equal(tokenRes.status, 200);
   const { token } = await tokenRes.json();
