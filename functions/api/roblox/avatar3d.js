@@ -1,7 +1,7 @@
 function cdnUrl(hash) {
-  if (typeof hash !== 'string' || hash.length < 38 || hash.length > 128 || !/^[A-Za-z0-9._-]+$/.test(hash)) throw new Error('Invalid Roblox asset hash');
+  if (typeof hash !== 'string' || hash.length < 32 || hash.length > 128 || !/^[A-Za-z0-9._-]+$/.test(hash)) throw new Error('Invalid Roblox asset hash');
   let shard = 31;
-  for (let i = 0; i < 38; i++) shard ^= hash.charCodeAt(i);
+  for (let i = 0; i < Math.min(38, hash.length); i++) shard ^= hash.charCodeAt(i);
   return 'https://t' + (shard % 8) + '.rbxcdn.com/' + encodeURIComponent(hash);
 }
 async function readText(url, headers = {}) {
