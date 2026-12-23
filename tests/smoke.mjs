@@ -19,6 +19,9 @@ assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'part
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
+assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
+assert.ok(html.includes('new T.PlaneGeometry') && html.includes('for(const a of [-.34,0,.34])for(const b of [-.34,0,.34])'), 'SurfaceLight preview samples the emitting face instead of using a point light');
+assert.ok(html.includes('Light preview is an approximation; verify final lighting in Roblox Studio.'), 'viewport discloses lighting preview limitations');
 const studioBridge = await readFile(new URL('../studio-plugin/radinVFX-Studio-Bridge.lua', import.meta.url), 'utf8');
 for (const className of ['Part','MeshPart','SpecialMesh','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight']) assert.ok(studioBridge.includes('className == '+JSON.stringify(className)) || studioBridge.includes('className == "Beam" or className == "Trail"'), 'Studio bridge supports '+className);
 assert.ok(studioBridge.includes('PromptSaveSelectionAsync') && studioBridge.includes('Selection:Set({ model })'), 'Studio bridge uses native selection save workflow for binary model export');
