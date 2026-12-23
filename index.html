@@ -411,7 +411,7 @@ function emitterSpawnPoint(sys){
  if(shape==='Mesh Surface'){
   const source=objects.find(x=>x.id===props.meshSourceId&&['MeshPart','SpecialMesh'].includes(x.className));
   if(source&&window.RadinMesh){
-   const sp=source.properties||{},type=sp.proceduralType||(sp.meshType&&sp.meshType!=='FileMesh'?sp.meshType:'Sphere'),key=source.id+':'+type+':'+(sp.meshDetail||24)+':'+JSON.stringify(sp.meshModifiers||[]);
+   const sp=source.properties||{},type=sp.proceduralType||(sp.meshType&&sp.meshType!=='FileMesh'?sp.meshType:(source.className==='MeshPart'?'Brick':'Sphere')),key=source.id+':'+type+':'+(sp.meshDetail||24)+':'+JSON.stringify(sp.meshModifiers||[]);
    if(!sys.meshCache||sys.meshCache.key!==key)sys.meshCache={key,data:window.RadinMesh.createMeshData(type,sp.meshDetail||24,sp.meshModifiers||[])};
    const data=sys.meshCache.data,tri=Math.floor(Math.random()*(data.indices.length/3))*3,a=data.indices[tri]*3,b=data.indices[tri+1]*3,c=data.indices[tri+2]*3,r1=Math.sqrt(Math.random()),r2=Math.random(),w0=1-r1,w1=r1*(1-r2),w2=r1*r2;
    const point=new T.Vector3(data.positions[a]*w0+data.positions[b]*w1+data.positions[c]*w2,data.positions[a+1]*w0+data.positions[b+1]*w1+data.positions[c+1]*w2,data.positions[a+2]*w0+data.positions[b+2]*w1+data.positions[c+2]*w2);
