@@ -98,7 +98,7 @@ assert.ok(html.includes('function orderedGraph') && html.includes('Connect out')
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
-assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox-style Baseplate') && html.includes('texture.repeat.set(32,32)'), 'viewport includes a studded Roblox-style baseplate');
+assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox Baseplate · 512×512') && html.includes('texture.repeat.set(128,128)'), 'viewport includes a full-size studded Roblox Baseplate');
 assert.ok(moduleScript.includes("from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/TransformControls.js'") && moduleScript.includes('new TransformControls(camera,canvas)'), 'viewport uses native Three.js transform gizmos');
 assert.ok(moduleScript.includes('scene.add(transform)') && !moduleScript.includes('transform.getHelper()'), 'TransformControls is attached using the Three.js r160 Object3D API');
 assert.ok(html.includes('id="toolSelect"') && html.includes('id="toolMove"') && html.includes('id="toolRotate"') && html.includes('id="toolScale"'), 'Select, Move, Rotate and Scale toolbar controls exist');
