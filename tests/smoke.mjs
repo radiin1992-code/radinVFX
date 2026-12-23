@@ -25,6 +25,8 @@ assert.ok(studioBridge.includes('PromptSaveSelectionAsync') && studioBridge.incl
 assert.ok(studioBridge.includes('findNode("ColorOverLife")') && studioBridge.includes('findNode("SizeOverLife")') && studioBridge.includes('pcall(createObject'), 'Studio bridge maps supported particle curves and isolates per-object import errors');
 assert.ok(studioBridge.includes('MeshPart skipped (valid meshId is required)'), 'MeshPart without a real mesh asset is not replaced with a fake primitive');
 assert.ok(html.includes("field('Mesh asset URI','meshId'") && html.includes('Mesh scale') && html.includes('Mesh offset'), 'MeshPart and SpecialMesh asset controls are present');
+assert.ok(html.includes("field('Cone angle','angle'") && html.includes("field('Texture asset URI','texture',o.properties.texture||''") && html.includes("['shadows','Shadows']"), 'Light and Beam/Trail property controls are present');
+assert.ok(studioBridge.includes('instance.Angle = math.clamp') && studioBridge.includes('instance.Shadows = properties.shadows == true') && studioBridge.includes('effect.TextureMode = modes'), 'Studio bridge imports light cone and Beam/Trail texture settings');
 
 assert.ok(html.includes("Texture asset URI") && html.includes('<NumberRange name="RotSpeed">'), 'ParticleEmitter exposes native texture and rotation settings');
 const emitterStart=moduleScript.indexOf('function emitterXml(o){');
