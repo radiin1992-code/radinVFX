@@ -17,6 +17,8 @@ assert.ok(html.includes('new DOMParser().parseFromString(xml'), 'XML is parsed b
 assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'particle graph modifiers exist');
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out'), 'particle graph has explicit connections');
+assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
+assert.ok(html.includes("id=\"revokeToken\"") && html.includes("method:'DELETE'"), 'UI can revoke MCP token');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
 assert.equal(serverSyntax.status, 0, 'MCP server syntax: ' + serverSyntax.stderr);
 const syntaxFile = join(tmpdir(), 'radinvfx-inline-check.mjs');
@@ -68,7 +70,10 @@ try {
   const validation = await client.callTool({ name: 'scene_validate', arguments: {} });
   assert.ok(JSON.parse(validation.content[0].text).valid);
   await client.close();
-  console.log('radinVFX smoke tests passed: browser syntax, REST auth/sync, MCP handshake/tools, graph links and cycle validation');
+  const revoke = await fetch(base + '/api/token', { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+  assert.equal(revoke.status, 200);
+  assert.equal((await fetch(base + '/api/scene', { headers })).status, 401, 'revoked token cannot read scene');
+  console.log('radinVFX smoke tests passed: browser syntax, autosave, token revocation, REST auth/sync, MCP handshake/tools, graph links and cycle validation');
 } finally {
   child.kill('SIGTERM');
 }
