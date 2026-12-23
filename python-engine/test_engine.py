@@ -3,7 +3,7 @@ import unittest
 
 from fastapi import HTTPException
 
-from main import _sprite_sheet, simulate
+from main import _mesh_metrics, _sprite_sheet, simulate
 
 
 class ParticleEngineTests(unittest.TestCase):
@@ -27,6 +27,28 @@ class ParticleEngineTests(unittest.TestCase):
         sphere, _ = simulate({"duration": 0.5, "fps": 12, "rate": 24, "seed": 77,
                               "emitterShape": "Sphere", "shapeRadius": 1.25})
         self.assertNotEqual(point, sphere)
+
+    def test_mesh_analysis_reports_geometry_and_topology(self):
+        cube = {
+            "positions": [-1,-1,-1, 1,-1,-1, 1,1,-1, -1,1,-1,
+                          -1,-1,1, 1,-1,1, 1,1,1, -1,1,1],
+            "indices": [0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,
+                        1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]
+        }
+        result = _mesh_metrics(cube)
+        self.assertEqual(result["vertices"], 8)
+        self.assertEqual(result["triangles"], 12)
+        self.assertEqual(result["boundary_edges"], 0)
+        self.assertEqual(result["non_manifold_edges"], 0)
+        self.assertTrue(result["watertight"])
+        self.assertAlmostEqual(result["volume"], 8.0, places=6)
+        self.assertAlmostEqual(result["surface_area"], 24.0, places=6)
+
+    def test_mesh_analysis_rejects_bad_indices_and_non_finite_vertices(self):
+        with self.assertRaises(HTTPException):
+            _mesh_metrics({"positions": [0,0,0], "indices": [0,1,4]})
+        with self.assertRaises(HTTPException):
+            _mesh_metrics({"positions": [0,0,float("nan")], "indices": [0,0,0]})
 
     def test_graph_order_and_particle_modifiers(self):
         payload = {
