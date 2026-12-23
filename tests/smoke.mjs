@@ -88,8 +88,10 @@ try {
   assert.ok(healthy, 'server starts and health endpoint responds. child output: '+childOutput+' exitCode: '+child.exitCode);
   const tokenRes = await fetch(base + '/api/token', { method: 'POST' });
   assert.equal(tokenRes.status, 200);
-  const { token } = await tokenRes.json();
+  const tokenData = await tokenRes.json();
+  const { token } = tokenData;
   assert.ok(token);
+  assert.ok(Number.isFinite(Date.parse(tokenData.expiresAt)) && Date.parse(tokenData.expiresAt) > Date.now(), 'MCP token has a future expiry');
   const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
   const unauthorized = await fetch(base + '/api/scene');
   assert.equal(unauthorized.status, 401);
