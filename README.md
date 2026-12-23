@@ -40,7 +40,7 @@ The live editor, Python simulation/bake API, and MCP graph tools support these g
 | ColorOverLife | Interpolate particle color over normalized lifetime |
 | SizeOverLife | Interpolate particle size over normalized lifetime |
 
-The TypeScript graph core validates unsupported node types, missing/duplicate IDs, dangling links, size limits, and cycles; the same core provides deterministic topological ordering for the live editor. The engine currently limits each graph to 128 nodes and 512 links.
+The TypeScript graph core, Cloudflare MCP endpoint, and editor share the same 25-node VFX graph type set. Validation checks unsupported node types, missing/duplicate IDs, dangling links, size limits, and cycles; the core also provides deterministic topological ordering. The engine currently limits each graph to 128 nodes and 512 links.
 
 ## Mesh Engine 10
 
@@ -60,7 +60,7 @@ A separate cloud Python service (`python-engine/`) now provides deterministic pa
 - Three.js scene viewport with orbit, pan, pinch/scroll zoom, a Roblox-style studded Baseplate, and camera focus/reset.
 - Studio-inspired Select / Move / Rotate / Scale gizmos with axis handles, viewport click-selection, Q/W/E/R/F shortcuts, optional translation/rotation/scale snapping, and World/Local axes. Empty scenes show a working Create first Part action. New Parts are larger, auto-selected, and framed in the viewport; mobile Add creates a visible Part.
 - Roblox-style studded Baseplate floor and a visible Spawn pad in the viewport. The editor environment floor is a visual aid and is not included in model exports.
-- Third-person Play mode: click **Play** to enter the scene with WASD/arrow-key movement, Space / touch jump, a follow camera, basic Part/MeshPart blocking, and mobile joystick controls. **Stop** returns to Edit mode and restores the previous particle-preview state. Roblox sign-in uses Authorization Code + PKCE and requests only `openid profile`; the public Client ID is configured in the in-app account dialog. The browser never asks for a Roblox password or cookie. When Roblox's beta avatar-3D endpoint returns an OBJ, the editor loads that avatar mesh; otherwise it falls back to the local animated rig with the Roblox account headshot. This is a Three.js preview runtime, not Roblox's engine: it does not execute Luau, Roblox Humanoid/Animator, full Roblox physics, replication, or multiplayer.
+- Third-person Play mode: click **Play** to enter the scene with WASD/arrow-key movement, Space / touch jump, a follow camera, basic Part/MeshPart blocking, and mobile joystick controls. **Stop** returns to Edit mode and restores the previous particle-preview state. The start gate accepts a Roblox username only to look up and display public profile/avatar data; it does not sign in to the Roblox account or request account permissions. When Roblox's public avatar-3D endpoint returns an OBJ, the editor loads that avatar mesh; otherwise it falls back to the local animated rig. This is a Three.js preview runtime, not Roblox's engine: it does not execute Luau, Roblox Humanoid/Animator, full Roblox physics, replication, or multiplayer.
 - Add Part, MeshPart, Attachment, ParticleEmitter, Beam, Trail, PointLight, SpotLight, SurfaceLight and SpecialMesh scene entries. Mesh Studio generates 18 procedural shapes (including spheres, icospheres, torus, capsule, helix, gear, star, heart, crystal, grid and wedge) with adjustable detail, plus Subdivide, Merge Vertices, Extrude, Smooth, Inflate, Twist, Bend, Taper, Wave and deterministic Noise modifiers. Mesh surfaces expose roughness, metalness, emissive glow, wireframe and flat-shading controls.
 - Edit object names, colors, transforms, dimensions and transparency from Properties or by dragging the 3D gizmos. MeshPart and SpecialMesh support live procedural geometry in the browser viewport. External Roblox mesh asset URIs are retained as metadata but are not downloaded or decoded by the browser preview.
 - Undo / Redo history for editor mutations, Duplicate / Delete actions, Ctrl/Cmd+Z and Ctrl/Cmd+Y, Ctrl+D, and Delete/Backspace shortcuts. New scenes clear their old animation tracks. The transform tools use Three.js TransformControls and are an original implementation inspired by the documented Rustudio interaction model; no Rustudio source files are copied.
@@ -76,11 +76,11 @@ Procedural mesh geometry and its modifier stack are saved in project JSON and re
 
 ## Roblox account and avatar preview
 
-Register a Roblox OAuth application and add the exact redirect URI shown in the radinVFX sign-in dialog (the deployed site's origin plus `/`). Paste its public Client ID into the dialog. Sign-in uses PKCE and the `openid profile` scopes; the access token stays in page memory. Cloudflare Pages Functions proxy the token exchange and userinfo calls. The avatar-3D API is beta and may deny access or return no OBJ for some accounts; in that case Play tries the Roblox full-body thumbnail as a billboard before falling back to the locally animated rig. A loaded OBJ avatar or thumbnail is a visual preview, not a rigged Roblox character; the OBJ path does not yet include Roblox skeletal animation.
+The start gate uses Roblox's public username lookup to resolve a profile and retrieve public avatar preview data. A username is not an account login and does not prove account ownership. The avatar-3D API is beta and may return no OBJ for some accounts; in that case Play falls back to the locally animated rig. The loaded OBJ is a visual mesh preview and does not contain Roblox's original skeletal animation.
 
 ## Cloudflare gateway and MCP connection
 
-The Cloudflare Worker `radinvfx-mcp-gateway` is deployed on the account's `radiin1992.workers.dev` subdomain. It is a thin, streaming HTTP gateway to the Render MCP service. The browser editor uses the same gateway for scene synchronization. Project scenes and version history are persisted through Cloudflare Pages Functions and D1; the Render process is not the durable source of truth.
+The Cloudflare Worker `radinvfx-mcp-gateway` is deployed on the account's `radiin1992.workers.dev` subdomain. It is a streaming HTTP gateway to the Cloudflare Pages origin; the browser editor uses the same gateway for scene synchronization. Project scenes, animation data, and version history are persisted through Cloudflare Pages Functions and D1.
 
 ## MCP connection and ChatGPT OAuth
 
@@ -123,4 +123,4 @@ The Roblox Studio bridge also maps Beam curves and Trail width-scale sequences t
 
 ## Hosting
 
-The browser studio is served from **Cloudflare Pages** at https://radinvfx-studio.pages.dev. The Render service is API-only: it does not serve the website. Cloudflare Worker provides the public MCP gateway and pings the Render API on a five-minute schedule to reduce free-tier cold starts. GitHub is connected to the Cloudflare Pages project so updates to the frontend can trigger deployments.
+The browser studio is served from **Cloudflare Pages** at https://radinvfx-studio.pages.dev. The public MCP gateway is a Cloudflare Worker and routes requests to the Pages origin. GitHub is connected to the Cloudflare Pages project so updates to the frontend can trigger deployments.
