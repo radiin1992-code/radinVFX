@@ -202,7 +202,7 @@ export async function onRequest({request,env}){
 
     else if(p.name==='modeling_create_mesh'){
      const primitive=a.primitive||'Sphere';const allowed=['Cube','Sphere','Icosphere','UVSphere','Torus','TorusKnot','Cylinder','Cone','Capsule','Plane','Grid','Ring','Helix','Gear','Star','Heart','Crystal','Wedge','Brick','Pyramid','Octahedron','Prism','Pipe','Dome','Bowl','Vase','Mobius','Terrain','Stairs','Arrow','Diamond'];if(!allowed.includes(primitive))throw Error('Unsupported primitive');
-     out={id:uid(),className:'MeshPart',name:a.name||primitive+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.scale||[2,2,2],color:a.color||'#9b83e8',transparency:0,properties:{proceduralType:primitive,meshDetail:Math.max(6,Math.min(64,a.detail||24)),meshModifiers:[],material:a.material||'standard',roughness:.65,metalness:0,emissive:a.color||'#000000',emissiveIntensity:Math.max(0,Math.min(1,a.glow||0))}};s.push(out);
+     out={id:uid(),className:'MeshPart',name:a.name||primitive+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.scale||[2,2,2],color:a.color||'#9b83e8',transparency:0,properties:{proceduralType:primitive,meshDetail:Math.max(6,Math.min(64,a.detail||24)),meshModifiers:[],material:a.material||'standard',roughness:.65,metalness:0,emissiveColor:a.color||'#000000',emissiveIntensity:Math.max(0,Math.min(5,a.glow||0))}};s.push(out);
     }
     else if(p.name==='modeling_transform'){
      out=s.find(x=>x.id===a.id);if(!out||!['MeshPart','SpecialMesh','Part'].includes(out.className))throw Error('Model object not found');if(a.position)out.position=a.position;if(a.rotation)out.rotation=a.rotation;if(a.scale)out.size=a.scale;
@@ -217,7 +217,7 @@ export async function onRequest({request,env}){
      out=s.find(x=>x.id===a.id);if(!out)throw Error('Model object not found');out.properties={...(out.properties||{})};for(const k of ['material','roughness','metalness','emissive','emissiveIntensity'])if(a[k]!==undefined)out.properties[k]=a[k];if(a.color!==undefined)out.color=a.color;if(a.transparency!==undefined)out.transparency=Math.max(0,Math.min(1,a.transparency));
     }
     else if(p.name==='modeling_set_glow'){
-     out=s.find(x=>x.id===a.id);if(!out)throw Error('Model object not found');out.properties={...(out.properties||{}),emissive:a.color||out.color||'#bbaaff',emissiveIntensity:Math.max(0,Math.min(5,a.intensity)),glowEnabled:a.enabled!==false};out={id:out.id,glow:out.properties.emissiveIntensity,color:out.properties.emissive,enabled:out.properties.glowEnabled};
+     out=s.find(x=>x.id===a.id);if(!out)throw Error('Model object not found');out.properties={...(out.properties||{}),emissiveColor:a.color||out.color||'#bbaaff',emissiveIntensity:Math.max(0,Math.min(5,a.intensity)),glowEnabled:a.enabled!==false};out={id:out.id,glow:out.properties.emissiveIntensity,color:out.properties.emissive,enabled:out.properties.glowEnabled};
     }
     else if(p.name==='modeling_validate'){
      const meshes=s.filter(x=>['MeshPart','SpecialMesh'].includes(x.className)),errors=[],warnings=[];for(const o of meshes){const p=o.properties||{};if(!p.proceduralType&&!p.meshType)warnings.push(o.name+': no procedural mesh type');if((p.meshModifiers||[]).length>64)errors.push(o.name+': modifier stack exceeds 64');if((p.meshDetail||24)<6||(p.meshDetail||24)>64)errors.push(o.name+': mesh detail must be 6..64');}out={valid:errors.length===0,errors,warnings,count:meshes.length};
