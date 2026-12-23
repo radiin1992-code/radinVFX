@@ -29,4 +29,13 @@ for (const feature of [
   "if(!window.radinRobloxUser?.sub)", "api/roblox/avatar3d?userId="
 ]) assert.ok(html.includes(feature), 'missing username-based Roblox avatar or Baseplate feature: ' + feature);
 assert.ok(!html.includes('radinRobloxAccessToken') && !html.includes('robloxClientId'), 'avatar selection must not require OAuth or account tokens');
+for (const feature of [
+  'let playCameraYaw=0,playCameraPitch=.22,playCameraDistance=8',
+  'function bindPlayCamera()', 'playCameraYaw-=dx*.006',
+  'const rightX=Math.cos(playCameraYaw)', 'speed=sprinting?24:16',
+  'player.velocityY=16.5', '3D ROBLOX AVATAR',
+  'model.worldToLocal(pivotWorld.clone())',
+  'LOCAL R15 FALLBACK · 3D AVATAR UNAVAILABLE'
+]) assert.ok(html.includes(feature), 'missing Roblox third-person controller feature: ' + feature);
+assert.ok(!html.includes('function loadRobloxAvatarThumbnail') && !html.includes('photoSprite'), 'Play must use a 3D character, not a 2D avatar image');
 console.log('R15 character rig and animation smoke test passed.');
