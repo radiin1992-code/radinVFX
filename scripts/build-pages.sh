@@ -44,6 +44,14 @@ cat > dist/_headers <<'HEADERS'
   Cross-Origin-Resource-Policy: cross-origin
   Content-Type: application/wasm
 HEADERS
-cp index.html dist/index.html
+npx --yes esbuild@0.25.5 src/editor-core.ts --bundle --format=iife --global-name=RadinCoreBundle --outfile=/tmp/radinvfx-editor-core.js
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+const html=await fs.readFile('index.html','utf8');
+const core=(await fs.readFile('/tmp/radinvfx-editor-core.js','utf8'))+'\\nwindow.RadinCore=RadinCoreBundle;';
+const marker=/<script id="radin-core-runtime">[\\s\\S]*?<\\/script>/;
+if(!marker.test(html))throw new Error('Missing TypeScript runtime marker');
+await fs.writeFile('dist/index.html',html.replace(marker,'<script id="radin-core-runtime">'+core+'</script>'));
+NODE
 cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
