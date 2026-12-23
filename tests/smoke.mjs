@@ -13,7 +13,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
 assert.ok(html.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
-assert.ok(html.includes("addEventListener('click',hide)") && html.includes("$('#lobbyNew')?.addEventListener('click'") && html.includes("$('#lobbyMcp')?.addEventListener('click'"), 'lobby actions are bound by an early classic script before the editor module');
+assert.ok(html.includes("document.addEventListener('click', event =>") && html.includes("event.target.closest('#lobbyEnter,#lobbyResume,#lobbyNew,#lobbyMcp')") && html.includes("button.id==='lobbyNew'") && html.includes("button.id==='lobbyMcp'"), 'lobby actions are delegated and wired before the editor module');
 assert.ok(moduleScript.includes("window.radinOpenMcp=makeToken"), 'lobby MCP button can delegate to the initialized editor token flow');
 assert.ok(html.includes('id="lobby"') && html.includes('id="lobbyEnter"') && html.includes('id="lobbyNew"') && html.includes('id="lobbyMcp"'), 'blocky launch lobby exposes working editor, new project and MCP entry points');
 assert.ok(html.includes("--block-font:'Oxanium'") && html.includes("--pixel-font:'Silkscreen'") && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'blocky font system and Cloudflare gateway are configured');
