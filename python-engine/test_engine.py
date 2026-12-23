@@ -15,6 +15,19 @@ class ParticleEngineTests(unittest.TestCase):
         self.assertEqual(len(first), 6)
         self.assertTrue(any(frame["count"] > 0 for frame in first))
 
+    def test_sphere_and_box_emitter_shapes_are_deterministic(self):
+        for shape in ("Sphere", "Box"):
+            payload = {"duration": 0.5, "fps": 12, "rate": 24, "seed": 77,
+                       "emitterShape": shape, "shapeRadius": 1.25}
+            first, _ = simulate(payload)
+            second, _ = simulate(payload)
+            self.assertEqual(first, second)
+            self.assertTrue(any(frame["count"] > 0 for frame in first))
+        point, _ = simulate({"duration": 0.5, "fps": 12, "rate": 24, "seed": 77})
+        sphere, _ = simulate({"duration": 0.5, "fps": 12, "rate": 24, "seed": 77,
+                              "emitterShape": "Sphere", "shapeRadius": 1.25})
+        self.assertNotEqual(point, sphere)
+
     def test_graph_order_and_particle_modifiers(self):
         payload = {
             "duration": 0.5,
