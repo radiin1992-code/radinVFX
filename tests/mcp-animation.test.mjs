@@ -35,7 +35,7 @@ async function call(method,params={}) {
 }
 const list=await call('tools/list');
 const names=list.tools.map(t=>t.name);
-for(const name of ['animation_create','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
+for(const name of ['animation_create','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
 const created=await call('tools/call',{name:'animation_create',arguments:{name:'VOID Intro',duration:3,fps:60,loop:false}});
 const clip=JSON.parse(created.content[0].text);
 assert.equal(clip.duration,3);
@@ -47,6 +47,7 @@ const sample=JSON.parse((await call('tools/call',{name:'animation_sample',argume
 assert.deepEqual(sample.values[0].value,[2.3,2.3,2.3]);
 const validation=JSON.parse((await call('tools/call',{name:'animation_validate',arguments:{clip_id:clip.id}})).content[0].text);
 assert.equal(validation.valid,true);
+const baked=JSON.parse((await call('tools/call',{name:'animation_bake_samples',arguments:{clip_id:clip.id,fps:10}})).content[0].text);assert.equal(baked.frames,31);assert.equal(baked.fps,10);
 const exported=JSON.parse((await call('tools/call',{name:'animation_export_luau',arguments:{clip_id:clip.id}})).content[0].text);
 assert.ok(exported.luau.includes('RunService.Heartbeat'));
 const playing=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,speed:1.5}})).content[0].text);
@@ -76,13 +77,14 @@ assert.equal(hairValidation.physics_parts,0);
 const hairExport=JSON.parse((await call('tools/call',{name:'hair_export_data',arguments:{system_id:hair.id}})).content[0].text);
 assert.equal(hairExport.data.segments_per_strand,1000);
 
-const vfxNames=['vfx_list','vfx_create_emitter','vfx_update','vfx_emit','vfx_create_attachment','vfx_create_beam','vfx_create_trail','vfx_create_light','vfx_set_enabled','vfx_delete','vfx_validate','vfx_export_luau'];
+const modelingNames=['modeling_create_mesh','modeling_add_modifier','modeling_remove_modifier','modeling_reorder_modifier','modeling_set_mesh_options'];for(const name of modelingNames)assert.ok(names.includes(name),'missing MCP tool '+name);
+const vfxNames=['vfx_list','vfx_create_emitter','vfx_update','vfx_emit','vfx_create_attachment','vfx_create_beam','vfx_create_trail','vfx_create_light','vfx_set_enabled','vfx_delete','vfx_validate','vfx_graph_add_node','vfx_graph_connect','vfx_graph_remove_node','vfx_export_luau'];
 for(const name of vfxNames) assert.ok(names.includes(name),'missing MCP tool '+name);
 const emitter=JSON.parse((await call('tools/call',{name:'vfx_create_emitter',arguments:{name:'VOID_Sparks',rate:80,lifetime:[0.2,0.8],speed:[4,12],lightEmission:0.8}})).content[0].text);
 assert.equal(emitter.className,'ParticleEmitter');
 await call('tools/call',{name:'vfx_emit',arguments:{id:emitter.id,count:120,delay:0.1}});
 await call('tools/call',{name:'vfx_update',arguments:{id:emitter.id,properties:{drag:2,timeScale:0.8}}});
-const at0=JSON.parse((await call('tools/call',{name:'vfx_create_attachment',arguments:{name:'VOID_A0',parent:'VOID_CORE'}})).content[0].text);
+const graphA=JSON.parse((await call('tools/call',{name:'vfx_graph_add_node',arguments:{id:emitter.id,type:'CurlNoise',properties:{strength:2,frequency:1.5}}})).content[0].text);const graphB=JSON.parse((await call('tools/call',{name:'vfx_graph_add_node',arguments:{id:emitter.id,type:'AlphaOverLife',properties:{startAlpha:0,endAlpha:1}}})).content[0].text);await call('tools/call',{name:'vfx_graph_connect',arguments:{id:emitter.id,from:graphA.node.id,to:graphB.node.id}});const at0=JSON.parse((await call('tools/call',{name:'vfx_create_attachment',arguments:{name:'VOID_A0',parent:'VOID_CORE'}})).content[0].text);
 const at1=JSON.parse((await call('tools/call',{name:'vfx_create_attachment',arguments:{name:'VOID_A1',parent:'VOID_CORE',position:[0,2,0]}})).content[0].text);
 await call('tools/call',{name:'vfx_create_beam',arguments:{name:'VOID_Beam',attachment0:at0.id,attachment1:at1.id,width0:2,width1:0.1}});
 await call('tools/call',{name:'vfx_create_trail',arguments:{name:'VOID_Trail',attachment0:at0.id,attachment1:at1.id,lifetime:0.7}});
@@ -92,7 +94,8 @@ assert.equal(vfxValidation.valid,true);
 const vfxExport=JSON.parse((await call('tools/call',{name:'vfx_export_luau',arguments:{model_name:'VOID'}})).content[0].text);
 assert.ok(vfxExport.luau.includes('ParticleEmitter'));
 assert.ok(vfxExport.luau.includes('HttpService'));
-await call('tools/call',{name:'vfx_set_enabled',arguments:{id:emitter.id,enabled:false}});
+await call('tools/call',{name:'vfx_graph_remove_node',arguments:{id:emitter.id,node_id:graphB.node.id}});await call('tools/call',{name:'vfx_set_enabled',arguments:{id:emitter.id,enabled:false}});
 await call('tools/call',{name:'vfx_delete',arguments:{id:emitter.id}});
+const mesh=JSON.parse((await call('tools/call',{name:'modeling_create_mesh',arguments:{name:'ArrayMesh',primitive:'Cube',detail:16}})).content[0].text);assert.equal(mesh.className,'MeshPart');const modifier=JSON.parse((await call('tools/call',{name:'modeling_add_modifier',arguments:{id:mesh.id,modifier:'radialArray',count:5,spacing:1.4}})).content[0].text);assert.equal(modifier.modifier.type,'radialArray');await call('tools/call',{name:'modeling_set_mesh_options',arguments:{id:mesh.id,detail:48,material_preset:'Glass',transmission:.9,ior:1.5}});const stack=JSON.parse((await call('tools/call',{name:'modeling_reorder_modifier',arguments:{id:mesh.id,from_index:0,to_index:0}})).content[0].text);assert.equal(stack.modifier_count,1);const removed=JSON.parse((await call('tools/call',{name:'modeling_remove_modifier',arguments:{id:mesh.id,index:0}})).content[0].text);assert.equal(removed.modifier_count,0);
 
 console.log('radinVFX animation MCP tests passed');
