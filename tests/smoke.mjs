@@ -22,6 +22,7 @@ assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML seri
 const studioBridge = await readFile(new URL('../studio-plugin/radinVFX-Studio-Bridge.lua', import.meta.url), 'utf8');
 for (const className of ['Part','MeshPart','SpecialMesh','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight']) assert.ok(studioBridge.includes('className == '+JSON.stringify(className)) || studioBridge.includes('className == "Beam" or className == "Trail"'), 'Studio bridge supports '+className);
 assert.ok(studioBridge.includes('PromptSaveSelectionAsync') && studioBridge.includes('Selection:Set({ model })'), 'Studio bridge uses native selection save workflow for binary model export');
+assert.ok(studioBridge.includes('findNode("ColorOverLife")') && studioBridge.includes('findNode("SizeOverLife")') && studioBridge.includes('pcall(createObject'), 'Studio bridge maps supported particle curves and isolates per-object import errors');
 assert.ok(studioBridge.includes('MeshPart skipped (valid meshId is required)'), 'MeshPart without a real mesh asset is not replaced with a fake primitive');
 assert.ok(html.includes("field('Mesh asset URI','meshId'") && html.includes('Mesh scale') && html.includes('Mesh offset'), 'MeshPart and SpecialMesh asset controls are present');
 
