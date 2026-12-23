@@ -45,6 +45,19 @@ class ParticleEngineTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertTrue(any(frame["count"] for frame in first))
 
+    def test_unknown_node_type_is_rejected(self):
+        payload = {"graph": [{"id": "bad", "type": "ImaginaryNode"}]}
+        with self.assertRaises(HTTPException):
+            simulate(payload)
+
+    def test_graph_links_must_reference_existing_nodes(self):
+        payload = {
+            "graph": [{"id": "a", "type": "Force"}],
+            "links": [{"from": "a", "to": "missing"}],
+        }
+        with self.assertRaises(HTTPException):
+            simulate(payload)
+
     def test_graph_cycles_are_rejected(self):
         payload = {
             "duration": 0.2,
