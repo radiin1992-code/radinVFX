@@ -325,6 +325,7 @@ try {
   await client.connect(transport);
   const toolList = await client.listTools();
   for (const name of ['scene_connect_graph_nodes','scene_add_graph_node','scene_remove_graph_node','scene_disconnect_graph_nodes']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP tool exists: '+name);
+assert.ok(toolList.tools.some(t=>t.name==='scene_add_mesh_modifier'),'MCP exposes Blender modifier stack tool');
   for (const name of ['engine_capabilities','scene_bake_particles']) assert.ok(toolList.tools.some(t => t.name === name), 'Python engine MCP tool exists: '+name);
 for (const name of ['project_version_list','project_version_create','project_version_restore']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP project version tool exists: '+name);
   const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
@@ -349,6 +350,12 @@ for (const name of ['project_version_list','project_version_create','project_ver
   const addedNode = await client.callTool({ name: 'scene_add_graph_node', arguments: { emitterId: emitter.id, type: 'ColorOverLife', config: { startColor: '#ffffff', endColor: '#ff00aa' } } });
   const addedNodeData = JSON.parse(addedNode.content[0].text);
   assert.equal(addedNodeData.type, 'ColorOverLife');
+  const radialNode = await client.callTool({ name: 'scene_add_graph_node', arguments: { emitterId: emitter.id, type: 'Tornado', config: { strength: 4, radius: 12, lift: 2 } } });
+  assert.equal(JSON.parse(radialNode.content[0].text).type, 'Tornado', 'MCP can create advanced VFX graph nodes');
+  const meshObject = await client.callTool({ name: 'scene_add_object', arguments: { className: 'MeshPart', name: 'ModifierTarget' } });
+  const meshData = JSON.parse(meshObject.content[0].text);
+  const meshMod = await client.callTool({ name: 'scene_add_mesh_modifier', arguments: { id: meshData.id, type: 'bevel', amount: 0.3 } });
+  assert.ok(meshMod.content[0].text.includes('bevel'), 'MCP can apply Blender-style mesh modifiers');
   const removedNode = await client.callTool({ name: 'scene_remove_graph_node', arguments: { emitterId: emitter.id, nodeId: addedNodeData.id } });
   assert.ok(removedNode.content[0].text.includes('"removed":true'));
   const cycle = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-b', to: 'node-a' } });
