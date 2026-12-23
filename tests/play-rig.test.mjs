@@ -13,4 +13,11 @@ for (const feature of [
   "state==='Jump'", "state==='Fall'", "state==='Land'", `id="sprintBtn"`,
   "window.addEventListener('radin:roblox-user'"
 ]) assert.ok(html.includes(feature), 'missing playable character feature: ' + feature);
+for (const feature of [
+  'id="characterAnimator"', 'id="charJoint"', 'id="charAddKey"',
+  'id="charPlay"', 'id="charExport"', 'id="charImport"',
+  'function charAddKey()', 'function charSample(track,time)',
+  'function charApplyAt(time)', 'function charTick(dt)',
+  'radinvfx.characterClip.v1', 'radinVFX-character-animation'
+]) assert.ok(html.includes(feature), 'missing character animation editor feature: ' + feature);
 console.log('R15 character rig and animation smoke test passed.');
