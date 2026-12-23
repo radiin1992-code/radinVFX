@@ -13,4 +13,8 @@ jobs:
         with:
           node-version: 20
       - run: npm install
+      - name: Report dependency advisories
+        run: |
+          npm audit --json > /tmp/radin-audit.json || true
+          node -e "const a=require('/tmp/radin-audit.json'); for (const [name, issue] of Object.entries(a.vulnerabilities || {})) console.log(name, JSON.stringify(issue))"
       - run: npm test
