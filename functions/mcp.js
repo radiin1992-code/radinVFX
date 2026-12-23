@@ -1,1 +1,177 @@
-import{json,auth}from'./_shared/radin-auth.js';const tools=[{name:'scene_list',description:'List scene objects',inputSchema:{type:'object',properties:{}}},{name:'scene_add_object',description:'Add VFX object',inputSchema:{type:'object',properties:{className:{type:'string',enum:['Part','MeshPart','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','SpecialMesh']},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},properties:{type:'object'}},required:['className']}},{name:'scene_update_object',description:'Update scene object',inputSchema:{type:'object',properties:{id:{type:'string'},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},transparency:{type:'number'},properties:{type:'object'}},required:['id']}},{name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},{name:'scene_clear',description:'Clear scene',inputSchema:{type:'object',properties:{}}},{name:'scene_validate',description:'Validate scene',inputSchema:{type:'object',properties:{}}}];export async function onRequest({request,env}){if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'access-control-allow-origin':'*','access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'Authorization,Content-Type,Accept,Mcp-Protocol-Version'}});const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401,{'www-authenticate':'Bearer'});if(request.method!=='POST')return json({error:'MCP requires POST'},405);let q={};try{q=await request.json();let result=null;const m=q.method,p=q.params||{};if(m==='initialize')result={protocolVersion:p.protocolVersion||'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.0.0'}};else if(m==='ping')result={};else if(m==='tools/list')result={tools};else if(m==='notifications/initialized')return new Response(null,{status:202});else if(m==='tools/call'){const a=p.arguments||{},row=await env.RADINVFX_DB.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let s=[];try{s=JSON.parse(row?.scene_json||'[]')}catch{}let out;if(p.name==='scene_list')out=s;else if(p.name==='scene_add_object'){out={id:crypto.randomUUID(),className:a.className,name:a.name||a.className+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.size||[1,1,1],color:a.color||'#9b83e8',properties:a.properties||{}};s.push(out)}else if(p.name==='scene_update_object'){out=s.find(x=>x.id===a.id);if(!out)throw Error('Object not found');for(const k of ['name','position','rotation','size','color','transparency'])if(a[k]!==undefined)out[k]=a[k];if(a.properties)out.properties={...(out.properties||{}),...a.properties}}else if(p.name==='scene_remove_object'){const n=s.length;s=s.filter(x=>x.id!==a.id);out={removed:s.length!==n}}else if(p.name==='scene_clear'){s=[];out={cleared:true}}else if(p.name==='scene_validate')out={valid:s.length<=2000,count:s.length};else throw Error('Unknown tool');if(!['scene_list','scene_validate'].includes(p.name))await env.RADINVFX_DB.prepare('UPDATE scenes SET scene_json=?,updated_at=strftime(\'%Y-%m-%dT%H:%M:%fZ\',\'now\') WHERE token_id=?').bind(JSON.stringify(s),tid).run();result={content:[{type:'text',text:JSON.stringify(out,null,2)}]}}else throw Error('Method not found');return json({jsonrpc:'2.0',id:q.id??null,result},200,{'mcp-protocol-version':'2025-03-26','access-control-allow-origin':'*'})}catch(e){return json({jsonrpc:'2.0',id:q.id??null,error:{code:-32603,message:String(e.message||e)}},200,{'mcp-protocol-version':'2025-03-26','access-control-allow-origin':'*'})}}
+import { json, auth } from './_shared/radin-auth.js';
+
+const schemas = {
+  obj: { type: 'object', properties: {} },
+  clip: { type: 'object', properties: { name:{type:'string'}, duration:{type:'number'}, fps:{type:'number'}, loop:{type:'boolean'}, priority:{type:'number'}, id:{type:'string'} } },
+  track: { type:'object', properties: { clip_id:{type:'string'}, target:{type:'string'}, property:{type:'string'}, interpolation:{type:'string',enum:['linear','smooth','sine','quad','cubic','step']}, id:{type:'string'} }, required:['clip_id','target','property'] },
+  key: { type:'object', properties: { clip_id:{type:'string'}, track_id:{type:'string'}, time:{type:'number'}, value:{}, easing:{type:'string',enum:['linear','in','out','in_out','step']}, id:{type:'string'} }, required:['clip_id','track_id','time','value'] }
+};
+const tools = [
+ {name:'scene_list',description:'List scene objects',inputSchema:schemas.obj},
+ {name:'scene_add_object',description:'Add VFX object',inputSchema:{type:'object',properties:{className:{type:'string',enum:['Part','MeshPart','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','SpecialMesh']},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},properties:{type:'object'}},required:['className']}},
+ {name:'scene_update_object',description:'Update scene object',inputSchema:{type:'object',properties:{id:{type:'string'},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},transparency:{type:'number'},properties:{type:'object'}},required:['id']}},
+ {name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
+ {name:'scene_clear',description:'Clear scene',inputSchema:schemas.obj},
+ {name:'scene_validate',description:'Validate scene',inputSchema:schemas.obj},
+ {name:'animation_create',description:'Create a timeline clip with duration, FPS and loop settings.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},priority:{type:'number'}},required:['name','duration']}},
+ {name:'animation_list',description:'List animation clips and their tracks/keyframes.',inputSchema:schemas.obj},
+ {name:'animation_get',description:'Get one complete animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
+ {name:'animation_update',description:'Update clip name, duration, FPS or loop.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},priority:{type:'number'}},required:['clip_id']}},
+ {name:'animation_delete',description:'Delete an animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
+ {name:'animation_add_track',description:'Add a property track targeting a scene object by exact name or id. Supported properties: position, rotation, size, transparency, color, enabled, brightness, rate.',inputSchema:schemas.track},
+ {name:'animation_add_keyframe',description:'Add a keyframe to a track. Values may be numbers, booleans, hex colors or numeric arrays.',inputSchema:schemas.key},
+ {name:'animation_update_keyframe',description:'Update an existing keyframe time/value/easing.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},track_id:{type:'string'},keyframe_id:{type:'string'},time:{type:'number'},value:{},easing:{type:'string'}},required:['clip_id','track_id','keyframe_id']}},
+ {name:'animation_remove_keyframe',description:'Remove a keyframe from a track.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},track_id:{type:'string'},keyframe_id:{type:'string'}},required:['clip_id','track_id','keyframe_id']}},
+ {name:'animation_validate',description:'Validate clip timing, track targets and keyframes.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
+ {name:'animation_sample',description:'Evaluate an animation clip at a specific time and return interpolated property values for preview/runtime.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},time:{type:'number'}},required:['clip_id','time']}},
+ {name:'animation_play',description:'Start playback state and return the clip plus generated Roblox Luau runtime. Execute the returned Luau in Roblox to play the animation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},loop:{type:'boolean'},speed:{type:'number'}},required:['clip_id']}},
+ {name:'animation_stop',description:'Stop the active animation playback state.',inputSchema:schemas.obj},
+ {name:'animation_export_luau',description:'Generate a standalone Roblox Luau script for a clip using RunService interpolation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},model_path:{type:'string'}},required:['clip_id']}}
+];
+
+const now = () => new Date().toISOString();
+const uid = () => crypto.randomUUID();
+const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+const ease = (t,e='linear') => e==='step'?0:e==='in'?t*t:e==='out'?1-(1-t)*(1-t):e==='in_out'?t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2:t;
+function interp(a,b,t){
+ if(typeof a==='number'&&typeof b==='number') return a+(b-a)*t;
+ if(Array.isArray(a)&&Array.isArray(b)&&a.length===b.length) return a.map((v,i)=>interp(v,b[i],t));
+ if(typeof a==='string'&&typeof b==='string'&&/^#[0-9a-f]{6}$/i.test(a)&&/^#[0-9a-f]{6}$/i.test(b)){const x=a.slice(1),y=b.slice(1);return '#'+[0,2,4].map(i=>Math.round(parseInt(x.slice(i,i+2),16)+(parseInt(y.slice(i,i+2),16)-parseInt(x.slice(i,i+2),16))*t).toString(16).padStart(2,'0')).join('')}
+ return t<1?a:b;
+}
+function sampleClip(clip,time){
+ const t=clamp(time,0,clip.duration), values=[];
+ for(const tr of clip.tracks||[]){
+  const ks=[...(tr.keyframes||[])].sort((a,b)=>a.time-b.time); if(!ks.length)continue;
+  let v=ks[0].value;
+  if(t>=ks[ks.length-1].time)v=ks[ks.length-1].value;
+  else for(let i=0;i<ks.length-1;i++){const a=ks[i],b=ks[i+1];if(t>=a.time&&t<=b.time){const span=Math.max(.000001,b.time-a.time);v=interp(a.value,b.value,ease(clamp((t-a.time)/span,0,1),b.easing||tr.interpolation||'linear'));break}}
+  values.push({target:tr.target,property:tr.property,value:v,track_id:tr.id});
+ }
+ return {clip_id:clip.id,time:t,values};
+}
+function makeLuau(clip,modelPath='workspace'){
+ const payload=JSON.stringify(clip).replace(/\\/g,'\\\\').replace(/"/g,'\\"');
+ return `-- radinVFX animation: ${clip.name}
+-- Generated runtime. Place in a Script under the target Model or adjust MODEL.
+local RunService = game:GetService("RunService")
+local MODEL = ${modelPath}
+local CLIP = game:GetService("HttpService"):JSONDecode("${payload}")
+local function findTarget(name)
+ return MODEL:FindFirstChild(name, true)
+end
+local function mix(a,b,t)
+ if typeof(a)=="number" and typeof(b)=="number" then return a+(b-a)*t end
+ if typeof(a)=="Vector3" and typeof(b)=="Vector3" then return a:Lerp(b,t) end
+ if typeof(a)=="Color3" and typeof(b)=="Color3" then return a:Lerp(b,t) end
+ return t<1 and a or b
+end
+local function ease(t,e)
+ if e=="in" then return t*t elseif e=="out" then return 1-(1-t)*(1-t) elseif e=="in_out" then return t<.5 and 2*t*t or 1-((-2*t+2)^2)/2 elseif e=="step" then return 0 end
+ return t
+end
+local function color(v) if typeof(v)=="string" and v:match("^#%x%x%x%x%x%x$") then return Color3.fromRGB(tonumber(v:sub(2,3),16),tonumber(v:sub(4,5),16),tonumber(v:sub(6,7),16)) end return v end
+local function vec(v) if type(v)=="table" and #v==3 then return Vector3.new(v[1],v[2],v[3]) end return v end
+local function sample(track,t)
+ local k=track.keyframes; table.sort(k,function(a,b)return a.time<b.time end)
+ if #k==0 then return nil end
+ if t<=k[1].time then return k[1].value end
+ for i=1,#k-1 do local a,b=k[i],k[i+1]; if t<=b.time then local f=ease(math.clamp((t-a.time)/math.max(.00001,b.time-a.time),0,1),b.easing); return mix(a.value,b.value,f) end end
+ return k[#k].value
+end
+local function apply(track,value)
+ local obj=findTarget(track.target); if not obj then return end
+ local p=track.property
+ if p=="position" and obj:IsA("BasePart") then obj.Position=vec(value)
+ elseif p=="size" and obj:IsA("BasePart") then obj.Size=vec(value)
+ elseif p=="rotation" and obj:IsA("BasePart") then local v=vec(value); obj.Orientation=v
+ elseif p=="transparency" and obj:IsA("BasePart") then obj.Transparency=value
+ elseif p=="color" and obj:IsA("BasePart") then obj.Color=color(value)
+ elseif p=="enabled" and obj:IsA("ParticleEmitter") then obj.Enabled=value
+ elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=value
+ elseif p=="brightness" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Brightness=value end
+end
+local duration=CLIP.duration or 1; local elapsed=0; local speed=1; local looped=${clip.loop?'true':'false'}
+local connection; connection=RunService.Heartbeat:Connect(function(dt)
+ elapsed+=dt*speed
+ if elapsed>=duration then if looped then elapsed%=duration else elapsed=duration end end
+ for _,track in ipairs(CLIP.tracks or {}) do local v=sample(track,elapsed); if v~=nil then apply(track,v) end end
+ if elapsed>=duration and not looped then connection:Disconnect() end
+end)
+`;
+}
+async function loadAnimations(db,tid){
+ await db.prepare("INSERT OR IGNORE INTO animations(token_id,clips_json,playback_json) VALUES(?, '[]', '{}')").bind(tid).run();
+ const row=await db.prepare("SELECT clips_json,playback_json FROM animations WHERE token_id=?").bind(tid).first();
+ let clips=[],playback={};try{clips=JSON.parse(row?.clips_json||'[]')}catch{}try{playback=JSON.parse(row?.playback_json||'{}')}catch{}
+ return {clips,playback};
+}
+async function saveAnimations(db,tid,clips,playback){
+ await db.prepare("INSERT INTO animations(token_id,clips_json,playback_json,updated_at) VALUES(?,?,?,?) ON CONFLICT(token_id) DO UPDATE SET clips_json=excluded.clips_json,playback_json=excluded.playback_json,updated_at=excluded.updated_at").bind(tid,JSON.stringify(clips),JSON.stringify(playback||{}),now()).run();
+}
+function findClip(clips,id){const c=clips.find(x=>x.id===id);if(!c)throw Error('Animation clip not found: '+id);return c}
+function validateClip(clip,scene){
+ const errors=[],warnings=[];
+ if(!(clip.duration>0&&clip.duration<=3600))errors.push('Duration must be between 0 and 3600 seconds');
+ if(!(clip.fps>=1&&clip.fps<=240))errors.push('FPS must be between 1 and 240');
+ const ids=new Set((scene||[]).map(x=>x.id)),names=new Set((scene||[]).map(x=>x.name));
+ for(const tr of clip.tracks||[]){
+  if(!ids.has(tr.target)&&!names.has(tr.target))errors.push('Missing target: '+tr.target);
+  if(!['position','rotation','size','transparency','color','enabled','brightness','rate'].includes(tr.property))errors.push('Unsupported property: '+tr.property);
+  if(!tr.keyframes?.length)warnings.push('Track '+tr.id+' has no keyframes');
+  const ks=[...(tr.keyframes||[])].sort((a,b)=>a.time-b.time);
+  for(let i=0;i<ks.length;i++){if(ks[i].time<0||ks[i].time>clip.duration)errors.push('Keyframe outside clip duration in '+tr.id);if(i&&ks[i].time===ks[i-1].time)errors.push('Duplicate keyframe time in '+tr.id)}
+ }
+ return {valid:errors.length===0,errors,warnings,track_count:clip.tracks?.length||0,keyframe_count:(clip.tracks||[]).reduce((n,t)=>n+(t.keyframes?.length||0),0)};
+}
+
+export async function onRequest({request,env}){
+ const headers={'mcp-protocol-version':'2025-03-26','access-control-allow-origin':'*'};
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'Authorization,Content-Type,Accept,Mcp-Protocol-Version'}});
+ const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401,{'www-authenticate':'Bearer'});
+ if(request.method!=='POST')return json({error:'MCP requires POST'},405);
+ let q={};
+ try{
+  q=await request.json();const m=q.method,p=q.params||{};let result=null;
+  if(m==='initialize')result={protocolVersion:p.protocolVersion||'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.1.0'}};
+  else if(m==='ping')result={};
+  else if(m==='tools/list')result={tools};
+  else if(m==='notifications/initialized')return new Response(null,{status:202,headers});
+  else if(m==='tools/call'){
+   const a=p.arguments||{},db=env.RADINVFX_DB;let out;
+   if(p.name.startsWith('animation_')){
+    const {clips,playback}=await loadAnimations(db,tid);let changed=true;
+    if(p.name==='animation_create'){
+     if(!(a.duration>0&&a.duration<=3600))throw Error('duration must be 0..3600 seconds');
+     out={id:uid(),name:a.name,duration:a.duration,fps:a.fps||60,loop:!!a.loop,priority:a.priority||1,tracks:[],created_at:now()};clips.push(out);
+    }else if(p.name==='animation_list')out=clips;
+    else if(p.name==='animation_get')out=findClip(clips,a.clip_id);
+    else if(p.name==='animation_update'){out=findClip(clips,a.clip_id);for(const k of ['name','duration','fps','loop','priority'])if(a[k]!==undefined)out[k]=a[k];}
+    else if(p.name==='animation_delete'){const n=clips.length;const next=clips.filter(c=>c.id!==a.clip_id);if(next.length===n)throw Error('Animation clip not found');clips.splice(0,clips.length,...next);if(playback.clip_id===a.clip_id)Object.keys(playback).forEach(k=>delete playback[k]);out={deleted:true,clip_id:a.clip_id};}
+    else if(p.name==='animation_add_track'){const c=findClip(clips,a.clip_id);out={id:uid(),target:a.target,property:a.property,interpolation:a.interpolation||'linear',keyframes:[]};c.tracks.push(out);}
+    else if(p.name==='animation_add_keyframe'){const c=findClip(clips,a.clip_id),tr=c.tracks.find(x=>x.id===a.track_id);if(!tr)throw Error('Track not found');if(a.time<0||a.time>c.duration)throw Error('Keyframe time outside clip duration');out={id:uid(),time:a.time,value:a.value,easing:a.easing||'linear'};const old=tr.keyframes.findIndex(k=>k.time===a.time);if(old>=0)tr.keyframes[old]=out;else tr.keyframes.push(out);tr.keyframes.sort((x,y)=>x.time-y.time);}
+    else if(p.name==='animation_update_keyframe'){const c=findClip(clips,a.clip_id),tr=c.tracks.find(x=>x.id===a.track_id);if(!tr)throw Error('Track not found');out=tr.keyframes.find(k=>k.id===a.keyframe_id);if(!out)throw Error('Keyframe not found');for(const k of ['time','value','easing'])if(a[k]!==undefined)out[k]=a[k];if(out.time<0||out.time>c.duration)throw Error('Keyframe time outside clip duration');tr.keyframes.sort((x,y)=>x.time-y.time);}
+    else if(p.name==='animation_remove_keyframe'){const c=findClip(clips,a.clip_id),tr=c.tracks.find(x=>x.id===a.track_id);if(!tr)throw Error('Track not found');const n=tr.keyframes.length;tr.keyframes=tr.keyframes.filter(k=>k.id!==a.keyframe_id);out={removed:tr.keyframes.length!==n};}
+    else if(p.name==='animation_validate'){const c=findClip(clips,a.clip_id),row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let scene=[];try{scene=JSON.parse(row?.scene_json||'[]')}catch{}out=validateClip(c,scene);changed=false;}
+    else if(p.name==='animation_sample'){const c=findClip(clips,a.clip_id);out=sampleClip(c,a.time);changed=false;}
+    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop})};}
+    else if(p.name==='animation_stop'){playback={playing:false,stopped_at:now()};out=playback;}
+    else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace')};changed=false;}
+    else throw Error('Unknown animation tool');
+    if(changed)await saveAnimations(db,tid,clips,playback);
+   }else{
+    const row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let s=[];try{s=JSON.parse(row?.scene_json||'[]')}catch{}
+    if(p.name==='scene_list')out=s;
+    else if(p.name==='scene_add_object'){out={id:uid(),className:a.className,name:a.name||a.className+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.size||[1,1,1],color:a.color||'#9b83e8',properties:a.properties||{}};s.push(out)}
+    else if(p.name==='scene_update_object'){out=s.find(x=>x.id===a.id);if(!out)throw Error('Object not found');for(const k of ['name','position','rotation','size','color','transparency'])if(a[k]!==undefined)out[k]=a[k];if(a.properties)out.properties={...(out.properties||{}),...a.properties}}
+    else if(p.name==='scene_remove_object'){const n=s.length;s=s.filter(x=>x.id!==a.id);out={removed:s.length!==n}}
+    else if(p.name==='scene_clear'){s=[];out={cleared:true}}
+    else if(p.name==='scene_validate')out={valid:s.length<=2000,count:s.length};
+    else throw Error('Unknown tool');
+    if(!['scene_list','scene_validate'].includes(p.name))await db.prepare("UPDATE scenes SET scene_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE token_id=?").bind(JSON.stringify(s),tid).run();
+   }
+   result={content:[{type:'text',text:JSON.stringify(out,null,2)}]};
+  }else throw Error('Method not found');
+  return json({jsonrpc:'2.0',id:q.id??null,result},200,headers);
+ }catch(e){return json({jsonrpc:'2.0',id:q.id??null,error:{code:-32603,message:String(e.message||e)}},200,headers)}
+}
