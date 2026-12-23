@@ -31,14 +31,25 @@ await rm(cloudflareSyntaxFile, { force: true });
 
 assert.equal(cloudflareSyntax.status, 0, 'Cloudflare Worker syntax: ' + cloudflareSyntax.stderr);
 const { onRequest: storageHandler } = await import('../functions/api/storage/scene/[id].js');
+const { onRequest: historyHandler } = await import('../functions/api/storage/history/[id].js');
 const d1Rows = new Map();
+const historyRows = new Map();
 const mockD1 = { prepare(sql) { return { bind(...values) {
   return {
-    first: async () => { const row = d1Rows.get(values[0]); return row ? { scene_json: row.scene_json, updated_at: row.updated_at } : null; },
+    first: async () => {
+      if (sql.includes('FROM scene_versions') && sql.includes('version_id = ?')) {
+        const row = historyRows.get(values[values.length-1]);
+        return row && row.token_id === values[0] || row && sql.includes('SELECT created_at') ? (row ? { ...row, created_at: row.created_at } : null) : null;
+      }
+      const row = d1Rows.get(values[0]); return row ? { scene_json: row.scene_json, updated_at: row.updated_at } : null;
+    },
+    all: async () => ({ results: [...historyRows.values()].filter(row => row.token_id === values[0]).sort((a,b)=>b.created_at.localeCompare(a.created_at)).slice(0,50) }),
     run: async () => {
       if (sql.startsWith('INSERT INTO scenes')) d1Rows.set(values[0], { scene_json: values[1], updated_at: '2026-01-01T00:00:00Z' });
       else if (sql.startsWith('DELETE FROM scenes')) d1Rows.delete(values[0]);
-      return { success: true };
+      else if (sql.startsWith('INSERT INTO scene_versions')) historyRows.set(values[0], { version_id: values[0], token_id: values[1], label: values[2], project_json: values[3], created_at: '2026-01-01T00:00:00Z' });
+      else if (sql.startsWith('DELETE FROM scene_versions') && sql.includes('version_id = ?')) { const row=historyRows.get(values[1]); if(row?.token_id===values[0])historyRows.delete(values[1]); }
+      return { success: true, meta: { changes: 1 } };
     }
   };
 } }; } };
@@ -51,6 +62,16 @@ const storageRead = await storageHandler({ request: new Request('https://pages.t
 assert.deepEqual((await storageRead.json()).objects, [{ id: 'persisted', className: 'Part' }], 'Pages Function reads scenes from D1');
 const storageUnauthorized = await storageHandler({ request: new Request('https://pages.test/api/storage/scene/' + storageId), env: storageEnv, params: { id: storageId } });
 assert.equal(storageUnauthorized.status, 401, 'Pages Function rejects requests without the storage secret');
+const historyWrite = await historyHandler({ request: new Request('https://pages.test/api/storage/history/' + storageId, { method: 'POST', headers: storageHeaders, body: JSON.stringify({ label: 'Checkpoint A', project: { format: 'radinVFX', objects: [{ id: 'v1', className: 'Part' }], tracks: {} } }) }), env: storageEnv, params: { id: storageId } });
+assert.equal(historyWrite.status, 201, 'Pages Function creates a versioned project snapshot');
+const savedVersion = (await historyWrite.json()).version;
+const historyList = await historyHandler({ request: new Request('https://pages.test/api/storage/history/' + storageId, { headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.equal((await historyList.json()).versions.length, 1, 'Pages Function lists saved project versions');
+const historyRead = await historyHandler({ request: new Request('https://pages.test/api/storage/history/' + storageId + '?versionId=' + savedVersion.id, { headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.deepEqual((await historyRead.json()).project.objects, [{ id: 'v1', className: 'Part' }], 'Pages Function retrieves a full project snapshot');
+const historyDelete = await historyHandler({ request: new Request('https://pages.test/api/storage/history/' + storageId + '?versionId=' + savedVersion.id, { method: 'DELETE', headers: storageHeaders }), env: storageEnv, params: { id: storageId } });
+assert.equal(historyDelete.status, 200, 'Pages Function deletes a selected version');
+
 
 
 assert.ok(!html.includes('}\\nfunction xmlEsc'), 'no literal escaped newline before XML exporter');
