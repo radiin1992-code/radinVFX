@@ -14,7 +14,9 @@ export default {
         ok: true,
         gateway: "online",
         origin: originHealth.ok ? "online" : "waking",
-        originStatus: originHealth.status,\n        pythonEngine: pythonHealth.ok ? "online" : "waking",\n        pythonStatus: pythonHealth.status,
+        originStatus: originHealth.status,
+        pythonEngine: pythonHealth.ok ? "online" : "waking",
+        pythonStatus: pythonHealth.status,
         service: "radinVFX Cloudflare MCP Gateway",
         routes: ["/api/token", "/api/scene", "/mcp"],
         transport: "Streamable HTTP"
