@@ -150,6 +150,8 @@ assert.ok(html.includes('ColorOverLife') && html.includes('SizeOverLife'), 'part
 assert.ok(html.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(html.includes('function orderedGraph') && html.includes('Connect out') && html.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(html.includes('function beamTrailXml(o)'), 'native Beam/Trail XML serializer exists');
+assert.ok(html.includes('new T.CubicBezierCurve3') && html.includes('T.AdditiveBlending') && html.includes('function tickTrailVisuals(dt)') && html.includes('root.userData.trailPoints') && html.includes('tickTrailVisuals(dt)'), 'viewport renders curved additive Beam ribbons and animated movement-history Trail ribbons');
+assert.ok(mcpServer.includes("o.className==='Beam'||o.className==='Trail'") && mcpServer.includes('Beam segments must be an integer from 1 to 100') && mcpServer.includes('Trail lifetime must be between 0.03 and 30'), 'MCP validates Beam and Trail geometry and timing properties');
 assert.ok(html.includes('function lightFaceVector(face)') && html.includes('new T.PointLight(color') && html.includes('new T.SpotLight(color'), 'viewport renders distinct point and directional light types');
 assert.ok(html.includes('function disposeVisual(root)') && html.includes('disposeVisual(v)'), 'scene rebuild disposes old geometries and materials');
 assert.ok(html.includes('function createBaseplate()') && html.includes('Roblox Baseplate · 512×512') && html.includes('texture.repeat.set(128,128)'), 'viewport includes a full-size studded Roblox Baseplate');
