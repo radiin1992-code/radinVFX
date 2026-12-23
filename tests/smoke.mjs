@@ -109,7 +109,10 @@ assert.ok(html.includes('id="emptyState"') && html.includes('id="createFirstPart
 assert.ok(html.includes('id="snapToggle"') && html.includes('id="spaceToggle"') && moduleScript.includes('setTranslationSnap') && moduleScript.includes('setRotationSnap') && moduleScript.includes('setScaleSnap') && moduleScript.includes("transform.setSpace(transformSpace)"), 'snap and World/Local transform options are wired');
 assert.ok(moduleScript.includes("KeyQ:'select'") && moduleScript.includes("KeyW:'translate'") && moduleScript.includes("KeyE:'rotate'") && moduleScript.includes("KeyR:'scale'"), 'Q/W/E/R transform shortcuts are wired');
 assert.ok(moduleScript.includes("document.querySelector('#mobAdd').onclick=()=>add('Part')"), 'mobile Add creates a visible Part instead of a tiny emitter marker');
-assert.ok(moduleScript.includes('renderer.setPixelRatio(Math.min(devicePixelRatio||1,2))') && moduleScript.includes('camera.aspect=w/h'), 'viewport resize updates renderer and camera dimensions');
+assert.ok(moduleScript.includes('renderer.setPixelRatio(viewportDpr())') && moduleScript.includes('isMobileViewport?1:1.5') && moduleScript.includes('camera.aspect=w/h'), 'viewport uses a mobile-safe GPU pixel ratio and updates camera dimensions');
+assert.ok(moduleScript.includes("perfHud.textContent='FPS '+perfFps+' · 120 target'") && moduleScript.includes('requestAnimationFrame(loop)'), 'viewport reports real refresh FPS while remaining uncapped for high-refresh displays');
+assert.ok(moduleScript.includes('function applyRemoteScene(remote)') && moduleScript.includes('applyRemoteScene(remote);'), 'MCP scene updates reconcile changed objects without rebuilding the entire viewport');
+assert.ok(moduleScript.includes('colorScratch.copy(baseColor)') && moduleScript.includes('colorStart=new T.Color') && moduleScript.includes('active=sys.active||(sys.active=[])'), 'particle frame loop reuses color and active-particle buffers');
 assert.ok(html.includes('grid.visible=false') && html.includes('id="grid">Grid: off'), 'viewport starts with the studded Baseplate instead of the editor grid');
 assert.ok(html.includes('id="playBtn"') && html.includes('id="stopPlayBtn"') && html.includes('function startPlay()') && html.includes('function stopPlay()'), 'Play and Stop controls enter and exit play mode');
 assert.ok(html.includes('function makePlayer()') && html.includes('function updatePlayer(dt)') && html.includes('function movePlayer(dx,dz)'), 'play mode spawns a controllable third-person avatar');
@@ -207,7 +210,7 @@ assert.ok(moduleScript.includes("function deleteSelected()") && moduleScript.inc
 assert.ok(html.includes("radinvfx-button-icons-v1") && html.includes("#delete,.btn-danger") && html.includes("lobbyMcp:'⌘'"), 'buttons have contextual icons and destructive actions are red');
 
 
-assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(persistLocalProject,2000)'), 'project autosave is enabled');
+assert.ok(html.includes('function persistLocalProject()') && html.includes('setInterval(()=>{if(!document.hidden)persistLocalProject()},8000)'), 'project autosave is enabled without serializing the full project every two seconds');
 assert.ok(html.includes('id="tokenField"') && html.includes('id="copyToken"') && html.includes('New link'), 'UI can create, display and copy a fresh MCP link');
 const serverSyntax = spawnSync(process.execPath, ['--check', join(process.cwd(), 'mcp', 'server.js')], { encoding: 'utf8' });
 assert.equal(serverSyntax.status, 0, 'MCP server syntax: ' + serverSyntax.stderr);
