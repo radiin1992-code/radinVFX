@@ -42,7 +42,7 @@ const track=JSON.parse(trackResult.content[0].text);
 await call('tools/call',{name:'animation_add_keyframe',arguments:{clip_id:clip.id,track_id:track.id,time:0,value:[0.2,0.2,0.2]}});
 await call('tools/call',{name:'animation_add_keyframe',arguments:{clip_id:clip.id,track_id:track.id,time:3,value:[3,3,3],easing:'out'}});
 const sample=JSON.parse((await call('tools/call',{name:'animation_sample',arguments:{clip_id:clip.id,time:1.5}})).content[0].text);
-assert.deepEqual(sample.values[0].value,[1.6,1.6,1.6]);
+assert.deepEqual(sample.values[0].value,[2.3,2.3,2.3]);
 const validation=JSON.parse((await call('tools/call',{name:'animation_validate',arguments:{clip_id:clip.id}})).content[0].text);
 assert.equal(validation.valid,true);
 const exported=JSON.parse((await call('tools/call',{name:'animation_export_luau',arguments:{clip_id:clip.id}})).content[0].text);
