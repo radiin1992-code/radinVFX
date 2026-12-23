@@ -315,7 +315,8 @@ local function createObject(data, model, warnings, refs)
 		emitter.Speed = numberRange(properties.speed, 3.5, 3.5)
 		local spread = type(properties.spread) == "table" and properties.spread or { properties.spreadAngle or 35, properties.spreadAngle or 35 }
 		emitter.SpreadAngle = Vector2.new(math.clamp(tonumber(spread[1]) or 35, 0, 180), math.clamp(tonumber(spread[2]) or tonumber(spread[1]) or 35, 0, 180))
-		emitter.Acceleration = vector3(properties.acceleration or properties.gravityVector, Vector3.new(0, tonumber(properties.gravity) or -1.5, 0))
+		local acceleration = properties.gravityVector and vector3(properties.gravityVector) or (vector3(properties.acceleration, Vector3.zero) + Vector3.new(0, tonumber(properties.gravity) or -1.5, 0))
+		emitter.Acceleration = acceleration
 		local graph = type(properties.graph) == "table" and properties.graph or {}
 		local function findNode(kind)
 			for _, node in ipairs(graph) do if node.type == kind and node.enabled ~= false then return node end end
