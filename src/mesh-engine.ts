@@ -84,6 +84,46 @@ function heart(detail:number):MeshData{
  return finish(positions,indices);
 }
 
+
+function poly(vertices:number[][],faces:number[][]):MeshData{
+ const positions:number[]=[],indices:number[]=[];
+ for(const face of faces){if(face.length<3)continue;const base=positions.length/3;for(const id of face)positions.push(...vertices[id]);for(let i=1;i<face.length-1;i++)indices.push(base,base+i,base+i+1)}
+ return finish(positions,indices);
+}
+function pyramid(detail:number,octa=false):MeshData{
+ if(octa)return poly([[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]],[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]]);
+ const n=clamp(Math.round(detail/2),3,32),v:number[][]=[[0,.5,0]],faces:number[][]=[];
+ for(let i=0;i<n;i++){const a=i/n*TAU;v.push([Math.cos(a)*.5,-.5,Math.sin(a)*.5])}
+ for(let i=0;i<n;i++)faces.push([0,1+i,1+(i+1)%n]);
+ faces.push(Array.from({length:n},(_,i)=>n-i));
+ return poly(v,faces);
+}
+function mobius(detail:number):MeshData{
+ const seg=detail*3,width=12,p:number[]=[],idx:number[]=[];
+ for(let i=0;i<=seg;i++){const u=i/seg*TAU;for(let j=0;j<=width;j++){const v=(j/width-.5)*.55,half=u/2,r=1+v*Math.cos(half);p.push(r*Math.cos(u),v*Math.sin(half),r*Math.sin(u))}}
+ const row=width+1;for(let i=0;i<seg;i++)for(let j=0;j<width;j++){const a=i*row+j;pushQuad(idx,a,a+row,a+row+1,a+1)}
+ return finish(p,idx);
+}
+function terrain(detail:number):MeshData{
+ const n=Math.max(12,detail*2),p:number[]=[],idx:number[]=[];
+ for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){const u=x/n*4-2,v=z/n*4-2,h=.11*Math.sin(u*2.7)*Math.cos(v*2.2)+.055*Math.sin(u*6+v*3);p.push(u*.25,h,v*.25)}
+ const row=n+1;for(let z=0;z<n;z++)for(let x=0;x<n;x++){const a=z*row+x;pushQuad(idx,a,a+row,a+row+1,a+1)}
+ return finish(p,idx);
+}
+function stairs(detail:number):MeshData{
+ const count=clamp(Math.round(detail/3),3,18),p:number[]=[],idx:number[]=[];
+ for(let s=0;s<count;s++){const x0=-.5+s/count,x1=-.5+(s+1)/count,y0=-.5+s/count,y1=-.5+(s+1)/count,z0=-.22,z1=.22,base=p.length/3;
+  p.push(x0,y0,z0,x1,y0,z0,x1,y1,z0,x0,y1,z0,x0,y0,z1,x1,y0,z1,x1,y1,z1,x0,y1,z1);
+  const f=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+  for(const q of f)for(let k=1;k<q.length-1;k++)idx.push(base+q[0],base+q[k],base+q[k+1]);
+ }
+ return finish(p,idx);
+}
+function arrow(detail:number):MeshData{
+ const shaft=lathe([[0,-.5],[.13,-.5],[.13,.18],[.3,.18],[0,.5]],detail*2);
+ return shaft;
+}
+
 export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[]):MeshData{
  const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
  let data:MeshData;
@@ -96,6 +136,17 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  case "Cone":data=cylinder(detail,0,1);break;
  case "Capsule":{const p:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,.5+Math.cos(a)*.5])}for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,-.5+Math.cos(a)*.5])}data=lathe(p,detail*2);break}
  case "Plane":case "Grid":data=plane(detail);break;
+ case "Pyramid":data=pyramid(detail);break;
+ case "Octahedron":case "Diamond":data=pyramid(detail,true);break;
+ case "Prism":data=cylinder(detail,1,1);break;
+ case "Pipe":data=lathe([[.5,-.5],[.5,.5],[.34,.5],[.34,-.5],[.5,-.5]],detail*2);break;
+ case "Dome":{const profile:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([Math.cos(a),Math.sin(a)*.5])}data=lathe([[0,0],...profile,[0,.5]],detail*2);break}
+ case "Bowl":{const profile:[number,number][]=[[0,-.5],[.5,-.5]];for(let i=1;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([.5*Math.cos(a),-.5+.5*Math.sin(a)])}data=lathe(profile,detail*2);break}
+ case "Vase":data=lathe([[.18,-.5],[.24,-.35],[.48,-.05],[.42,.22],[.2,.35],[.28,.5],[.2,.5]],detail*2);break;
+ case "Mobius":data=mobius(detail);break;
+ case "Terrain":data=terrain(detail);break;
+ case "Stairs":data=stairs(detail);break;
+ case "Arrow":data=arrow(detail);break;
  case "Ring":data=torus(detail,.07);break;
  case "Helix":data=helix(detail);break;
  case "Gear":data=gear(detail);break;
@@ -124,6 +175,20 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
    const nextI:number[]=[];for(let i=0;i<indices.length;i+=3){const a=remap[indices[i]],b=remap[indices[i+1]],c=remap[indices[i+2]];if(a!==b&&b!==c&&c!==a)nextI.push(a,b,c)}
    p=nextP;indices=nextI;continue;
   }
+
+  if(["mirrorX","mirrorY","mirrorZ"].includes(m.type)){
+   const axis=m.type==="mirrorX"?0:m.type==="mirrorY"?1:2,baseCount=p.length/3,baseIndices=indices.slice();
+   for(let i=0;i<p.length;i+=3){const v=[p[i],p[i+1],p[i+2]];v[axis]*=-1;p.push(...v)}
+   for(let i=0;i<baseIndices.length;i+=3)indices.push(baseIndices[i]+baseCount,baseIndices[i+2]+baseCount,baseIndices[i+1]+baseCount);
+   continue;
+  }
+  if(m.type==="flipNormals"){for(let i=0;i<indices.length;i+=3){const t=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=t}continue}
+  if(m.type==="decimate"){const keep=clamp(1-Math.abs(amount),.05,1),next:number[]=[];for(let i=0;i<indices.length;i+=3){const h=Math.abs(Math.sin((i+1)*(finite(m.seed,17)+.123))*43758.5453)%1;if(h<keep||i===0)next.push(indices[i],indices[i+1],indices[i+2])}indices=next;continue}
+  if(m.type==="center"||m.type==="normalize"){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],p[i+k]);max[k]=Math.max(max[k],p[i+k])}const mid=min.map((v,k)=>(v+max[k])*.5),span=Math.max(...max.map((v,k)=>v-min[k]),1e-8),scale=m.type==="normalize"?1/span:1;for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++)p[i+k]=(p[i+k]-mid[k])*scale;continue}
+  if(m.type==="shell"){
+   const normals=new Array(p.length).fill(0);for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const q of [a,b,c])for(let k=0;k<3;k++)normals[q+k]+=n[k]}
+   const base=p.length/3,thickness=Math.max(.001,Math.abs(amount));for(let i=0;i<p.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p.push(p[i]-normals[i]/n*thickness,p[i+1]-normals[i+1]/n*thickness,p[i+2]-normals[i+2]/n*thickness)}const old=indices.slice();for(let i=0;i<old.length;i+=3)indices.push(old[i]+base,old[i+2]+base,old[i+1]+base);continue;
+  }
   if(m.type==="extrude"){
    const normals=new Array(p.length).fill(0);
    for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const k of [a,b,c])for(let j=0;j<3;j++)normals[k+j]+=n[j]}
@@ -131,9 +196,14 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
   }
   const adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
   for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];adj[a].add(b);adj[a].add(c);adj[b].add(a);adj[b].add(c);adj[c].add(a);adj[c].add(b)}
-  if(m.type==="smooth"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
+  if(m.type==="smooth"||m.type==="relax"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
   else for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2],r=Math.hypot(x,y,z)||1;
    switch(m.type){
+    case "spherize":{const n=Math.hypot(x,y,z)||1,f=clamp(amount,0,1);p[i]=x*(1-f)+x/n*f;p[i+1]=y*(1-f)+y/n*f;p[i+2]=z*(1-f)+z/n*f;break}
+    case "flatten":p[i+1]*=1-clamp(Math.abs(amount),0,1);break;
+    case "displace":{const seed=finite(m.seed,13),v=Math.sin(x*12.9898+y*78.233+z*37.719+seed)*43758.5453;p[i+1]+=(v-Math.floor(v))*2*amount;break}
+    case "twistX":{const a=x*amount,c=Math.cos(a),ss=Math.sin(a);p[i+1]=y*c-z*ss;p[i+2]=y*ss+z*c;break}
+    case "twistZ":{const a=z*amount,c=Math.cos(a),ss=Math.sin(a);p[i]=x*c-y*ss;p[i+1]=x*ss+y*c;break}
     case "inflate":p[i]=x+x/r*amount;p[i+1]=y+y/r*amount;p[i+2]=z+z/r*amount;break;
     case "twist":{const a=y*amount,c=Math.cos(a),s=Math.sin(a);p[i]=x*c-z*s;p[i+2]=x*s+z*c;break}
     case "bend":{const a=x*amount,c=Math.cos(a),s=Math.sin(a);p[i+1]=y*c-z*s;p[i+2]=y*s+z*c;break}
@@ -146,5 +216,5 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  return{positions:p,indices,vertexCount:p.length/3,triangleCount:indices.length/3};
 }
 
-export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick"] as const;
-export const MESH_MODIFIERS=["subdivide","merge","extrude","smooth","inflate","twist","bend","taper","wave","noise"] as const;
+export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick","Pyramid","Octahedron","Prism","Pipe","Dome","Bowl","Vase","Mobius","Terrain","Stairs","Arrow","Diamond"] as const;
+export const MESH_MODIFIERS=["subdivide","merge","extrude","shell","mirrorX","mirrorY","mirrorZ","smooth","relax","inflate","spherize","flatten","twist","twistX","twistZ","bend","taper","wave","noise","displace","decimate","flipNormals","center","normalize"] as const;
