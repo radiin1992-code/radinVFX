@@ -88,7 +88,8 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
  let data:MeshData;
  switch(type){
- case "Sphere":case "Head":case "UVSphere":data=sphere(detail);break;\n case "Icosphere":data=icosphere(detail);break;
+ case "Sphere":case "Head":case "UVSphere":data=sphere(detail);break;
+ case "Icosphere":data=icosphere(detail);break;
  case "Torus":data=torus(detail);break;
  case "TorusKnot":data=torusKnot(detail);break
  case "Cylinder":case "Tube":data=cylinder(detail);break;
