@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {validateGraph,orderedGraph,clampFinite} from "../.tmp-editor-core.mjs";
+const nodes=[{id:"c",type:"Noise"},{id:"a",type:"Force"},{id:"b",type:"Vortex"}],links=[{from:"a",to:"b"},{from:"b",to:"c"}];
+assert.deepEqual(validateGraph(nodes,links),[]);
+assert.deepEqual(orderedGraph(nodes,links).map(n=>n.id),["a","b","c"]);
+assert.ok(validateGraph([{id:"x",type:"bad"}],[]).some(x=>x.code==="node-type"));
+assert.ok(validateGraph([{id:"x",type:"Force"},{id:"x",type:"Noise"}],[]).some(x=>x.code==="duplicate-id"));
+assert.ok(validateGraph([{id:"x",type:"Force"}],[{from:"x",to:"missing"}]).some(x=>x.code==="dangling-link"));
+assert.ok(validateGraph([{id:"a",type:"Force"},{id:"b",type:"Noise"}],[{from:"a",to:"b"},{from:"b",to:"a"}]).some(x=>x.code==="cycle"));
+assert.equal(clampFinite("99",0,0,10),10);assert.equal(clampFinite("x",3,0,10),3);
+console.log("TypeScript editor-core tests passed.");
