@@ -126,3 +126,8 @@ The Roblox Studio bridge imports parent Parts before Attachments and effects, re
 ## Hosting
 
 The browser studio is served from **Cloudflare Pages** at https://radinvfx-studio.pages.dev. The public MCP gateway is a Cloudflare Worker and routes requests to the Pages origin. GitHub is connected to the Cloudflare Pages project so updates to the frontend can trigger deployments.
+
+
+### Browser build artifacts
+
+The Rust WebAssembly runtime and its `wasm-bindgen` browser loader are generated and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
