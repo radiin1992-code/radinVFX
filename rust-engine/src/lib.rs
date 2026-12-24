@@ -130,12 +130,26 @@ pub unsafe extern "C" fn radinvfx_rbxm_export(
 #[cfg(test)]
 mod tests {
     use super::integrate_slice;
+    use std::io::Cursor;
 
     #[test]
     fn integrates_gravity_and_position() {
         let mut p = [1.0, 2.0, 3.0, 2.0, 4.0, -1.0];
         integrate_slice(&mut p, 0.5, -2.0);
         assert_eq!(p, [2.0, 3.5, 2.5, 2.0, 3.0, -1.0]);
+    }
+
+    #[test]
+    fn writes_and_reads_real_binary_rbxm_from_xml() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_Test</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        let dom = rbx_xml::from_str_default(xml).expect("RBXMX XML should parse");
+        let roots = dom.root().children().to_vec();
+        let mut bytes = Vec::new();
+        rbx_binary::to_writer(&mut bytes, &dom, &roots).expect("RBXM serialization should succeed");
+        assert!(bytes.len() > 32);
+        let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXM should decode");
+        assert!(!decoded.root().children().is_empty());
     }
 
     #[test]
