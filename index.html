@@ -171,6 +171,65 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 .lobby{background:radial-gradient(ellipse at 20% 20%,#4244a955,transparent 40%),radial-gradient(ellipse at 82% 72%,#b53c9c35,transparent 35%),linear-gradient(135deg,#080b18,#111b37 58%,#10102a)}.lobby:before{opacity:.35}.brand-mark{background:linear-gradient(135deg,var(--accent),var(--cyan))!important;box-shadow:0 0 30px #7f7cff66}.brand-name b,.brand-name span{background:linear-gradient(90deg,var(--cyan),#aaa2ff,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}.lobby-card,.card{background:#111d36dd!important;border:1px solid #526b9b!important;border-radius:22px!important;box-shadow:0 25px 80px #0007,0 0 45px #7a70ff18!important;backdrop-filter:blur(18px)}.lobby-top{border-color:#40537c}.roblox-start-gate{background:radial-gradient(ellipse at 50% 0%,#4644a9 0%,#111b36 45%,#080b18 100%)}.roblox-gate-card{background:linear-gradient(145deg,#1a2a4b,#10182d)!important;border:1px solid #7188bc!important;border-radius:24px!important;box-shadow:0 30px 90px #0009,0 0 45px #7c6fff35!important}.roblox-gate-primary{background:linear-gradient(100deg,#695cf0,#c04dc5)!important}
 @media(max-width:900px){.layout{grid-template-columns:190px minmax(0,1fr) 250px;gap:7px;padding:7px 8px 0}#creativeDock{margin:8px;height:250px}#creativeDock #animationWorkspace{grid-template-columns:1fr 1fr}#creativeDock #characterAnimator{grid-template-columns:repeat(2,minmax(120px,1fr))}}
 @media(max-width:640px){header{height:56px;padding:0 9px}header strong{font-size:11px}header .actions{gap:4px}header .actions button{padding:7px 8px;font-size:10px}#autosaveStatus{display:none}.layout{height:calc(100dvh - 56px - 235px);grid-template-columns:1fr;grid-template-rows:minmax(0,1fr);padding:6px 6px 0}.layout>#left,.layout>#right{display:none}.view{border-radius:14px}.toolbar{gap:4px;top:7px;left:7px;right:7px}.toolbar button{padding:7px 8px;font-size:9px}.view:after{display:none}#creativeDock{height:225px;margin:7px 6px 8px;border-radius:14px}#creativeDock .dock-tabs{padding:6px;gap:5px}#creativeDock .dock-tabs button{padding:7px 9px;font-size:9px}#creativeDock .dock-content{padding:8px}#creativeDock #animationWorkspace{grid-template-columns:1fr 1fr;gap:7px}#creativeDock #characterAnimator{grid-template-columns:repeat(2,minmax(110px,1fr));gap:7px}#creativeDock #characterAnimator .char-anim-actions{flex-wrap:wrap}#creativeDock #characterAnimator .char-anim-note{font-size:9px}.mobile{display:flex}}
+
+/* RADINVFX MOBILE REWORK: portrait + landscape phones and Android WebViews */
+@media (max-width: 960px), (max-height: 600px) and (pointer: coarse){
+ html,body{width:100%;height:100%;min-height:100%;overflow:hidden;overscroll-behavior:none}
+ body{min-height:100dvh}
+ header{height:50px!important;min-height:50px;padding:0 8px!important;gap:6px;overflow:hidden}
+ header>strong{font-size:10px!important;flex:0 0 auto;max-width:112px;overflow:hidden}
+ header .actions{display:flex;flex:1 1 auto;min-width:0;max-width:none;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;justify-content:flex-end}
+ header .actions::-webkit-scrollbar{display:none}
+ header .actions button{flex:0 0 auto;padding:7px 9px!important;font-size:10px!important;min-height:34px}
+ header #autosaveStatus{display:none!important}
+ .layout{height:calc(100dvh - 106px)!important;min-height:0!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:5px 5px 0!important}
+ .layout>.panel{display:none!important;position:fixed!important;z-index:80!important;top:55px!important;bottom:calc(56px + env(safe-area-inset-bottom))!important;width:min(88vw,360px)!important;max-width:360px!important;max-height:none!important;margin:0!important;border-radius:12px!important;overflow:auto!important;box-shadow:0 12px 40px #000b!important}
+ .layout>#left{left:5px!important;right:auto!important}
+ .layout>#right{right:5px!important;left:auto!important}
+ .layout>.panel.mobile-open{display:block!important}
+ .layout>.view{grid-column:1!important;grid-row:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border-radius:12px!important}
+ .view canvas{width:100%!important;height:100%!important;touch-action:none}
+ .toolbar{top:7px!important;left:7px!important;right:7px!important;display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;max-width:calc(100% - 14px);padding:3px!important;gap:5px!important;scrollbar-width:none!important;pointer-events:auto!important}
+ .toolbar::-webkit-scrollbar{display:none}
+ .toolbar button{flex:0 0 auto!important;min-height:34px!important;padding:7px 9px!important;font-size:10px!important;white-space:nowrap!important}
+ .toolbar .tool-sep{display:none!important}
+ .hint{bottom:8px!important;left:8px!important;font-size:9px!important;max-width:65%;white-space:normal!important}
+ .mobile{display:flex!important;position:fixed!important;left:0!important;right:0!important;bottom:0!important;height:calc(51px + env(safe-area-inset-bottom))!important;padding:5px 5px calc(5px + env(safe-area-inset-bottom))!important;gap:5px!important;align-items:center!important;justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:120!important;border-radius:0!important;border:0!important;border-top:1px solid #536a9a!important;background:#0a1225f5!important;scrollbar-width:none!important;touch-action:pan-x}
+ .mobile::-webkit-scrollbar{display:none}
+ .mobile button{flex:0 0 auto!important;min-width:64px!important;min-height:38px!important;padding:8px 10px!important;font-size:10px!important;white-space:nowrap!important;border-radius:9px!important}
+ #creativeDock{display:none!important}
+ body.mobile-dock-open #creativeDock{display:flex!important;position:fixed!important;z-index:110!important;left:5px!important;right:5px!important;bottom:calc(56px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(68dvh,390px)!important;max-height:calc(100dvh - 112px)!important;margin:0!important;border-radius:14px!important;box-shadow:0 16px 55px #000d!important}
+ #creativeDock .dock-tabs{flex:0 0 auto!important;display:flex!important;overflow-x:auto!important;white-space:nowrap!important}
+ #creativeDock .dock-tabs button{flex:0 0 auto!important;min-height:34px!important}
+ #creativeDock .dock-content{min-height:0!important;overflow:auto!important}
+ #creativeDock #animationWorkspace{grid-template-columns:minmax(0,1fr)!important}
+ #creativeDock #characterAnimator{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .modal{padding:10px!important;align-items:center!important}
+ .dialog{width:min(440px,100%)!important;max-height:calc(100dvh - 24px)!important;overflow:auto!important;padding:15px!important}
+ .dialog .buttons button{min-height:40px!important}
+ .roblox-start-gate{justify-content:flex-start!important;overflow-y:auto!important;padding:calc(64px + env(safe-area-inset-top)) 12px calc(58px + env(safe-area-inset-bottom))!important}
+ .roblox-gate-brand{top:calc(12px + env(safe-area-inset-top))!important;left:12px!important}
+ .roblox-gate-card{width:min(440px,100%)!important;margin:auto!important;padding:20px 16px!important}
+ .roblox-gate-logo{width:42px!important;height:42px!important;margin-bottom:10px!important}
+ .roblox-gate-card h1{font-size:clamp(30px,7vw,42px)!important}
+ .roblox-gate-copy{font-size:12px!important;margin-bottom:14px!important}
+ #robloxGateUsername{font-size:16px!important;min-height:46px!important}
+ .roblox-gate-primary,.roblox-gate-enter{min-height:46px!important;font-size:12px!important}
+ .roblox-gate-footer{bottom:calc(7px + env(safe-area-inset-bottom))!important;left:12px!important;right:12px!important;font-size:7px!important}
+ body.play-mode .layout{height:calc(100dvh - 50px)!important;padding:0!important}
+ body.play-mode .mobile{display:none!important}
+}
+@media (max-width: 960px) and (orientation: landscape), (max-height: 500px) and (pointer: coarse){
+ .roblox-start-gate{padding-top:48px!important;padding-bottom:38px!important}
+ .roblox-gate-card{padding:12px 16px!important}
+ .roblox-gate-logo{display:none!important}
+ .roblox-gate-card h1{font-size:28px!important;margin:6px 0!important}
+ .roblox-gate-copy{font-size:10px!important;line-height:1.45!important;margin-bottom:8px!important}
+ .roblox-gate-security{margin-top:8px!important}
+ .roblox-gate-footer span:nth-child(2){display:none!important}
+ #creativeDock{height:min(72dvh,270px)!important}
+}
+
 </style></head><body>
 <div id="robloxStartGate" class="roblox-start-gate" role="dialog" aria-modal="true" aria-labelledby="robloxGateTitle">
  <div class="roblox-gate-noise"></div>
@@ -329,7 +388,7 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
  <p class="char-anim-note">Build joint poses at exact times, interpolate between keys, and preview the clip on the procedural character or articulated avatar. Press Play in the viewport first.</p>
 </section>
 <h3 id="vfxAdvancedLab">VFX Advanced Lab</h3><div id="vfxQuickTools" class="graphTools"><button id="vfxBurst">＋ Burst 100</button><button id="vfxClearGraph">Clear graph</button><button id="vfxResetParticles">Reset simulation</button><button id="vfxExportPreset">Export preset</button><button id="vfxImportPreset">Import preset</button><input id="vfxImportFile" type="file" accept=".json,application/json" hidden></div><p style="font-size:10px;color:#aaa5bc">Emitter controls include direction, volume, force, drag, lifetime curves, sprite style and flipbook metadata.</p><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><h3>Python processing engine</h3><p id="pythonStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Local Canvas bake engine: ready · no external service required</p><p id="rustStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Rust WASM core: loading…</p><button id="pythonBake" class="primary" style="width:100%;margin-bottom:6px">Bake Flipbook locally</button><button id="pythonCheck" style="width:100%;margin-bottom:8px">Check Local Engine</button><button id="stop" style="width:100%">Stop particle preview</button></aside></main>
-<nav class="mobile"><button id="mobObjects">Objects</button><button id="mobProps">Properties</button><button id="mobAdd">＋ Part</button><button id="mobMcp">MCP</button><button id="mobVersions">Versions</button></nav>
+<nav class="mobile" aria-label="Mobile workspace navigation"><button id="mobObjects">Objects</button><button id="mobProps">Props</button><button id="mobAdd">＋ Part</button><button id="mobTimeline">Timeline</button><button id="mobVfx">VFX</button><button id="mobBlender">Blender</button><button id="mobMcp">MCP</button><button id="mobVersions">Versions</button><button id="mobSave">Save</button></nav>
 <div class="modal" id="versionsModal"><div class="dialog versions-dialog"><h3 style="margin-top:0">Project Version History</h3><p id="versionsStatus">Connect MCP to access cloud backups.</p><div class="version-create"><input id="versionLabel" maxlength="80" placeholder="Checkpoint name (optional)"><button id="createVersion" class="primary">＋ Create checkpoint</button></div><div id="versionsList" class="versions-list"></div><div class="buttons"><button id="connectVersions">Connect MCP</button><button id="refreshVersions">Refresh</button><button id="closeVersions">Close</button></div></div></div>
 <div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><input id="mcpUrlField" readonly placeholder="Full MCP URL will appear here"><div class="buttons"><button class="primary" id="copyFullUrl">Copy MCP URL + token</button><button id="copyToken">Copy token</button><button id="copyEndpoint">Copy full URL</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
 <div class="modal" id="robloxAuthModal"><div class="dialog roblox-dialog"><h3 style="margin-top:0">Choose Roblox Avatar</h3><p class="roblox-note">Enter a public Roblox username to load its avatar in Play mode. This does not log in, change, or access the account.</p><label for="robloxUsername" class="roblox-note">Roblox Username</label><input id="robloxUsername" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. Builderman"><div class="buttons"><button id="robloxStart" class="primary">Find Avatar</button><button id="robloxSignOut">Clear Selection</button><button id="robloxClose">Close</button></div><div id="robloxStatus" class="status">Username lookup only · no password or sign-in.</div></div></div>
@@ -641,7 +700,7 @@ async function loadRobloxAvatarModel(avatar){
  const user=window.radinRobloxUser;
  if(!user?.sub||!avatar||avatar.usingRobloxAvatar)return;
  try{
-  const response=await fetch('/api/roblox/avatar3d?userId='+encodeURIComponent(user.sub),{cache:'no-store'});
+  const response=await fetch(API_BASE+'/api/roblox/avatar3d?userId='+encodeURIComponent(user.sub),{cache:'no-store'});
   const payload=await response.json().catch(()=>({}));
   if(response.status===202)throw new Error('Roblox is still preparing the 3D avatar. Please try Play again in a moment.');
   if(!response.ok)throw new Error(payload.error||'Roblox avatar API returned HTTP '+response.status);
@@ -1455,7 +1514,7 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
  async function resolveUsername(value){
   const username=String(value||'').trim();
   if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error('Enter a valid Roblox username (3–20 letters, numbers or underscores).');
-  const response=await fetch('/api/roblox/resolve-username',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username}),cache:'no-store'});
+  const response=await fetch('https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/resolve-username',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username}),cache:'no-store'});
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.user?.id)throw new Error(data.error||'Roblox username was not found.');
   return {sub:String(data.user.id),name:data.user.name,preferred_username:data.user.name,displayName:data.user.displayName||data.user.name};
@@ -1465,7 +1524,7 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
   try{localStorage.setItem('radinvfx-roblox-avatar-user',JSON.stringify(user))}catch{}
   gateName.textContent='@'+user.name;gateProfile.hidden=false;gateSearch.hidden=true;gateInput.hidden=true;gateEnter.hidden=false;
   gateMessage('Avatar found. Press Enter to open radinVFX.');
-  const response=await fetch('/api/roblox/avatar-thumbnail?userId='+encodeURIComponent(user.sub),{cache:'no-store'});
+  const response=await fetch('https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/avatar-thumbnail?userId='+encodeURIComponent(user.sub),{cache:'no-store'});
   if(response.ok){const data=await response.json(),url=data.data?.[0]?.imageUrl;if(url)gateAvatar.src=url}
   setAccountButton(user);
   window.dispatchEvent(new CustomEvent('radin:roblox-user',{detail:user}));
@@ -1498,5 +1557,26 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
 
 <script>
 (()=>{const right=document.getElementById('right'),main=document.querySelector('main.layout');if(!right||!main||document.getElementById('creativeDock'))return;const dock=document.createElement('section');dock.id='creativeDock';dock.innerHTML='<div class="dock-tabs"><button type="button" data-pane="timeline" class="active">◷ Timeline</button><button type="button" data-pane="character">✦ Character animation</button><button type="button" data-pane="vfx">✧ VFX graph lab</button><span style="margin-left:auto;color:#8da7d2;font-size:9px;letter-spacing:.15em">CREATIVE CONTROL DECK</span></div><div class="dock-content"><div class="dock-pane active" data-content="timeline"></div><div class="dock-pane" data-content="character"></div><div class="dock-pane" data-content="vfx"></div></div>';main.insertAdjacentElement('afterend',dock);const panes={timeline:dock.querySelector('[data-content="timeline"]'),character:dock.querySelector('[data-content="character"]'),vfx:dock.querySelector('[data-content="vfx"]')};const heading=(id)=>{const el=document.getElementById(id);return el?.previousElementSibling?.tagName==='H3'?el.previousElementSibling:null};const timeline=document.getElementById('animationWorkspace'),char=document.getElementById('characterAnimator'),vfxHead=document.getElementById('vfxAdvancedLab');if(timeline){const h=heading('animationWorkspace');if(h)panes.timeline.append(h);panes.timeline.append(timeline)}if(char){const h=heading('characterAnimator');if(h)panes.character.append(h);panes.character.append(char)}if(vfxHead){let n=vfxHead;while(n){const next=n.nextElementSibling;panes.vfx.append(n);if(n.id==='stop')break;n=next}}dock.querySelectorAll('[data-pane]').forEach(btn=>btn.addEventListener('click',()=>{dock.querySelectorAll('[data-pane]').forEach(b=>b.classList.toggle('active',b===btn));dock.querySelectorAll('[data-content]').forEach(p=>p.classList.toggle('active',p.dataset.content===btn.dataset.pane))}));})();
+</script>
+
+<script id="radinvfx-mobile-navigation-v2">
+(()=>{
+ const left=document.getElementById('left'),right=document.getElementById('right'),dock=document.getElementById('creativeDock');
+ const closePanels=()=>{left?.classList.remove('mobile-open');right?.classList.remove('mobile-open')};
+ const showPanel=which=>{closePanels();const panel=which==='objects'?left:right;panel?.classList.add('mobile-open')};
+ document.getElementById('mobObjects')?.addEventListener('click',()=>showPanel('objects'));
+ document.getElementById('mobProps')?.addEventListener('click',()=>showPanel('props'));
+ document.getElementById('mobAdd')?.addEventListener('click',()=>{closePanels();document.querySelector('[data-add="Part"]')?.click()});
+ document.getElementById('mobMcp')?.addEventListener('click',()=>{closePanels();document.getElementById('mcp')?.click()});
+ document.getElementById('mobVersions')?.addEventListener('click',()=>{closePanels();document.getElementById('versionsBtn')?.click()});
+ document.getElementById('mobSave')?.addEventListener('click',()=>{closePanels();document.getElementById('save')?.click()});
+ const openDock=key=>{closePanels();if(!dock)return;document.body.classList.add('mobile-dock-open');const tab=dock.querySelector('[data-pane="'+key+'"]');tab?.click()};
+ document.getElementById('mobTimeline')?.addEventListener('click',()=>openDock('timeline'));
+ document.getElementById('mobVfx')?.addEventListener('click',()=>openDock('vfx'));
+ document.getElementById('mobBlender')?.addEventListener('click',()=>{closePanels();document.getElementById('blenderLabBtn')?.click()});
+ document.querySelectorAll('#creativeDock .dock-tabs button').forEach(btn=>btn.addEventListener('click',()=>document.body.classList.add('mobile-dock-open')));
+ document.addEventListener('click',event=>{if(!document.body.classList.contains('mobile-dock-open'))return;if(event.target.closest('#creativeDock'))return;if(event.target.closest('.mobile'))return; if(event.target.closest('.view'))document.body.classList.remove('mobile-dock-open')});
+ window.addEventListener('keydown',event=>{if(event.key==='Escape'){closePanels();document.body.classList.remove('mobile-dock-open')}});
+})();
 </script>
 </body></html>
