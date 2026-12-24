@@ -57,7 +57,7 @@ jobs:
           cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm public/wasm/radinvfx_core.wasm
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/wasm/radinvfx_core.wasm
+          git add public/wasm/
           if git diff --cached --quiet; then
             echo "WASM asset is already current."
           else
