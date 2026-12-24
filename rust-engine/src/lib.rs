@@ -49,6 +49,84 @@ pub unsafe extern "C" fn radinvfx_integrate_batch(
     (float_count / 6) as u32
 }
 
+
+// Roblox's official binary model serializer adapter.
+// Input is the validated RBXMX XML already produced by the editor. Parsing it
+// into the shared Roblox DOM and serializing with rbx_binary creates a real
+// binary RBXM stream; changing a filename extension is never used.
+const MAX_RBX_XML_BYTES: usize = 8 * 1024 * 1024;
+const MAX_RBXM_BYTES: usize = 32 * 1024 * 1024;
+
+#[no_mangle]
+pub extern "C" fn radinvfx_alloc_bytes(byte_count: usize) -> *mut u8 {
+    if byte_count == 0 || byte_count > MAX_RBX_XML_BYTES.max(MAX_RBXM_BYTES) {
+        return core::ptr::null_mut();
+    }
+    let mut buffer = Vec::<u8>::with_capacity(byte_count);
+    let ptr = buffer.as_mut_ptr();
+    core::mem::forget(buffer);
+    ptr
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_free_bytes(ptr: *mut u8, byte_count: usize) {
+    if !ptr.is_null() && byte_count > 0 && byte_count <= MAX_RBX_XML_BYTES.max(MAX_RBXM_BYTES) {
+        drop(Vec::from_raw_parts(ptr, 0, byte_count));
+    }
+}
+
+/// Convert validated Roblox XML model bytes into a genuine binary RBXM.
+/// Returns bytes written, or a negative value on invalid input/output capacity.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_rbxm_export(
+    input_ptr: *const u8,
+    input_len: usize,
+    output_ptr: *mut u8,
+    output_capacity: usize,
+) -> isize {
+    use std::io::Cursor;
+
+    if input_ptr.is_null() || output_ptr.is_null()
+        || input_len == 0 || input_len > MAX_RBX_XML_BYTES
+        || output_capacity == 0 || output_capacity > MAX_RBXM_BYTES {
+        return -1;
+    }
+
+    let input = core::slice::from_raw_parts(input_ptr, input_len);
+    let xml = match std::str::from_utf8(input) {
+        Ok(value) => value,
+        Err(_) => return -2,
+    };
+    let dom = match rbx_xml::from_str_default(xml) {
+        Ok(value) => value,
+        Err(_) => return -3,
+    };
+    let roots = dom.root().children().to_vec();
+    if roots.is_empty() {
+        return -4;
+    }
+
+    let mut binary = Vec::new();
+    if rbx_binary::to_writer(&mut binary, &dom, &roots).is_err() {
+        return -5;
+    }
+    if binary.len() > output_capacity || binary.len() > MAX_RBXM_BYTES {
+        return -6;
+    }
+
+    // Verify the output by decoding it again before handing bytes to the UI.
+    let verified = match rbx_binary::from_reader(Cursor::new(binary.as_slice())) {
+        Ok(value) => value,
+        Err(_) => return -7,
+    };
+    if verified.root().children().is_empty() {
+        return -8;
+    }
+
+    core::ptr::copy_nonoverlapping(binary.as_ptr(), output_ptr, binary.len());
+    binary.len() as isize
+}
+
 #[cfg(test)]
 mod tests {
     use super::integrate_slice;
