@@ -8,6 +8,11 @@ license = "MIT"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[dependencies]
+rbx_binary = "3.1.0"
+rbx_xml = "3.1.0"
+rbx_dom_weak = "4.3.0"
+
 [profile.release]
 opt-level = 3
 lto = true
