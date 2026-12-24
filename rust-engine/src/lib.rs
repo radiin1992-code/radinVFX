@@ -5,7 +5,6 @@ const MAX_FLOATS: usize = 6 * 4096;
 
 fn integrate_slice(data: &mut [f32], dt: f32, gravity: f32) {
     for particle in data.chunks_exact_mut(6) {
-        // Layout: position xyz, velocity xyz.
         particle[4] += gravity * dt;
         particle[0] += particle[3] * dt;
         particle[1] += particle[4] * dt;
@@ -13,8 +12,30 @@ fn integrate_slice(data: &mut [f32], dt: f32, gravity: f32) {
     }
 }
 
+fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32, drag: f32, max_speed: f32) {
+    let damping = (-drag * dt).exp();
+    for particle in data.chunks_exact_mut(6) {
+        particle[3] += ax * dt;
+        particle[4] += ay * dt;
+        particle[5] += az * dt;
+        particle[3] *= damping;
+        particle[4] *= damping;
+        particle[5] *= damping;
+        let speed_sq = particle[3] * particle[3] + particle[4] * particle[4] + particle[5] * particle[5];
+        if speed_sq > max_speed * max_speed {
+            let scale = max_speed / speed_sq.sqrt();
+            particle[3] *= scale;
+            particle[4] *= scale;
+            particle[5] *= scale;
+        }
+        particle[0] += particle[3] * dt;
+        particle[1] += particle[4] * dt;
+        particle[2] += particle[5] * dt;
+    }
+}
+
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 1 }
+pub extern "C" fn radinvfx_version() -> u32 { 2 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -49,6 +70,28 @@ pub unsafe extern "C" fn radinvfx_integrate_batch(
     (float_count / 6) as u32
 }
 
+
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
+    ptr: *mut f32,
+    float_count: usize,
+    dt: f32,
+    ax: f32,
+    ay: f32,
+    az: f32,
+    drag: f32,
+    max_speed: f32,
+) -> u32 {
+    if ptr.is_null() || float_count == 0 || float_count > MAX_FLOATS
+        || float_count % 6 != 0 || !dt.is_finite() || dt < 0.0 || dt > 1.0
+        || !ax.is_finite() || !ay.is_finite() || !az.is_finite()
+        || !drag.is_finite() || drag < 0.0 || !max_speed.is_finite() || max_speed <= 0.0 {
+        return 0;
+    }
+    let data = core::slice::from_raw_parts_mut(ptr, float_count);
+    integrate_physics_slice(data, dt, ax, ay, az, drag, max_speed);
+    (float_count / 6) as u32
+}
 
 // Roblox's official binary model serializer adapter.
 // Input is the validated RBXMX XML already produced by the editor. Parsing it
@@ -129,7 +172,7 @@ pub unsafe extern "C" fn radinvfx_rbxm_export(
 
 #[cfg(test)]
 mod tests {
-    use super::integrate_slice;
+    use super::{integrate_slice, integrate_physics_slice};
     use std::io::Cursor;
 
     #[test]
@@ -137,6 +180,16 @@ mod tests {
         let mut p = [1.0, 2.0, 3.0, 2.0, 4.0, -1.0];
         integrate_slice(&mut p, 0.5, -2.0);
         assert_eq!(p, [2.0, 3.5, 2.5, 2.0, 3.0, -1.0]);
+    }
+
+    #[test]
+    fn integrates_vector_acceleration_drag_and_speed_limit() {
+        let mut p = [0.0, 0.0, 0.0, 3.0, 4.0, 0.0];
+        integrate_physics_slice(&mut p, 0.5, 0.0, -2.0, 0.0, 1.0, 2.0);
+        let speed = (p[3] * p[3] + p[4] * p[4] + p[5] * p[5]).sqrt();
+        assert!(speed <= 2.00001);
+        assert!(p[1] < 2.0);
+        assert!(p[0] > 0.0);
     }
 
     #[test]
