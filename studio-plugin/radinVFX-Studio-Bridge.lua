@@ -244,7 +244,21 @@ local function createObject(data, model, warnings, refs)
 	elseif className == "MeshPart" then
 		local meshId = assetUri(properties.meshId)
 		if not meshId then
-			table.insert(warnings, name .. ": MeshPart skipped (valid meshId is required)")
+			local primitive = tostring(properties.proceduralType or "")
+			local partShapes = { Cube = Enum.PartType.Block, Box = Enum.PartType.Block, Brick = Enum.PartType.Block, Sphere = Enum.PartType.Ball, UVSphere = Enum.PartType.Ball, Cylinder = Enum.PartType.Cylinder }
+			if partShapes[primitive] then
+				local part = Instance.new("Part")
+				part.Name = name
+				part.Shape = partShapes[primitive]
+				part.Size = size
+				part.CFrame = CFrame.new(position) * CFrame.Angles(math.rad(rotation.X), math.rad(rotation.Y), math.rad(rotation.Z))
+				part.Color = tint
+				part.Transparency = math.clamp(tonumber(data.transparency) or 0, 0, 1)
+				part.Anchored = true
+				part.Parent = model
+				return part
+			end
+			table.insert(warnings, name .. ": procedural MeshPart skipped (upload a mesh asset or use Cube/Box/Brick, Sphere/UVSphere, Cylinder)")
 			return nil
 		end
 		local mesh = Instance.new("MeshPart")
