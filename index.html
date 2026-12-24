@@ -411,34 +411,7 @@ button:focus-visible{outline:2px solid #b8a4ff;outline-offset:2px}
 }
 </style>
 
-<script id="radinvfx-orientation-layout-v1">
-(()=> {
- const body=document.body, left=document.querySelector('#left'), right=document.querySelector('#right');
- const objects=document.querySelector('#mobObjects'), props=document.querySelector('#mobProps');
- const mobile=()=>matchMedia('(max-width: 900px)').matches;
- const setPanel=(which)=>{
-   body.classList.toggle('show-left',which==='left'&&!body.classList.contains('show-left'));
-   body.classList.toggle('show-right',which==='right'&&!body.classList.contains('show-right'));
-   if(which==='left'&&body.classList.contains('show-left'))body.classList.remove('show-right');
-   if(which==='right'&&body.classList.contains('show-right'))body.classList.remove('show-left');
- };
- if(objects)objects.onclick=(event)=>{event.preventDefault();if(mobile()){const opening=!body.classList.contains('show-left');body.classList.remove('show-right');body.classList.toggle('show-left',opening);if(opening){left.style.display='block';left.scrollTop=0}else left.style.display='none'}else body.classList.toggle('left-collapsed')};
- if(props)props.onclick=(event)=>{event.preventDefault();if(mobile()){const opening=!body.classList.contains('show-right');body.classList.remove('show-left');body.classList.toggle('show-right',opening);if(opening){right.style.display='block';right.scrollTop=0}else right.style.display='none'}else{body.classList.toggle('right-collapsed')}};
- document.addEventListener('pointerdown',e=>{
-   if(!mobile())return;
-   if(body.classList.contains('show-left')&&!left.contains(e.target)&&e.target!==objects)body.classList.remove('show-left');
-   if(body.classList.contains('show-right')&&!right.contains(e.target)&&e.target!==props)body.classList.remove('show-right');
- });
- const sync=()=>{
-   if(!mobile()){body.classList.remove('show-left','show-right');left.style.display='';right.style.display=''}else{if(body.classList.contains('show-left'))left.style.display='block';else left.style.display='none';if(body.classList.contains('show-right'))right.style.display='block';else right.style.display='none'}
-   requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
- };
- window.addEventListener('resize',sync,{passive:true});
- window.addEventListener('orientationchange',()=>setTimeout(sync,180),{passive:true});
- if(window.visualViewport)window.visualViewport.addEventListener('resize',sync,{passive:true});
- sync();
-})();
-</script>
+
 <style id="radinvfx-color-soul">
 /* RADINVFX COLOR LANGUAGE — vivid, layered, still readable */
 :root{
