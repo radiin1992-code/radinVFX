@@ -17,10 +17,26 @@ const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), '
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
 const mobileCss = await readFile(new URL('../styles/mobile-shell.css', import.meta.url), 'utf8');
 const mobileController = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
+const lobbyJs = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
+const coreJs = await readFile(new URL('../src/editor-core.js', import.meta.url), 'utf8');
+const meshJs = await readFile(new URL('../src/mesh-engine.js', import.meta.url), 'utf8');
+const workspaceJs = await readFile(new URL('../src/workspace-layout.js', import.meta.url), 'utf8');
+const iconsJs = await readFile(new URL('../src/button-icons.js', import.meta.url), 'utf8');
+const robloxJs = await readFile(new URL('../src/roblox-username.js', import.meta.url), 'utf8');
+const dockJs = await readFile(new URL('../src/creative-dock.js', import.meta.url), 'utf8');
+const rustEngine = await readFile(new URL('../rust-engine/src/lib.rs', import.meta.url), 'utf8');
 const pagesBuild = await readFile(new URL('../scripts/build-pages.sh', import.meta.url), 'utf8');
 const moduleScript = appJs;
 const source = html + '\n' + moduleScript + '\n' + editorCss + '\n' + mobileCss + '\n' + mobileController;
 assert.ok(source.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
+assert.ok(html.length < 60000, 'HTML shell stays below 60 KB after externalizing controllers and TypeScript engines');
+assert.ok(!/<script(?![^>]*\\bsrc=)(?![^>]*\\btype="importmap")[^>]*>[\\s\\S]*?<\\/script>/i.test(html), 'HTML shell contains no inline application scripts');
+for (const asset of ['lobby.js','editor-core.js','mesh-engine.js','workspace-layout.js','button-icons.js','roblox-username.js','creative-dock.js','app.js','mobile-shell.js']) assert.ok(html.includes('/src/'+asset), 'HTML shell must load external asset '+asset);
+assert.ok(pagesBuild.includes('cp src/lobby.js dist/src/lobby.js') && pagesBuild.includes('cp src/editor-core.js dist/src/editor-core.js') && pagesBuild.includes('cp src/mesh-engine.js dist/src/mesh-engine.js') && pagesBuild.includes('cp src/workspace-layout.js dist/src/workspace-layout.js') && pagesBuild.includes('cp src/button-icons.js dist/src/button-icons.js') && pagesBuild.includes('cp src/roblox-username.js dist/src/roblox-username.js') && pagesBuild.includes('cp src/creative-dock.js dist/src/creative-dock.js'), 'Pages publishes every external browser controller');
+assert.ok(pagesBuild.includes('src/editor-core.ts --bundle') && pagesBuild.includes('dist/src/editor-core.js') && pagesBuild.includes('src/mesh-engine.ts --bundle') && pagesBuild.includes('dist/src/mesh-engine.js'), 'TypeScript engines compile to external JavaScript assets rather than inline HTML');
+assert.ok(moduleScript.includes('radinvfx_integrate_physics_batch') && moduleScript.includes('maxParticleSpeed') && moduleScript.includes("field('Maximum particle speed','maxSpeed'"), 'particle emitter uses the Rust physics kernel and exposes a speed cap');
+assert.ok(rustEngine.includes('radinvfx_integrate_physics_batch') && rustEngine.includes('integrate_physics_slice') && rustEngine.includes('max_speed'), 'Rust physics kernel implements vector acceleration, drag and speed limiting');
+
 assert.ok(source.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
 assert.ok(source.includes("document.addEventListener('click', event =>") && source.includes("event.target.closest('#lobbyEnter,#lobbyResume,#lobbyNew,#lobbyMcp')") && source.includes("button.id==='lobbyNew'") && source.includes("button.id==='lobbyMcp'"), 'lobby actions are delegated and wired before the editor module');
 assert.ok(moduleScript.includes("window.radinOpenMcp=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#mcp').onclick=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#mobMcp').onclick=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#lobbyMcp').onclick=()=>makeToken(false)"), 'MCP open buttons must explicitly pass false; browser click events must never be treated as forceNew');
@@ -32,7 +48,7 @@ assert.ok(source.includes('href="/styles/mobile-shell.css"') && source.includes(
 assert.ok(mobileCss.includes('MOBILE NATIVE SHELL') && mobileCss.includes('orientation:landscape') && mobileCss.includes('env(safe-area-inset-bottom)') && mobileCss.includes('.layout>.panel.mobile-open') && mobileCss.includes('body.mobile-dock-open #creativeDock'), 'mobile UI supports portrait, landscape, safe areas, drawers and bottom-sheet creative workspace');
 assert.ok(source.includes('id="radinMobileNav"') && source.includes('data-action="create"') && source.includes('data-action="vfx"') && source.includes('data-action="animate"') && source.includes('data-action="model"') && source.includes('id="mobMcp"') && (html.match(/<svg viewBox="0 0 24 24"/g)||[]).length>=7, 'mobile navigation uses a redesigned icon set for Scene, Create, VFX, Animate, Model, Props and MCP');
 assert.ok(mobileController.includes("case 'create':panel('create')") && mobileController.includes("case 'vfx':openDock('vfx')") && mobileController.includes("case 'animate':openDock('timeline')") && mobileController.includes("case 'model':") && mobileController.includes("allPanels.forEach(addClose)"), 'mobile navigation opens working creation, VFX, animation, modeling and closable property sheets');
-assert.ok(pagesBuild.includes('mkdir -p dist/wasm dist/styles dist/src') && pagesBuild.includes('cp styles/editor.css dist/styles/editor.css') && pagesBuild.includes('cp styles/mobile-shell.css dist/styles/mobile-shell.css') && pagesBuild.includes('cp src/app.js dist/src/app.js') && pagesBuild.includes('cp src/mobile-shell.js dist/src/mobile-shell.js'), 'Cloudflare Pages build publishes all external CSS and JavaScript assets');
+assert.ok(pagesBuild.includes('mkdir -p dist/wasm dist/styles dist/src') && pagesBuild.includes('cp styles/editor.css dist/styles/editor.css') && pagesBuild.includes('cp styles/mobile-shell.css dist/styles/mobile-shell.css') && pagesBuild.includes('cp src/app.js dist/src/app.js') && pagesBuild.includes('cp src/mobile-shell.js dist/src/mobile-shell.js') && pagesBuild.includes('cp src/lobby.js dist/src/lobby.js'), 'Cloudflare Pages build publishes all external CSS and JavaScript assets');
 assert.ok(source.includes('href="/styles/editor.css"') && editorCss.includes('header{height:54px') && editorCss.includes('.layout{height:calc(100dvh - 54px)'), 'editor visual styles are served from a standalone CSS source file');
 
 assert.ok(moduleScript.includes("async function versionRequest(path,options={})") && moduleScript.includes("async function createCloudVersion(label)") && moduleScript.includes("/api/versions/"), 'version manager calls authenticated cloud create, list, restore and delete APIs');
