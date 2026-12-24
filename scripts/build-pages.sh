@@ -75,6 +75,7 @@ NODE
 mkdir -p dist/wasm dist/styles dist/src
 cp styles/editor.css dist/styles/editor.css
 cp styles/mobile-shell.css dist/styles/mobile-shell.css
+cp styles/visual-overhaul.css dist/styles/visual-overhaul.css
 cp src/app.js dist/src/app.js
 cp src/mobile-shell.js dist/src/mobile-shell.js
 cp src/lobby.js dist/src/lobby.js
