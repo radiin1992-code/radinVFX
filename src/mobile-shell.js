@@ -39,7 +39,7 @@
    case 'close':closeSheets();active='viewport';setActive('viewport');break;
   }
  };
- nav.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(b)run(b.dataset.action)});
+ nav.addEventListener('click',e=>{const b=e.target.closest('button[data-action]');if(!b)return;if(b.dataset.action==='mcp')return;run(b.dataset.action)});
  const addClose=p=>{
   if(p.querySelector('.rv-panel-close'))return;
   const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.setAttribute('aria-label','Close panel');b.textContent='×';
