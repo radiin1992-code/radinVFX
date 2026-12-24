@@ -67,7 +67,9 @@ try {
 NODE
 
 mkdir -p dist/wasm dist/styles dist/src
+cp styles/editor.css dist/styles/editor.css
 cp styles/mobile-shell.css dist/styles/mobile-shell.css
+cp src/app.js dist/src/app.js
 cp src/mobile-shell.js dist/src/mobile-shell.js
 cat > dist/_headers <<'HEADERS'
 /wasm/*
