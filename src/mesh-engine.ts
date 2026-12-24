@@ -216,5 +216,31 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  return{positions:p,indices,vertexCount:p.length/3,triangleCount:indices.length/3};
 }
 
+export type MeshValidation={valid:boolean;vertexCount:number;triangleCount:number;invalidVertices:number;invalidIndices:number;degenerateTriangles:number;bounds:{min:[number,number,number];max:[number,number,number]}};
+export function validateMeshData(input:unknown):MeshValidation{
+ const data=input as Partial<MeshData>|null;
+ const positions=Array.isArray(data?.positions)?data!.positions!:[],indices=Array.isArray(data?.indices)?data!.indices!:[];
+ let invalidVertices=0,invalidIndices=0,degenerateTriangles=0;
+ const min:[number,number,number]=[Infinity,Infinity,Infinity],max:[number,number,number]=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<positions.length;i+=3){
+  const x=Number(positions[i]),y=Number(positions[i+1]),z=Number(positions[i+2]);
+  if(!Number.isFinite(x)||!Number.isFinite(y)||!Number.isFinite(z)){invalidVertices++;continue}
+  min[0]=Math.min(min[0],x);min[1]=Math.min(min[1],y);min[2]=Math.min(min[2],z);
+  max[0]=Math.max(max[0],x);max[1]=Math.max(max[1],y);max[2]=Math.max(max[2],z);
+ }
+ const vertexCount=Math.floor(positions.length/3),triangleCount=Math.floor(indices.length/3);
+ for(const index of indices)if(!Number.isInteger(index)||index<0||index>=vertexCount)invalidIndices++;
+ for(let i=0;i+2<indices.length;i+=3){
+  const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3;
+  if([a,b,c].some(v=>!Number.isInteger(v)||v<0||v+2>=positions.length))continue;
+  const abx=positions[b]-positions[a],aby=positions[b+1]-positions[a+1],abz=positions[b+2]-positions[a+2];
+  const acx=positions[c]-positions[a],acy=positions[c+1]-positions[a+1],acz=positions[c+2]-positions[a+2];
+  const cx=aby*acz-abz*acy,cy=abz*acx-abx*acz,cz=abx*acy-aby*acx;
+  if(!Number.isFinite(cx*cx+cy*cy+cz*cz)||(cx*cx+cy*cy+cz*cz)<1e-18)degenerateTriangles++;
+ }
+ const bounds={min:min.every(Number.isFinite)?min:[0,0,0] as [number,number,number],max:max.every(Number.isFinite)?max:[0,0,0] as [number,number,number]};
+ const valid=positions.length>=9&&positions.length%3===0&&indices.length>=3&&indices.length%3===0&&invalidVertices===0&&invalidIndices===0&&degenerateTriangles===0;
+ return{valid,vertexCount,triangleCount,invalidVertices,invalidIndices,degenerateTriangles,bounds};
+}
 export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick","Pyramid","Octahedron","Prism","Pipe","Dome","Bowl","Vase","Mobius","Terrain","Stairs","Arrow","Diamond"] as const;
 export const MESH_MODIFIERS=["subdivide","merge","extrude","shell","mirrorX","mirrorY","mirrorZ","smooth","relax","inflate","spherize","flatten","twist","twistX","twistZ","bend","taper","wave","noise","displace","decimate","flipNormals","center","normalize"] as const;
