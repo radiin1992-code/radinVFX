@@ -27,13 +27,11 @@ const robloxJs = await readFile(new URL('../src/roblox-username.js', import.meta
 const dockJs = await readFile(new URL('../src/creative-dock.js', import.meta.url), 'utf8');
 const rustEngine = await readFile(new URL('../rust-engine/src/lib.rs', import.meta.url), 'utf8');
 const pagesBuild = await readFile(new URL('../scripts/build-pages.sh', import.meta.url), 'utf8');
-const iconsJs = await readFile(new URL('../src/button-icons.js', import.meta.url), 'utf8');
-const rustEngine = await readFile(new URL('../rust-engine/src/lib.rs', import.meta.url), 'utf8');
 const moduleScript = appJs;
-const source = html + '\n' + moduleScript + '\n' + editorCss + '\n' + mobileCss + '\n' + mobileController;
+const source = [html,moduleScript,editorCss,visualCss,mobileCss,mobileController,lobbyJs,coreJs,meshJs,workspaceJs,iconsJs,robloxJs,dockJs].join('\\n');
 assert.ok(source.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
 assert.ok(html.includes('href="/styles/visual-overhaul.css"') && visualCss.includes('spatial panels') && visualCss.includes('border-radius:26px 8px 26px 8px') && visualCss.includes('grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(265px,305px)'), 'visual overhaul changes panel geometry, spacing, shape and workspace composition');
-assert.ok(iconsJs.includes('createElementNS(NS') && iconsJs.includes('viewBox','0 0 24 24') && iconsJs.includes('b.closest(\'#radinMobileNav\')'), 'editor toolbar uses scalable SVG icons while preserving custom mobile icons');
+assert.ok(iconsJs.includes('createElementNS(NS') && iconsJs.includes("setAttribute('viewBox','0 0 24 24')") && iconsJs.includes('b.closest(\'#radinMobileNav\')'), 'editor toolbar uses scalable SVG icons while preserving custom mobile icons');
 assert.ok(html.length < 60000 && !/<script(?![^>]*\\bsrc=)(?![^>]*\\btype="importmap")[^>]*>[\\s\\S]*?<\\/script>/i.test(html), 'HTML shell is compact and contains no inline application scripts');
 assert.ok(rustEngine.includes('radinvfx_integrate_physics_batch') && moduleScript.includes('radinvfx_integrate_physics_batch'), 'browser particle simulation calls the Rust physics kernel');
 
