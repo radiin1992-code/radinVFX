@@ -12,6 +12,17 @@ fi
 
 rustup target add wasm32-unknown-unknown
 
+# rbx_binary's zstd dependency needs a C compiler for the wasm target.
+if ! command -v clang >/dev/null 2>&1; then
+  if command -v apt-get >/dev/null 2>&1; then
+    apt-get update
+    apt-get install -y --no-install-recommends clang lld
+  else
+    echo "clang is required to compile the Roblox binary serializer for WebAssembly." >&2
+    exit 1
+  fi
+fi
+
 CARGO_BUILD_JOBS=1 CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
 
 node --input-type=module <<'NODE'
