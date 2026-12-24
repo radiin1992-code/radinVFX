@@ -11,6 +11,8 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const appJs = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const editorCss = await readFile(new URL('../styles/editor.css', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
 const mobileCss = await readFile(new URL('../styles/mobile-shell.css', import.meta.url), 'utf8');
@@ -29,7 +31,8 @@ assert.ok(html.includes('href="/styles/mobile-shell.css"') && html.includes('src
 assert.ok(mobileCss.includes('MOBILE NATIVE SHELL') && mobileCss.includes('orientation:landscape') && mobileCss.includes('env(safe-area-inset-bottom)') && mobileCss.includes('.layout>.panel.mobile-open') && mobileCss.includes('body.mobile-dock-open #creativeDock'), 'mobile UI supports portrait, landscape, safe areas, drawers and bottom-sheet creative workspace');
 assert.ok(html.includes('id="radinMobileNav"') && html.includes('data-action="create"') && html.includes('data-action="vfx"') && html.includes('data-action="animate"') && html.includes('data-action="model"') && html.includes('id="mobMcp"') && (html.match(/<svg viewBox="0 0 24 24"/g)||[]).length>=7, 'mobile navigation uses a redesigned icon set for Scene, Create, VFX, Animate, Model, Props and MCP');
 assert.ok(mobileController.includes("case 'create':panel('create')") && mobileController.includes("case 'vfx':openDock('vfx')") && mobileController.includes("case 'animate':openDock('timeline')") && mobileController.includes("case 'model':") && mobileController.includes("addClose(p)"), 'mobile navigation opens working creation, VFX, animation, modeling and closable property sheets');
-assert.ok(pagesBuild.includes('mkdir -p dist/wasm dist/styles dist/src') && pagesBuild.includes('cp styles/mobile-shell.css dist/styles/mobile-shell.css') && pagesBuild.includes('cp src/mobile-shell.js dist/src/mobile-shell.js'), 'Cloudflare Pages build publishes external mobile assets instead of leaving broken asset URLs');
+assert.ok(pagesBuild.includes('mkdir -p dist/wasm dist/styles dist/src') && pagesBuild.includes('cp styles/editor.css dist/styles/editor.css') && pagesBuild.includes('cp styles/mobile-shell.css dist/styles/mobile-shell.css') && pagesBuild.includes('cp src/app.js dist/src/app.js') && pagesBuild.includes('cp src/mobile-shell.js dist/src/mobile-shell.js'), 'Cloudflare Pages build publishes all external CSS and JavaScript assets');
+assert.ok(html.includes('href="/styles/editor.css"') && editorCss.includes('header{height:54px') && editorCss.includes('.layout{height:calc(100dvh - 54px)'), 'editor visual styles are served from a standalone CSS source file');
 
 assert.ok(moduleScript.includes("async function versionRequest(path,options={})") && moduleScript.includes("async function createCloudVersion(label)") && moduleScript.includes("/api/versions/"), 'version manager calls authenticated cloud create, list, restore and delete APIs');
 assert.ok(moduleScript.includes("Automatic checkpoint") && moduleScript.includes("Manual save · ") && moduleScript.includes("Before restore · "), 'cloud version history supports automatic checkpoints, manual saves and pre-restore safety snapshots');
