@@ -239,7 +239,7 @@ export function validateMeshData(input:unknown):MeshValidation{
   if(!Number.isFinite(cx*cx+cy*cy+cz*cz)||(cx*cx+cy*cy+cz*cz)<1e-18)degenerateTriangles++;
  }
  const bounds={min:min.every(Number.isFinite)?min:[0,0,0] as [number,number,number],max:max.every(Number.isFinite)?max:[0,0,0] as [number,number,number]};
- const valid=positions.length>=9&&positions.length%3===0&&indices.length>=3&&indices.length%3===0&&invalidVertices===0&&invalidIndices===0&&degenerateTriangles===0;
+ const valid=positions.length>=9&&positions.length%3===0&&indices.length>=3&&indices.length%3===0&&invalidVertices===0&&invalidIndices===0;
  return{valid,vertexCount,triangleCount,invalidVertices,invalidIndices,degenerateTriangles,bounds};
 }
 export const MESH_TYPES=["Sphere","Icosphere","UVSphere","Torus","TorusKnot","Cylinder","Cone","Capsule","Plane","Grid","Ring","Helix","Gear","Star","Heart","Crystal","Wedge","Brick","Pyramid","Octahedron","Prism","Pipe","Dome","Bowl","Vase","Mobius","Terrain","Stairs","Arrow","Diamond"] as const;
