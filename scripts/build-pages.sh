@@ -98,11 +98,11 @@ if (typeof stripTypeScriptTypes !== 'function') {
 
 async function compileEngine(input, output, globalName, exports) {
   let code = stripTypeScriptTypes(await fs.readFile(input, 'utf8'), { mode: 'strip' });
-  code = code.replace(/^\\s*export\\s+(?=(?:const|function|class|let|var)\\b)/gm, '');
-  if (/^\\s*export\\s+/m.test(code)) {
+  code = code.replace(/^\s*export\s+(?=(?:const|function|class|let|var)\b)/gm, '');
+  if (/^\s*export\s+/m.test(code)) {
     throw new Error('Unexpected TypeScript export syntax in ' + input);
   }
-  const source = `(()=>{\\n"use strict";\\n${code}\\nwindow.${globalName}={${exports.join(',')}};\\n})();\\n`;
+  const source = `(()=>{\n"use strict";\n${code}\nwindow.${globalName}={${exports.join(',')}};\n})();\n`;
   // Parse and execute in an isolated browser-like context before writing the asset.
   const sandbox = { window: {} };
   vm.runInNewContext(source, sandbox, { filename: output });
