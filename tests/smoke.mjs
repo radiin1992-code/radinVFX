@@ -31,7 +31,7 @@ const inlineScriptTags = [...html.matchAll(/<script([^>]*)>/g)].filter(m=>!m[1].
 const moduleScript = appJs;
 const source = [html,moduleScript,editorCss,visualCss,mobileCss,mobileController,lobbyJs,coreJs,meshJs,workspaceJs,iconsJs,robloxJs,dockJs].join('\\n');
 assert.ok(source.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
-assert.ok(html.includes('href="/styles/visual-overhaul.css"') && visualCss.includes('spatial panels') && visualCss.includes('border-radius:26px 8px 26px 8px') && visualCss.includes('grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(265px,305px)'), 'visual overhaul changes panel geometry, spacing, shape and workspace composition');
+assert.ok(html.includes('href="/styles/visual-overhaul.css"') && visualCss.includes('ATELIER') && visualCss.includes('--rv-bg:#e9e5dc') && visualCss.includes('--rv-accent:#3157ed') && visualCss.includes('DM Sans') && visualCss.includes('grid-template-columns:minmax(210px,250px) minmax(0,1fr) minmax(270px,320px)'), 'visual overhaul changes panel geometry, spacing, shape and workspace composition');
 assert.ok(iconsJs.includes('createElementNS(NS') && iconsJs.includes("setAttribute('viewBox','0 0 24 24')") && iconsJs.includes('b.closest(\'#radinMobileNav\')'), 'editor toolbar uses scalable SVG icons while preserving custom mobile icons');
 assert.ok(html.length < 60000 && inlineScriptTags.length===0, 'HTML shell is compact and contains no inline application scripts');
 assert.ok(rustEngine.includes('radinvfx_integrate_physics_batch') && moduleScript.includes('radinvfx_integrate_physics_batch'), 'browser particle simulation calls the Rust physics kernel');
