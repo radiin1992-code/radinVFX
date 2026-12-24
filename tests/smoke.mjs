@@ -27,7 +27,7 @@ const robloxJs = await readFile(new URL('../src/roblox-username.js', import.meta
 const dockJs = await readFile(new URL('../src/creative-dock.js', import.meta.url), 'utf8');
 const rustEngine = await readFile(new URL('../rust-engine/src/lib.rs', import.meta.url), 'utf8');
 const pagesBuild = await readFile(new URL('../scripts/build-pages.sh', import.meta.url), 'utf8');
-const inlineScriptTags = [...html.matchAll(/<script\\b([^>]*)>/g)].filter(m=>!m[1].includes('src=')&&!m[1].includes('importmap'));
+const inlineScriptTags = [...html.matchAll(/<script([^>]*)>/g)].filter(m=>!m[1].includes('src=')&&!m[1].includes('importmap'));
 const moduleScript = appJs;
 const source = [html,moduleScript,editorCss,visualCss,mobileCss,mobileController,lobbyJs,coreJs,meshJs,workspaceJs,iconsJs,robloxJs,dockJs].join('\\n');
 assert.ok(source.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
