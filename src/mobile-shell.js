@@ -32,7 +32,7 @@
    case 'vfx':openDock('vfx');break;
    case 'animate':openDock('timeline');break;
    case 'character':openDock('character');break;
-   case 'model':closeSheets();$('blenderLabBtn')?.click();setActive('model');break;
+   case 'model':closeSheets();$('blenderLabBtn')?.click();setTimeout(()=>{right.classList.add('mobile-open');document.body.classList.add('mobile-panel-open');right.querySelector('#blenderWorkspace')?.scrollIntoView({block:'start',behavior:'smooth'})},90);setActive('model');break;
    case 'mcp':closeSheets();$('mcp')?.click();setActive('mcp');break;
    case 'save':closeSheets();$('save')?.click();setActive('save');break;
    case 'versions':closeSheets();$('versionsBtn')?.click();setActive('versions');break;
