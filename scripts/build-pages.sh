@@ -84,12 +84,47 @@ cat > dist/_headers <<'HEADERS'
   Cross-Origin-Resource-Policy: cross-origin
   Content-Type: application/wasm
 HEADERS
-# Compile TypeScript engines as external browser assets; keep HTML as a small document shell.
-npx --yes esbuild@0.25.5 src/editor-core.ts --bundle --format=iife --global-name=RadinCoreBundle --outfile=/tmp/radinvfx-editor-core.js
-cat /tmp/radinvfx-editor-core.js > dist/src/editor-core.js
-printf '\nwindow.RadinCore=RadinCoreBundle;\n' >> dist/src/editor-core.js
-npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
-cat /tmp/radinvfx-mesh-engine.js > dist/src/mesh-engine.js
-printf '\nwindow.RadinMesh=RadinMeshBundle;\n' >> dist/src/mesh-engine.js
+# Compile the standalone TypeScript engines without a native esbuild binary.
+# Node 22.6+ provides stripTypeScriptTypes, which also works on Android/Termux ARM64.
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import { stripTypeScriptTypes } from 'node:module';
+
+if (typeof stripTypeScriptTypes !== 'function') {
+  throw new Error('Node.js 22.6+ is required to build the TypeScript engines without native dependencies.');
+}
+
+async function compileEngine(input, output, globalName, exports) {
+  let code = stripTypeScriptTypes(await fs.readFile(input, 'utf8'), { mode: 'strip' });
+  code = code.replace(/^\\s*export\\s+(?=(?:const|function|class|let|var)\\b)/gm, '');
+  if (/^\\s*export\\s+/m.test(code)) {
+    throw new Error('Unexpected TypeScript export syntax in ' + input);
+  }
+  const source = `(()=>{\\n"use strict";\\n${code}\\nwindow.${globalName}={${exports.join(',')}};\\n})();\\n`;
+  // Parse and execute in an isolated browser-like context before writing the asset.
+  const sandbox = { window: {} };
+  vm.runInNewContext(source, sandbox, { filename: output });
+  for (const name of exports) assert.ok(sandbox.window[globalName][name] !== undefined, input + ': missing export ' + name);
+  await fs.writeFile(output, source);
+}
+
+await compileEngine('src/editor-core.ts', 'dist/src/editor-core.js', 'RadinCore',
+  ['SUPPORTED_NODE_TYPES', 'validateGraph', 'orderedGraph', 'clampFinite']);
+await compileEngine('src/mesh-engine.ts', 'dist/src/mesh-engine.js', 'RadinMesh',
+  ['createMeshData', 'deform', 'validateMeshData', 'MESH_TYPES', 'MESH_MODIFIERS']);
+
+const core = await fs.readFile('dist/src/editor-core.js', 'utf8');
+const mesh = await fs.readFile('dist/src/mesh-engine.js', 'utf8');
+const context = { window: {} };
+vm.runInNewContext(core, context);
+vm.runInNewContext(mesh, context);
+assert.equal(context.window.RadinCore.validateGraph([], []).length, 0);
+const sample = context.window.RadinMesh.createMeshData('Sphere', 8);
+assert.ok(sample.vertexCount > 0 && sample.triangleCount > 0, 'Mesh engine smoke test failed');
+assert.equal(context.window.RadinMesh.validateMeshData(sample).valid, true);
+console.log('TypeScript browser engines compiled and smoke-tested (native esbuild not required).');
+NODE
 cp public/wasm/radinvfx_core_bg.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
