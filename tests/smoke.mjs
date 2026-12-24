@@ -18,8 +18,8 @@ const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 
 const mobileCss = await readFile(new URL('../styles/mobile-shell.css', import.meta.url), 'utf8');
 const mobileController = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
 const pagesBuild = await readFile(new URL('../scripts/build-pages.sh', import.meta.url), 'utf8');
-const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
-assert.ok(moduleScript, 'module script exists');
+const moduleScript = appJs;
+assert.ok(html.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
 assert.ok(html.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
 assert.ok(html.includes("document.addEventListener('click', event =>") && html.includes("event.target.closest('#lobbyEnter,#lobbyResume,#lobbyNew,#lobbyMcp')") && html.includes("button.id==='lobbyNew'") && html.includes("button.id==='lobbyMcp'"), 'lobby actions are delegated and wired before the editor module');
 assert.ok(moduleScript.includes("window.radinOpenMcp=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#mcp').onclick=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#mobMcp').onclick=()=>makeToken(false)") && moduleScript.includes("document.querySelector('#lobbyMcp').onclick=()=>makeToken(false)"), 'MCP open buttons must explicitly pass false; browser click events must never be treated as forceNew');
