@@ -62,7 +62,7 @@ pub extern "C" fn radinvfx_alloc_bytes(byte_count: usize) -> *mut u8 {
     if byte_count == 0 || byte_count > MAX_RBX_XML_BYTES.max(MAX_RBXM_BYTES) {
         return core::ptr::null_mut();
     }
-    let mut buffer = Vec::<u8>::with_capacity(byte_count);
+    let mut buffer = vec![0u8; byte_count].into_boxed_slice();
     let ptr = buffer.as_mut_ptr();
     core::mem::forget(buffer);
     ptr
@@ -71,7 +71,7 @@ pub extern "C" fn radinvfx_alloc_bytes(byte_count: usize) -> *mut u8 {
 #[no_mangle]
 pub unsafe extern "C" fn radinvfx_free_bytes(ptr: *mut u8, byte_count: usize) {
     if !ptr.is_null() && byte_count > 0 && byte_count <= MAX_RBX_XML_BYTES.max(MAX_RBXM_BYTES) {
-        drop(Vec::from_raw_parts(ptr, 0, byte_count));
+        drop(Box::from_raw(core::slice::from_raw_parts_mut(ptr, byte_count)));
     }
 }
 
