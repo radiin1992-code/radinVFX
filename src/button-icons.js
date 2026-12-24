@@ -49,7 +49,7 @@
   const path=document.createElementNS(NS,'path');path.setAttribute('d',paths[key]||paths.mesh);svg.append(path);return svg;
  };
  const decorate=root=>root.querySelectorAll('button').forEach(b=>{
-  if(b.dataset.iconized==='1'||b.classList.contains('mobile'))return;
+  if(b.dataset.iconized==='1'||b.classList.contains('mobile')||b.closest('#radinMobileNav')||b.querySelector('svg'))return;
   b.prepend(makeIcon(iconFor(b)));b.dataset.iconized='1';
   if(b.id==='delete'||b.classList.contains('item-delete'))b.classList.add('btn-danger');
  });
