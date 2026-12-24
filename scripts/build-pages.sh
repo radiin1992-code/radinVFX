@@ -24,7 +24,8 @@ const wasmPath = 'rust-engine/target/wasm32-unknown-unknown/release/radinvfx_cor
 const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
 const e = instance.exports;
 assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
-assert.equal(e.radinvfx_version(), 1, 'Rust ABI version mismatch');
+assert.equal(e.radinvfx_version(), 2, 'Rust ABI version mismatch');
+assert.equal(typeof e.radinvfx_integrate_physics_batch, 'function', 'Rust physics batch export missing');
 const ptr = e.radinvfx_alloc(6);
 assert.ok(ptr, 'Rust allocator returned a null pointer');
 try {
@@ -34,6 +35,11 @@ try {
   const out = new Float32Array(e.memory.buffer, ptr, 6);
   const expected = [2, 3.5, 2.5, 2, 3, -1];
   expected.forEach((value, i) => assert.ok(Math.abs(out[i] - value) < 1e-5, `WASM output mismatch at ${i}`));
+  values.set([0, 0, 0, 3, 4, 0]);
+  assert.equal(e.radinvfx_integrate_physics_batch(ptr, 6, 0.5, 0, -2, 0, 1, 2), 1);
+  const physics = new Float32Array(e.memory.buffer, ptr, 6);
+  const speed = Math.hypot(physics[3], physics[4], physics[5]);
+  assert.ok(speed <= 2.00001 && physics[1] < 2 && physics[0] > 0, 'Rust physics kernel must apply vector acceleration, drag and speed cap');
 } finally {
   e.radinvfx_free(ptr, 6);
 }
