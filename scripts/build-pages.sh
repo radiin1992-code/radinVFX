@@ -4,26 +4,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-if ! command -v cargo >/dev/null 2>&1; then
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
-  # shellcheck disable=SC1091
-  source "$HOME/.cargo/env"
-fi
-
-rustup target add wasm32-unknown-unknown
-
-# rbx_binary's zstd dependency needs a C compiler for the wasm target.
-if ! command -v clang >/dev/null 2>&1; then
-  if command -v apt-get >/dev/null 2>&1; then
-    apt-get update
-    apt-get install -y --no-install-recommends clang lld
-  else
-    echo "clang is required to compile the Roblox binary serializer for WebAssembly." >&2
-    exit 1
-  fi
-fi
-
-CARGO_BUILD_JOBS=1 CARGO_PROFILE_RELEASE_LTO=thin CARGO_PROFILE_RELEASE_CODEGEN_UNITS=4 RUSTFLAGS="-C link-arg=--export-memory" cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
+# The Rust CI job compiles and commits the browser WASM asset using GitHub's
+# preinstalled native toolchain. Pages only packages the verified artifact.
 
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
@@ -107,5 +89,5 @@ printf '\nwindow.RadinCore=RadinCoreBundle;\n' >> dist/src/editor-core.js
 npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
 cat /tmp/radinvfx-mesh-engine.js > dist/src/mesh-engine.js
 printf '\nwindow.RadinMesh=RadinMeshBundle;\n' >> dist/src/mesh-engine.js
-cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
+cp public/wasm/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
