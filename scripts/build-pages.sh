@@ -10,7 +10,7 @@ cd "$ROOT"
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const wasmPath = 'rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm';
+const wasmPath = 'public/wasm/radinvfx_core.wasm';
 const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
 const e = instance.exports;
 assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
@@ -40,7 +40,7 @@ NODE
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const wasmPath = 'rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm';
+const wasmPath = 'public/wasm/radinvfx_core.wasm';
 const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
 const e = instance.exports;
 for (const name of ['radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export']) assert.equal(typeof e[name], 'function', 'Missing WASM export ' + name);
