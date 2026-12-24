@@ -71,31 +71,25 @@ cp styles/editor.css dist/styles/editor.css
 cp styles/mobile-shell.css dist/styles/mobile-shell.css
 cp src/app.js dist/src/app.js
 cp src/mobile-shell.js dist/src/mobile-shell.js
+cp src/lobby.js dist/src/lobby.js
+cp src/editor-core.js dist/src/editor-core.js
+cp src/mesh-engine.js dist/src/mesh-engine.js
+cp src/workspace-layout.js dist/src/workspace-layout.js
+cp src/button-icons.js dist/src/button-icons.js
+cp src/roblox-username.js dist/src/roblox-username.js
+cp src/creative-dock.js dist/src/creative-dock.js
 cat > dist/_headers <<'HEADERS'
 /wasm/*
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
   Content-Type: application/wasm
 HEADERS
+# Compile TypeScript engines as external browser assets; keep HTML as a small document shell.
 npx --yes esbuild@0.25.5 src/editor-core.ts --bundle --format=iife --global-name=RadinCoreBundle --outfile=/tmp/radinvfx-editor-core.js
-node --input-type=module <<'NODE'
-import fs from 'node:fs/promises';
-const html=await fs.readFile('index.html','utf8');
-const core=(await fs.readFile('/tmp/radinvfx-editor-core.js','utf8'))+'\\nwindow.RadinCore=RadinCoreBundle;';
-const start = html.indexOf('<script id="radin-core-runtime">');
-const end = start < 0 ? -1 : html.indexOf('</script>', start);
-if (start < 0 || end < 0) throw new Error('Missing TypeScript runtime marker');
-const bundled = html.slice(0, start) + '<script id="radin-core-runtime">' + core + '</script>' + html.slice(end + 9);
-await fs.writeFile('dist/index.html', bundled);
-NODE
+cat /tmp/radinvfx-editor-core.js > dist/src/editor-core.js
+printf '\\nwindow.RadinCore=RadinCoreBundle;\\n' >> dist/src/editor-core.js
 npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
-node --input-type=module <<'NODE'
-import fs from 'node:fs/promises';
-const html=await fs.readFile('dist/index.html','utf8');
-const mesh=(await fs.readFile('/tmp/radinvfx-mesh-engine.js','utf8'))+'\nwindow.RadinMesh=RadinMeshBundle;';
-const marker=/<script id="radin-mesh-runtime">[\s\S]*?<\/script>/;
-if(!marker.test(html)) throw new Error('Missing procedural mesh runtime marker');
-await fs.writeFile('dist/index.html',html.replace(marker,'<script id="radin-mesh-runtime">'+mesh+'</script>'));
-NODE
+cat /tmp/radinvfx-mesh-engine.js > dist/src/mesh-engine.js
+printf '\\nwindow.RadinMesh=RadinMeshBundle;\\n' >> dist/src/mesh-engine.js
 cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
