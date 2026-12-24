@@ -10,9 +10,10 @@ cd "$ROOT"
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const wasmPath = 'public/wasm/radinvfx_core.wasm';
-const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
-const e = instance.exports;
+const wasmPath = 'public/wasm/radinvfx_core_bg.wasm';
+const { pathToFileURL } = await import('node:url');
+const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
+const e = await init(await fs.readFile(wasmPath));
 assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
 assert.equal(e.radinvfx_version(), 2, 'Rust ABI version mismatch');
 assert.equal(typeof e.radinvfx_integrate_physics_batch, 'function', 'Rust physics batch export missing');
@@ -40,9 +41,10 @@ NODE
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const wasmPath = 'public/wasm/radinvfx_core.wasm';
-const { instance } = await WebAssembly.instantiate(await fs.readFile(wasmPath), {});
-const e = instance.exports;
+const wasmPath = 'public/wasm/radinvfx_core_bg.wasm';
+const { pathToFileURL } = await import('node:url');
+const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
+const e = await init(await fs.readFile(wasmPath));
 for (const name of ['radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export']) assert.equal(typeof e[name], 'function', 'Missing WASM export ' + name);
 const xml = new TextEncoder().encode('<?xml version="1.0"?><roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_BinarySmoke</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">BinarySmokePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>');
 const input = e.radinvfx_alloc_bytes(xml.length);
@@ -77,7 +79,7 @@ cp src/button-icons.js dist/src/button-icons.js
 cp src/roblox-username.js dist/src/roblox-username.js
 cp src/creative-dock.js dist/src/creative-dock.js
 cat > dist/_headers <<'HEADERS'
-/wasm/*
+/wasm/*.wasm
   Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin
   Content-Type: application/wasm
@@ -89,5 +91,5 @@ printf '\nwindow.RadinCore=RadinCoreBundle;\n' >> dist/src/editor-core.js
 npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
 cat /tmp/radinvfx-mesh-engine.js > dist/src/mesh-engine.js
 printf '\nwindow.RadinMesh=RadinMeshBundle;\n' >> dist/src/mesh-engine.js
-cp public/wasm/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
+cp public/wasm/radinvfx_core_bg.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
