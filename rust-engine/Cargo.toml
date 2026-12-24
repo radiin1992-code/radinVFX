@@ -8,8 +8,7 @@ license = "MIT"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[dev-dependencies]
-# RBXM round-trip dependencies are only needed by native tests, not the browser WASM runtime.
+[dependencies]
 rbx_binary = "3.1.0"
 rbx_xml = "3.1.0"
 rbx_dom_weak = "4.3.0"
