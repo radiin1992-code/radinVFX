@@ -13,6 +13,15 @@ try {
   assert.ok(mesh.positions.every(Number.isFinite),type+" positions are finite");
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount),type+" indices are in range");
  }
+ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
+ assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
+ assert.ok(validReport.vertexCount>0&&validReport.triangleCount>0,"mesh validation reports geometry counts");
+ assert.ok(validReport.bounds.min.every(Number.isFinite)&&validReport.bounds.max.every(Number.isFinite),"mesh validation reports finite bounds");
+ const invalidReport=M.validateMeshData({positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,9]});
+ assert.equal(invalidReport.valid,false,"mesh validator rejects out-of-range indices");
+ assert.equal(invalidReport.invalidIndices,1,"mesh validator reports invalid index count");
+ const nonFiniteReport=M.validateMeshData({positions:[0,0,0,1,0,0,0,NaN,0],indices:[0,1,2]});
+ assert.equal(nonFiniteReport.valid,false,"mesh validator rejects non-finite vertex data");
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
