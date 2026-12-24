@@ -345,7 +345,7 @@ assert.ok(moduleScript.includes('function emitterSpawnPoint') && moduleScript.in
 assert.ok(moduleScript.includes("BLENDER WORKSPACE · PROCEDURAL MESH & SCULPT") && moduleScript.includes("Analyze Mesh · Python"), 'Mesh Engine 10 exposes expanded modeling controls and Python mesh analysis');
 assert.ok(source.includes("mirrorX") && source.includes("decimate") && source.includes("spherize") && source.includes("Mobius") && source.includes("Terrain"), 'Mesh Engine 10 includes advanced primitives and topology modifiers');
 assert.ok(moduleScript.includes("function deleteSelected()") && moduleScript.includes("item-delete") && source.includes("Delete selected"), 'selected objects can be deleted from hierarchy and toolbar');
-assert.ok(source.includes("radinvfx-button-icons-v1") && source.includes("#delete,.btn-danger") && source.includes("lobbyMcp:'⌘'"), 'buttons have contextual icons and destructive actions are red');
+assert.ok(iconsJs.includes('createElementNS(NS') && iconsJs.includes('paths={') && iconsJs.includes("b.classList.add('btn-danger')") && editorCss.includes('button.btn-danger'), 'buttons use semantic SVG icons and destructive actions remain visually distinct');
 
 
 assert.ok(source.includes('function persistLocalProject()') && source.includes('setInterval(()=>{if(!document.hidden)persistLocalProject()},8000)'), 'project autosave is enabled without serializing the full project every two seconds');
