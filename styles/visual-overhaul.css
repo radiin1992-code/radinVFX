@@ -1,0 +1,103 @@
+/* radinVFX visual system v4 — spatial panels, sculpted controls and high-contrast viewport */
+:root{
+ --rv-ink:#080e17;--rv-panel:#101b29;--rv-panel-raised:#172638;--rv-panel-edge:#2a4054;
+ --rv-text:#f2f8fb;--rv-muted:#91a7b6;--rv-cyan:#59e2df;--rv-violet:#9d91ff;
+ --rv-amber:#ffb36b;--rv-mint:#a7f3c1;--rv-danger:#ff7287;
+ --rv-glass:linear-gradient(145deg,rgba(23,39,57,.94),rgba(10,20,32,.96));
+ --rv-shadow:0 18px 48px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.045);
+ --rv-cut:18px 5px 18px 5px;
+}
+body{background:radial-gradient(ellipse at 50% 12%,#1a2a3d 0,#0a111c 48%,#070b12 100%)!important;color:var(--rv-text)!important}
+header{
+ height:62px!important;min-height:62px!important;padding:0 18px!important;
+ background:linear-gradient(90deg,rgba(9,17,28,.98),rgba(17,29,44,.96))!important;
+ border:0!important;border-bottom:1px solid rgba(89,226,223,.22)!important;
+ box-shadow:0 8px 30px #0005!important;backdrop-filter:blur(20px)
+}
+header strong{font-size:16px;letter-spacing:.09em;text-transform:uppercase}
+header strong b{color:var(--rv-cyan)!important;text-shadow:0 0 18px #59e2df55}
+header .actions{gap:8px!important}
+.layout{
+ height:calc(100dvh - 62px)!important;
+ grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(265px,305px)!important;
+ gap:12px!important;padding:12px!important;background:transparent!important
+}
+.panel{
+ min-width:0!important;margin:0!important;padding:14px!important;
+ background:var(--rv-glass)!important;border:1px solid var(--rv-panel-edge)!important;
+ border-radius:var(--rv-cut)!important;box-shadow:var(--rv-shadow)!important;
+ backdrop-filter:blur(18px);scrollbar-width:thin;scrollbar-color:#45677d transparent
+}
+.panel.right{border:1px solid var(--rv-panel-edge)!important}
+.panel h3{
+ display:flex;align-items:center;gap:9px;color:#8fb9c9!important;
+ font-size:10px!important;letter-spacing:.17em!important;padding:8px 10px;
+ margin:7px 0 12px!important;border-left:2px solid var(--rv-cyan);
+ background:linear-gradient(90deg,#59e2df13,transparent 85%);border-radius:3px 12px 12px 3px
+}
+.view{
+ overflow:hidden!important;border:1px solid #36576c!important;border-radius:26px 8px 26px 8px!important;
+ background:radial-gradient(ellipse at 50% 45%,#1c3446,#0b1522 72%)!important;
+ box-shadow:0 24px 70px #0006,inset 0 0 0 1px #ffffff08!important
+}
+.view canvas{touch-action:none}
+.toolbar{
+ top:14px!important;left:14px!important;right:14px!important;gap:7px!important;
+ padding:8px!important;width:max-content;max-width:calc(100% - 28px);
+ border:1px solid #45627888;border-radius:17px 5px 17px 5px;
+ background:rgba(7,16,27,.82);backdrop-filter:blur(16px);box-shadow:0 10px 28px #0006
+}
+button{
+ border:1px solid #36516a!important;border-radius:13px 4px 13px 4px!important;
+ background:linear-gradient(145deg,#20364a,#122236)!important;color:#eaf6fb!important;
+ box-shadow:0 4px 13px #02071155,inset 0 1px #ffffff0b!important;
+ transition:transform .16s ease,border-color .16s ease,filter .16s ease
+}
+button:hover{border-color:#59e2df!important;filter:brightness(1.13)}
+button.primary{
+ background:linear-gradient(120deg,#0e9fa8,#4e66c9 62%,#8c69dc)!important;
+ border-color:#72e8e1!important;box-shadow:0 7px 24px #22c5c533!important
+}
+button.tool-active,.toolbar button.tool-active{
+ color:#fff!important;background:linear-gradient(120deg,#087d88,#5556a9)!important;
+ border-color:#7af1e8!important;box-shadow:0 0 0 1px #59e2df66,0 0 20px #59e2df22!important
+}
+input:not([type=checkbox]):not([type=range]),select,textarea{
+ border:1px solid #38536b!important;border-radius:11px 4px 11px 4px!important;
+ background:#081421!important;color:#eef8fc!important;accent-color:var(--rv-cyan)
+}
+input:focus,select:focus,textarea:focus{outline:2px solid #59e2df66!important;border-color:var(--rv-cyan)!important}
+input[type=range]{accent-color:var(--rv-cyan)!important}
+.btn-icon{
+ width:16px!important;height:16px!important;flex:0 0 16px!important;
+ display:inline-block!important;vertical-align:-3px!important;margin-right:6px!important;
+ color:var(--rv-cyan)!important;filter:drop-shadow(0 0 4px #59e2df33)
+}
+.btn-icon path{stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.tools{gap:8px!important}
+.tools button{min-height:42px;border-radius:12px 4px 12px 4px!important}
+#creativeDock{
+ border:1px solid #45667a!important;border-radius:24px 7px 24px 7px!important;
+ background:linear-gradient(150deg,rgba(19,35,51,.98),rgba(8,17,29,.98))!important;
+ box-shadow:0 24px 70px #0009,inset 0 1px #ffffff10!important;backdrop-filter:blur(22px)
+}
+#creativeDock .dock-tabs button{border-radius:11px 4px 11px 4px!important}
+#creativeDock .dock-tabs button.active{background:linear-gradient(120deg,#0a8e9b,#6659bd)!important;border-color:#76eee5!important}
+.modal{backdrop-filter:blur(18px)}
+.modal>div,.modal .modal-card{border:1px solid #3c5a70!important;border-radius:24px 7px 24px 7px!important;background:var(--rv-glass)!important;box-shadow:0 28px 80px #000b!important}
+@media(min-width:961px){
+ .panel{height:calc(100% - 0px)!important}
+ .toolbar button{min-height:36px;padding:8px 11px!important}
+ .layout>.view{min-height:0}
+}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ header{height:54px!important;min-height:54px!important;padding:0 9px!important}
+ .layout{height:calc(100dvh - 54px)!important;padding:0!important;gap:0!important}
+ .view{border-radius:0!important;border:0!important}
+ .panel{border-radius:0!important}
+ .toolbar{top:9px!important;left:9px!important;right:9px!important;width:auto!important;max-width:none!important;padding:6px!important;border-radius:15px 4px 15px 4px!important;overflow-x:auto;flex-wrap:nowrap!important}
+ .toolbar button{flex:0 0 auto;min-height:40px!important}
+ #creativeDock{border-radius:22px 6px 0 0!important}
+ .btn-icon{width:17px!important;height:17px!important;flex-basis:17px!important}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
