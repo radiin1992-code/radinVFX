@@ -27,16 +27,17 @@ const robloxJs = await readFile(new URL('../src/roblox-username.js', import.meta
 const dockJs = await readFile(new URL('../src/creative-dock.js', import.meta.url), 'utf8');
 const rustEngine = await readFile(new URL('../rust-engine/src/lib.rs', import.meta.url), 'utf8');
 const pagesBuild = await readFile(new URL('../scripts/build-pages.sh', import.meta.url), 'utf8');
+const inlineScriptTags = [...html.matchAll(/<script\\b([^>]*)>/g)].filter(m=>!m[1].includes('src=')&&!m[1].includes('importmap'));
 const moduleScript = appJs;
 const source = [html,moduleScript,editorCss,visualCss,mobileCss,mobileController,lobbyJs,coreJs,meshJs,workspaceJs,iconsJs,robloxJs,dockJs].join('\\n');
 assert.ok(source.includes('type="module" src="/src/app.js"') && moduleScript.length > 250000, 'external editor module exists and is linked from the HTML shell');
 assert.ok(html.includes('href="/styles/visual-overhaul.css"') && visualCss.includes('spatial panels') && visualCss.includes('border-radius:26px 8px 26px 8px') && visualCss.includes('grid-template-columns:minmax(205px,245px) minmax(0,1fr) minmax(265px,305px)'), 'visual overhaul changes panel geometry, spacing, shape and workspace composition');
 assert.ok(iconsJs.includes('createElementNS(NS') && iconsJs.includes("setAttribute('viewBox','0 0 24 24')") && iconsJs.includes('b.closest(\'#radinMobileNav\')'), 'editor toolbar uses scalable SVG icons while preserving custom mobile icons');
-assert.ok(html.length < 60000 && !/<script(?![^>]*\\bsrc=)(?![^>]*\\btype="importmap")[^>]*>[\\s\\S]*?<\\/script>/i.test(html), 'HTML shell is compact and contains no inline application scripts');
+assert.ok(html.length < 60000 && inlineScriptTags.length===0, 'HTML shell is compact and contains no inline application scripts');
 assert.ok(rustEngine.includes('radinvfx_integrate_physics_batch') && moduleScript.includes('radinvfx_integrate_physics_batch'), 'browser particle simulation calls the Rust physics kernel');
 
 assert.ok(html.length < 60000, 'HTML shell stays below 60 KB after externalizing controllers and TypeScript engines');
-assert.ok(!/<script(?![^>]*\\bsrc=)(?![^>]*\\btype="importmap")[^>]*>[\\s\\S]*?<\\/script>/i.test(html), 'HTML shell contains no inline application scripts');
+assert.ok(inlineScriptTags.length===0, 'HTML shell contains no inline application scripts');
 for (const asset of ['lobby.js','editor-core.js','mesh-engine.js','workspace-layout.js','button-icons.js','roblox-username.js','creative-dock.js','app.js','mobile-shell.js']) assert.ok(html.includes('/src/'+asset), 'HTML shell must load external asset '+asset);
 assert.ok(pagesBuild.includes('cp src/lobby.js dist/src/lobby.js') && pagesBuild.includes('cp src/editor-core.js dist/src/editor-core.js') && pagesBuild.includes('cp src/mesh-engine.js dist/src/mesh-engine.js') && pagesBuild.includes('cp src/workspace-layout.js dist/src/workspace-layout.js') && pagesBuild.includes('cp src/button-icons.js dist/src/button-icons.js') && pagesBuild.includes('cp src/roblox-username.js dist/src/roblox-username.js') && pagesBuild.includes('cp src/creative-dock.js dist/src/creative-dock.js') && pagesBuild.includes('cp src/button-icons.js dist/src/button-icons.js'), 'Pages publishes every external browser controller');
 assert.ok(pagesBuild.includes('src/editor-core.ts --bundle') && pagesBuild.includes('dist/src/editor-core.js') && pagesBuild.includes('src/mesh-engine.ts --bundle') && pagesBuild.includes('dist/src/mesh-engine.js'), 'TypeScript engines compile to external JavaScript assets rather than inline HTML');
