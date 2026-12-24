@@ -323,7 +323,8 @@ local function createObject(data, model, warnings, refs)
 			return nil
 		end
 		local dragNode = findNode("Drag")
-		emitter.Drag = math.max(0, tonumber(dragNode and dragNode.amount) or tonumber(properties.drag) or 0)
+		local dragProperties = dragNode and (type(dragNode.properties) == "table" and dragNode.properties or dragNode) or {}
+		emitter.Drag = math.max(0, tonumber(dragProperties.amount) or tonumber(properties.drag) or 0)
 		emitter.LightEmission = math.clamp(tonumber(properties.lightEmission) or 0, 0, 1)
 		emitter.LightInfluence = math.clamp(tonumber(properties.lightInfluence) or 1, 0, 1)
 		emitter.Brightness = math.max(0, tonumber(properties.brightness) or 1)
@@ -344,20 +345,32 @@ local function createObject(data, model, warnings, refs)
 		emitter.ShapePartial = math.clamp(tonumber(properties.shapePartial) or 1, 0, 1)
 		emitter.Squash = numberSequence(properties.squash, 0, 0)
 		local sizeNode = findNode("SizeOverLife")
-		local sizeValues = properties.size
-		if sizeNode then sizeValues = { tonumber(sizeNode.startSize) or tonumber(properties.particleSize) or 0.12, tonumber(sizeNode.endSize) or 0 } end
+		local sizeProperties = sizeNode and (type(sizeNode.properties) == "table" and sizeNode.properties or sizeNode) or {}
+		local sizeValues = sizeProperties.sizeSequence or properties.size
+		if sizeNode and type(sizeValues) ~= "table" then sizeValues = { tonumber(sizeProperties.startSize) or tonumber(properties.particleSize) or 0.12, tonumber(sizeProperties.endSize) or 0 } end
 		emitter.Size = numberSequence(sizeValues or { properties.sizeStart or properties.particleSize or 0.12, properties.sizeEnd or 0.01 }, 0.12, 0.01)
 		local colorNode = findNode("ColorOverLife")
-		if colorNode then
-			emitter.Color = colorSequence({ colorNode.startColor or tint, colorNode.endColor or tint }, tint, tint)
+		local colorProperties = colorNode and (type(colorNode.properties) == "table" and colorNode.properties or colorNode) or {}
+		if colorNode and type(colorProperties.colorSequence) == "table" then
+			emitter.Color = colorSequence(colorProperties.colorSequence, tint, tint)
+		elseif colorNode then
+			emitter.Color = colorSequence({ colorProperties.startColor or tint, colorProperties.endColor or tint }, tint, tint)
 		elseif type(properties.colorSequence) == "table" then
 			emitter.Color = colorSequence(properties.colorSequence, tint, tint)
 		else
 			emitter.Color = ColorSequence.new(tint)
 		end
 		local alphaNode = findNode("AlphaOverLife")
+		local alphaProperties = alphaNode and (type(alphaNode.properties) == "table" and alphaNode.properties or alphaNode) or {}
 		local transparency = properties.transparency
-		if alphaNode then transparency = { 1 - (tonumber(alphaNode.startAlpha) or 1), 1 - (tonumber(alphaNode.endAlpha) or 0) } end
+		if alphaNode and type(alphaProperties.transparencySequence) == "table" then transparency = alphaProperties.transparencySequence
+		elseif alphaNode and type(alphaProperties.alphaSequence) == "table" then
+			transparency = {}
+			for _, key in ipairs(alphaProperties.alphaSequence) do
+				local value = type(key) == "table" and (tonumber(key.value or key.v) or 1) or tonumber(key) or 1
+				if type(key) == "table" then table.insert(transparency, { time = key.time, value = 1 - value }) else table.insert(transparency, 1 - value) end
+			end
+		elseif alphaNode then transparency = { 1 - (tonumber(alphaProperties.startAlpha) or 1), 1 - (tonumber(alphaProperties.endAlpha) or 0) }
 		emitter.Transparency = numberSequence(transparency or { properties.transparencyStart or 0, properties.transparencyEnd or 1 }, 0, 1)
 		local rows = math.clamp(math.floor(tonumber(properties.flipbookRows) or 1), 1, 64)
 		local columns = math.clamp(math.floor(tonumber(properties.flipbookColumns) or 1), 1, 64)
