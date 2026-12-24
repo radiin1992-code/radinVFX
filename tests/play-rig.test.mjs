@@ -4,7 +4,8 @@ import {spawnSync} from 'node:child_process';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const appJs = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-const source = html + '\\n' + appJs;
+const robloxJs = await readFile(new URL('../src/roblox-username.js', import.meta.url), 'utf8');
+const source = html + '\\n' + appJs + '\\n' + robloxJs;
 assert.ok(html.includes('type="module" src="/src/app.js"'), 'editor must load its single external module script');
 const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: appJs, encoding: 'utf8'});
 assert.equal(syntax.status, 0, 'editor module must parse: ' + syntax.stderr);
