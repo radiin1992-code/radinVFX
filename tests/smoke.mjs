@@ -13,6 +13,8 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
+const mobileCss = await readFile(new URL('../styles/mobile-shell.css', import.meta.url), 'utf8');
+const mobileController = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
 const moduleScript = html.match(/<script type="module">([\s\S]*?)<\/script>/)?.[1];
 assert.ok(moduleScript, 'module script exists');
 assert.ok(html.includes('id="cloudStatus"') && moduleScript.includes('async function checkCloudGateway()') && moduleScript.includes("fetch(API_BASE+'/gateway-health'"), 'lobby reports live Cloudflare gateway health');
@@ -22,8 +24,10 @@ assert.ok(html.includes('id="lobby"') && html.includes('id="lobbyEnter"') && htm
 assert.ok(html.includes('id="versionsBtn"') && html.includes('id="mobVersions"') && html.includes('id="versionsModal"') && html.includes('id="versionsList"'), 'cloud version manager is accessible on desktop and mobile');
 assert.ok(html.includes("https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/resolve-username") && html.includes("https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/avatar-thumbnail") && html.includes("API_BASE+'/api/roblox/avatar3d"), 'Roblox profile, thumbnail and 3D avatar requests use absolute Cloudflare URLs for APK/WebView compatibility');
 assert.ok(html.includes('Cannot reach the radinVFX Cloudflare service') && html.includes('Avatar thumbnail unavailable; profile selection is still valid'), 'avatar lookup reports network failures clearly without treating thumbnail failure as username failure');
-assert.ok(html.includes('RADINVFX MOBILE REWORK') && html.includes('(max-height: 600px) and (pointer: coarse)') && html.includes('body.mobile-dock-open #creativeDock') && html.includes('.layout>.panel.mobile-open'), 'mobile layout handles narrow landscape Android WebViews and exposes panel/dock drawers');
-assert.ok(html.includes('id="mobTimeline"') && html.includes('id="mobVfx"') && html.includes('id="mobBlender"') && html.includes('id="mobSave"') && html.includes('radinvfx-mobile-navigation-v2'), 'mobile navigation exposes Timeline, VFX, Blender, Save and functional panel toggles');
+assert.ok(html.includes('href="/styles/mobile-shell.css"') && html.includes('src="/src/mobile-shell.js"'), 'mobile design system and controller are split into external source files');
+assert.ok(mobileCss.includes('MOBILE NATIVE SHELL') && mobileCss.includes('orientation:landscape') && mobileCss.includes('env(safe-area-inset-bottom)') && mobileCss.includes('.layout>.panel.mobile-open') && mobileCss.includes('body.mobile-dock-open #creativeDock'), 'mobile UI supports portrait, landscape, safe areas, drawers and bottom-sheet creative workspace');
+assert.ok(html.includes('id="radinMobileNav"') && html.includes('data-action="create"') && html.includes('data-action="vfx"') && html.includes('data-action="animate"') && html.includes('data-action="model"') && html.includes('id="mobMcp"') && (html.match(/<svg viewBox="0 0 24 24"/g)||[]).length>=7, 'mobile navigation uses a redesigned icon set for Scene, Create, VFX, Animate, Model, Props and MCP');
+assert.ok(mobileController.includes("case 'create':panel('create')") && mobileController.includes("case 'vfx':openDock('vfx')") && mobileController.includes("case 'animate':openDock('timeline')") && mobileController.includes("case 'model':") && mobileController.includes("addClose(p)"), 'mobile navigation opens working creation, VFX, animation, modeling and closable property sheets');
 
 assert.ok(moduleScript.includes("async function versionRequest(path,options={})") && moduleScript.includes("async function createCloudVersion(label)") && moduleScript.includes("/api/versions/"), 'version manager calls authenticated cloud create, list, restore and delete APIs');
 assert.ok(moduleScript.includes("Automatic checkpoint") && moduleScript.includes("Manual save · ") && moduleScript.includes("Before restore · "), 'cloud version history supports automatic checkpoints, manual saves and pre-restore safety snapshots');
