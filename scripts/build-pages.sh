@@ -73,6 +73,7 @@ try {
 NODE
 
 mkdir -p dist/wasm dist/styles dist/src
+cp index.html dist/index.html
 cp styles/editor.css dist/styles/editor.css
 cp styles/mobile-shell.css dist/styles/mobile-shell.css
 cp styles/visual-overhaul.css dist/styles/visual-overhaul.css
