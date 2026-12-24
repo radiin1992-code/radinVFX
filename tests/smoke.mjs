@@ -167,7 +167,7 @@ assert.equal(bakedCanvas.width,1024,'local flipbook canvas width');
 assert.equal(bakedCanvas.height,1024,'local flipbook canvas height');
 
 assert.ok(html.includes('function bakeSequence(values,t') && html.includes('bakeColorSequence(p.colorSequence') && html.includes("case'VelocityOverLife'") && html.includes("case'RotationOverLife'") && html.includes("if(node.type==='PlaneCollision')") && html.includes('const step=dt*clamp(Number(p.timeScale??1),0,1)'), 'local flipbook bake respects multi-point curves, velocity/rotation graph nodes, plane collisions and time scaling');
-assert.ok(html.includes('entry?.time??i/(values.length-1)') && html.includes('Array.isArray(n.alphaSequence)?bakeSequence(n.alphaSequence') && html.includes("case'Cylinder'") && html.includes("Math.pow(clamp(val('scale',1),0,10),step)"), 'local flipbook respects non-uniform keyframe times, alpha sequences, cylinder emission and scaled velocity integration');
+assert.ok(html.includes('entry?.time??i/(values.length-1)') && html.includes('Array.isArray(n.alphaSequence)?bakeSequence(n.alphaSequence') && html.includes("shape==='Cylinder'") && html.includes("Math.pow(clamp(val('scale',1),0,10),step)"), 'local flipbook respects non-uniform keyframe times, alpha sequences, cylinder emission and scaled velocity integration');
 const sequenceStart=moduleScript.indexOf('function bakeSequence('),sequenceEnd=moduleScript.indexOf('function bakeFlipbook(',sequenceStart);
 const sequenceContext={clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),bakeColor:(a,b,t)=>({a,b,t})};
 vm.runInNewContext(moduleScript.slice(sequenceStart,sequenceEnd)+'\nthis.bakeSequence=bakeSequence;this.bakeColorSequence=bakeColorSequence;',sequenceContext);
