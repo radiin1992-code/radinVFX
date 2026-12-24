@@ -544,11 +544,8 @@ let rustCore=null,rustCoreReady=false;
 async function initRustCore(){
   const status=document.querySelector('#rustStatus');
   try{
-    const response=await fetch('https://radinvfx-studio.pages.dev/wasm/radinvfx_core.wasm',{cache:'no-store'});
-    if(!response.ok)throw Error('WASM asset HTTP '+response.status);
-    const bytes=await response.arrayBuffer();
-    const result=await WebAssembly.instantiate(bytes,{});
-    const core=result.instance.exports;
+    const wasmModule=await import('/wasm/radinvfx_core.js');
+    const core=await wasmModule.default(new URL('/wasm/radinvfx_core_bg.wasm',location.href));
     if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||core.radinvfx_version()!==2)throw Error('Unsupported Rust core ABI');
     rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit'};
     if(status){status.textContent='ONLINE · Rust WASM v2 · GPU-friendly particle physics batches';status.style.color='#7ce6b2'}
