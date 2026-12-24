@@ -116,3 +116,11 @@
  .roblox-gate-footer span:nth-child(2){display:none!important}
 }
 @keyframes rv-sheet-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){
+ .rv-panel-close{position:sticky!important;top:-9px!important;z-index:6!important;display:grid!important;place-items:center!important;float:right!important;width:37px!important;min-width:37px!important;height:37px!important;min-height:37px!important;margin:-7px -5px 2px 8px!important;padding:0!important;border-radius:12px 4px 12px 4px!important;background:#29445b!important;border-color:#58758e!important;color:#e8faff!important;font-size:23px!important;line-height:1!important}
+ .rv-dock-close{position:absolute!important;z-index:5!important;top:7px!important;right:9px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:11px 4px 11px 4px!important;background:#263f57!important;font-size:21px!important}
+ #creativeDock .dock-tabs{padding-right:48px!important}
+ .mobile button:focus-visible,.toolbar button:focus-visible,.panel button:focus-visible{outline:2px solid #6ff5e8!important;outline-offset:2px!important}
+ .panel .tools button:active{border-color:#6ceee4!important}
+}
