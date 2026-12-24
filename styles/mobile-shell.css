@@ -124,3 +124,5 @@
  .mobile button:focus-visible,.toolbar button:focus-visible,.panel button:focus-visible{outline:2px solid #6ff5e8!important;outline-offset:2px!important}
  .panel .tools button:active{border-color:#6ceee4!important}
 }
+
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){#mobVersions{display:none!important}}
