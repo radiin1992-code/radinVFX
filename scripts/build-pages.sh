@@ -94,9 +94,9 @@ HEADERS
 # Compile TypeScript engines as external browser assets; keep HTML as a small document shell.
 npx --yes esbuild@0.25.5 src/editor-core.ts --bundle --format=iife --global-name=RadinCoreBundle --outfile=/tmp/radinvfx-editor-core.js
 cat /tmp/radinvfx-editor-core.js > dist/src/editor-core.js
-printf '\\nwindow.RadinCore=RadinCoreBundle;\\n' >> dist/src/editor-core.js
+printf '\nwindow.RadinCore=RadinCoreBundle;\n' >> dist/src/editor-core.js
 npx --yes esbuild@0.25.5 src/mesh-engine.ts --bundle --format=iife --global-name=RadinMeshBundle --outfile=/tmp/radinvfx-mesh-engine.js
 cat /tmp/radinvfx-mesh-engine.js > dist/src/mesh-engine.js
-printf '\\nwindow.RadinMesh=RadinMeshBundle;\\n' >> dist/src/mesh-engine.js
+printf '\nwindow.RadinMesh=RadinMeshBundle;\n' >> dist/src/mesh-engine.js
 cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
