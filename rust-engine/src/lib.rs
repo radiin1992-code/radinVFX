@@ -35,7 +35,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 2 }
+pub extern "C" fn radinvfx_version() -> u32 { 3 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -170,6 +170,62 @@ pub unsafe extern "C" fn radinvfx_rbxm_export(
     binary.len() as isize
 }
 
+
+/// Convert a Roblox place XML document into a genuine binary RBXL.
+/// The top-level DataModel must contain a Workspace service. The generated
+/// binary is decoded again before bytes are returned to the browser.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_rbxl_export(
+    input_ptr: *const u8,
+    input_len: usize,
+    output_ptr: *mut u8,
+    output_capacity: usize,
+) -> isize {
+    use std::io::Cursor;
+
+    if input_ptr.is_null() || output_ptr.is_null()
+        || input_len == 0 || input_len > MAX_RBX_XML_BYTES
+        || output_capacity == 0 || output_capacity > MAX_RBXM_BYTES {
+        return -1;
+    }
+
+    let input = core::slice::from_raw_parts(input_ptr, input_len);
+    let xml = match std::str::from_utf8(input) {
+        Ok(value) => value,
+        Err(_) => return -2,
+    };
+    if !xml.contains("<Item class=\"Workspace\"") {
+        return -9;
+    }
+    let dom = match rbx_xml::from_str_default(xml) {
+        Ok(value) => value,
+        Err(_) => return -3,
+    };
+    let roots = dom.root().children().to_vec();
+    if roots.is_empty() {
+        return -4;
+    }
+
+    let mut binary = Vec::new();
+    if rbx_binary::to_writer(&mut binary, &dom, &roots).is_err() {
+        return -5;
+    }
+    if binary.len() > output_capacity || binary.len() > MAX_RBXM_BYTES {
+        return -6;
+    }
+
+    let verified = match rbx_binary::from_reader(Cursor::new(binary.as_slice())) {
+        Ok(value) => value,
+        Err(_) => return -7,
+    };
+    if verified.root().children().is_empty() {
+        return -8;
+    }
+
+    core::ptr::copy_nonoverlapping(binary.as_ptr(), output_ptr, binary.len());
+    binary.len() as isize
+}
+
 #[cfg(test)]
 mod tests {
     use super::{integrate_slice, integrate_physics_slice};
@@ -203,6 +259,21 @@ mod tests {
         assert!(bytes.len() > 32);
         let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXM should decode");
         assert!(!decoded.root().children().is_empty());
+    }
+
+
+    #[test]
+    fn writes_and_reads_real_binary_rbxl_from_workspace_xml() {
+        let xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties><Item class="Model" referent="RBX_MODEL"><Properties><string name="Name">radinVFX_Place</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">PlacePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></Item></roblox>"#;
+        let dom = rbx_xml::from_str_default(xml).expect("RBXL XML should parse");
+        let roots = dom.root().children().to_vec();
+        assert!(!roots.is_empty(), "place must contain a Workspace service");
+        let mut bytes = Vec::new();
+        rbx_binary::to_writer(&mut bytes, &dom, &roots).expect("RBXL serialization should succeed");
+        assert!(bytes.len() > 32);
+        let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXL should decode");
+        assert!(!decoded.root().children().is_empty(), "decoded place must contain services");
     }
 
     #[test]
