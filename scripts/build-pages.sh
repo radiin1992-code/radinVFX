@@ -126,5 +126,15 @@ assert.ok(sample.vertexCount > 0 && sample.triangleCount > 0, 'Mesh engine smoke
 assert.equal(context.window.RadinMesh.validateMeshData(sample).valid, true);
 console.log('TypeScript browser engines compiled and smoke-tested (native esbuild not required).');
 NODE
-cp public/wasm/radinvfx_core_bg.wasm dist/wasm/radinvfx_core.wasm
+cp public/wasm/radinvfx_core.js dist/wasm/radinvfx_core.js
+cp public/wasm/radinvfx_core_bg.wasm dist/wasm/radinvfx_core_bg.wasm
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const js = await fs.readFile('dist/wasm/radinvfx_core.js', 'utf8');
+const wasm = await fs.readFile('dist/wasm/radinvfx_core_bg.wasm');
+assert.ok(js.includes('radinvfx_core_bg.wasm'), 'WASM JavaScript bindings must load the adjacent binary');
+assert.ok(wasm.length > 1024 && wasm.subarray(0,4).equals(Buffer.from([0,97,115,109])), 'Published WASM binary must have a valid WebAssembly header');
+console.log('Pages WASM assets copied and verified at the exact browser import paths.');
+NODE
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
