@@ -7,13 +7,15 @@ const oauthServer = await readFile(new URL('../mcp/oauth.js', import.meta.url), 
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 
-assert.ok(html.includes('radinVFX') && html.includes('SCENE VIEWPORT'), 'fresh mobile-first HTML shell exists');
-assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html.includes('safe-area-inset-bottom'), 'HTML shell accounts for Android viewport and safe areas');
-assert.ok(html.includes('ANDROID TOUCH WORKSPACE') && html.includes('@media(max-width:760px)'), 'HTML shell includes phone-first layout');
-assert.ok(html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev') && html.includes('/health'), 'new UI retains a real Cloudflare gateway health check');
+assert.ok(html.includes('radinVFX') && html.includes('id="lobby"') && html.includes('id="v"'), 'complete editor and lobby DOM are bundled into one HTML file');
+assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html.includes('safe-area-inset-bottom'), 'HTML supports Android safe areas and viewport sizing');
+assert.ok(!/<link\\b[^>]*href="\\/styles\\//.test(html) && !/<script\\b[^>]*src="\\/src\\//.test(html), 'standalone HTML has no local CSS or JS file dependencies');
+assert.ok(html.includes('data-bundled-from="styles/mobile-shell.css"') && html.includes('data-bundled-from="styles/visual-overhaul.css"'), 'mobile-first and visual-overhaul styles are inlined');
+assert.ok(html.includes('id="lobbyMcp"') && html.includes('id="mcpUrlField"'), 'MCP connection UI is present');
+assert.ok(html.includes("import(API_BASE+'/wasm/radinvfx_core.js')") && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
 assert.ok(mcpServer.includes("'/mcp'") && mcpServer.includes('StreamableHTTPServerTransport'), 'Node MCP server and Streamable HTTP transport remain present');
 assert.ok(oauthServer.includes('registerOAuthRoutes'), 'MCP OAuth implementation remains present');
 assert.ok(edgeMcp.includes('tools/list') && edgeMcp.includes('tools/call'), 'Cloudflare edge MCP tools remain present');
 assert.ok(cloudflareWorker.includes('cloudflare-edge') && cloudflareWorker.includes('proxyToPagesMcp'), 'Cloudflare gateway worker remains present');
 
-console.log('radinVFX clean HTML shell and preserved MCP infrastructure smoke tests passed.');
+console.log('radinVFX standalone Android HTML and preserved MCP infrastructure smoke tests passed.');
