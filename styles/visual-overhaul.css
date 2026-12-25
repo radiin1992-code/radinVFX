@@ -543,3 +543,47 @@ input[type=range],input[type=checkbox]{accent-color:#a5f05b!important}
  .layout>.panel{bottom:calc(59px + env(safe-area-inset-bottom))!important;height:min(84dvh,500px)!important}
  .toolbar button{min-height:27px!important;height:27px!important}
 }
+
+
+/* BLOCKFORGE TYPE PASS — apply the block-editor typography to the WORKSPACE,
+   not only the lobby. Keep the 3D canvas itself untouched. */
+:root{
+ --rv-ui-font:'IBM Plex Mono',ui-monospace,monospace;
+ --rv-ui-display:'Silkscreen','IBM Plex Mono',monospace;
+}
+header,.layout,.layout *,
+.view,.view *,
+.toolbar,.toolbar *,
+.panel,.panel *,
+.mobile,.mobile *,
+#creativeDock,#creativeDock *,
+.modal,.modal *,
+.dialog,.dialog *,
+.rv-quickbar,.rv-quickbar *,
+.timelineBox,.timelineBox *,
+.graphNode,.graphNode *,
+.status,.hint,.play-hint,.play-controls{
+ font-family:var(--rv-ui-font)!important;
+ font-variant-ligatures:none!important;
+}
+.layout h1,.layout h2,.layout h3,.layout h4,
+.panel h3,.toolbar .section-title,
+#creativeDock h2,#creativeDock h3,
+.dialog h1,.dialog h2,.dialog h3{
+ font-family:var(--rv-ui-display)!important;
+ letter-spacing:0!important;
+}
+.layout button,.layout input,.layout select,.layout textarea,
+header button,.mobile button,.toolbar button,
+#creativeDock button,#creativeDock input,#creativeDock select,
+.dialog button,.dialog input,.dialog select,
+.rv-quickbar button,.rv-quickbar input{
+ font-family:var(--rv-ui-font)!important;
+ font-weight:600!important;
+ letter-spacing:0!important;
+}
+.panel label,.panel p,.panel small,.panel span,
+#creativeDock label,#creativeDock p,#creativeDock small,
+.timelineBox label,.graphNode label{
+ font-family:var(--rv-ui-font)!important;
+}
