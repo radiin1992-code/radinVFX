@@ -222,7 +222,20 @@ export default {
         checkedAt: new Date().toISOString()
       }, { status: ready ? 200 : 503, headers: decorateHeaders({}, true) });
     }
-    if (path === "/mcp") return proxyToPagesMcp(request);
+    if (path === "/mcp" || path.startsWith("/mcp/")) {
+      // Token-in-path support for MCP clients that only accept a URL.
+      // The token is forwarded as a Bearer credential; upstream always receives /mcp.
+      const pathToken = path.startsWith("/mcp/") ? decodeURIComponent(path.slice(5)) : "";
+      if (pathToken) {
+        if (pathToken.includes("/") || pathToken.length > 4096) {
+          return Response.json({ error: "Invalid MCP credential path" }, { status: 400, headers: decorateHeaders({}, true) });
+        }
+        const headers = new Headers(request.headers);
+        if (!headers.has("authorization")) headers.set("Authorization", "Bearer " + pathToken);
+        return proxyToPagesMcp(new Request(request, { headers }));
+      }
+      return proxyToPagesMcp(request);
+    }
     if (routesToRender(path)) {
       try {
         return await oauthRequest(request, path, env);
