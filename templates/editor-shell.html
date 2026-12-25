@@ -207,6 +207,7 @@
 <script type="module" src="/src/app.js"></script><!-- MCP combined URL copy enabled; gateway query token support -->
 
 <script src="/src/workspace-layout.js"></script>
+<script src="/src/quick-actions.js"></script>
 <style id="radinvfx-layout-overhaul">
 /* RADINVFX STUDIO — LAYOUT OVERHAUL / ORIENTATION SAFE */
 :root{--left-width:252px;--right-width:292px;--dock-height:58px;--ui-glass:rgba(15,21,34,.92)}
@@ -648,6 +649,29 @@ header .actions button{min-width:42px!important;min-height:24px!important;paddin
  .toolbar button{padding-left:7px!important;padding-right:7px!important}
  .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Context-first editing: make the common action one tap away. */
+.rv-quickbar{position:absolute;z-index:24;left:8px;right:8px;top:58px;display:none;align-items:center;gap:6px;max-width:100%;padding:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;border:1px solid #536c88;background:#091522f5;color:#edf6ff;border-radius:12px;box-shadow:0 8px 26px #0009;backdrop-filter:blur(16px)}
+.rv-quickbar::-webkit-scrollbar{display:none}.rv-quickbar.visible{display:flex}
+.rv-quickbar-title{flex:0 0 auto;color:#80e7e2;font-size:9px;font-weight:800;letter-spacing:.1em}
+.rv-quickbar-name{flex:1 1 95px;min-width:76px;width:110px;height:34px!important;min-height:34px!important;padding:5px 8px!important;font-size:11px!important}
+.rv-quickbar button{flex:0 0 auto;min-height:34px;height:34px;padding:5px 10px;font-size:10px;border-radius:8px 3px 8px 3px}
+.rv-quickbar button.danger,.rv-quickbar button[data-quick="delete"]{background:#7f202b!important;border-color:#ff6574!important;color:#fff!important}
+.rv-panel-close{display:none}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ .rv-quickbar{top:55px;left:6px;right:6px;gap:4px;padding:5px;background:#071321f7;border-color:#526d89}
+ .rv-quickbar-title{font-size:8px}
+ .rv-quickbar-name{flex:1 0 84px;max-width:120px;font-size:10px!important}
+ .rv-quickbar button{min-height:36px;height:36px;padding:5px 9px;font-size:10px}
+ .rv-panel-close{position:sticky!important;top:-10px!important;z-index:9!important;display:block!important;float:right!important;min-height:34px!important;height:34px!important;margin:0 0 4px 8px!important;padding:5px 11px!important;background:#263a51!important;border:1px solid #6b819a!important;color:#fff!important}
+ .layout>.panel{scroll-padding-top:45px}
+ .panel .tools button,.panel .treeActions button,.panel .field button{touch-action:manipulation}
+}
+@media(max-width:960px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+ .rv-quickbar{top:43px;max-width:calc(100% - 12px)}
+}
+@media(min-width:961px){.rv-quickbar{left:12px;right:auto;max-width:min(780px,calc(100% - 24px));top:12px}}
 
 </style>
 </body></html>
