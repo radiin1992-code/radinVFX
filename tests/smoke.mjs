@@ -50,3 +50,9 @@ assert.ok(appController.includes('newProjectModal.classList.add(\'open\')') && a
 assert.ok(html.includes('id="newProjectModal"') && html.includes('id="newProjectName"') && html.includes('id="createNewProject"'), 'New Project dialog is included in the editor shell');
 assert.ok(html.includes('id="activeProjectName"'), 'active project name is visible in the editor header');
 assert.ok(html.includes('.rv-project-dialog') && html.includes('BLOCK WORKSPACE FINISH') && html.includes('--rv-block-font'), 'block typography and custom project dialog styling are bundled');
+
+assert.ok(html.indexOf('id="newProjectModal"')>html.indexOf('id="lobby"') && html.indexOf('id="newProjectModal"')>html.lastIndexOf('</div>',html.indexOf('<script src="/src/lobby.js"></script>')), 'New Project dialog is outside the hidden lobby so it opens from the editor');
+assert.ok(html.includes('id="viewportGridFallback"') && html.includes('id="viewportBootStatus"'), 'viewport has a visible diagnostic grid when WebGL/module startup fails');
+assert.ok(appController.includes("const viewport=document.querySelector('.view'),rect=viewport?.getBoundingClientRect()") && appController.includes("renderer.render(scene,camera);const bootStatus"), 'viewport sizing and first frame are driven by the actual view bounds before optional UI startup');
+assert.ok(lobbyController.includes("3D ENGINE ERROR") && lobbyController.includes("3D ENGINE DID NOT START"), 'editor exposes module startup failures instead of leaving a silent blank viewport');
+assert.ok(html.includes('body *:not(canvas):not(svg):not(path)') && html.includes('--rv-block-font'), 'block typography applies globally across editor controls and text');
