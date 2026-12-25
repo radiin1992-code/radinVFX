@@ -622,3 +622,33 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 .rv-project-dialog *{font-family:var(--rv-block-font)!important}
 .rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important}
 @media(max-width:960px),(max-height:600px) and (pointer:coarse){.view{height:100%!important}.view>canvas#v{position:absolute!important;inset:0!important}}
+
+
+/* BLOCK TOOLKIT — chunky voxel controls; keep the app's original typeface. */
+body *:not(canvas):not(svg):not(path){font-family:inherit!important}
+.tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+.tools .block-tool{
+ min-height:58px!important;display:flex!important;flex-direction:column!important;
+ align-items:center!important;justify-content:center!important;gap:4px!important;
+ padding:7px 4px!important;border:1px solid #54738b!important;border-radius:3px!important;
+ background:linear-gradient(180deg,#263f55 0%,#172b3d 100%)!important;
+ color:#e7f6ff!important;box-shadow:0 4px 0 #07111c,0 5px 9px #0007!important;
+ text-transform:uppercase!important;font-weight:900!important;letter-spacing:.08em!important;
+ font-size:10px!important;line-height:1.15!important;transition:transform .08s,box-shadow .08s!important
+}
+.tools .block-tool:active{transform:translateY(3px)!important;box-shadow:0 1px 0 #07111c!important}
+.tools .block-tool-cube{background:linear-gradient(180deg,#2c665f,#19423f)!important;border-color:#65c7ad!important;color:#eafff8!important}
+.tool-cube-glyph{display:grid;place-items:center;min-width:28px;height:25px;padding:0 4px;
+ background:#0b1a27;border:1px solid #6b91a8;color:#8ce4d6;font-size:17px;line-height:1;
+ box-shadow:2px 2px 0 #030a11!important}
+.toolbar .block-tool-action{min-width:55px!important;min-height:36px!important;
+ border:1px solid #54738b!important;border-radius:3px!important;
+ background:linear-gradient(180deg,#263f55,#142638)!important;
+ color:#e8f7ff!important;box-shadow:0 3px 0 #050d16!important;
+ text-transform:uppercase!important;font-weight:900!important;letter-spacing:.06em!important;font-size:9px!important}
+.toolbar .block-tool-action.tool-active{background:linear-gradient(180deg,#43c9b8,#218b85)!important;
+ color:#061b20!important;border-color:#8bfff0!important;box-shadow:0 3px 0 #10504e!important}
+.treeActions button,.item-delete{border-radius:3px!important;border:1px solid #4d6d86!important;
+ box-shadow:0 3px 0 #050d16!important;text-transform:uppercase!important;font-weight:900!important}
+.item{border-radius:2px!important;border-left:3px solid #4b9b9b!important}
+.item.active{background:#183849!important;border-left-color:#72e4d2!important;box-shadow:inset 0 0 0 1px #72e4d244!important}
