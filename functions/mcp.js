@@ -180,14 +180,21 @@ function validateClip(clip,scene){
 }
 
 export async function onRequest({request,env}){
- const headers={'mcp-protocol-version':'2025-03-26','access-control-allow-origin':'*'};
- if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'Authorization,Content-Type,Accept,Mcp-Protocol-Version'}});
- const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401,{'www-authenticate':'Bearer resource_metadata="https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource", scope="mcp:tools"'});
- if(request.method!=='POST')return json({error:'MCP requires POST'},405);
+ const supportedVersions=['2025-11-25','2025-06-18','2025-03-26'];
+ const requestedHeader=request.headers.get('mcp-protocol-version');
+ const headersFor=version=>({'mcp-protocol-version':version,'access-control-allow-origin':'*','cache-control':'no-store'});
+ const corsHeaders={'access-control-allow-origin':'*','access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'Authorization,Content-Type,Accept,Mcp-Protocol-Version','access-control-max-age':'86400'};
+ if(request.method==='OPTIONS')return new Response(null,{status:204,headers:corsHeaders});
+ if(request.method!=='POST')return json({error:'MCP requires POST'},405,corsHeaders);
  let q={};
+ try{q=await request.json()}catch{return json({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}},400,corsHeaders)}
+ const requestedBody=q?.method==='initialize'?q?.params?.protocolVersion:null;
+ const protocolVersion=supportedVersions.includes(requestedBody)?requestedBody:(supportedVersions.includes(requestedHeader)?requestedHeader:supportedVersions[0]);
+ const headers=headersFor(protocolVersion);
+ const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:q.id??null,error:{code:-32001,message:'Unauthorized'}},401,{...headers,'www-authenticate':'Bearer resource_metadata="https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource", scope="mcp:tools"'});
  try{
-  q=await request.json();const m=q.method,p=q.params||{};let result=null;
-  if(m==='initialize')result={protocolVersion:p.protocolVersion||'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.1.0'}};
+  const m=q.method,p=q.params||{};let result=null;
+  if(m==='initialize')result={protocolVersion,capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.2.0'}};
   else if(m==='ping')result={};
   else if(m==='tools/list')result={tools};
   else if(m==='notifications/initialized')return new Response(null,{status:202,headers});
