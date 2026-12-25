@@ -708,7 +708,7 @@ input[type=checkbox]{accent-color:var(--rv-accent)!important}
  <button type="button" id="mobVersions" data-action="versions" hidden aria-hidden="true">Versions</button>
 </nav>
 <div class="modal" id="versionsModal"><div class="dialog versions-dialog"><h3 style="margin-top:0">Project Version History</h3><p id="versionsStatus">Connect MCP to access cloud backups.</p><div class="version-create"><input id="versionLabel" maxlength="80" placeholder="Checkpoint name (optional)"><button id="createVersion" class="primary">＋ Create checkpoint</button></div><div id="versionsList" class="versions-list"></div><div class="buttons"><button id="connectVersions">Connect MCP</button><button id="refreshVersions">Refresh</button><button id="closeVersions">Close</button></div></div></div>
-<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><input id="mcpUrlField" readonly placeholder="Full MCP URL will appear here"><div class="buttons"><button class="primary" id="copyFullUrl">Copy MCP URL + token</button><button id="copyToken">Copy token</button><button id="copyEndpoint">Copy full URL</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
+<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><input id="mcpUrlField" readonly placeholder="Full MCP URL will appear here"><div class="buttons"><button class="primary" id="copyFullUrl">Copy connection details</button><button id="copyToken">Copy project token</button><button id="copyEndpoint">Copy MCP endpoint</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
 <div class="modal" id="robloxAuthModal"><div class="dialog roblox-dialog"><h3 style="margin-top:0">Choose Roblox Avatar</h3><p class="roblox-note">Enter a public Roblox username to load its avatar in Play mode. This does not log in, change, or access the account.</p><label for="robloxUsername" class="roblox-note">Roblox Username</label><input id="robloxUsername" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. Builderman"><div class="buttons"><button id="robloxStart" class="primary">Find Avatar</button><button id="robloxSignOut">Clear Selection</button><button id="robloxClose">Close</button></div><div id="robloxStatus" class="status">Username lookup only · no password or sign-in.</div></div></div>
 <script >
 
@@ -780,14 +780,18 @@ input[type=checkbox]{accent-color:var(--rv-accent)!important}
     const button=event.target.closest('#copyFullUrl,#copyEndpoint');
     if(!button) return;
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
+    const endpoint='https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp';
+    const preview=$('#mcpUrlField'); if(preview) preview.value=endpoint;
+    if(button.id==='copyEndpoint') {
+      if(await radinCopyText(endpoint)) setStatus('MCP endpoint copied. The project token is never placed in the URL.');
+      else { if(preview){preview.focus();preview.select();preview.setSelectionRange(0,preview.value.length);} setStatus('Automatic copy is blocked. The endpoint is selected above; copy it from the phone selection menu.'); }
+      return;
+    }
     const token=$('#tokenField')?.value?.trim();
-    if(!token) { setStatus('There is no token to copy yet. Tap New link first.'); return; }
-    const full=new URL('https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp');
-    full.searchParams.set('access_token',token);
-    const fullUrl=full.toString();
-    const preview=$('#mcpUrlField'); if(preview) preview.value=fullUrl;
-    if(await radinCopyText(fullUrl)) setStatus('Full MCP URL + access token copied. Keep this link private.');
-    else { if(preview){preview.focus();preview.select();preview.setSelectionRange(0,preview.value.length);} setStatus('Automatic copy is blocked by this browser. The full URL is selected above; use Copy from the phone selection menu.'); }
+    if(!token) { setStatus('There is no project token to include yet. Tap New link first.'); return; }
+    const details='MCP endpoint: '+endpoint+'\nProject token (paste only on the radinVFX OAuth approval page): '+token;
+    if(await radinCopyText(details)) setStatus('Connection details copied. The token is separate from the URL; keep it private and paste it only on radinVFX OAuth approval.');
+    else setStatus('Automatic copy is blocked. Copy the endpoint and project token separately; never append the token to the URL.');
   }, true);
   window.addEventListener('error', event => {
     window.radinEditorBootError=event.message||'Editor startup error';
