@@ -1,7 +1,118 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111019"><title>radinVFX Studio</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23171421'/%3E%3Cpath d='M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z' fill='%23b79dff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles/editor.css">
-<link rel="stylesheet" href="/styles/mobile-shell.css"><link rel="stylesheet" href="/styles/visual-overhaul.css"></head><body>
+<link rel="stylesheet" href="/styles/mobile-shell.css"><link rel="stylesheet" href="/styles/visual-overhaul.css">
+<style id="radinvfx-minimal-ui">
+/* RADINVFX MINIMAL UI — compact, quiet, utility-first */
+:root{--rv-bg:#0d1016;--rv-paper:#141922;--rv-line:#252d39;--rv-accent:#8c9cff;--rv-muted:#8993a3}
+html,body{background:#0d1016!important;color:#e8edf5!important;font-family:Inter,system-ui,sans-serif!important}
+button{min-height:25px!important;height:auto!important;padding:4px 7px!important;border-radius:5px!important;font-size:9px!important;line-height:1.15!important;box-shadow:none!important;letter-spacing:0!important}
+button:hover{transform:none!important;box-shadow:none!important}
+input:not([type=checkbox]):not([type=range]),select{min-height:25px!important;padding:4px 6px!important;border-radius:4px!important;font-size:10px!important}
+header{height:40px!important;min-height:40px!important;padding:0 7px!important;gap:5px!important;background:#111720!important;border-bottom:1px solid #252d39!important;box-shadow:none!important}
+header>strong{font-size:10px!important;letter-spacing:0!important}
+header>strong>span{width:19px!important;height:19px!important;margin-right:3px!important;border-radius:4px!important}
+header .actions{gap:3px!important;overflow-x:auto!important;scrollbar-width:none!important}
+header .actions button{min-height:23px!important;height:23px!important;padding:3px 6px!important;font-size:8px!important;border-radius:4px!important}
+header .actions small{font-size:8px!important}
+.layout{height:calc(100dvh - 40px)!important;grid-template-columns:176px minmax(0,1fr) 205px!important;gap:5px!important;padding:5px!important;background:#0d1016!important}
+.panel{padding:7px!important;background:#111720!important;border:1px solid #252d39!important;border-radius:5px!important;box-shadow:none!important}
+.panel h3{margin:7px 0 6px!important;padding:4px 6px!important;background:#171f2a!important;border:0!important;border-left:2px solid #8c9cff!important;border-radius:2px!important;font-size:8px!important;letter-spacing:.04em!important}
+.panel .tools{gap:3px!important}
+.panel .tools button{min-height:25px!important;padding:4px 5px!important;font-size:8px!important;border-radius:4px!important;box-shadow:none!important}
+.panel .item{padding:4px 5px!important;margin:2px 0!important;font-size:9px!important;border-radius:3px!important}
+.panel .treeActions{gap:3px!important}
+.panel .treeActions button{font-size:8px!important;padding:4px!important}
+.field{margin:6px 0!important}
+.field label{font-size:9px!important;margin-bottom:3px!important}
+.view{border:1px solid #252d39!important;border-radius:5px!important;box-shadow:none!important}
+.view::after{display:none!important}
+.toolbar{top:5px!important;left:5px!important;right:5px!important;gap:3px!important;padding:3px!important;border:1px solid #303a49!important;border-radius:5px!important;background:#111720df!important;box-shadow:none!important}
+.toolbar button{min-height:24px!important;height:24px!important;padding:3px 6px!important;font-size:8px!important;border-radius:4px!important}
+.toolbar .tool-sep{height:17px!important}
+.hint{font-size:8px!important;padding:4px 6px!important;border-radius:3px!important}
+.empty-state{width:min(250px,82%)!important;padding:11px!important;border-radius:6px!important;box-shadow:none!important}
+.empty-state strong{font-size:12px!important}
+.empty-state p{font-size:9px!important;line-height:1.4!important}
+#postCompositor,#compositorGraphPanel{padding:6px!important;border-radius:5px!important}
+#postCompositor h3,#compositorGraphPanel h3{font-size:8px!important}
+#creativeDock{border-radius:7px!important}
+.modal{padding:9px!important}
+.dialog{width:min(360px,100%)!important;padding:10px!important;border-radius:7px!important}
+.dialog button{font-size:9px!important}
+.roblox-gate-card{width:min(350px,calc(100% - 24px))!important;padding:16px!important;border-radius:7px!important;box-shadow:none!important}
+.roblox-gate-card h1{font-size:26px!important;line-height:1!important}
+.roblox-gate-copy,.roblox-gate-security,.roblox-gate-status{font-size:10px!important}
+.roblox-gate-footer{font-size:8px!important}
+.lobby{background:#0d1016!important;color:#e8edf5!important}
+.lobby-top{height:42px!important;min-height:42px!important;padding:0 10px!important;border-bottom:1px solid #252d39!important;background:#10161f!important}
+.brand-mark{width:22px!important;height:22px!important;border-radius:4px!important;box-shadow:none!important}
+.brand-name{font-size:12px!important;letter-spacing:-.03em!important}
+.brand-name small{font-size:7px!important;letter-spacing:.04em!important}
+.lobby-status{font-size:8px!important}
+.lobby-top-actions button{min-height:22px!important;padding:3px 6px!important;font-size:8px!important}
+.lobby-content{width:min(780px,calc(100% - 24px))!important;max-width:780px!important;min-height:0!important;gap:14px!important;padding:18px 0!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;align-items:center!important}
+.lobby-copy{gap:7px!important}
+.eyebrow{font-size:8px!important;letter-spacing:.04em!important}
+.lobby-copy h1{font-size:clamp(25px,4vw,40px)!important;line-height:.95!important;letter-spacing:-.06em!important;margin:3px 0!important}
+.lobby-lead{max-width:360px!important;font-size:10px!important;line-height:1.45!important;margin:0!important}
+.lobby-actions{gap:5px!important;margin-top:5px!important}
+.lobby-actions button{min-height:27px!important;padding:5px 8px!important;font-size:9px!important;border-radius:4px!important;box-shadow:none!important}
+.lobby-metrics{gap:12px!important;margin-top:7px!important}
+.lobby-metrics strong{font-size:12px!important}
+.lobby-metrics span{font-size:7px!important}
+.lobby-cards{display:grid!important;grid-template-columns:1fr!important;gap:6px!important}
+.lobby-card{padding:9px!important;border:1px solid #252d39!important;border-radius:5px!important;box-shadow:none!important;background:#111720!important}
+.card-top{font-size:7px!important}
+.lobby-art,.mcp-glyph{display:none!important}
+.workspace-card-copy{margin:5px 0!important}
+.workspace-card-copy h2{font-size:10px!important;margin:0 0 3px!important}
+.workspace-card-copy p{font-size:8px!important;line-height:1.35!important;margin:0!important}
+.workspace-index{font-size:10px!important}
+.card-link{min-height:25px!important;padding:4px 6px!important;font-size:8px!important;border-radius:4px!important;box-shadow:none!important}
+.lobby-card>small{font-size:7px!important}
+.lobby-bottom{min-height:25px!important;padding:4px 10px!important;font-size:7px!important;border-top:1px solid #252d39!important}
+.roblox-start-gate{background:#0d1016!important}
+.roblox-gate-card{background:#111720!important;border:1px solid #252d39!important}
+.roblox-gate-mark{box-shadow:none!important}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ header{height:34px!important;min-height:34px!important;padding:0 5px!important}
+ header>strong{font-size:9px!important;max-width:75px!important}
+ header>strong>span{width:17px!important;height:17px!important}
+ header .actions{gap:2px!important}
+ header .actions button{min-height:21px!important;height:21px!important;padding:3px 5px!important;font-size:7px!important}
+ .layout{inset:34px 0 54px!important;height:auto!important;grid-template-columns:minmax(0,1fr)!important;padding:0!important}
+ .layout>.view{border:0!important;border-radius:0!important}
+ .layout>.panel{left:4px!important;right:4px!important;bottom:calc(56px + env(safe-area-inset-bottom))!important;height:min(70dvh,560px)!important;max-height:calc(100dvh - 62px)!important;padding:9px!important;border-radius:7px!important}
+ .panel h3{font-size:8px!important;margin:9px 0 5px!important}
+ .panel .tools{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:3px!important}
+ .panel .tools button{min-height:25px!important;padding:4px 3px!important;font-size:8px!important}
+ .panel .item{min-height:25px!important;padding:5px!important;font-size:9px!important}
+ .panel .field{margin:5px 0!important;padding:5px!important}
+ .panel .field label{font-size:8px!important}
+ .toolbar{top:4px!important;left:4px!important;right:4px!important;gap:2px!important;padding:3px!important}
+ .toolbar button{min-height:23px!important;height:23px!important;padding:3px 5px!important;font-size:7px!important}
+ .empty-state{width:min(220px,76%)!important;padding:9px!important}
+ .empty-state strong{font-size:11px!important}
+ .empty-state p{font-size:8px!important}
+ .lobby-top{height:34px!important;min-height:34px!important;padding:0 7px!important}
+ .brand-mark{width:19px!important;height:19px!important}
+ .brand-name{font-size:10px!important}
+ .lobby-content{width:calc(100% - 20px)!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:9px!important;padding:10px 0!important}
+ .lobby-copy{gap:4px!important}
+ .lobby-copy h1{font-size:25px!important}
+ .lobby-lead{font-size:9px!important;max-width:none!important}
+ .lobby-metrics{display:none!important}
+ .lobby-cards{grid-template-columns:1fr 1fr!important;gap:5px!important}
+ .lobby-card{padding:7px!important;min-width:0!important}
+ .workspace-card-copy h2{font-size:8px!important}
+ .workspace-card-copy p{font-size:7px!important}
+ .card-link{font-size:7px!important;min-height:23px!important;padding:3px!important}
+ .lobby-bottom{font-size:6px!important;min-height:21px!important}
+ .lobby-bottom-center{display:none!important}
+}
+</style>
+</head><body>
 <div id="robloxStartGate" class="roblox-start-gate" role="dialog" aria-modal="true" aria-labelledby="robloxGateTitle">
  <div class="roblox-gate-noise"></div>
  <div class="roblox-gate-brand"><span class="roblox-gate-mark">R</span><span>radin<b>VFX</b><small>ROBLOX AVATAR PREVIEW</small></span></div>
