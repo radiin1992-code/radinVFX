@@ -587,3 +587,22 @@ header button,.mobile button,.toolbar button,
 .timelineBox label,.graphNode label{
  font-family:var(--rv-ui-font)!important;
 }
+
+
+/* BLOCK WORKSPACE FINISH — consistent block typography and project setup UI */
+:root{--rv-block-font:'IBM Plex Mono','Silkscreen',ui-monospace,monospace;--rv-block-display:'Silkscreen','IBM Plex Mono',monospace}
+body,body button,body input,body select,body textarea,body label,body p,body small,body span,body strong,body h1,body h2,body h3,body h4,body .item,body .status,body .hint,body .toolbar,body .panel,body .dialog,body .lobby,body .mobile,body #creativeDock,body .rv-quickbar{font-family:var(--rv-block-font)!important;font-variant-ligatures:none!important}
+body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important;letter-spacing:0!important}
+#emptyState,.empty-state{display:none!important;visibility:hidden!important;pointer-events:none!important}
+.rv-new-project-modal{z-index:12050!important;background:#030914df!important;backdrop-filter:blur(10px)!important}
+.rv-project-dialog{width:min(440px,100%)!important;padding:22px!important;border:2px solid #5b829e!important;border-radius:4px!important;background:linear-gradient(145deg,#102338,#091523)!important;color:#eff8ff!important;box-shadow:9px 9px 0 #020811,0 24px 80px #000b!important}
+.rv-project-kicker{font-size:9px!important;letter-spacing:.08em!important;color:#6ce4d9!important;margin-bottom:12px!important}
+.rv-project-dialog h2{margin:0 0 12px!important;font-size:17px!important;color:#f1fbff!important}
+.rv-project-copy,.rv-project-warning{font:10px/1.7 var(--rv-block-font)!important;color:#9eb4c9!important}
+.rv-project-dialog label{display:block;margin:18px 0 7px!important;color:#6ce4d9!important;font-size:9px!important}
+.rv-project-dialog input{width:100%!important;min-height:44px!important;padding:10px 12px!important;border:1px solid #41627e!important;border-radius:3px!important;background:#06111e!important;color:#f4fbff!important;font:12px var(--rv-block-font)!important;box-shadow:inset 0 0 0 1px #ffffff08!important}
+.rv-project-dialog .buttons{display:flex!important;justify-content:flex-end!important;gap:9px!important;margin-top:20px!important}
+.rv-project-dialog .buttons button{min-height:42px!important;border-radius:3px!important;font:10px var(--rv-block-font)!important;letter-spacing:.02em!important}
+.rv-project-dialog #createNewProject{background:#45d7ce!important;color:#06141d!important;border-color:#76fff1!important;box-shadow:3px 3px 0 #1b817f!important}
+.rv-project-dialog #cancelNewProject{background:#14263a!important;color:#c6d9eb!important;border-color:#36536e!important;box-shadow:3px 3px 0 #06101b!important}
+.view{background-color:#0a1422!important}
