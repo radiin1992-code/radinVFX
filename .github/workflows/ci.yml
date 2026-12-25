@@ -77,9 +77,13 @@ jobs:
         run: cargo test --manifest-path rust-engine/Cargo.toml
       - name: WebAssembly build
         run: cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
+      - name: Install prebuilt wasm-bindgen CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen
+          version: 0.2.130
       - name: Generate WebAssembly JavaScript bindings
         run: |
-          cargo install wasm-bindgen-cli --version 0.2.130 --locked
           mkdir -p public/wasm
           wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
       - name: Publish browser WASM asset
