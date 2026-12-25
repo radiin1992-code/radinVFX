@@ -2,6 +2,12 @@
 
 Android-first, browser-based VFX authoring studio with an independent Streamable HTTP MCP endpoint.
 
+## Android single-file delivery
+
+The distributable editor is the root \`index.html\`. Run \`npm run build:standalone\` to inline the editor's HTML, CSS, and local JavaScript modules into that one file. GitHub Actions rebuilds and publishes this bundle whenever the source changes, and the smoke tests reject local \`/src\` or \`/styles\` runtime dependencies.
+
+The app is online-first: Three.js modules are loaded from jsDelivr, while the Rust/WASM particle and Roblox binary serializer is loaded from the Cloudflare gateway's \`/wasm/\` route. The Android WebView therefore needs internet access and WebGL support. The final deliverable remains one HTML file; it is not an offline package containing every remote dependency.
+
 ## Run locally
 ```bash
 npm install
