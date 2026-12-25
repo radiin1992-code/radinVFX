@@ -606,3 +606,19 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 .rv-project-dialog #createNewProject{background:#45d7ce!important;color:#06141d!important;border-color:#76fff1!important;box-shadow:3px 3px 0 #1b817f!important}
 .rv-project-dialog #cancelNewProject{background:#14263a!important;color:#c6d9eb!important;border-color:#36536e!important;box-shadow:3px 3px 0 #06101b!important}
 .view{background-color:#0a1422!important}
+
+
+/* BLOCK EDITOR — global typography + honest viewport fallback */
+body *:not(canvas):not(svg):not(path){font-family:var(--rv-block-font)!important;font-variant-ligatures:none!important}
+body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important}
+.view{position:relative!important;min-width:0!important;min-height:0!important;height:100%!important;isolation:isolate!important;overflow:hidden!important}
+.view>canvas#v{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;z-index:0!important}
+.viewport-grid-fallback{display:none;position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 35%,#152a3a 0%,#091522 76%)}
+.view.viewport-boot-failed .viewport-grid-fallback{display:block}
+.viewport-grid-fallback:before{content:"";position:absolute;inset:18% -30% -52%;transform:perspective(520px) rotateX(61deg);transform-origin:50% 0;background-image:linear-gradient(#69d5d055 1px,transparent 1px),linear-gradient(90deg,#69d5d055 1px,transparent 1px),linear-gradient(#9fe7ed35 1px,transparent 1px),linear-gradient(90deg,#9fe7ed35 1px,transparent 1px);background-size:42px 42px,42px 42px,210px 210px,210px 210px;mask-image:linear-gradient(to bottom,#000 0%,#000 55%,transparent 100%)}
+.viewport-fallback-label{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:8px 10px;background:#071321ed;border:1px solid #d47c68;color:#ffb7a5;font:10px var(--rv-block-font)!important;letter-spacing:.04em;overflow-wrap:anywhere;box-shadow:4px 4px 0 #020811}
+.rv-new-project-modal{position:fixed!important;inset:0!important;z-index:20000!important}
+.rv-project-dialog{font-family:var(--rv-block-font)!important}
+.rv-project-dialog *{font-family:var(--rv-block-font)!important}
+.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){.view{height:100%!important}.view>canvas#v{position:absolute!important;inset:0!important}}
