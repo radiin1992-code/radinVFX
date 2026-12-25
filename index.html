@@ -1929,13 +1929,16 @@ setInterval(async()=>{if(!mcpToken||Date.now()-lastAutoCheckpoint<10*60*1000)ret
  const title=document.createElement('span');title.className='rv-quickbar-title';title.textContent='Selected';
  const name=document.createElement('input');name.className='rv-quickbar-name';name.type='text';name.setAttribute('aria-label','Rename selected object');name.placeholder='Object name';
  const action=(label,kind,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.quick=kind;if(cls)b.className=cls;return b};
- bar.append(title,name,action('Focus','focus'),action('Move','move'),action('Rotate','rotate'),action('Scale','scale'),action('Duplicate','duplicate'),action('Delete','delete','danger'));
+ const color=document.createElement('input');color.type='color';color.className='rv-quickbar-color';color.title='Change selected object color';color.setAttribute('aria-label','Change selected object color');
+ bar.append(title,name,color,action('Props','props'),action('Focus','focus'),action('Move','move'),action('Rotate','rotate'),action('Scale','scale'),action('Duplicate','duplicate'),action('Delete','delete','danger'));
  view.append(bar);
  const selectedId=()=>$('#tree .item.active');
- const sync=()=>{const row=selectedId(),active=!!row;bar.classList.toggle('visible',active);if(!active)return;const label=row.querySelector('.item-name')?.textContent||'Selected object';const objName=label.split(' · ')[0].replace(/^▣\s*/,'');if(document.activeElement!==name)name.value=objName;title.textContent='OBJECT';};
+ const sync=()=>{const row=selectedId(),active=!!row;bar.classList.toggle('visible',active);if(!active)return;const label=row.querySelector('.item-name')?.textContent||'Selected object';const objName=label.split(' · ')[0].replace(/^▣\s*/,'');if(document.activeElement!==name)name.value=objName;const sourceColor=$('#props input[type=\"color\"]');if(sourceColor&&document.activeElement!==color)color.value=sourceColor.value;title.textContent='OBJECT';};
  const tree=$('#tree');if(tree)new MutationObserver(sync).observe(tree,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});sync();
  name.addEventListener('change',()=>{const input=$('#props input[type="text"]');if(!input)return;input.value=name.value.trim()||input.value;input.dispatchEvent(new Event('change',{bubbles:true}))});
+ color.addEventListener('input',()=>{const input=$('#props input[type="color"]');if(!input)return;input.value=color.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))});
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(!b)return;const kind=b.dataset.quick;
+  if(kind==='props'){openPanel(right)}
   if(kind==='focus'){$('#focusSelection')?.click()}
   if(kind==='move'){$('#toolMove')?.click()}
   if(kind==='rotate'){$('#toolRotate')?.click()}
@@ -2468,13 +2471,14 @@ header .actions button{min-width:42px!important;min-height:24px!important;paddin
 .rv-quickbar::-webkit-scrollbar{display:none}.rv-quickbar.visible{display:flex}
 .rv-quickbar-title{flex:0 0 auto;color:#80e7e2;font-size:9px;font-weight:800;letter-spacing:.1em}
 .rv-quickbar-name{flex:1 1 95px;min-width:76px;width:110px;height:34px!important;min-height:34px!important;padding:5px 8px!important;font-size:11px!important}
+.rv-quickbar-color{flex:0 0 36px;width:36px!important;min-width:36px!important;height:34px!important;min-height:34px!important;padding:3px!important;border-radius:8px!important;background:#17283b!important;border:1px solid #58748e!important}
 .rv-quickbar button{flex:0 0 auto;min-height:34px;height:34px;padding:5px 10px;font-size:10px;border-radius:8px 3px 8px 3px}
 .rv-quickbar button.danger,.rv-quickbar button[data-quick="delete"]{background:#7f202b!important;border-color:#ff6574!important;color:#fff!important}
 .rv-panel-close{display:none}
 @media(max-width:960px),(max-height:600px) and (pointer:coarse){
  .rv-quickbar{top:55px;left:6px;right:6px;gap:4px;padding:5px;background:#071321f7;border-color:#526d89}
  .rv-quickbar-title{font-size:8px}
- .rv-quickbar-name{flex:1 0 84px;max-width:120px;font-size:10px!important}
+ .rv-quickbar-name{flex:1 0 84px;max-width:120px;font-size:10px!important}.rv-quickbar-color{flex-basis:34px;width:34px!important;height:36px!important;min-height:36px!important}
  .rv-quickbar button{min-height:36px;height:36px;padding:5px 9px;font-size:10px}
  .rv-panel-close{position:sticky!important;top:-10px!important;z-index:9!important;display:block!important;float:right!important;min-height:34px!important;height:34px!important;margin:0 0 4px 8px!important;padding:5px 11px!important;background:#263a51!important;border:1px solid #6b819a!important;color:#fff!important}
  .layout>.panel{scroll-padding-top:45px}
