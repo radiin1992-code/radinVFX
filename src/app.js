@@ -52,30 +52,10 @@ const transform=new TransformControls(camera,canvas);transform.setMode('translat
 let transformDragging=false,transformDragStartedAt=0,viewportPointerActive=false,currentTool='translate',transformSpace='world',snapEnabled=false;canvas.addEventListener('pointerdown',()=>{viewportPointerActive=true},true);window.addEventListener('pointerup',()=>{viewportPointerActive=false},true);window.addEventListener('pointercancel',()=>{viewportPointerActive=false},true);transform.addEventListener('dragging-changed',e=>{transformDragging=e.value;transformDragStartedAt=e.value?performance.now():0;controls.enabled=!e.value&&!playMode});
 transform.addEventListener('mouseDown',()=>captureHistory());transform.addEventListener('mouseUp',()=>{if(autoKeyEnabled&&selected){addKeyframe();persistLocalProject()}});transform.addEventListener('mouseUp',()=>persistLocalProject());transform.addEventListener('objectChange',()=>{const v=transform.object;if(!v?.userData?.id)return;const o=objects.find(x=>x.id===v.userData.id);if(!o)return;o.position=[v.position.x,v.position.y,v.position.z];o.rotation=[v.rotation.x,v.rotation.y,v.rotation.z];o.size=[v.scale.x,v.scale.y,v.scale.z];refreshTransformReadout()});
 function refreshTransformReadout(){const o=objects.find(x=>x.id===selected),v=o&&visuals.get(o.id);if(!o||!v)return;const p=document.querySelector('#props');if(!p)return;const rows=p.querySelectorAll('.field');if(rows.length>=4){['position','rotation','size'].forEach((key,k)=>{const inputs=rows[k+2]?.querySelectorAll('input');if(inputs?.length===3){const vals=key==='position'?o.position:key==='rotation'?o.rotation:o.size;inputs.forEach((el,i)=>{if(document.activeElement!==el)el.value=Number(vals[i]).toFixed(2)})}})}}
-const hemi=new T.HemisphereLight(0xc8ccff,0x292033,2);scene.add(hemi);const key=new T.DirectionalLight(0xffffff,2.5);key.position.set(5,9,5);key.castShadow=true;key.shadow.mapSize.set(isMobileViewport?512:1024,isMobileViewport?512:1024);key.shadow.camera.left=-90;key.shadow.camera.right=90;key.shadow.camera.top=90;key.shadow.camera.bottom=-90;key.shadow.camera.near=.5;key.shadow.camera.far=420;key.shadow.bias=-.00018;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);const grid=new T.GridHelper(30,30,0x655b83,0x373247);scene.add(grid);grid.visible=false;
+const hemi=new T.HemisphereLight(0xc8ccff,0x292033,2);scene.add(hemi);const key=new T.DirectionalLight(0xffffff,2.5);key.position.set(5,9,5);key.castShadow=true;key.shadow.mapSize.set(isMobileViewport?512:1024,isMobileViewport?512:1024);key.shadow.camera.left=-90;key.shadow.camera.right=90;key.shadow.camera.top=90;key.shadow.camera.bottom=-90;key.shadow.camera.near=.5;key.shadow.camera.far=420;key.shadow.bias=-.00018;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);const grid=new T.GridHelper(512,128,0x64748b,0x303b4b);grid.position.y=.006;scene.add(grid);grid.visible=true;
 const objects=[],visuals=new Map(),particleSystems=new Map(),tracks={},undoStack=[],redoStack=[];let selected=null,preview=false,lastTime=0,currentTime=0,timelinePlaying=false,timelineDuration=10,timelineSpeed=1,timelineDirection=1,timelineLoopMode='loop',autoKeyEnabled=false,timelineSelectedKey=null,selectedAnimationChannel='position.x',graphPendingFrom=null,historyRestoring=false;
 const defaults={rate:35,lifetime:1.6,speed:3.5,spreadAngle:35,particleSize:.12,gravity:-1.5,texture:'rbxasset://textures/particles/sparkles_main.dds',lightEmission:0,lightInfluence:1,rotationMin:0,rotationMax:0,rotSpeedMin:0,rotSpeedMax:0,zOffset:0,emitterShape:'Point',shapeRadius:.5,meshSourceId:'',drag:0,timeScale:1,maxSpeed:1000,maxParticles:500,emissionDirection:'Top',orientation:'FacingCamera',particleShape:'Circle',transparencyStart:0,transparencyEnd:1,flipbookRows:1,flipbookColumns:1,flipbookFramerate:12,acceleration:[0,0,0],sizeStart:.12,sizeEnd:.01,velocityInheritance:0};
-function createBaseplate(){
- const tile=document.createElement('canvas');tile.width=tile.height=128;const ctx=tile.getContext('2d');
- ctx.fillStyle='#777b83';ctx.fillRect(0,0,128,128);
- for(let y=0;y<4;y++)for(let x=0;x<4;x++){
-  const px=x*32+7,py=y*32+7;
-  ctx.fillStyle='#555a63';ctx.fillRect(px+2,py+3,18,18);
-  ctx.fillStyle='#686e77';ctx.fillRect(px,py+1,18,18);
-  ctx.fillStyle='#9298a0';ctx.fillRect(px,py,18,3);ctx.fillRect(px,py,3,18);
-  ctx.fillStyle='#858b94';ctx.fillRect(px+3,py+3,12,12);
-  ctx.fillStyle='#6d737c';ctx.fillRect(px+15,py+3,3,15);ctx.fillRect(px+3,py+15,15,3);
- }
- ctx.strokeStyle='#6b717a';ctx.lineWidth=1;for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(i*32,0);ctx.lineTo(i*32,128);ctx.moveTo(0,i*32);ctx.lineTo(128,i*32);ctx.stroke()}
- const texture=new T.CanvasTexture(tile);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(128,128);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const side=new T.MeshStandardMaterial({color:'#555a63',roughness:1}),top=new T.MeshStandardMaterial({map:texture,roughness:1});
- const floor=new T.Mesh(new T.BoxGeometry(512,1,512),[side,side,top,side,side,side]);floor.position.set(0,-.5,0);floor.receiveShadow=true;floor.name='Roblox Baseplate · 512×512';scene.add(floor);
- const spawn=new T.Group();spawn.name='Roblox SpawnLocation';
- const base=new T.Mesh(new T.BoxGeometry(6,.25,6),new T.MeshStandardMaterial({color:'#d8e0e5',roughness:.88}));base.position.y=.125;spawn.add(base);
- const pad=new T.Mesh(new T.PlaneGeometry(5.85,5.85),new T.MeshStandardMaterial({color:'#16864a',roughness:.82,emissive:'#052b16',emissiveIntensity:.12,side:T.DoubleSide}));pad.rotation.x=-Math.PI/2;pad.position.y=.253;spawn.add(pad);
- const label=document.createElement('canvas');label.width=256;label.height=256;const lctx=label.getContext('2d');lctx.fillStyle='#effff4';lctx.font='900 48px system-ui';lctx.textAlign='center';lctx.textBaseline='middle';lctx.fillText('SPAWN',128,128);
- const mark=new T.Mesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true,side:T.DoubleSide,depthWrite:false}));mark.rotation.x=-Math.PI/2;mark.position.y=.258;spawn.add(mark);scene.add(spawn);return{floor,spawn}
-}
+function createBaseplate(){return{floor:null,spawn:null}}
 const world=createBaseplate();let playMode=false,player=null,playPreviousPreview=false,playEnvironment=null,jumpQueued=false,walkClock=0;const playKeys={};let stickPointer=null,stickVector={x:0,z:0};
 function makePlayer(){
  const root=new T.Group(),fallback=new T.Group();
