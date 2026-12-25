@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111019"><title>radinVFX Studio</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23171421'/%3E%3Cpath d='M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z' fill='%23b79dff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles/editor.css">
+<link rel="stylesheet" href="/styles/mobile-shell.css"><link rel="stylesheet" href="/styles/visual-overhaul.css"></head><body>
+<div id="robloxStartGate" class="roblox-start-gate" role="dialog" aria-modal="true" aria-labelledby="robloxGateTitle">
+ <div class="roblox-gate-noise"></div>
+ <div class="roblox-gate-brand"><span class="roblox-gate-mark">R</span><span>radin<b>VFX</b><small>ROBLOX AVATAR PREVIEW</small></span></div>
+ <div class="roblox-gate-card">
+  <div class="roblox-gate-logo" aria-hidden="true"><span class="roblox-diamond"></span></div>
+  <div class="roblox-gate-eyebrow">PUBLIC AVATAR LOOKUP · NO LOGIN</div>
+  <h1 id="robloxGateTitle">Choose your<br><em>avatar.</em></h1>
+  <p class="roblox-gate-copy">Enter your Roblox username. radinVFX only looks up your public profile and avatar; it never signs in to your account.</p>
+  <div id="robloxGateProfile" class="roblox-gate-profile" hidden><img id="robloxGateAvatar" alt="Roblox avatar"><div><strong id="robloxGateName"></strong><small>AVATAR SELECTED</small></div><span class="roblox-gate-check">✓</span></div>
+  <input id="robloxGateUsername" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Roblox username" style="width:100%;margin:8px 0 12px;padding:13px 14px;border:1px solid #625a83;border-radius:10px;background:#111522;color:#fff;font:600 14px system-ui">
+  <button id="robloxGateSignIn" class="roblox-gate-primary"><span class="roblox-diamond-mini"></span> FIND MY AVATAR</button>
+  <button id="robloxGateEnter" class="roblox-gate-enter" hidden>ENTER RADINVFX <span>↗</span></button>
+  <div id="robloxGateStatus" class="roblox-gate-status">No account login required. Username only.</div>
+  <div class="roblox-gate-security"><span>◈</span> Public Roblox avatar data only · No password · No account access</div>
+ </div>
+ <div class="roblox-gate-footer"><span>RADIN LABS</span><span>ROBLOX AVATAR · 3D BASEPLATE · VFX WORKSPACE</span><span>USERNAME LOOKUP</span></div>
+</div>
+<div id="lobby" class="lobby">
+  <div class="lobby-top"><div class="brand-lockup"><span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z" fill="currentColor"/><path d="M20 17h8v8h-8z" fill="#14121e"/></svg></span><span class="brand-name">radin<span>VFX</span><small>CREATION STUDIO</small></span></div><div class="lobby-status"><i></i> CLOUD WORKSPACE <b id="cloudStatus">CHECKING</b><button id="robloxSignIn" class="roblox-signin">SET AVATAR</button></div></div>
+  <div class="lobby-content"><div class="lobby-copy"><div class="eyebrow">REAL-TIME EFFECT WORKSPACE <span>01 / CREATE</span></div><h1>MAKE IT<br><em>MOVE.</em></h1><p class="lobby-lead">A block-built playground for particles, beams, trails and custom Roblox visual effects. Create locally, connect your AI tools through MCP.</p><div class="lobby-actions"><button id="lobbyEnter" class="lobby-primary"><span aria-hidden="true">▣</span> OPEN STUDIO</button><button id="lobbyNew" class="lobby-secondary"><span aria-hidden="true">＋</span> NEW PROJECT</button></div><div class="lobby-footnote"><span class="pulse-dot"></span> EDITOR READY <span>·</span> ANDROID FRIENDLY <span>·</span> AUTOSAVE</div></div>
+    <div class="lobby-cards"><div class="lobby-card main-card"><div class="card-top"><span>01 — WORKSPACE</span><span class="card-live">● READY</span></div><div class="cube-scene"><div class="cube cube-a"></div><div class="cube cube-b"></div><div class="cube cube-c"></div><div class="cube cube-d"></div><div class="cube-glow"></div></div><h2>YOUR EFFECT LAB</h2><p>Open the full editor and build a scene from Parts, emitters and effect graphs.</p><button id="lobbyResume" class="card-link"><span>▤ &nbsp; CONTINUE SESSION</span><span>↗</span></button><small id="lobbySavedState">Checking local project…</small></div>
+    <div class="lobby-card mcp-card"><div class="card-top"><span>02 — AI BRIDGE</span><span class="card-live" id="mcpCardStatus">● INACTIVE</span></div><div class="mcp-glyph"><span aria-label="MCP server icon">⌘</span><b>↔</b><span aria-label="AI client icon">AI</span></div><h2>MCP CONNECTION</h2><p>Set up secure OAuth 2.1 access for ChatGPT and other MCP clients.</p><button id="lobbyMcp" class="card-link"><span>⌘ &nbsp; SET UP CONNECTION</span><span>↗</span></button><small>Cloudflare Pages · MCP gateway</small></div></div>
+  </div><div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span>BUILD / TEST / CREATE</span><span>VERSION 0.2 — PREVIEW</span></div>
+</div>
+<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="robloxAccountBtn" title="Selected Roblox avatar">Set Avatar</button><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Export</button></div></header>
+<main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part">＋ Part</button><button data-add="MeshPart">＋ MeshPart</button><button data-add="Attachment">＋ Attachment</button><button data-add="ParticleEmitter">＋ ParticleEmitter</button><button data-add="Beam">＋ Beam</button><button data-add="Trail">＋ Trail</button><button data-add="PointLight">＋ PointLight</button><button data-add="SpotLight">＋ SpotLight</button><button data-add="SurfaceLight">＋ SurfaceLight</button><button data-add="SpecialMesh">＋ SpecialMesh</button><button data-add="HairSystem">＋ Hair System</button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="rbxmx" style="width:100%;margin-bottom:6px">Export XML .rbxmx (debug)</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
+<section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">↖ Select</button><button id="toolMove" title="Move (W)">✥ Move</button><button id="toolRotate" title="Rotate (E)">⟳ Rotate</button><button id="toolScale" title="Scale (R)">⤢ Scale</button><button id="blenderLabBtn" title="Open Blender modeling workspace">▦ Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">✦ VFX</button><button id="animationLabBtn" title="Open animation workspace">▶ Animation</button><button id="focusSelection" title="Focus selection (F)">◎ Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: off</button><button id="preview">▶ Preview</button><button id="playBtn" class="primary">▶ Play</button><button id="stopPlayBtn" style="display:none">■ Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state"><strong>3D Viewport is ready</strong><p>Your scene is empty. Create a Part to see it here, then select it and use the Move, Rotate or Scale gizmo.</p><button id="createFirstPart" class="primary">＋ Create first Part</button></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div><div class="hint">Orbit: drag · Zoom: pinch / scroll · Roblox-style Baseplate</div></section>
+<aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
+<h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
+<label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
+<div class="field"><label for="bloomStrength">Bloom intensity</label><input id="bloomStrength" type="range" min="0" max="3" step=".01" value=".7"></div>
+<div class="field"><label for="bloomRadius">Bloom radius</label><input id="bloomRadius" type="range" min="0" max="1" step=".01" value=".45"></div>
+<div class="field"><label for="bloomThreshold">Bloom threshold</label><input id="bloomThreshold" type="range" min="0" max="1" step=".01" value=".82"></div>
+<div class="field"><label for="vignetteAmount">Vignette</label><input id="vignetteAmount" type="range" min="0" max="1" step=".01" value=".22"></div>
+<div class="field"><label for="gradeSaturation">Color saturation</label><input id="gradeSaturation" type="range" min="0" max="2" step=".01" value="1"></div>
+<div class="field"><label for="gradeContrast">Color contrast</label><input id="gradeContrast" type="range" min=".5" max="1.5" step=".01" value="1"></div>
+<div class="field"><label for="gradeExposure">Exposure</label><input id="gradeExposure" type="range" min=".5" max="2" step=".01" value="1"></div>
+<div class="field"><label for="gradeTemperature">Color temperature · cool ↔ warm</label><input id="gradeTemperature" type="range" min="-1" max="1" step=".01" value="0"></div>
+<div class="field"><label for="gradeChromatic">Chromatic aberration</label><input id="gradeChromatic" type="range" min="0" max=".012" step=".0005" value="0"></div>
+<div class="field"><label for="gradeGrain">Film grain</label><input id="gradeGrain" type="range" min="0" max=".15" step=".005" value="0"></div>
+<div class="field"><label for="gradeDistortion">Lens distortion · barrel ↔ pincushion</label><input id="gradeDistortion" type="range" min="-.25" max=".25" step=".005" value="0"></div>
+<div class="field"><label for="gradeFocusBlur">Out-of-focus blur strength</label><input id="gradeFocusBlur" type="range" min="0" max=".08" step=".001" value="0"></div>
+<div class="field"><label for="gradeFocusX">Focus point · horizontal</label><input id="gradeFocusX" type="range" min="0" max="1" step=".01" value=".5"></div>
+<div class="field"><label for="gradeFocusY">Focus point · vertical</label><input id="gradeFocusY" type="range" min="0" max="1" step=".01" value=".5"></div>
+<div class="field"><label for="gradeFocusRange">Sharp focus area</label><input id="gradeFocusRange" type="range" min=".05" max=".8" step=".01" value=".22"></div>
+<div class="field"><label for="gradeFlare">Anamorphic flare intensity</label><input id="gradeFlare" type="range" min="0" max="2" step=".01" value="0"></div>
+<div class="field"><label for="gradeFlareStretch">Horizontal streak length</label><input id="gradeFlareStretch" type="range" min="0" max="1" step=".01" value=".65"></div>
+<div class="field"><label for="gradeFlareGhosts">Ghost reflections</label><input id="gradeFlareGhosts" type="range" min="0" max="1" step=".01" value=".35"></div>
+<div class="field"><label for="gradeLensDirt">Lens dirt · light scatter</label><input id="gradeLensDirt" type="range" min="0" max="1" step=".01" value="0"></div>
+<div class="field"><label for="gradeOpticalArtifacts">Optical halo artifacts</label><input id="gradeOpticalArtifacts" type="range" min="0" max="1" step=".01" value="0"></div>
+<div class="field"><label for="gradeGodRays">Volumetric light shafts · intensity</label><input id="gradeGodRays" type="range" min="0" max="2" step=".01" value="0"></div>
+<div class="field"><label for="gradeGodRaysX">Light source · horizontal</label><input id="gradeGodRaysX" type="range" min="0" max="1" step=".01" value=".5"></div>
+<div class="field"><label for="gradeGodRaysY">Light source · vertical</label><input id="gradeGodRaysY" type="range" min="0" max="1" step=".01" value=".35"></div>
+<div class="field"><label for="gradeGodRaysDensity">Ray length / density</label><input id="gradeGodRaysDensity" type="range" min="0" max="1" step=".01" value=".65"></div>
+<div class="field"><label for="postQuality">Render quality</label><select id="postQuality"><option value=".5">Performance · 50%</option><option value=".75" selected>Balanced · 75%</option><option value="1">High · 100%</option></select></div>
+<div class="field"><label for="compositorPreset">Compositor look preset</label><select id="compositorPreset"><option value="custom">Custom</option><option value="cinematic">Cinematic · film contrast</option><option value="neon">Neon · intense glow</option><option value="dream">Dream · soft bloom</option><option value="horror">Horror · dark atmosphere</option><option value="clean">Clean · neutral render</option></select></div>
+<button id="applyCompositorPreset" style="width:100%;margin:5px 0 8px">Apply look preset</button>
+<section id="compositorGraphPanel" style="margin:10px 0;padding:10px;border:1px solid #4d658a;border-radius:10px;background:linear-gradient(145deg,#13223a,#1e1b35)">
+ <h3 style="margin:0 0 8px;color:#b9d8ff">COMPOSITOR NODE GRAPH · IMAGE FLOW</h3>
+ <div id="compositorGraphNodes"></div>
+ <div class="field"><label for="compositorAddNode">Add processing node</label><select id="compositorAddNode"><option value="BloomComposite">Bloom Composite</option><option value="Vignette">Vignette</option><option value="ColorGrade">Color / Lens Grade</option></select></div>
+ <button id="compositorAddNodeBtn" style="width:100%">＋ Add node to graph</button>
+ <p style="font-size:9px;color:#94a9c7;line-height:1.55;margin:7px 0 0">Serial image-processing graph. Reorder, mute or remove active stages; node order is used by the render composer.</p>
+</section>
+<p id="postStatus" style="font-size:9px;color:#93a6c4;margin:6px 0 0">Post FX disabled · native viewport rendering · per-object Glow Mask</p>
+</section>
+<section id="atmospherePanel" style="margin:10px 0;padding:10px;border:1px solid #315c70;border-radius:10px;background:linear-gradient(145deg,#132532,#111827)"><h3 style="margin:0 0 8px;color:#9ce7f3">ATMOSPHERE · DISTANCE FOG</h3>
+<label class="field" style="display:flex;align-items:center;gap:8px"><input id="atmosphereEnabled" type="checkbox"> Enable distance fog</label>
+<div class="field"><label for="atmosphereColor">Fog base color</label><input id="atmosphereColor" type="color" value="#a9c5dc"></div>
+<div class="field"><label for="atmosphereDensity">Fog density</label><input id="atmosphereDensity" type="range" min="0" max=".035" step=".0001" value=".003"></div>
+<div class="field"><label for="atmosphereScatter">Atmospheric scattering tint</label><input id="atmosphereScatter" type="range" min="0" max="1" step=".01" value=".25"></div>
+<div style="margin:10px 0 5px;color:#a8e7f2;font-size:10px;font-weight:700">HEIGHT FOG · LAYERED VOLUME</div>
+<div class="field"><label for="heightFogEnabled"><input id="heightFogEnabled" type="checkbox"> Enable layered height fog</label></div>
+<div class="field"><label for="heightFogHeight">Fog base height</label><input id="heightFogHeight" type="range" min="-10" max="80" step=".5" value="2"></div>
+<div class="field"><label for="heightFogThickness">Vertical spread</label><input id="heightFogThickness" type="range" min="1" max="30" step=".5" value="8"></div>
+<div class="field"><label for="heightFogOpacity">Layer opacity</label><input id="heightFogOpacity" type="range" min="0" max=".45" step=".005" value=".12"></div>
+<div class="field"><label for="heightFogLayers">Layer count</label><input id="heightFogLayers" type="range" min="1" max="6" step="1" value="4"></div>
+<div class="field"><label for="heightFogWind">Fog drift speed</label><input id="heightFogWind" type="range" min="0" max="3" step=".05" value=".35"></div>
+<p id="postHeightFogStatus" style="font-size:9px;color:#93b8c8">Height fog disabled</p>
+<div style="margin:10px 0 5px;color:#a8e7f2;font-size:10px;font-weight:700">DYNAMIC WEATHER · SKY & PRECIPITATION</div>
+<label class="field"><input id="weatherEnabled" type="checkbox"> Enable dynamic weather</label>
+<div class="field"><label for="weatherMode">Weather preset</label><select id="weatherMode"><option value="clear">Clear sky</option><option value="cloudy">Cloudy</option><option value="rain">Rain</option><option value="snow">Snow</option><option value="storm">Thunderstorm atmosphere</option><option value="sunset">Sunset</option></select></div>
+<div class="field"><label for="weatherClouds">Cloud coverage</label><input id="weatherClouds" type="range" min="0" max="1" step=".01" value=".18"></div>
+<div class="field"><label for="weatherIntensity">Weather intensity</label><input id="weatherIntensity" type="range" min="0" max="1" step=".01" value=".55"></div>
+<div class="field"><label for="weatherWind">Wind speed</label><input id="weatherWind" type="range" min="0" max="3" step=".05" value=".5"></div>
+<div class="field"><label for="weatherParticleCount">Precipitation density</label><input id="weatherParticleCount" type="range" min="0" max="1" step=".01" value=".55"></div>
+<p id="weatherStatus" style="font-size:9px;color:#93b8c8">Weather disabled · studio sky</p>
+<div style="margin:10px 0 5px;color:#a8e7f2;font-size:10px;font-weight:700">DYNAMIC LIGHTING · DAY / NIGHT</div>
+<label class="field"><input id="dayCycleEnabled" type="checkbox"> Enable day / night cycle</label>
+<div class="field"><label for="dayCycleTime">Time of day · <span id="dayCycleClock">12:00</span></label><input id="dayCycleTime" type="range" min="0" max="24" step=".05" value="12"></div>
+<div class="field"><label for="dayCycleSpeed">Cycle speed · game minutes / second</label><input id="dayCycleSpeed" type="range" min="0" max="60" step="1" value="2"></div>
+<div class="field"><label for="dayCycleSun">Sunlight intensity</label><input id="dayCycleSun" type="range" min=".1" max="4" step=".05" value="2.5"></div>
+<p id="dayCycleStatus" style="font-size:9px;color:#93b8c8">Day cycle disabled · manual studio lighting</p>
+<div style="margin:10px 0 5px;color:#a8e7f2;font-size:10px;font-weight:700">REALTIME SHADOWS · VOLUMETRIC SHAFTS</div>
+<label class="field"><input id="dynamicShadowsEnabled" type="checkbox"> Enable realtime soft shadows</label>
+<div class="field"><label for="shadowQuality">Shadow map quality</label><select id="shadowQuality"><option value="512">Mobile · 512</option><option value="1024" selected>Balanced · 1024</option><option value="2048">High · 2048</option></select></div>
+<label class="field"><input id="volumetricEnabled" type="checkbox"> Enable sun light shafts</label>
+<div class="field"><label for="volumetricIntensity">Shaft intensity</label><input id="volumetricIntensity" type="range" min="0" max="1.5" step=".01" value=".45"></div>
+<p id="lightingFxStatus" style="font-size:9px;color:#93b8c8">Shadows and shafts disabled</p>
+<div style="margin:10px 0 5px;color:#a8e7f2;font-size:10px;font-weight:700">ENVIRONMENT REFLECTIONS · PROBE</div>
+<label class="field"><input id="reflectionEnabled" type="checkbox" checked> Enable studio environment reflections</label>
+<div class="field"><label for="reflectionIntensity">Environment intensity · <span id="reflectionIntensityValue">1.0</span></label><input id="reflectionIntensity" type="range" min="0" max="3" step=".05" value="1"></div>
+<div class="field"><label for="reflectionResolution">Probe resolution</label><select id="reflectionResolution"><option value="64" selected>Mobile · 64</option><option value="128">Balanced · 128</option><option value="256">High · 256</option></select></div>
+<button id="captureReflectionProbe" class="secondary" type="button">Capture live scene reflections</button><button id="captureSelectedReflectionProbe" class="secondary" type="button">Capture around selected object</button>
+<p id="reflectionStatus" style="font-size:9px;color:#93b8c8">Procedural studio fallback · live probe not captured</p>
+<div class="field"><label for="ambientFill">Ambient fill · <span id="ambientFillValue">100%</span></label><input id="ambientFill" type="range" min="0" max="2" step=".01" value="1"></div>
+<div class="field"><label for="shadowSoftness">Shadow softness · <span id="shadowSoftnessValue">4</span></label><input id="shadowSoftness" type="range" min="1" max="12" step=".5" value="4"></div>
+<div class="field"><label for="shadowBias">Shadow bias</label><input id="shadowBias" type="range" min="-.01" max=".01" step=".0001" value="-.0005"></div>
+<div class="field"><label for="shadowNormalBias">Normal bias</label><input id="shadowNormalBias" type="range" min="0" max=".1" step=".001" value=".02"></div>
+<p id="atmosphereStatus" style="font-size:9px;color:#93b8c8;margin:6px 0 0">Atmosphere disabled · viewport clear</p></section>
+<h3>Animation timeline</h3><div id="animationWorkspace" class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">＋ Keyframe</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button><button id="deleteTimelineKey">Delete selected</button><button id="reverseTimeline">Reverse</button><button id="bakeTimeline">Bake frames</button><button id="exportTimeline">Export</button><button id="importTimeline">Import</button><input id="importTimelineFile" type="file" accept=".json,application/json" hidden></div>
+<div class="char-anim-grid"><label>Duration s <input id="timelineDuration" type="number" min=".1" max="3600" step=".1" value="10"></label><label>FPS <select id="timelineFps"><option>12</option><option>24</option><option selected>30</option><option>60</option><option>120</option></select></label></div>
+<div class="char-anim-grid"><label>Playback × <input id="timelineSpeed" type="number" min=".05" max="8" step=".05" value="1"></label><label>Loop mode <select id="timelineLoop"><option value="once">Once</option><option value="loop" selected>Loop</option><option value="pingpong">Ping-pong</option></select></label></div>
+<div class="field"><label>New key easing</label><select id="timelineEasing"><option value="linear">Linear</option><option value="smooth" selected>Smooth</option><option value="in">Ease In</option><option value="out">Ease Out</option><option value="in_out">Ease In-Out</option><option value="sine">Sine</option><option value="cubic">Cubic</option><option value="step">Hold / Step</option><option value="back">Back</option><option value="bounce">Bounce</option><option value="expo">Exponential</option><option value="circ">Circular</option><option value="quart">Quartic</option><option value="quint">Quintic</option><option value="quint_in_out">Quintic In-Out</option><option value="sine_in_out">Sine In-Out</option><option value="elastic">Elastic</option></select></div>
+<div id="curveEditor">
+ <div class="curve-head"><strong>BEZIER CURVE EDITOR</strong><span id="curveStatus">Select a key to edit</span></div>\n <div style="font-size:9px;color:#91a5c5;margin-bottom:4px">Drag either colored handle directly, or fine-tune with the sliders.</div>
+ <svg id="curvePreview" viewBox="0 0 220 120" preserveAspectRatio="none" style="touch-action:none;cursor:crosshair" role="img" aria-label="Draggable cubic Bezier easing curve">
+  <path d="M10 110 L210 10" stroke="#64748b" stroke-dasharray="4 4" fill="none"/>
+  <path id="curveHandleLines" d="" stroke="#7d70a9" stroke-width="1.5" fill="none"/>
+  <path id="curvePath" d="M10 110 L210 10" stroke="#b69cff" stroke-width="3" fill="none"/>
+  <circle id="curvePoint1" cx="60" cy="90" r="5" fill="#31e7ff"/>
+  <circle id="curvePoint2" cx="160" cy="30" r="5" fill="#ff54c8"/>
+ </svg>
+ <div class="curve-controls">
+  <label>X1 <input id="curveX1" type="range" min="0" max="100" value="25"><output>25</output></label>
+  <label>Y1 <input id="curveY1" type="range" min="-100" max="200" value="10"><output>10</output></label>
+  <label>X2 <input id="curveX2" type="range" min="0" max="100" value="25"><output>25</output></label>
+  <label>Y2 <input id="curveY2" type="range" min="-100" max="200" value="100"><output>100</output></label>
+ </div>
+ <button id="curveApply" type="button">Apply curve to selected key</button>
+ <button id="curveReset" type="button">Reset curve</button>
+</div>
+<section id="animationChannelGraph" class="timelineBox" style="border-color:#526b91;background:linear-gradient(145deg,#17263e,#211e3c)">
+ <div style="font-size:10px;font-weight:800;letter-spacing:.12em;color:#b9c9e8;margin-bottom:8px">MULTI-CHANNEL ANIMATION GRAPH</div>
+ <div class="field"><label for="animationChannelSelect">Active animation channel</label><select id="animationChannelSelect"><option value="position.x">Position · X</option><option value="position.y">Position · Y</option><option value="position.z">Position · Z</option><option value="rotation.x">Rotation · X</option><option value="rotation.y">Rotation · Y</option><option value="rotation.z">Rotation · Z</option><option value="size.x">Scale · X</option><option value="size.y">Scale · Y</option><option value="size.z">Scale · Z</option><option value="color">Color</option><option value="transparency">Transparency</option><option value="properties.rate">Emitter · Rate</option><option value="properties.speed.0">Emitter · Speed min</option><option value="properties.speed.1">Emitter · Speed max</option><option value="properties.lifetime.0">Emitter · Lifetime min</option><option value="properties.lifetime.1">Emitter · Lifetime max</option><option value="properties.gravity">Emitter · Gravity</option><option value="properties.particleSize">Emitter · Particle size</option><option value="properties.lightEmission">Emitter · Light emission</option><option value="properties.drag">Emitter · Drag</option><option value="properties.timeScale">Emitter · Time scale</option><option value="properties.brightness">Light · Brightness</option><option value="properties.range">Light · Range</option><option value="properties.angle">Light · Angle</option></select></div>
+ <button id="channelCurveApply" type="button" style="width:100%">Apply Bezier tangents to this channel</button>
+ <div id="channelCurveStatus" class="status">Each channel keeps its own easing handles between keyframes.</div>
+</section>
+<label class="char-loop"><input id="timelineAutoKey" type="checkbox"> Auto-key after gizmo edits</label><div id="timelineStatus" style="font-size:10px;color:#9eabc2;margin:5px 0">TIMELINE READY</div>
+<div id="keyList" class="keyList">Select an object to animate.</div><div class="tools"><button id="timelineDuplicateKey">Duplicate selected key</button><button id="timelineSelectFirst">Select first key</button></div></div>
+<h3>Character Animation Editor</h3>
+<section id="characterAnimator" class="char-anim">
+ <div class="char-anim-head"><input id="charClipName" value="My Character Animation" maxlength="48" aria-label="Animation name"><span id="charAnimStatus">LOCAL DRAFT</span></div>
+ <div class="char-anim-grid"><label>Duration <input id="charDuration" type="number" min=".1" max="120" step=".1" value="2"></label><label>FPS <select id="charFps"><option>12</option><option selected>24</option><option>30</option><option>60</option><option>120</option></select></label></div>
+ <div class="char-anim-grid"><label>Playback mode <select id="charLoopMode"><option value="once">Once</option><option value="loop" selected>Loop</option><option value="pingpong">Ping-pong</option></select></label><label>Loop <input id="charLoop" type="checkbox" checked></label></div>
+ <div class="char-track"><div class="char-track-title"><b>JOINT TRACK</b><span id="charKeyCount">0 keys</span></div><select id="charJoint"><option value="head">Head / Neck</option><option value="torso">Torso</option><option value="leftShoulder">Left Shoulder</option><option value="rightShoulder">Right Shoulder</option><option value="leftElbow">Left Elbow</option><option value="rightElbow">Right Elbow</option><option value="leftHip">Left Hip</option><option value="rightHip">Right Hip</option><option value="leftKnee">Left Knee</option><option value="rightKnee">Right Knee</option><option value="leftAnkle">Left Ankle</option><option value="rightAnkle">Right Ankle</option><option value="leftWrist">Left Wrist</option><option value="rightWrist">Right Wrist</option></select></div>
+ <div class="char-rotation"><label>Rotate X°<input id="charRotX" type="number" step="1" value="0"></label><label>Rotate Y°<input id="charRotY" type="number" step="1" value="0"></label><label>Rotate Z°<input id="charRotZ" type="number" step="1" value="0"></label></div><div class="char-anim-actions"><button id="charMirrorPose">Mirror L ↔ R</button><button id="charCopyPose">Copy pose</button><button id="charPastePose">Paste pose</button><button id="charZeroPose">Zero all joints</button><button id="charResetJoint">Reset joint</button><button id="charReverseClip">Reverse clip</button><button id="charBakeKeys">Bake keys</button></div>
+ <div class="char-time"><label>Key time <b id="charTimeLabel">0.00s</b></label><input id="charTime" type="range" min="0" max="2" step=".01" value="0"></div>
+ <div class="char-anim-actions"><button id="charApplyPose">Apply Pose</button><button id="charAddKey" class="primary">＋ Add Key</button><button id="charDeleteKey">Delete Key</button></div>
+<div class="char-anim-grid"><label>Playback speed × <input id="charSpeed" type="number" min=".05" max="8" step=".05" value="1"></label><label>Interpolation <select id="charEase"><option value="linear">Linear</option><option value="smooth" selected>Smooth</option><option value="in">Ease In</option><option value="out">Ease Out</option><option value="in_out">Ease In-Out</option><option value="sine">Sine</option><option value="cubic">Cubic</option><option value="step">Step</option><option value="back">Back</option><option value="bounce">Bounce</option><option value="expo">Exponential</option><option value="circ">Circular</option><option value="quart">Quartic</option><option value="quint">Quintic</option><option value="quint_in_out">Quintic In-Out</option><option value="sine_in_out">Sine In-Out</option><option value="elastic">Elastic</option></select></label></div>
+<div class="char-anim-grid"><label>Motion preset <select id="charPreset"><option value="walk">Walk cycle</option><option value="run">Run cycle</option><option value="idle">Idle breathing</option><option value="jump">Jump</option><option value="fall">Fall</option><option value="attack">Heavy attack</option><option value="cast">Magic cast</option><option value="fly">Fly</option><option value="dance">Dance</option><option value="land">Landing</option><option value="swim">Swim</option><option value="climb">Climb</option><option value="sneak">Sneak</option><option value="crouch">Crouch</option><option value="roll">Roll</option><option value="spin">Spin</option><option value="flinch">Flinch</option><option value="roar">Roar</option><option value="dash">Dash</option><option value="dodge">Dodge</option><option value="block">Block</option><option value="punch">Punch</option><option value="kick">Kick</option><option value="aim">Aim</option><option value="cheer">Cheer</option><option value="wave">Wave</option><option value="sit">Sit</option><option value="taunt">Taunt</option></select></label><button id="charGenerate" class="primary">Generate full-body motion</button></div>
+ <div id="charKeyStrip" class="char-key-strip">No keyframes yet</div>
+ <div class="char-anim-actions"><button id="charPlay">▶ Preview</button><button id="charStop">■ Stop</button><button id="charSave">Save Clip</button></div>
+ <div class="char-anim-actions"><button id="charExport">Export JSON</button><button id="charImport">Import JSON</button><input id="charImportFile" type="file" accept="application/json,.json" hidden></div>
+ <p class="char-anim-note">Build joint poses at exact times, interpolate between keys, and preview the clip on the procedural character or articulated avatar. Press Play in the viewport first.</p>
+</section>
+<h3 id="vfxAdvancedLab">VFX Advanced Lab</h3><div id="vfxQuickTools" class="graphTools"><button id="vfxBurst">＋ Burst 100</button><button id="vfxClearGraph">Clear graph</button><button id="vfxResetParticles">Reset simulation</button><button id="vfxExportPreset">Export preset</button><button id="vfxImportPreset">Import preset</button><input id="vfxImportFile" type="file" accept=".json,application/json" hidden></div><p style="font-size:10px;color:#aaa5bc">Emitter controls include direction, volume, force, drag, lifetime curves, sprite style and flipbook metadata.</p><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><h3>Python processing engine</h3><p id="pythonStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Local Canvas bake engine: ready · no external service required</p><p id="rustStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Rust WASM core: loading…</p><button id="pythonBake" class="primary" style="width:100%;margin-bottom:6px">Bake Flipbook locally</button><button id="pythonCheck" style="width:100%;margin-bottom:8px">Check Local Engine</button><button id="stop" style="width:100%">Stop particle preview</button></aside></main>
+<nav class="mobile" id="radinMobileNav" aria-label="radinVFX mobile tools">
+ <button type="button" data-action="objects" aria-label="Scene objects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5 12 2l8 3.5v13L12 22l-8-3.5z"/><path d="m4 5.5 8 4 8-4M12 9.5V22"/></svg><span>Scene</span></button>
+ <button type="button" data-action="create" aria-label="Create object"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/></svg><span>Create</span></button>
+ <button type="button" data-action="vfx" aria-label="VFX workspace"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7z"/></svg><span>VFX</span></button>
+ <button type="button" data-action="animate" aria-label="Animation timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2M4 4l2 2M18 18l2 2"/></svg><span>Animate</span></button>
+ <button type="button" data-action="model" aria-label="Blender modeling"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10M8 4.3l9 5"/></svg><span>Model</span></button>
+ <button type="button" data-action="props" aria-label="Properties"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg><span>Props</span></button>
+ <button type="button" id="mobMcp" data-action="mcp" aria-label="MCP connection"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.6 10.5 6.7-3M8.6 13.5l6.7 3"/></svg><span>MCP</span></button>
+ <button type="button" id="mobVersions" data-action="versions" hidden aria-hidden="true">Versions</button>
+</nav>
+<div class="modal" id="versionsModal"><div class="dialog versions-dialog"><h3 style="margin-top:0">Project Version History</h3><p id="versionsStatus">Connect MCP to access cloud backups.</p><div class="version-create"><input id="versionLabel" maxlength="80" placeholder="Checkpoint name (optional)"><button id="createVersion" class="primary">＋ Create checkpoint</button></div><div id="versionsList" class="versions-list"></div><div class="buttons"><button id="connectVersions">Connect MCP</button><button id="refreshVersions">Refresh</button><button id="closeVersions">Close</button></div></div></div>
+<div class="modal" id="modal"><div class="dialog"><h3 style="margin-top:0">radinVFX · MCP connection</h3><p id="mcpInfo">Preparing secure MCP access…</p><input id="tokenField" readonly><input id="mcpUrlField" readonly placeholder="MCP endpoint will appear here"><div class="buttons"><button class="primary" id="copyFullUrl">Copy connection details</button><button id="copyToken">Copy project token</button><button id="copyEndpoint">Copy MCP endpoint</button><button class="primary" id="newLink">New link ↻</button><button id="closeModal">Close</button></div><div class="status" id="mcpStatus">Keep this project token private. Use it only on the radinVFX OAuth approval page.</div></div></div>
+<div class="modal" id="robloxAuthModal"><div class="dialog roblox-dialog"><h3 style="margin-top:0">Choose Roblox Avatar</h3><p class="roblox-note">Enter a public Roblox username to load its avatar in Play mode. This does not log in, change, or access the account.</p><label for="robloxUsername" class="roblox-note">Roblox Username</label><input id="robloxUsername" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="e.g. Builderman"><div class="buttons"><button id="robloxStart" class="primary">Find Avatar</button><button id="robloxSignOut">Clear Selection</button><button id="robloxClose">Close</button></div><div id="robloxStatus" class="status">Username lookup only · no password or sign-in.</div></div></div>
+<script src="/src/lobby.js"></script>
+<script src="/src/editor-core.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script src="/src/mesh-engine.js"></script>
+<script type="module" src="/src/app.js"></script><!-- MCP combined URL copy enabled; gateway query token support -->
+
+<script src="/src/workspace-layout.js"></script>
+<style id="radinvfx-layout-overhaul">
+/* RADINVFX STUDIO — LAYOUT OVERHAUL / ORIENTATION SAFE */
+:root{--left-width:252px;--right-width:292px;--dock-height:58px;--ui-glass:rgba(15,21,34,.92)}
+*{scrollbar-width:thin;scrollbar-color:#46516b transparent}
+body{background:#090d16;color:#eef2ff}
+header{position:relative;z-index:20;display:flex;justify-content:space-between;min-width:0}
+header strong{display:flex;align-items:center;white-space:nowrap}
+header .actions{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;min-width:0}
+.layout{grid-template-columns:var(--left-width) minmax(0,1fr) var(--right-width);position:relative}
+.panel{min-width:0;box-shadow:inset 0 1px #ffffff08}
+.panel h3{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;top:-15px;z-index:2;padding:10px 0;background:#141b29f5}
+.panel-toggle{min-width:30px;min-height:28px;padding:2px 8px;font-size:16px}
+.workspace-grip{width:7px;cursor:col-resize;z-index:8;background:transparent;position:relative}
+.workspace-grip:after{content:"";position:absolute;inset:0 2px;background:#ffffff0b}
+.workspace-grip:hover:after,.workspace-grip.dragging:after{background:#a78bfa}
+.layout{grid-template-columns:var(--left-width) 7px minmax(0,1fr) 7px var(--right-width)}
+#left{grid-column:1}.view{grid-column:3}.right{grid-column:5}
+#leftGrip{grid-column:2}.workspace-grip#rightGrip{grid-column:4}
+body.left-collapsed .layout{grid-template-columns:0 0 minmax(0,1fr) 7px var(--right-width)}
+body.left-collapsed #left,body.left-collapsed #leftGrip{display:none}
+body.right-collapsed .layout{grid-template-columns:var(--left-width) 7px minmax(0,1fr) 0 0}
+body.right-collapsed .right,body.right-collapsed #rightGrip{display:none}
+body.left-collapsed.right-collapsed .layout{grid-template-columns:0 0 minmax(0,1fr) 0 0}
+.view{isolation:isolate;overflow:hidden}
+.toolbar{z-index:10;display:flex;justify-content:center;align-items:center;max-width:calc(100% - 24px);margin:auto}
+.toolbar button{min-height:36px}
+.mobile{align-items:center;justify-content:center;gap:8px;left:50%;right:auto;transform:translateX(-50%);width:min(720px,calc(100% - 20px));border:1px solid #3b4862;border-radius:15px 15px 0 0;box-shadow:0 -12px 35px #0005}
+.mobile button{flex:1;max-width:150px;min-height:40px}
+.empty-state{z-index:9}
+#autosaveStatus{white-space:nowrap}
+button:focus-visible{outline:2px solid #b8a4ff;outline-offset:2px}
+@media(max-width:900px){
+ .layout{grid-template-columns:minmax(0,1fr);height:calc(100dvh - 56px)}
+ #left,#right{position:fixed;z-index:30;top:64px;bottom:calc(var(--dock-height) + env(safe-area-inset-bottom));width:min(88vw,360px);max-height:none;display:none!important;border:1px solid #3a4760;border-radius:15px;box-shadow:0 22px 65px #000b}
+ #left{left:10px}#right{right:10px}
+ body.show-left #left,body.show-right #right{display:block!important}
+ #leftGrip,#rightGrip{display:none!important}
+ .view{grid-column:1;grid-row:1}
+ .toolbar{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:calc(100% - 16px);justify-content:center}
+ header{height:56px;padding:0 10px}
+ header .actions{justify-content:center;gap:5px}
+ header .actions button{padding:7px 9px}
+ .mobile{display:flex;position:fixed;bottom:0;z-index:40;left:50%;right:auto;transform:translateX(-50%);width:min(720px,calc(100% - 14px));padding:7px 8px calc(7px + env(safe-area-inset-bottom));gap:7px}
+ .mobile button{flex:1;min-width:0;max-width:150px;padding:8px 5px}
+ .hint{left:50%;transform:translateX(-50%);white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis}
+}
+@media(max-width:560px){
+ header strong{font-size:11px}
+ header .actions{gap:4px}
+ header .actions small{display:none!important}
+ header .actions button{font-size:9px;padding:7px 7px}
+ .toolbar{top:8px;gap:4px;flex-wrap:wrap;width:calc(100% - 14px)}
+ .toolbar button{min-height:32px;font-size:9px;padding:6px 8px}
+ .mobile{gap:5px}
+ .mobile button{font-size:9px;min-height:42px}
+ .empty-state{top:45%;padding:17px}
+}
+@media(orientation:landscape) and (max-width:900px), (max-height:520px) and (max-width:1100px){
+ :root{--dock-height:48px}
+ header{height:44px;padding:0 8px;justify-content:center}
+ header>strong{display:none}
+ header .actions{width:100%;justify-content:center;flex-wrap:nowrap;gap:6px}
+ header .actions button{min-height:31px;padding:5px 10px;font-size:10px}
+ header .actions #autosaveStatus{display:none!important}
+ .layout{height:calc(100dvh - 90px);grid-template-columns:minmax(0,1fr)}
+ .view{grid-column:1;grid-row:1}
+ .toolbar{top:7px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:96%;justify-content:center;flex-wrap:wrap;gap:5px}
+ .toolbar button{min-height:31px;padding:5px 9px;font-size:9px}
+ .mobile{height:auto;min-height:42px;bottom:0;left:50%;right:auto;transform:translateX(-50%);width:min(760px,94%);justify-content:center;gap:8px;padding:4px 8px calc(4px + env(safe-area-inset-bottom));border-radius:13px 13px 0 0}
+ .mobile button{min-height:34px;max-width:145px;font-size:10px;padding:5px 12px}
+ #left,#right{top:49px;bottom:calc(48px + env(safe-area-inset-bottom));width:min(330px,44vw)}
+ #left{left:8px}#right{right:8px}
+ .hint{bottom:52px;left:50%;transform:translateX(-50%)}
+ .play-controls{inset:auto 12px 54px}
+ .play-hint{top:48px}
+}
+@media(orientation:landscape) and (max-height:420px){
+ header{height:38px}
+ .layout{height:calc(100dvh - 78px)}
+ .toolbar{top:4px}
+ .toolbar button{min-height:27px;padding:4px 7px;font-size:8px}
+ .mobile{min-height:38px}
+ .mobile button{min-height:29px;font-size:9px}
+ #left,#right{top:42px;bottom:42px}
+ .hint{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .panel,.mobile,.toolbar button,.lobby-card{transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+}
+</style>
+
+
+<style id="radinvfx-color-soul">
+/* RADINVFX COLOR LANGUAGE — vivid, layered, still readable */
+:root{
+ --bg:#0b1020;--panel:#151d32;--line:#344563;--muted:#a9bad4;
+ --accent:#b69cff;--violet:#a78bfa;--cyan:#51d9ef;--mint:#63e6be;
+ --amber:#ffc66d;--coral:#ff8297;--blue:#71a7ff;--pink:#f39bd5;
+ --surface:#1b2740;--surface-hi:#253653;
+}
+body{background:radial-gradient(ellipse at 50% -20%,#29375c 0,#111a2c 44%,#0a1020 100%);color:#f4f6ff}
+header{background:linear-gradient(100deg,#191d38,#202544 52%,#172b3b);border-bottom:1px solid #53658b;box-shadow:0 5px 25px #05091488}
+header strong{color:#f4efff;text-shadow:0 0 18px #aa8cff55}
+header b{color:var(--cyan);text-shadow:0 0 14px #51d9ef66}
+.panel{background:linear-gradient(180deg,#19243a 0%,#131c30 100%);border-color:#344967;box-shadow:inset 0 1px #ffffff0a,8px 0 30px #050b1833}
+.panel.right{background:linear-gradient(180deg,#1d213c 0%,#171c31 100%);border-left:1px solid #51466f}
+.panel h3{color:#c6b5ff;background:linear-gradient(90deg,#202b47f5,#20223cf5);border-left:3px solid var(--violet);padding-left:9px;text-shadow:0 0 12px #a78bfa33}
+button{background:linear-gradient(180deg,#2b3a58,#202d47);color:#edf4ff;border:1px solid #506486;box-shadow:0 2px 0 #0b1325,0 5px 12px #050a1680;transition:filter .16s,transform .16s,border-color .16s,box-shadow .16s}
+button:hover{filter:brightness(1.18) saturate(1.18);border-color:#8ba8d5;box-shadow:0 0 0 1px #8ba8d533,0 5px 18px #050a1688}
+button:active{transform:translateY(1px) scale(.985)}
+button.primary,.lobby-primary{background:linear-gradient(135deg,#a78bfa,#7c6cf0 55%,#5e8cff);color:#11152b;border-color:#d0c0ff;box-shadow:0 0 0 1px #b69cff44,0 5px 0 #4b3b91,0 9px 22px #8164e655}
+#save,#createVersion,#addKey,#pythonBake{background:linear-gradient(135deg,#64e6c1,#23b9b4);color:#082b2a;border-color:#a1ffdf}
+#export,#rbxmx,#json{background:linear-gradient(135deg,#ffc66d,#ff9b67);color:#39200c;border-color:#ffe0a6}
+#delete,#stop,#stopPlayBtn,#clearKeys{background:linear-gradient(135deg,#ff879c,#dc557b);color:#350c1b;border-color:#ffc0ce}
+#playBtn,#preview,#playTimeline{background:linear-gradient(135deg,#67e6c2,#30b6c8);color:#062d30;border-color:#a7fff0}
+#undo,#redo,#versionsBtn,#refreshVersions,#connectVersions{background:linear-gradient(135deg,#3b5680,#293b60);border-color:#6988ba}
+#validate,#pythonCheck,#mcp,#mobMcp{background:linear-gradient(135deg,#55c9e8,#588bdf);color:#081c36;border-color:#a2eaff}
+.tools button{background:linear-gradient(145deg,#293b5a,#1e2b45);border-color:#465f86;color:#e3edff;min-height:38px}
+.tools button:nth-child(4n+1){border-left:3px solid var(--cyan)}
+.tools button:nth-child(4n+2){border-left:3px solid var(--violet)}
+.tools button:nth-child(4n+3){border-left:3px solid var(--amber)}
+.tools button:nth-child(4n){border-left:3px solid var(--mint)}
+.tools button:hover{background:linear-gradient(145deg,#3b5278,#283d60)}
+.item{border:1px solid transparent;color:#dbe7ff;margin:3px 0;background:#ffffff04}
+.item:nth-child(4n+1){--item-accent:var(--cyan)}.item:nth-child(4n+2){--item-accent:var(--violet)}.item:nth-child(4n+3){--item-accent:var(--amber)}.item:nth-child(4n){--item-accent:var(--mint)}
+.item:before{content:"";display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--item-accent,var(--blue));margin:0 8px 1px 0;box-shadow:0 0 9px var(--item-accent,var(--blue))}
+.item.active{background:linear-gradient(90deg,#6e5bbd44,#2e4266);border-color:#8d82db;box-shadow:inset 3px 0 var(--violet)}
+.field label{color:#a9c5e5}
+.field input,.field select,.dialog input,.graphNode input{background:#0d1729;border-color:#405779;color:#f2f6ff;accent-color:var(--cyan)}
+input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
+.view{background:radial-gradient(ellipse at 50% 40%,#293b5b 0%,#18253d 45%,#0d1629 100%);box-shadow:inset 0 0 90px #060b1888}
+.view:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,#51d9ef09,transparent 35%,#b69cff0c 75%,#ffc66d08);z-index:0}
+.toolbar{padding:5px;border:1px solid #53678b;border-radius:12px;background:linear-gradient(110deg,#121d31eF,#25213ceF);box-shadow:0 8px 28px #050b1a99;backdrop-filter:blur(14px)}
+.toolbar button{background:linear-gradient(180deg,#344767,#202e49);border-color:#586f96;color:#f2f5ff}
+.toolbar button.tool-active{background:linear-gradient(135deg,#b79cff,#7e75ef);border-color:#e1d4ff;color:#17132d;box-shadow:0 0 0 2px #b69cff33,0 0 20px #a78bfa66}
+.toolbar .tool-sep{background:linear-gradient(180deg,transparent,#8ba3c9,transparent)}
+.empty-state{background:linear-gradient(145deg,#202b46f2,#211f3bf2);border:1px solid #8291bd;box-shadow:0 18px 55px #030816aa,0 0 40px #8872d522}
+.empty-state strong{color:#d8cbff}.empty-state p{color:#c2d1e8}
+.hint,.play-hint{background:#15243beF;border:1px solid #526b91;color:#cdeaff;box-shadow:0 5px 20px #050b1888}
+.mobile{background:linear-gradient(100deg,#17253cf5,#282344f5,#173044f5);border:1px solid #536a91;box-shadow:0 -8px 30px #030817bb,0 0 25px #6d63bb22;backdrop-filter:blur(16px)}
+.mobile button{background:linear-gradient(135deg,#334b70,#273752);border-color:#607ca6}
+#mobObjects{border-bottom:3px solid var(--cyan)}#mobProps{border-bottom:3px solid var(--violet)}#mobAdd{border-bottom:3px solid var(--mint)}#mobMcp{border-bottom:3px solid var(--blue)}#mobVersions{border-bottom:3px solid var(--amber)}
+.timelineBox{background:linear-gradient(120deg,#1d2b45,#25213d);border-color:#53668a}
+.timelineBox input[type=range]{accent-color:var(--mint)}
+.graphNode{background:linear-gradient(145deg,#263550,#211f3a);border-color:#566d91;box-shadow:0 5px 14px #050b1844}
+.graphNode strong{color:#cdbbff}.nodeLink{color:var(--cyan)}
+.dialog{background:linear-gradient(145deg,#202c48,#211f3b);border-color:#8290b9;box-shadow:0 24px 70px #000b}
+.dialog p,.status{color:#c1d0e7}
+.modal{background:#070d1bdc;backdrop-filter:blur(9px)}
+.play-controls .stick-base{background:#172a42bb;border-color:#8ac8e9;box-shadow:0 0 25px #51d9ef33}
+.play-controls .stick-knob{background:linear-gradient(135deg,#e1faff,#86cfff);border-color:#fff}
+.jump-btn{background:linear-gradient(135deg,#ffc66d,#ff8e72);border-color:#ffe4b2;color:#3b1a0b;box-shadow:0 0 22px #ffae6a55}
+.lobby{background-color:#0b1020;background-image:radial-gradient(ellipse at 15% 15%,#45316d55,transparent 36%),radial-gradient(ellipse at 85% 70%,#1d6b7b33,transparent 38%),linear-gradient(#ffffff09 1px,transparent 1px),linear-gradient(90deg,#ffffff09 1px,transparent 1px);background-size:auto,auto,28px 28px,28px 28px}
+.brand-mark{background:linear-gradient(135deg,#c1a8ff,#6ee7e0);box-shadow:5px 5px 0 #51427e,0 0 28px #a78bfa66}
+.brand-name span{color:#64e6e0;text-shadow:0 0 18px #51d9ef66}
+.lobby-status{background:#18263c;border-color:#52698b;color:#b9c9e1}
+.lobby-status i,.pulse-dot{background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.lobby-status b{color:var(--mint)}
+.eyebrow{color:#8edff0}.eyebrow span{color:#8e85b5}
+.lobby-copy h1 em{color:#b69cff;text-shadow:4px 4px 0 #51418b,0 0 35px #a78bfa66}
+.lobby-lead{color:#c0cde2}
+.lobby-primary{background:linear-gradient(135deg,#c1a8ff,#7c83f5 60%,#5ad6e6);color:#10162b;border-color:#e1d7ff}
+.lobby-secondary{background:linear-gradient(135deg,#273d5b,#28304d);border-color:#607b9e;color:#e4edff}
+.lobby-footnote{color:#a2adc4}.lobby-footnote span:not(.pulse-dot){color:#6b83a6}
+.lobby-card{background:linear-gradient(145deg,#1c2b45,#211f3b);border-color:#53688b;box-shadow:7px 7px 0 #070c18,0 0 28px #7f74c51a}
+.card-top{color:#a5b8d5}.card-live{color:var(--mint)}
+.cube-scene{background:radial-gradient(ellipse at 50% 55%,#3b3a72,#1a2942 70%);border-color:#5a6f9a}
+.cube{border-color:#e1d8ff;box-shadow:0 0 28px #a78bfa77}
+.cube-a{background:linear-gradient(135deg,#b69cff,#5f7df1)}.cube-b{background:linear-gradient(135deg,#58d9e8,#4671c6)}.cube-c{background:linear-gradient(135deg,#ffe09a,#ff9d75)}.cube-d{background:linear-gradient(135deg,#63e6be,#248c9e)}
+.cube-glow{background:linear-gradient(90deg,#a78bfa,#51d9ef,#ffc66d);opacity:.35}
+.lobby-card h2{color:#e6dcff}.lobby-card p{color:#bdc9df}
+.card-link{background:linear-gradient(110deg,#2b3e5e,#2d294b);border-color:#5e7296;color:#e4e9ff}
+.mcp-card{background:linear-gradient(145deg,#1c3548,#211f3b)}
+.mcp-glyph{background:linear-gradient(135deg,#1d3b4c,#292447);border-color:#536c91}
+.mcp-glyph span{background:linear-gradient(135deg,#394a78,#343052);border-color:#7e9bea;color:#c9e9ff;box-shadow:5px 5px 0 #31557c}
+.mcp-glyph b{color:var(--mint)}
+.lobby-bottom{border-color:#435472;color:#9aaac3}.lobby-bottom b{color:var(--cyan)}
+@media(prefers-reduced-motion:no-preference){
+ button,.item,.graphNode,.lobby-card,.card-link{transition:all .18s ease}
+ .lobby-card:hover{transform:translateY(-3px);border-color:#9c8bdf;box-shadow:7px 10px 0 #070c18,0 0 30px #9a7aff33}
+}
+@media(max-width:760px){
+ .toolbar{background:#17243bee;border-color:#657da6}
+ .mobile{background:linear-gradient(100deg,#14263cf7,#29213ff7,#123443f7)}
+}
+</style>
+
+<style id="radinvfx-mesh10-ui">
+#delete,.btn-danger{background:linear-gradient(135deg,#ff718c,#c92f59)!important;color:#fff!important;border-color:#ffb1c2!important;box-shadow:0 2px 0 #741c39,0 5px 14px #b51e4a55!important}
+.item{display:flex;align-items:center;gap:6px;min-width:0;padding:5px 6px}
+.item-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.item-delete{flex:0 0 27px;width:27px;height:26px;min-height:26px;padding:2px!important;border-radius:7px!important;font-size:12px!important;opacity:.82}
+.item-delete:hover{opacity:1;transform:scale(1.06)}
+.btn-icon{display:inline-grid;place-items:center;min-width:1.2em;margin-right:5px;font-weight:900;font-size:1.05em;line-height:1;vertical-align:middle}
+.item-delete .btn-icon{margin:0;min-width:0}
+.mesh-studio-controls{border:1px solid #53688b;border-radius:12px;padding:10px;margin:10px 0;background:linear-gradient(145deg,#17263e,#211e3c)}
+.mesh-studio-controls .tools{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.mesh-studio-controls .tools button{min-height:34px;font-size:10px}
+.mesh-python-analysis{display:grid;grid-template-columns:1fr;gap:4px;padding:9px;margin:10px 0;border:1px solid #4d7b91;border-radius:9px;background:#102d3a66}
+.mesh-python-analysis button{background:linear-gradient(135deg,#54d8e8,#4b91df);color:#061b32;border-color:#b0f2ff}
+#delete .btn-icon{color:#fff}
+@media(max-width:560px){.mesh-studio-controls .tools button{font-size:9px;padding:7px 3px}.item-delete{min-width:27px}}
+</style>
+
+<script src="/src/button-icons.js"></script>
+
+<script src="/src/roblox-username.js"></script>
+
+<script src="/src/creative-dock.js"></script>
+
+
+<script src="/src/mobile-shell.js" defer></script>
+</body></html>
