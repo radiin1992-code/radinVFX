@@ -7,6 +7,7 @@ export const radinvfx_free: (a: number, b: number) => void;
 export const radinvfx_free_bytes: (a: number, b: number) => void;
 export const radinvfx_integrate_batch: (a: number, b: number, c: number, d: number) => number;
 export const radinvfx_integrate_physics_batch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => number;
+export const radinvfx_rbxl_export: (a: number, b: number, c: number, d: number) => number;
 export const radinvfx_rbxm_export: (a: number, b: number, c: number, d: number) => number;
 export const radinvfx_version: () => number;
 export const rust_zstd_wasm_shim_calloc: (a: number, b: number) => number;

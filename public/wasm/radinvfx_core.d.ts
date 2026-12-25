@@ -11,6 +11,7 @@ export interface InitOutput {
     readonly radinvfx_free_bytes: (a: number, b: number) => void;
     readonly radinvfx_integrate_batch: (a: number, b: number, c: number, d: number) => number;
     readonly radinvfx_integrate_physics_batch: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => number;
+    readonly radinvfx_rbxl_export: (a: number, b: number, c: number, d: number) => number;
     readonly radinvfx_rbxm_export: (a: number, b: number, c: number, d: number) => number;
     readonly radinvfx_version: () => number;
     readonly rust_zstd_wasm_shim_calloc: (a: number, b: number) => number;
