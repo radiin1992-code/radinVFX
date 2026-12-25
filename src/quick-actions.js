@@ -26,6 +26,7 @@
  const sync=()=>{const row=selectedId(),active=!!row;bar.classList.toggle('visible',active);if(!active)return;const label=row.querySelector('.item-name')?.textContent||'Selected object';const objName=label.split(' · ')[0].replace(/^▣\s*/,'');if(document.activeElement!==name)name.value=objName;const sourceColor=$('#props input[type=\"color\"]');if(sourceColor&&document.activeElement!==color)color.value=sourceColor.value;title.textContent='OBJECT';};
  const tree=$('#tree');if(tree)new MutationObserver(sync).observe(tree,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});sync();
  name.addEventListener('change',()=>{const input=$('#props input[type="text"]');if(!input)return;input.value=name.value.trim()||input.value;input.dispatchEvent(new Event('change',{bubbles:true}))});
+ color.addEventListener('input',()=>{const input=$('#props input[type="color"]');if(!input)return;input.value=color.value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}))});
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(!b)return;const kind=b.dataset.quick;
   if(kind==='props'){openPanel(right)}
   if(kind==='focus'){$('#focusSelection')?.click()}
