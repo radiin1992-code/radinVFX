@@ -674,14 +674,18 @@ let perfFrames=0,perfWindowStart=performance.now(),perfFps=0;const perfHud=docum
  try{tickParticles(dt)}catch(error){perfHud.textContent='VFX SIMULATION PAUSED · '+(error?.message||'error');perfHud.style.color='#ffb37b';console.error('radinVFX particle update failed',error)}
   try{
   if(timelinePlaying){
-   currentTime+=dt*timelineSpeed*timelineDirection;
-   if(currentTime>timelineDuration){
-    if(timelineLoopMode==='loop')currentTime%=timelineDuration;
-    else if(timelineLoopMode==='pingpong'){currentTime=timelineDuration-(currentTime-timelineDuration);timelineDirection=-1}
-    else{currentTime=timelineDuration;timelinePlaying=false;document.querySelector('#playTimeline').textContent='▶ Play'}
-   }else if(currentTime<0){
-    if(timelineLoopMode==='pingpong'){currentTime=-currentTime;timelineDirection=1}
-    else{currentTime=0;timelinePlaying=false;document.querySelector('#playTimeline').textContent='▶ Play'}
+   const duration=Math.max(.1,Number(timelineDuration)||10),step=Math.max(0,dt)*Math.max(.05,Number(timelineSpeed)||1);
+   if(timelineLoopMode==='pingpong'){
+    let phase=(currentTime+step*timelineDirection)%(duration*2);
+    if(phase<0)phase+=duration*2;
+    if(phase<=duration){currentTime=phase;timelineDirection=1}
+    else{currentTime=duration*2-phase;timelineDirection=-1}
+   }else if(timelineLoopMode==='loop'){
+    currentTime=(currentTime+step)%duration;
+    timelineDirection=1;
+   }else{
+    currentTime=Math.min(duration,currentTime+step);
+    if(currentTime>=duration){timelinePlaying=false;document.querySelector('#playTimeline').textContent='▶ Play'}
    }
    applyTimeline(currentTime,true)
   }
