@@ -71,8 +71,8 @@ assert.ok(moduleScript.includes('transformDragStartedAt') && moduleScript.includ
 assert.ok(moduleScript.includes("addEventListener('webglcontextlost'") && moduleScript.includes("addEventListener('webglcontextrestored'") && moduleScript.includes('viewportContextLost'), 'viewport detects and rebuilds after a WebGL context loss');
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 assert.ok(cloudflareWorker.includes('radinvfx-studio.pages.dev') && cloudflareWorker.includes('Cloudflare D1') && cloudflareWorker.includes('X-RadinVFX-Gateway'), 'Cloudflare gateway warms the API and reports real origin health');
-assert.ok(!cloudflareWorker.includes('onrender.com') && cloudflareWorker.includes('X-RadinVFX-Gateway') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker streams requests to the Render origin');
-assert.ok(cloudflareWorker.includes('origin = "https://radinvfx-studio.pages.dev"'), 'Cloudflare cron keeps the Python engine warm and reports its health');
+assert.ok(cloudflareWorker.includes('const RENDER_ORIGIN = "https://radinvfx-studio.onrender.com"') && cloudflareWorker.includes('const PAGES_ORIGIN = "https://radinvfx-studio.pages.dev"') && cloudflareWorker.includes('async function proxyToPagesMcp') && cloudflareWorker.includes('PAGES_ORIGIN + "/mcp"') && cloudflareWorker.includes('async function oauthRequest') && cloudflareWorker.includes('request.body'), 'Cloudflare Worker routes MCP to Pages and OAuth APIs to Render');
+assert.ok(cloudflareWorker.includes('probe(PAGES_ORIGIN + "/mcp", { method: "OPTIONS" })') && cloudflareWorker.includes('probe(RENDER_ORIGIN + "/health")') && cloudflareWorker.includes('ready = pages.ok && mcp.ok && renderHealth.ok'), 'Cloudflare gateway health checks the Pages MCP backend, Render OAuth backend and D1');
 const cloudflareSyntaxFile = join(tmpdir(), 'radinvfx-cloudflare-worker-check.mjs');
 await writeFile(cloudflareSyntaxFile, cloudflareWorker);
 const cloudflareSyntax = spawnSync(process.execPath, ['--check', cloudflareSyntaxFile], { encoding: 'utf8' });

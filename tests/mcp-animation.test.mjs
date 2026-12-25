@@ -26,6 +26,10 @@ const db = {
 };
 const env={RADINVFX_DB:db};
 const endpoint='https://fx.test/mcp';
+const initializeResponse=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:'Bearer '+'x'.repeat(48),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:0,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'CI MCP test',version:'1.0'}}})}),env});
+assert.equal(initializeResponse.status,200);
+assert.equal(initializeResponse.headers.get('mcp-protocol-version'),'2025-11-25','MCP response header negotiates the requested protocol version');
+assert.equal((await initializeResponse.json()).result.protocolVersion,'2025-11-25','MCP initialize result matches the negotiated protocol version');
 async function call(method,params={}) {
   const response=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:'Bearer '+'x'.repeat(48),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});
   const body=await response.json();
