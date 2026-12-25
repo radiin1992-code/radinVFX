@@ -142,3 +142,7 @@ The Rust WebAssembly runtime and its `wasm-bindgen` browser loader are generated
 ### Roblox part physics flags
 
 Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQuery` in the inspector. The binary RBXM/RBXL serializer preserves these flags; generated attachment-host Parts remain anchored and non-collidable. Play-mode character collision checks respect `CanCollide`.
+
+## Release verification
+
+The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
