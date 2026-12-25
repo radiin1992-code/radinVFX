@@ -830,9 +830,9 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
  --rv-pixel:'Silkscreen',monospace;
  color-scheme:dark;
 }
-html,body{background:#090e13!important;color:#e7f2e9!important;font-family:var(--rv-mono)!important;letter-spacing:0!important}
+html,body{background:#090e13!important;color:#e7f2e9!important;font-family:var(--rv-sans)!important;letter-spacing:0!important}
 body{background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px)!important;background-size:24px 24px!important}
-body,button,input,select,textarea{font-family:var(--rv-mono)!important}
+body,button,input,select,textarea{font-family:var(--rv-sans)!important}
 button,.panel,.dialog,.lobby-card,.card-link,.field,.toolbar,.rv-quickbar,.mobile,.panel h3,.item,
 input,select,textarea,.brand-mark,.mcp-glyph,.lobby-art,.roblox-gate-card,#creativeDock{
  border-radius:0!important
@@ -1025,7 +1025,6 @@ header button,.mobile button,.toolbar button,
 
 /* BLOCK WORKSPACE FINISH — consistent block typography and project setup UI */
 :root{--rv-block-font:'IBM Plex Mono','Silkscreen',ui-monospace,monospace;--rv-block-display:'Silkscreen','IBM Plex Mono',monospace}
-body,body button,body input,body select,body textarea,body label,body p,body small,body span,body strong,body h1,body h2,body h3,body h4,body .item,body .status,body .hint,body .toolbar,body .panel,body .dialog,body .lobby,body .mobile,body #creativeDock,body .rv-quickbar{font-family:var(--rv-block-font)!important;font-variant-ligatures:none!important}
 body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important;letter-spacing:0!important}
 #emptyState,.empty-state{display:none!important;visibility:hidden!important;pointer-events:none!important}
 .rv-new-project-modal{z-index:12050!important;background:#030914df!important;backdrop-filter:blur(10px)!important}
@@ -1043,7 +1042,6 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 
 
 /* BLOCK EDITOR — global typography + honest viewport fallback */
-body *:not(canvas):not(svg):not(path){font-family:var(--rv-block-font)!important;font-variant-ligatures:none!important}
 body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important}
 .view{position:relative!important;min-width:0!important;min-height:0!important;height:100%!important;isolation:isolate!important;overflow:hidden!important}
 .view>canvas#v{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;z-index:0!important}
@@ -1059,7 +1057,6 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 
 
 /* BLOCK TOOLKIT — chunky voxel controls; keep the app's original typeface. */
-body *:not(canvas):not(svg):not(path){font-family:inherit!important}
 .tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
 .tools .block-tool{
  min-height:58px!important;display:flex!important;flex-direction:column!important;
@@ -1086,6 +1083,19 @@ body *:not(canvas):not(svg):not(path){font-family:inherit!important}
  box-shadow:0 3px 0 #050d16!important;text-transform:uppercase!important;font-weight:900!important}
 .item{border-radius:2px!important;border-left:3px solid #4b9b9b!important}
 .item.active{background:#183849!important;border-left-color:#72e4d2!important;box-shadow:inset 0 0 0 1px #72e4d244!important}
+
+
+/* Pixel treatment is reserved for tool/object labels; normal UI keeps Rajdhani. */
+.tools .block-tool>span:last-child,.toolbar .block-tool-action,
+.item .item-name,.treeActions button,.item-delete{
+ font-family:var(--rv-pixel)!important;font-variant-ligatures:none!important;
+ letter-spacing:.035em!important;text-transform:uppercase!important;
+}
+.tools .block-tool>span:last-child{font-size:9px!important;line-height:1.35!important}
+.toolbar .block-tool-action{font-size:9px!important}
+.item .item-name{font-size:10px!important}
+.rv-project-dialog,.rv-project-dialog *{font-family:var(--rv-block-font)!important}
+.rv-project-dialog h2,.rv-project-kicker{font-family:var(--rv-block-display)!important}
 
 </style>
 
