@@ -46,11 +46,14 @@
         if(status) status.textContent='Editor startup warning: '+window.radinEditorBootError;
       }
     } else if(button.id==='lobbyNew') {
-      try { localStorage.removeItem('radinvfx-project'); } catch {}
-      hideLobby();
+      window.radinNewProjectCancelled=false;
       const create=$('#new');
-      if(create) create.click();
-      else location.reload();
+      if(create) {
+        create.click();
+        if(!window.radinNewProjectCancelled) hideLobby();
+      } else {
+        location.reload();
+      }
     } else if(button.id==='lobbyMcp') {
       openMcp();
     }
