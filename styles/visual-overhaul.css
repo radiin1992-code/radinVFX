@@ -682,3 +682,9 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 .lobby-project-badge{position:absolute;top:7px;right:7px;padding:4px 6px;border:1px solid #4b7484;border-radius:3px;background:#071321df;color:#a6fff2;font:7px var(--rv-pixel)}
 .lobby-project-empty{grid-column:1/-1;padding:25px 12px;border:1px dashed #35516b;border-radius:7px;color:#7792aa;text-align:center;font:9px var(--rv-pixel);letter-spacing:.04em}
 @media(max-width:680px){.lobby-projects{width:calc(100% - 24px);margin-bottom:20px;padding:13px}.lobby-projects-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.lobby-project-thumb{height:82px}.lobby-project-meta{padding:8px}.lobby-project-meta strong{font-size:10px}.lobby-project-meta small{font-size:7px}}
+
+/* Lobby becomes a scrollable library page when saved projects are present. */
+.lobby{min-height:100dvh!important;height:auto!important;display:flex!important;flex-direction:column!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+.lobby-content{flex:0 0 auto!important}
+.lobby-projects{flex:0 0 auto!important}
+.lobby-bottom{flex:0 0 auto!important}
