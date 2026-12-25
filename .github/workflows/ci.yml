@@ -20,23 +20,33 @@ jobs:
       - run: npm install
       - name: Build standalone Android HTML
         run: npm run build:standalone
+      - run: npm test
       - name: Commit refreshed standalone HTML
         if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          if git diff --cached --quiet; then
-            echo "Standalone HTML is already current."
-          else
+          for attempt in 1 2 3; do
+            git fetch origin main
+            git reset --hard origin/main
+            npm run build:standalone
+            git add index.html
+            if git diff --cached --quiet; then
+              echo "Standalone HTML is already current."
+              exit 0
+            fi
             git commit -m "build: refresh standalone Android HTML [skip ci]"
-            git push
-          fi
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push raced with another commit; rebuilding against latest main (attempt $attempt)."
+          done
+          echo "Could not publish standalone HTML after three attempts."
+          exit 1
       - name: Report dependency advisories
         run: |
           npm audit --json > /tmp/radin-audit.json || true
           node -e "const a=require('/tmp/radin-audit.json'); for (const [name, issue] of Object.entries(a.vulnerabilities || {})) console.log(name, JSON.stringify(issue))"
-      - run: npm test
 
   python-engine:
     runs-on: ubuntu-latest
