@@ -1,6 +1,6 @@
 /* RADINVFX — ATELIER / complete visual identity replacement
    Warm mineral workspace, cobalt controls, vermilion actions, editorial typography. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap');
 
 :root{
  --rv-bg:#e9e5dc;--rv-paper:#f6f3ec;--rv-paper-2:#fffdf8;--rv-ink:#191a20;
@@ -385,7 +385,7 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
 
 
 /* RADINVFX BLOCKFORGE — unified voxel / block-editor design system */
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap');
+
 :root{
  --rv-bg:#090e13;--rv-paper:#111a20;--rv-paper-2:#17232a;--rv-ink:#e7f2e9;
  --rv-muted:#82958a;--rv-line:#304139;--rv-accent:#a5f05b;--rv-accent-2:#54d6b1;
