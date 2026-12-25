@@ -13,6 +13,7 @@ assert.ok(html.includes('radinVFX') && html.includes('id="lobby"') && html.inclu
 assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html.includes('safe-area-inset-bottom'), 'HTML supports Android safe areas and viewport sizing');
 assert.ok(appController.includes('controls.touches.ONE=T.TOUCH.ROTATE') && appController.includes('controls.touches.TWO=T.TOUCH.DOLLY_PAN'), 'viewport supports one-finger orbit and two-finger pan/zoom on touch devices');
 assert.ok(appController.includes("canvas.style.touchAction='none'"), 'touch gestures stay on the 3D viewport instead of scrolling the page');
+assert.ok(appController.includes("let phase=(characterClipTime+step*characterDirection)%(duration*2)") && appController.includes("characterClipTime=duration*2-phase"), 'ping-pong animation reflects overshoot at both timeline boundaries');
 assert.ok(!/<link\b[^>]*href="\/styles\//.test(html) && !/<script\b[^>]*src="\/src\//.test(html), 'standalone HTML has no local CSS or JS file dependencies');
 assert.ok(html.includes('data-bundled-from="styles/mobile-shell.css"') && html.includes('data-bundled-from="styles/visual-overhaul.css"'), 'mobile-first and visual-overhaul styles are inlined');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('id="mcpUrlField"'), 'MCP connection UI is present');
