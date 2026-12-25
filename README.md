@@ -137,3 +137,8 @@ The browser studio is served from **Cloudflare Pages** at https://radinvfx-studi
 ### Browser build artifacts
 
 The Rust WebAssembly runtime and its `wasm-bindgen` browser loader are generated and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
+
+
+### Roblox part physics flags
+
+Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQuery` in the inspector. The binary RBXM/RBXL serializer preserves these flags; generated attachment-host Parts remain anchored and non-collidable. Play-mode character collision checks respect `CanCollide`.
