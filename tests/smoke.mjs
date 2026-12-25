@@ -10,6 +10,9 @@ const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 
 assert.ok(html.includes('radinVFX') && html.includes('id="lobby"') && html.includes('id="v"'), 'complete editor and lobby DOM are bundled into one HTML file');
+assert.ok(html.includes('BUILD THE<br><em>UNSEEN.</em>') && html.includes('class="lobby-art"') && html.includes('id="lobbyResume"'), 'new Nightshift lobby hero, live artwork and resume action are bundled');
+assert.ok(html.includes('id="lobbyMcp"') && html.includes('CONFIGURE MCP LINK') && html.includes('class="lobby-metrics"'), 'new lobby preserves MCP access and adds the redesigned feature rail');
+assert.ok(html.includes('RADINVFX 0.3 — NIGHTSHIFT UI SYSTEM') && html.includes('--rv-bg:#070b14') && html.includes('.art-core'), 'Nightshift design system is included in the standalone app');
 assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html.includes('safe-area-inset-bottom'), 'HTML supports Android safe areas and viewport sizing');
 assert.ok(appController.includes('controls.touches.ONE=T.TOUCH.ROTATE') && appController.includes('controls.touches.TWO=T.TOUCH.DOLLY_PAN'), 'viewport supports one-finger orbit and two-finger pan/zoom on touch devices');
 assert.ok(appController.includes("canvas.style.touchAction='none'"), 'touch gestures stay on the 3D viewport instead of scrolling the page');
