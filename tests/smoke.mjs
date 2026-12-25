@@ -32,4 +32,5 @@ assert.ok(oauthServer.includes('registerOAuthRoutes'), 'MCP OAuth implementation
 assert.ok(edgeMcp.includes('tools/list') && edgeMcp.includes('tools/call'), 'Cloudflare edge MCP tools remain present');
 assert.ok(cloudflareWorker.includes('cloudflare-edge') && cloudflareWorker.includes('proxyToPagesMcp'), 'Cloudflare gateway worker remains present');
 
+assert.ok(appController.includes("const saveCurrent=await fetch(api('/api/scene'),{method:'PUT'") && appController.indexOf('const saveCurrent=await fetch(api(\'/api/scene\')') < appController.indexOf("api(forceNew&&mcpToken?'/api/token/rotate':'/api/token')"), 'rotating an MCP link saves the current scene with the old token before invalidating it');
 console.log('radinVFX standalone Android HTML and preserved MCP infrastructure smoke tests passed.');
