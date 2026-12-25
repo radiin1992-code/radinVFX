@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const moduleTag = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+const moduleTag = html.match(/<script type="module">([\s\S]*?)<\/script>/);
 assert.ok(moduleTag, 'editor module is inlined into the standalone HTML');
 const appJs = moduleTag[1];
 const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: appJs, encoding: 'utf8'});
