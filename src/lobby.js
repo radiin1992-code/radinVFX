@@ -55,27 +55,8 @@
       openMcp();
     }
   }, true);
-  async function radinCopyText(value) {
-    if(!value) return false;
-    try { if(navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(value); return true; } } catch {}
-    let area;
-    try { area=document.createElement('textarea'); area.value=value; area.setAttribute('readonly',''); area.style.position='fixed'; area.style.top='0'; area.style.left='-9999px'; document.body.appendChild(area); area.focus(); area.select(); area.setSelectionRange(0,area.value.length); return !!document.execCommand('copy'); }
-    catch { return false; }
-    finally { if(area) area.remove(); }
-  }
-  document.addEventListener('click', async event => {
-    const button=event.target.closest('#copyFullUrl,#copyEndpoint');
-    if(!button) return;
-    event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();
-    const token=$('#tokenField')?.value?.trim();
-    if(!token) { setStatus('There is no token to copy yet. Tap New link first.'); return; }
-    const full=new URL('https://radinvfx-mcp-gateway.radiin1992.workers.dev/mcp');
-    full.searchParams.set('access_token',token);
-    const fullUrl=full.toString();
-    const preview=$('#mcpUrlField'); if(preview) preview.value=fullUrl;
-    if(await radinCopyText(fullUrl)) setStatus('Full MCP URL + access token copied. Keep this link private.');
-    else { if(preview){preview.focus();preview.select();preview.setSelectionRange(0,preview.value.length);} setStatus('Automatic copy is blocked by this browser. The full URL is selected above; use Copy from the phone selection menu.'); }
-  }, true);
+  // MCP copy buttons are owned by src/app.js. A second capture-phase handler
+  // here used to swallow those handlers and copy an invalid token-in-URL link.
   window.addEventListener('error', event => {
     window.radinEditorBootError=event.message||'Editor startup error';
     const lead=$('.lobby-lead');
