@@ -4,6 +4,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# Regenerate the standalone HTML from the latest editor source before packaging Pages.
+node scripts/build-standalone.mjs
+
 # The Rust CI job compiles and commits the browser WASM asset using GitHub's
 # preinstalled native toolchain. Pages only packages the verified artifact.
 
