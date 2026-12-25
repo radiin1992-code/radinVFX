@@ -670,8 +670,6 @@ let perfFrames=0,perfWindowStart=performance.now(),perfFps=0;const perfHud=docum
   }
  }catch(error){timelinePlaying=false;perfHud.textContent='TIMELINE PAUSED · VIEWPORT SAFE';perfHud.style.color='#ffb37b';console.error('radinVFX timeline update failed',error)}
  try{
-  if(world?.floor&&!world.floor.parent)scene.add(world.floor);
-  if(world?.spawn&&!world.spawn.parent)scene.add(world.spawn);
   if(!viewportContextLost){if(postProcessingEnabled){const bloomNode=compositorGraph.some(node=>node.type==='BloomComposite'&&node.enabled!==false);if(bloomNode){camera.layers.set(1);try{bloomComposer.render()}finally{camera.layers.set(0)}bloomCompositePass.uniforms.bloomTexture.value=bloomComposer.readBuffer.texture}else camera.layers.set(0);composer.render()}else{camera.layers.set(0);renderer.render(scene,camera)}}
  }catch(error){perfHud.textContent='VIEWPORT RENDER ERROR · '+(error?.message||'GPU');perfHud.style.color='#ff8297';console.error('radinVFX viewport render failed',error)}
 }
