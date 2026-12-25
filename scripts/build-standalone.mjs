@@ -1,19 +1,17 @@
 import fs from 'node:fs/promises';
-import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const root = new URL('../', import.meta.url);
 const read = p => fs.readFile(new URL(p, root), 'utf8');
-const template = await read('templates/editor-shell.html');
-let html = template;
+let html = await read('templates/editor-shell.html');
 
-for (const match of [...html.matchAll(/<link\\b[^>]*rel="stylesheet"[^>]*href="\\/(styles\\/[^"]+)"[^>]*>/g)]) {
+for (const match of [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\/(styles\/[^"]+)"[^>]*>/g)]) {
   const css = await read(match[1]);
-  assert.ok(!/<\\/style/i.test(css), match[1] + ' contains an unsafe style terminator');
-  html = html.replace(match[0], '<style data-bundled-from="' + match[1] + '">\\n' + css + '\\n</style>');
+  assert.ok(!/<\/style/i.test(css), match[1] + ' contains an unsafe style terminator');
+  html = html.replace(match[0], '<style data-bundled-from="' + match[1] + '">\n' + css + '\n</style>');
 }
 
-for (const match of [...html.matchAll(/<script\\b[^>]*src="\\/(src\\/[^"]+)"[^>]*><\\/script>/g)]) {
+for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><\/script>/g)]) {
   const sourcePath = match[1];
   let code = await read(sourcePath);
   if (sourcePath === 'src/app.js') {
@@ -21,16 +19,16 @@ for (const match of [...html.matchAll(/<script\\b[^>]*src="\\/(src\\/[^"]+)"[^>]
     code = code.replace("new URL('/wasm/radinvfx_core_bg.wasm',location.href)", "new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')");
     assert.ok(code.includes("import(API_BASE+'/wasm/radinvfx_core.js')"), 'standalone Rust loader must use the Cloudflare gateway');
   }
-  assert.ok(!/<\\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
-  const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\\s+src="[^"]+"/, '');
-  html = html.replace(match[0], opening + '>\\n' + code + '\\n</script>');
+  assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
+  const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\s+src="[^"]+"/, '');
+  html = html.replace(match[0], opening + '>\n' + code + '\n</script>');
 }
 
-assert.ok(!/<link\\b[^>]*href="\\/styles\\//.test(html), 'standalone HTML must not depend on external stylesheet files');
-assert.ok(!/<script\\b[^>]*src="\\/src\\//.test(html), 'standalone HTML must not depend on local script files');
+assert.ok(!/<link\b[^>]*href="\/styles\//.test(html), 'standalone HTML must not depend on external stylesheet files');
+assert.ok(!/<script\b[^>]*src="\/src\//.test(html), 'standalone HTML must not depend on local script files');
 assert.ok(html.includes('id="v"') && html.includes('id="lobby"') && html.includes('id="export"'), 'complete editor DOM must be present');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'Cloudflare MCP UI must be present');
-assert.ok(html.includes("radinvfx_rbxm_export") && html.includes("radinvfx_rbxl_export"), 'real Rust binary export adapter must be present');
+assert.ok(html.includes('radinvfx_rbxm_export') && html.includes('radinvfx_rbxl_export'), 'real Rust binary export adapter must be present');
 
 const output = new URL('../index.html', import.meta.url);
 if (process.argv.includes('--check')) {
