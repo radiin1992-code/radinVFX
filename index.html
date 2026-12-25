@@ -751,23 +751,6 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
 </style>
 
 </head><body>
-<div id="robloxStartGate" class="roblox-start-gate" role="dialog" aria-modal="true" aria-labelledby="robloxGateTitle">
- <div class="roblox-gate-noise"></div>
- <div class="roblox-gate-brand"><span class="roblox-gate-mark">R</span><span>radin<b>VFX</b><small>ROBLOX AVATAR PREVIEW</small></span></div>
- <div class="roblox-gate-card">
-  <div class="roblox-gate-logo" aria-hidden="true"><span class="roblox-diamond"></span></div>
-  <div class="roblox-gate-eyebrow">PUBLIC AVATAR LOOKUP · NO LOGIN</div>
-  <h1 id="robloxGateTitle">Choose your<br><em>avatar.</em></h1>
-  <p class="roblox-gate-copy">Enter your Roblox username. radinVFX only looks up your public profile and avatar; it never signs in to your account.</p>
-  <div id="robloxGateProfile" class="roblox-gate-profile" hidden><img id="robloxGateAvatar" alt="Roblox avatar"><div><strong id="robloxGateName"></strong><small>AVATAR SELECTED</small></div><span class="roblox-gate-check">✓</span></div>
-  <input id="robloxGateUsername" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Roblox username" style="width:100%;margin:8px 0 12px;padding:13px 14px;border:1px solid #625a83;border-radius:10px;background:#111522;color:#fff;font:600 14px system-ui">
-  <button id="robloxGateSignIn" class="roblox-gate-primary"><span class="roblox-diamond-mini"></span> FIND MY AVATAR</button>
-  <button id="robloxGateEnter" class="roblox-gate-enter" hidden>ENTER RADINVFX <span>↗</span></button>
-  <div id="robloxGateStatus" class="roblox-gate-status">No account login required. Username only.</div>
-  <div class="roblox-gate-security"><span>◈</span> Public Roblox avatar data only · No password · No account access</div>
- </div>
- <div class="roblox-gate-footer"><span>RADIN LABS</span><span>ROBLOX AVATAR · 3D BASEPLATE · VFX WORKSPACE</span><span>USERNAME LOOKUP</span></div>
-</div>
 <div id="lobby" class="lobby">
   <div class="lobby-top">
     <div class="brand-lockup">
@@ -776,7 +759,7 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
     </div>
     <div class="lobby-top-actions">
       <div class="lobby-status"><i></i><span>CLOUD STATUS</span><b id="cloudStatus">CHECKING</b></div>
-      <button id="robloxSignIn" class="roblox-signin">SET AVATAR ↗</button>
+      
     </div>
   </div>
   <div class="lobby-content">
@@ -818,9 +801,9 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
   </div>
   <div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span class="lobby-bottom-center"><i></i> BUILT FOR CREATORS · OPTIMIZED FOR MOBILE</span><span>VFX WORKSPACE <b> / </b> 0.3</span></div>
 </div>
-<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="robloxAccountBtn" title="Selected Roblox avatar">Set Avatar</button><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Export</button></div></header>
+<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part">＋ Part</button><button data-add="MeshPart">＋ MeshPart</button><button data-add="Attachment">＋ Attachment</button><button data-add="ParticleEmitter">＋ ParticleEmitter</button><button data-add="Beam">＋ Beam</button><button data-add="Trail">＋ Trail</button><button data-add="PointLight">＋ PointLight</button><button data-add="SpotLight">＋ SpotLight</button><button data-add="SurfaceLight">＋ SurfaceLight</button><button data-add="SpecialMesh">＋ SpecialMesh</button><button data-add="HairSystem">＋ Hair System</button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="rbxmx" style="width:100%;margin-bottom:6px">Export XML .rbxmx (debug)</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">↖ Select</button><button id="toolMove" title="Move (W)">✥ Move</button><button id="toolRotate" title="Rotate (E)">⟳ Rotate</button><button id="toolScale" title="Scale (R)">⤢ Scale</button><button id="blenderLabBtn" title="Open Blender modeling workspace">▦ Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">✦ VFX</button><button id="animationLabBtn" title="Open animation workspace">▶ Animation</button><button id="focusSelection" title="Focus selection (F)">◎ Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: off</button><button id="preview">▶ Preview</button><button id="playBtn" class="primary">▶ Play</button><button id="stopPlayBtn" style="display:none">■ Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state"><strong>3D Viewport is ready</strong><p>Your scene is empty. Create a Part to see it here, then select it and use the Move, Rotate or Scale gizmo.</p><button id="createFirstPart" class="primary">＋ Create first Part</button></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div><div class="hint">Orbit: drag · Zoom: pinch / scroll · Roblox-style Baseplate</div></section>
+<section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">Select</button><button id="toolMove" title="Move (W)">Move</button><button id="toolRotate" title="Rotate (E)">Rotate</button><button id="toolScale" title="Scale (R)">Scale</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state"><strong>3D Viewport is ready</strong><p>Your scene is empty. Create a Part to see it here, then select it and use the Move, Rotate or Scale gizmo.</p><button id="createFirstPart" class="primary">＋ Create first Part</button></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div><div class="hint">Orbit: drag · Zoom: pinch / scroll · Grid workspace</div></section>
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
@@ -1135,31 +1118,10 @@ const transform=new TransformControls(camera,canvas);transform.setMode('translat
 let transformDragging=false,transformDragStartedAt=0,viewportPointerActive=false,currentTool='translate',transformSpace='world',snapEnabled=false;canvas.addEventListener('pointerdown',()=>{viewportPointerActive=true},true);window.addEventListener('pointerup',()=>{viewportPointerActive=false},true);window.addEventListener('pointercancel',()=>{viewportPointerActive=false},true);transform.addEventListener('dragging-changed',e=>{transformDragging=e.value;transformDragStartedAt=e.value?performance.now():0;controls.enabled=!e.value&&!playMode});
 transform.addEventListener('mouseDown',()=>captureHistory());transform.addEventListener('mouseUp',()=>{if(autoKeyEnabled&&selected){addKeyframe();persistLocalProject()}});transform.addEventListener('mouseUp',()=>persistLocalProject());transform.addEventListener('objectChange',()=>{const v=transform.object;if(!v?.userData?.id)return;const o=objects.find(x=>x.id===v.userData.id);if(!o)return;o.position=[v.position.x,v.position.y,v.position.z];o.rotation=[v.rotation.x,v.rotation.y,v.rotation.z];o.size=[v.scale.x,v.scale.y,v.scale.z];refreshTransformReadout()});
 function refreshTransformReadout(){const o=objects.find(x=>x.id===selected),v=o&&visuals.get(o.id);if(!o||!v)return;const p=document.querySelector('#props');if(!p)return;const rows=p.querySelectorAll('.field');if(rows.length>=4){['position','rotation','size'].forEach((key,k)=>{const inputs=rows[k+2]?.querySelectorAll('input');if(inputs?.length===3){const vals=key==='position'?o.position:key==='rotation'?o.rotation:o.size;inputs.forEach((el,i)=>{if(document.activeElement!==el)el.value=Number(vals[i]).toFixed(2)})}})}}
-const hemi=new T.HemisphereLight(0xc8ccff,0x292033,2);scene.add(hemi);const key=new T.DirectionalLight(0xffffff,2.5);key.position.set(5,9,5);key.castShadow=true;key.shadow.mapSize.set(isMobileViewport?512:1024,isMobileViewport?512:1024);key.shadow.camera.left=-90;key.shadow.camera.right=90;key.shadow.camera.top=90;key.shadow.camera.bottom=-90;key.shadow.camera.near=.5;key.shadow.camera.far=420;key.shadow.bias=-.00018;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);const grid=new T.GridHelper(30,30,0x655b83,0x373247);scene.add(grid);grid.visible=false;
+const hemi=new T.HemisphereLight(0xc8ccff,0x292033,2);scene.add(hemi);const key=new T.DirectionalLight(0xffffff,2.5);key.position.set(5,9,5);key.castShadow=true;key.shadow.mapSize.set(isMobileViewport?512:1024,isMobileViewport?512:1024);key.shadow.camera.left=-90;key.shadow.camera.right=90;key.shadow.camera.top=90;key.shadow.camera.bottom=-90;key.shadow.camera.near=.5;key.shadow.camera.far=420;key.shadow.bias=-.00018;key.shadow.normalBias=.025;key.shadow.radius=3;scene.add(key);const grid=new T.GridHelper(512,256,0x9aa8ba,0x596779);grid.material.transparent=true;grid.material.opacity=.58;grid.position.y=.006;scene.add(grid);grid.visible=true;
 const objects=[],visuals=new Map(),particleSystems=new Map(),tracks={},undoStack=[],redoStack=[];let selected=null,preview=false,lastTime=0,currentTime=0,timelinePlaying=false,timelineDuration=10,timelineSpeed=1,timelineDirection=1,timelineLoopMode='loop',autoKeyEnabled=false,timelineSelectedKey=null,selectedAnimationChannel='position.x',graphPendingFrom=null,historyRestoring=false;
 const defaults={rate:35,lifetime:1.6,speed:3.5,spreadAngle:35,particleSize:.12,gravity:-1.5,texture:'rbxasset://textures/particles/sparkles_main.dds',lightEmission:0,lightInfluence:1,rotationMin:0,rotationMax:0,rotSpeedMin:0,rotSpeedMax:0,zOffset:0,emitterShape:'Point',shapeRadius:.5,meshSourceId:'',drag:0,timeScale:1,maxSpeed:1000,maxParticles:500,emissionDirection:'Top',orientation:'FacingCamera',particleShape:'Circle',transparencyStart:0,transparencyEnd:1,flipbookRows:1,flipbookColumns:1,flipbookFramerate:12,acceleration:[0,0,0],sizeStart:.12,sizeEnd:.01,velocityInheritance:0};
-function createBaseplate(){
- const tile=document.createElement('canvas');tile.width=tile.height=128;const ctx=tile.getContext('2d');
- ctx.fillStyle='#777b83';ctx.fillRect(0,0,128,128);
- for(let y=0;y<4;y++)for(let x=0;x<4;x++){
-  const px=x*32+7,py=y*32+7;
-  ctx.fillStyle='#555a63';ctx.fillRect(px+2,py+3,18,18);
-  ctx.fillStyle='#686e77';ctx.fillRect(px,py+1,18,18);
-  ctx.fillStyle='#9298a0';ctx.fillRect(px,py,18,3);ctx.fillRect(px,py,3,18);
-  ctx.fillStyle='#858b94';ctx.fillRect(px+3,py+3,12,12);
-  ctx.fillStyle='#6d737c';ctx.fillRect(px+15,py+3,3,15);ctx.fillRect(px+3,py+15,15,3);
- }
- ctx.strokeStyle='#6b717a';ctx.lineWidth=1;for(let i=0;i<=4;i++){ctx.beginPath();ctx.moveTo(i*32,0);ctx.lineTo(i*32,128);ctx.moveTo(0,i*32);ctx.lineTo(128,i*32);ctx.stroke()}
- const texture=new T.CanvasTexture(tile);texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(128,128);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
- const side=new T.MeshStandardMaterial({color:'#555a63',roughness:1}),top=new T.MeshStandardMaterial({map:texture,roughness:1});
- const floor=new T.Mesh(new T.BoxGeometry(512,1,512),[side,side,top,side,side,side]);floor.position.set(0,-.5,0);floor.receiveShadow=true;floor.name='Roblox Baseplate · 512×512';scene.add(floor);
- const spawn=new T.Group();spawn.name='Roblox SpawnLocation';
- const base=new T.Mesh(new T.BoxGeometry(6,.25,6),new T.MeshStandardMaterial({color:'#d8e0e5',roughness:.88}));base.position.y=.125;spawn.add(base);
- const pad=new T.Mesh(new T.PlaneGeometry(5.85,5.85),new T.MeshStandardMaterial({color:'#16864a',roughness:.82,emissive:'#052b16',emissiveIntensity:.12,side:T.DoubleSide}));pad.rotation.x=-Math.PI/2;pad.position.y=.253;spawn.add(pad);
- const label=document.createElement('canvas');label.width=256;label.height=256;const lctx=label.getContext('2d');lctx.fillStyle='#effff4';lctx.font='900 48px system-ui';lctx.textAlign='center';lctx.textBaseline='middle';lctx.fillText('SPAWN',128,128);
- const mark=new T.Mesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(label),transparent:true,side:T.DoubleSide,depthWrite:false}));mark.rotation.x=-Math.PI/2;mark.position.y=.258;spawn.add(mark);scene.add(spawn);return{floor,spawn}
-}
-const world=createBaseplate();let playMode=false,player=null,playPreviousPreview=false,playEnvironment=null,jumpQueued=false,walkClock=0;const playKeys={};let stickPointer=null,stickVector={x:0,z:0};
+let playMode=false,player=null,playPreviousPreview=false,playEnvironment=null,jumpQueued=false,walkClock=0;const playKeys={};let stickPointer=null,stickVector={x:0,z:0};
 function makePlayer(){
  const root=new T.Group(),fallback=new T.Group();
  const skin=new T.MeshStandardMaterial({color:'#d8b18e',roughness:.82}),shirt=new T.MeshStandardMaterial({color:'#2678d5',roughness:.72}),pants=new T.MeshStandardMaterial({color:'#263b65',roughness:.85}),shoe=new T.MeshStandardMaterial({color:'#20242d',roughness:.9}),white=new T.MeshStandardMaterial({color:'#f7f8ff'}),dark=new T.MeshStandardMaterial({color:'#17202b',roughness:.7});
@@ -2083,127 +2045,9 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
 @media(max-width:560px){.mesh-studio-controls .tools button{font-size:9px;padding:7px 3px}.item-delete{min-width:27px}}
 </style>
 
-<script>
-(()=>{
- const NS='http://www.w3.org/2000/svg';
- const paths={
-  save:'M5 3h12l4 4v14H3V3h2Zm2 0v6h10V3M7 21v-8h10v8',
-  export:'M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6',
-  import:'M12 3v13m-5-5 5 5 5-5M4 18v3h16v-3',
-  undo:'M9 14 4 9l5-5M4 9h9a7 7 0 1 1-7 7',
-  redo:'m15 4 5 5-5 5m5-5h-9a7 7 0 1 0 7 7',
-  add:'M12 4v16M4 12h16',
-  history:'M4 7V3m0 4h4M4 7a9 9 0 1 1-1 7m9-7v5l3 2',
-  delete:'M4 7h16M9 7V4h6v3m-9 0 1 14h10l1-14M10 11v6m4-6v6',
-  duplicate:'M8 8V4h12v12h-4M4 8h12v12H4z',
-  check:'m4 12 5 5L20 6',
-  mesh:'m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10',
-  link:'M9 15 15 9M8 8l-3 3a4 4 0 0 0 6 6l3-3m2-6 3-3a4 4 0 0 0-6-6l-3 3',
-  play:'m7 4 13 8-13 8z',
-  stop:'M6 6h12v12H6z',
-  select:'m5 3 14 10-7 1-3 7z',
-  move:'M12 2v20M2 12h20m-5-5 5 5-5 5m-10-10-5 5 5 5',
-  rotate:'M20 11a8 8 0 1 1-2.4-5.7M20 4v7h-7',
-  scale:'M4 4h7v7H4zM13 13h7v7h-7zM11 4l9 9M4 13l9 7',
-  focus:'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5M8 12a4 4 0 1 0 8 0 4 4 0 0 0-8 0',
-  grid:'M4 4h16v16H4zM4 10h16M10 4v16',
-  snap:'M5 5h14v14H5zM9 2v6m6-6v6M9 16v6m6-6v6',
-  flask:'M9 3h6m-5 0v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8',
-  sparkle:'m12 2 1.8 7.2L21 12l-7.2 1.8L12 21l-1.8-7.2L3 12l7.2-2.8zM19 2v4m-2-2h4',
-  light:'M9 18h6m-5 3h4m-6-6a7 7 0 1 1 8 0c-.8.6-1 1.2-1 3h-6c0-1.8-.2-2.4-1-3',
-  beam:'M3 12h18M7 7l-4 5 4 5m10-10 4 5-4 5',
-  duplicate2:'M8 8V4h12v12h-4M4 8h12v12H4z'
- };
- const ids={save:'save',export:'export',import:'import',importTop:'import',undo:'undo',redo:'redo',new:'add',versionsBtn:'history',delete:'delete',duplicate:'duplicate',validate:'check',rbxm:'mesh',rbxmx:'mesh',json:'mesh',mcp:'link',lobbyMcp:'link',mobMcp:'link',lobbyEnter:'play',lobbyResume:'history',lobbyNew:'add',toolSelect:'select',toolMove:'move',toolRotate:'rotate',toolScale:'scale',focusSelection:'focus',snapToggle:'snap',spaceToggle:'move',grid:'grid',preview:'play',playBtn:'play',stopPlayBtn:'stop',reset:'undo',connect:'link',pythonBake:'flask',pythonCheck:'check',pythonAnalyze:'focus',deleteSelected:'delete'};
- const add={Part:'mesh',MeshPart:'mesh',Attachment:'link',ParticleEmitter:'sparkle',Beam:'beam',Trail:'beam',PointLight:'light',SpotLight:'light',SurfaceLight:'light',SpecialMesh:'mesh'};
- const byText=(b)=>{
-  const t=(b.textContent||'').trim().toLowerCase();
-  if(/connect|connection/.test(t))return'link';if(/delete|remove/.test(t))return'delete';
-  if(/save/.test(t))return'save';if(/export|download/.test(t))return'export';if(/import|upload/.test(t))return'import';
-  if(/duplicate|clone/.test(t))return'duplicate';if(/analy[sz]e|focus/.test(t))return'focus';
-  if(/mirror|weld|merge|space/.test(t))return'move';if(/smooth|relax|noise|displace|wave|twist|bend/.test(t))return'sparkle';
-  if(/extrude|shell|subdivide|mesh|shape|generate/.test(t))return'mesh';if(/play|preview|start/.test(t))return'play';
-  if(/stop/.test(t))return'stop';if(/undo|reset/.test(t))return'undo';if(/redo/.test(t))return'redo';
-  if(/new|create|add/.test(t))return'add';if(/version|history/.test(t))return'history';if(/move/.test(t))return'move';
-  if(/rotate/.test(t))return'rotate';if(/scale/.test(t))return'scale';if(/select/.test(t))return'select';
-  if(/grid/.test(t))return'grid';if(/snap/.test(t))return'snap';if(/validate|check/.test(t))return'check';
-  if(/light/.test(t))return'light';if(/particle|effect|vfx/.test(t))return'sparkle';return'mesh';
- };
- const iconFor=b=>b.classList.contains('item-delete')?'delete':ids[b.id]||add[b.dataset.add]||byText(b);
- const makeIcon=key=>{
-  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('class','btn-icon');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
-  const path=document.createElementNS(NS,'path');path.setAttribute('d',paths[key]||paths.mesh);svg.append(path);return svg;
- };
- const decorate=root=>root.querySelectorAll('button').forEach(b=>{
-  if(b.dataset.iconized==='1'||b.classList.contains('mobile')||b.closest('#radinMobileNav')||b.querySelector('svg'))return;
-  b.prepend(makeIcon(iconFor(b)));b.dataset.iconized='1';
-  if(b.id==='delete'||b.classList.contains('item-delete'))b.classList.add('btn-danger');
- });
- decorate(document);
- new MutationObserver(records=>records.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('button'))decorate(n.parentElement||document);else decorate(n)}}))).observe(document.body,{childList:true,subtree:true});
-})();
-</script>
 
-<script>
 
-(()=>{
- const $=q=>document.querySelector(q),modal=$('#robloxAuthModal'),status=$('#robloxStatus');
- const gate=$('#robloxStartGate'),gateStatus=$('#robloxGateStatus'),gateProfile=$('#robloxGateProfile'),gateAvatar=$('#robloxGateAvatar'),gateName=$('#robloxGateName'),gateSearch=$('#robloxGateSignIn'),gateEnter=$('#robloxGateEnter'),gateInput=$('#robloxGateUsername');
- const show=()=>modal.classList.add('open'),hide=()=>modal.classList.remove('open');
- const setStatus=(message,type='')=>{status.textContent=message;status.className='status '+type};
- const gateMessage=message=>{gateStatus.textContent=message};
- function setAccountButton(user){const button=$('#robloxAccountBtn');button.textContent=user?'@'+user.name:'Set Avatar';$('#robloxSignIn').textContent=user?'CHANGE AVATAR':'SET AVATAR'}
- async function resolveUsername(value){
-  const username=String(value||'').trim();
-  if(!/^[A-Za-z0-9_]{3,20}$/.test(username))throw new Error('Enter a valid Roblox username (3–20 letters, numbers or underscores).');
-  let response;
-  try{
-   response=await fetch('https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/resolve-username',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({username}),cache:'no-store'});
-  }catch{
-   throw new Error('Cannot reach the radinVFX Cloudflare service. Check your internet connection and try again.');
-  }
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.user?.id)throw new Error(data.error||'Roblox username was not found.');
-  return {sub:String(data.user.id),name:data.user.name,preferred_username:data.user.name,displayName:data.user.displayName||data.user.name};
- }
- async function unlockGate(user){
-  window.radinRobloxUser=user;
-  try{localStorage.setItem('radinvfx-roblox-avatar-user',JSON.stringify(user))}catch{}
-  gateName.textContent='@'+user.name;gateProfile.hidden=false;gateSearch.hidden=true;gateInput.hidden=true;gateEnter.hidden=false;
-  gateMessage('Avatar found. Press Enter to open radinVFX.');
-  try{
-   const response=await fetch('https://radinvfx-mcp-gateway.radiin1992.workers.dev/api/roblox/avatar-thumbnail?userId='+encodeURIComponent(user.sub),{cache:'no-store'});
-   if(response.ok){const data=await response.json(),url=data.data?.[0]?.imageUrl;if(url)gateAvatar.src=url}
-  }catch(error){console.warn('[radinVFX] Avatar thumbnail unavailable; profile selection is still valid.',error)}
-  setAccountButton(user);
-  window.dispatchEvent(new CustomEvent('radin:roblox-user',{detail:user}));
- }
- async function choose(value,source='modal'){
-  const button=source==='gate'?gateSearch:$('#robloxStart');
-  const input=source==='gate'?gateInput:$('#robloxUsername');
-  const message=source==='gate'?gateMessage:setStatus;
-  button.disabled=true;message('Looking up public Roblox profile…');
-  try{const user=await resolveUsername(value);await unlockGate(user);if(source!=='gate')hide();if(input)input.value=user.name}
-  catch(error){message(error.message,'bad')}
-  finally{button.disabled=false}
- }
- function showGate(){gate.classList.remove('hidden');if(window.radinRobloxUser){gateProfile.hidden=false;gateName.textContent='@'+window.radinRobloxUser.name;gateSearch.hidden=true;gateInput.hidden=true;gateEnter.hidden=false;gateMessage('Avatar selected. Press Enter to continue.')}else{gateProfile.hidden=true;gateSearch.hidden=false;gateInput.hidden=false;gateEnter.hidden=true;gateMessage('Enter a Roblox username. No login required.')}}
- gateSearch.addEventListener('click',()=>choose(gateInput.value,'gate'));
- gateInput.addEventListener('keydown',e=>{if(e.key==='Enter')choose(gateInput.value,'gate')});
- gateEnter.addEventListener('click',()=>{if(!window.radinRobloxUser?.sub){showGate();return}gate.classList.add('hidden')});
- $('#robloxSignIn').addEventListener('click',()=>{if(window.radinRobloxUser)$('#robloxUsername').value=window.radinRobloxUser.name;show()});
- $('#robloxAccountBtn').addEventListener('click',()=>{if(window.radinRobloxUser)$('#robloxUsername').value=window.radinRobloxUser.name;show()});
- $('#robloxStart').addEventListener('click',()=>choose($('#robloxUsername').value,'modal'));
- $('#robloxUsername').addEventListener('keydown',e=>{if(e.key==='Enter')choose($('#robloxUsername').value,'modal')});
- $('#robloxSignOut').addEventListener('click',()=>{window.radinRobloxUser=null;try{localStorage.removeItem('radinvfx-roblox-avatar-user')}catch{}setAccountButton(null);setStatus('Avatar selection cleared. No Roblox account was signed out.');showGate();});
- $('#robloxClose').addEventListener('click',hide);
- modal.addEventListener('click',e=>{if(e.target===modal)hide()});
- try{const saved=JSON.parse(localStorage.getItem('radinvfx-roblox-avatar-user')||'null');if(saved?.sub&&saved?.name){window.radinRobloxUser=saved;$('#robloxUsername').value=saved.name;setAccountButton(saved)}}catch{}
- showGate();
- if(window.radinRobloxUser)unlockGate(window.radinRobloxUser);
-})();
 
-</script>
 
 <script>
 
@@ -2388,5 +2232,17 @@ header .actions small{font-size:8px!important}
  .lobby-bottom{font-size:6px!important;min-height:21px!important}
  .lobby-bottom-center{display:none!important}
 }
+</style>
+
+<style id="radinvfx-plain-controls">
+/* Plain compact controls: text labels, no decorative icon injection. */
+#robloxStartGate,.roblox-signin,#robloxAccountBtn{display:none!important}
+.toolbar button{display:inline-flex!important;align-items:center!important;justify-content:center!important;min-width:48px!important;min-height:25px!important;height:25px!important;padding:4px 8px!important;border:1px solid #303a49!important;border-radius:4px!important;background:#171e28!important;color:#dce4ef!important;font:500 9px/1.1 system-ui,sans-serif!important;box-shadow:none!important;text-shadow:none!important}
+.toolbar button.tool-active{background:#29384b!important;border-color:#8498b5!important;color:#fff!important}
+.toolbar button[hidden],#playBtn,#stopPlayBtn{display:none!important}
+.toolbar .tool-sep{display:none!important}
+button{box-shadow:none!important;text-shadow:none!important}
+.tools button{min-height:25px!important;border:1px solid #303a49!important;border-radius:4px!important;background:#171e28!important;color:#dce4ef!important;font-weight:500!important}
+.lobby-actions button,.card-link,header .actions button{box-shadow:none!important;border-radius:4px!important}
 </style>
 </body></html>
