@@ -2,6 +2,10 @@ name: radinVFX CI
 permissions:
   contents: write
 
+concurrency:
+  group: radinvfx-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: [main]
@@ -30,6 +34,7 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
             npm run build:standalone
+            npm test
             git add index.html
             if git diff --cached --quiet; then
               echo "Standalone HTML is already current."
