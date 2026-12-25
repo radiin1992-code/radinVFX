@@ -580,4 +580,74 @@ header .actions button{min-width:42px!important;min-height:24px!important;paddin
 }
 </style>
 
+<style id="radinvfx-mobile-refinement">
+
+/* RADINVFX MOBILE REFINEMENT — portrait + landscape, safe scrolling and clear hierarchy */
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){
+ html,body{width:100%;height:100%;height:100dvh;min-height:0;overflow:hidden!important;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
+ body{--rv-head:40px;--rv-foot:62px}
+ header{height:var(--rv-head)!important;min-height:var(--rv-head)!important}
+ .layout{position:fixed!important;inset:var(--rv-head) 0 var(--rv-foot)!important;height:auto!important;min-height:0!important;padding:0!important;overflow:hidden!important}
+ .layout>.view{min-height:0!important;overflow:hidden!important}
+ .view canvas{touch-action:none!important}
+ .toolbar{top:5px!important;left:5px!important;right:5px!important;max-width:calc(100% - 10px)!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;scrollbar-width:none!important;background:rgba(9,15,24,.97)!important;backdrop-filter:blur(8px)!important;isolation:isolate!important;z-index:20!important}
+ .toolbar::-webkit-scrollbar{display:none!important}
+ .toolbar button{flex:0 0 auto!important;min-height:32px!important;height:32px!important;padding:5px 9px!important;font-size:10px!important}
+ #grid{position:relative!important;z-index:2!important;background:#202c3b!important;border:1px solid #71839a!important;color:#f1f5fa!important}
+ .layout>.panel{display:none!important;position:fixed!important;z-index:181!important;top:calc(var(--rv-head) + 6px)!important;bottom:calc(var(--rv-foot) + 7px + env(safe-area-inset-bottom))!important;left:6px!important;right:6px!important;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;margin:0!important;padding:12px 11px calc(18px + env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior-y:contain!important;touch-action:pan-y!important;scrollbar-width:thin!important;scrollbar-color:#50647d transparent!important;background:#101a28!important;border:1px solid #42546a!important;border-radius:12px!important;box-shadow:0 12px 36px #000b!important}
+ .layout>.panel.mobile-open{display:block!important}
+ .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ .layout>.panel .tools button{min-height:39px!important;height:auto!important;padding:8px 7px!important;font-size:11px!important;line-height:1.25!important}
+ .layout>.panel .treeActions{display:grid!important;grid-template-columns:1fr 1fr!important;gap:6px!important}
+ .layout>.panel .treeActions button{min-height:36px!important}
+ .layout>.panel .field{margin:8px 0!important;padding:8px!important}
+ .layout>.panel input:not([type=checkbox]):not([type=range]),.layout>.panel select{width:100%!important;max-width:100%!important;min-height:38px!important}
+ .layout>.panel .item{min-height:36px!important;padding:8px!important}
+ .mobile{z-index:205!important;height:calc(var(--rv-foot) + env(safe-area-inset-bottom))!important;min-height:var(--rv-foot)!important;padding:4px 5px calc(4px + env(safe-area-inset-bottom))!important;gap:3px!important;display:flex!important;align-items:stretch!important;justify-content:space-around!important;overflow-x:auto!important;overflow-y:hidden!important;touch-action:pan-x!important;background:#0d141f!important;border-top:1px solid #35465b!important;border-radius:0!important;box-shadow:0 -5px 18px #0008!important}
+ .mobile button{flex:1 0 0!important;min-width:0!important;min-height:45px!important;height:45px!important;padding:4px 2px!important;display:flex!important;flex-direction:column!important;gap:3px!important;border:1px solid transparent!important;border-radius:7px!important;background:transparent!important;color:#b8c5d5!important;font-size:9px!important;box-shadow:none!important}
+ .mobile button svg{display:block!important;width:18px!important;height:18px!important}
+ .mobile button span{display:block!important;font-size:9px!important}
+ .mobile button[aria-current=page],.mobile button.active{background:#1b2c3d!important;border-color:#536b84!important;color:#fff!important}
+ .mobile button[data-action=create]{transform:none!important;background:#2c4055!important;border-color:#8ba3bc!important;color:#fff!important;box-shadow:none!important}
+ body.mobile-panel-open::before{inset:var(--rv-head) 0 var(--rv-foot)!important;z-index:175!important;background:#02060dbb!important;backdrop-filter:blur(2px)!important}
+ #creativeDock{left:6px!important;right:6px!important;top:auto!important;bottom:calc(var(--rv-foot) + 7px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(70dvh,620px)!important;max-height:calc(100dvh - var(--rv-head) - var(--rv-foot) - 16px)!important;overflow:hidden!important}
+ #creativeDock .dock-content{min-height:0!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;overscroll-behavior:contain!important}
+ #creativeDock .dock-pane{min-width:0!important;max-width:100%!important}
+ #creativeDock input,#creativeDock select{max-width:100%!important}
+ .modal{overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+ .dialog{max-height:calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom))!important;overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+ #delete,.btn-danger,.item-delete,[data-action=delete],button[id*=delete i]{background:#8f2638!important;background-image:none!important;border:1px solid #e45b6d!important;color:#fff!important;box-shadow:none!important}
+ #delete:active,.btn-danger:active,.item-delete:active{background:#b52f45!important}
+ #duplicate{background:#26384d!important;border-color:#526b84!important;color:#edf4fc!important}
+ .toolbar button:not(.tool-active){background:#1a2635!important;border-color:#3a4b60!important;color:#e5edf6!important}
+ .toolbar button.tool-active{background:#344a63!important;border-color:#9bb2cb!important;color:#fff!important;box-shadow:none!important}
+ .hint{max-width:65%!important;pointer-events:none!important}
+}
+@media (max-width:960px) and (orientation:portrait){
+ body{--rv-head:40px;--rv-foot:61px}
+ .layout>.panel{left:5px!important;right:5px!important}
+ .lobby{overflow-x:hidden!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important}
+ .lobby-content{padding-top:16px!important;padding-bottom:18px!important}
+}
+@media (max-width:960px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+ body{--rv-head:35px;--rv-foot:51px}
+ header{padding-left:7px!important;padding-right:7px!important}
+ header .actions button{min-height:25px!important;height:25px!important}
+ .layout>.panel{top:calc(var(--rv-head) + 5px)!important;bottom:calc(var(--rv-foot) + 5px)!important;width:min(42vw,390px)!important;left:5px!important;right:auto!important;padding:9px!important}
+ .layout>#right{left:auto!important;right:5px!important}
+ .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .mobile{gap:2px!important}
+ .mobile button{min-height:39px!important;height:39px!important;flex-direction:row!important;justify-content:center!important;gap:5px!important;font-size:8px!important}
+ .mobile button svg{width:15px!important;height:15px!important}
+ #creativeDock{height:min(78dvh,420px)!important;max-height:calc(100dvh - var(--rv-head) - var(--rv-foot) - 12px)!important}
+ .toolbar{max-width:min(70vw,720px)!important}
+}
+@media (max-width:390px) and (orientation:portrait){
+ .mobile button{font-size:8px!important}
+ .mobile button svg{width:16px!important;height:16px!important}
+ .toolbar button{padding-left:7px!important;padding-right:7px!important}
+ .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+</style>
 </body></html>
