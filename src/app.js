@@ -219,7 +219,7 @@ async function loadRobloxAvatarModel(avatar){
 }
 
 window.addEventListener('radin:roblox-user',()=>{if(playMode&&player)loadRobloxAvatarModel(player)});
-function isSolidObject(o){return o.className==='Part'||o.className==='MeshPart'}
+function isSolidObject(o){return(o.className==='Part'||o.className==='MeshPart')&&o.properties?.canCollide!==false}
 function collidesAt(x,z,y){for(const o of objects){if(!isSolidObject(o)||o.transparency>=1)continue;const sx=Math.abs(o.size?.[0]||1),sy=Math.abs(o.size?.[1]||1),sz=Math.abs(o.size?.[2]||1),bottom=o.position[1]-sy/2,top=o.position[1]+sy/2;if(y>=top||y+3.8<=bottom)continue;if(Math.abs(x-o.position[0])<sx/2+.48&&Math.abs(z-o.position[2])<sz/2+.48)return true}return false}
 function movePlayer(dx,dz){if(!player)return;const x=player.root.position.x+dx,z=player.root.position.z+dz;if(!collidesAt(x,player.root.position.z,player.root.position.y))player.root.position.x=x;if(!collidesAt(player.root.position.x,z,player.root.position.y))player.root.position.z=z}
 function animatePlayerRig(p,dt,state,speed){
