@@ -182,7 +182,7 @@ function validateClip(clip,scene){
 export async function onRequest({request,env}){
  const headers={'mcp-protocol-version':'2025-03-26','access-control-allow-origin':'*'};
  if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...headers,'access-control-allow-methods':'POST,OPTIONS','access-control-allow-headers':'Authorization,Content-Type,Accept,Mcp-Protocol-Version'}});
- const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401,{'www-authenticate':'Bearer'});
+ const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401,{'www-authenticate':'Bearer resource_metadata="https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource", scope="mcp:tools"'});
  if(request.method!=='POST')return json({error:'MCP requires POST'},405);
  let q={};
  try{
