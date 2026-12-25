@@ -58,15 +58,18 @@
       openMcp();
     }
   }, true);
+  setTimeout(()=>{const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view&&!view.dataset.engineReady){view.classList.add('viewport-boot-failed');if(status&&status.textContent==='3D ENGINE STARTING')status.textContent='3D ENGINE DID NOT START · check module/network error'}} ,12000);
   // MCP copy buttons are owned by src/app.js. A second capture-phase handler
   // here used to swallow those handlers and copy an invalid token-in-URL link.
   window.addEventListener('error', event => {
     window.radinEditorBootError=event.message||'Editor startup error';
+    const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view)view.classList.add('viewport-boot-failed');if(status)status.textContent='3D ENGINE ERROR · '+window.radinEditorBootError;
     const lead=$('.lobby-lead');
     if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
   });
   window.addEventListener('unhandledrejection', event => {
     window.radinEditorBootError=event.reason?.message||String(event.reason||'Editor startup error');
+    const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view)view.classList.add('viewport-boot-failed');if(status)status.textContent='3D ENGINE ERROR · '+window.radinEditorBootError;
     const lead=$('.lobby-lead');
     if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
   });
