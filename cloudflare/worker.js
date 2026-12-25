@@ -103,15 +103,20 @@ async function oauthRequest(request, path, env) {
   headers.set("X-Forwarded-Host", incoming.host);
   headers.set("X-Forwarded-Proto", "https");
   headers.set("X-RadinVFX-Gateway", "cloudflare-edge");
-  const init = { method: request.method, headers, redirect: "manual" };
-  if (request.method !== "GET" && request.method !== "HEAD") { init.body = request.body; init.duplex = "half"; }
   let revokeToken = null;
+  let requestBody = request.body;
   if (path === "/oauth/revoke" && request.method === "POST") {
     try {
-      const raw = await request.clone().text();
+      const raw = await request.text();
+      requestBody = raw;
       if ((request.headers.get("content-type") || "").includes("application/json")) revokeToken = JSON.parse(raw).token || null;
       else revokeToken = new URLSearchParams(raw).get("token");
     } catch {}
+  }
+  const init = { method: request.method, headers, redirect: "manual" };
+  if (request.method !== "GET" && request.method !== "HEAD" && requestBody !== null) {
+    init.body = requestBody;
+    if (typeof requestBody !== "string") init.duplex = "half";
   }
   const upstream = await fetch(new Request(target, init));
   const responseHeaders = decorateHeaders(upstream.headers, true);
