@@ -15,7 +15,7 @@ const { pathToFileURL } = await import('node:url');
 const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
 const e = await init(await fs.readFile(wasmPath));
 assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
-assert.equal(e.radinvfx_version(), 2, 'Rust ABI version mismatch');
+assert.equal(e.radinvfx_version(), 3, 'Rust ABI version mismatch');
 assert.equal(typeof e.radinvfx_integrate_physics_batch, 'function', 'Rust physics batch export missing');
 const ptr = e.radinvfx_alloc(6);
 assert.ok(ptr, 'Rust allocator returned a null pointer');
@@ -45,7 +45,7 @@ const wasmPath = 'public/wasm/radinvfx_core_bg.wasm';
 const { pathToFileURL } = await import('node:url');
 const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
 const e = await init(await fs.readFile(wasmPath));
-for (const name of ['radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export']) assert.equal(typeof e[name], 'function', 'Missing WASM export ' + name);
+for (const name of ['radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export','radinvfx_rbxl_export']) assert.equal(typeof e[name], 'function', 'Missing WASM export ' + name);
 const xml = new TextEncoder().encode('<?xml version="1.0"?><roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_BinarySmoke</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">BinarySmokePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>');
 const input = e.radinvfx_alloc_bytes(xml.length);
 const outputCapacity = 8 * 1024 * 1024;
@@ -58,6 +58,33 @@ try {
   const binary = new Uint8Array(e.memory.buffer, output, written);
   assert.ok(binary.some(byte => byte !== 0), 'RBXM output must contain binary data');
   console.log('RBXM WASM smoke test passed (' + written + ' bytes).');
+} finally {
+  e.radinvfx_free_bytes(input, xml.length);
+  e.radinvfx_free_bytes(output, outputCapacity);
+}
+NODE
+
+
+# Exercise the real RBXL place conversion export in the compiled browser WASM.
+node --input-type=module <<'NODE'
+import fs from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const wasmPath = 'public/wasm/radinvfx_core_bg.wasm';
+const { pathToFileURL } = await import('node:url');
+const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
+const e = await init(await fs.readFile(wasmPath));
+const xml = new TextEncoder().encode('<?xml version="1.0"?><roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties><Item class="Model" referent="RBX_MODEL"><Properties><string name="Name">radinVFX_PlaceSmoke</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">PlaceSmokePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></Item></roblox>');
+const input = e.radinvfx_alloc_bytes(xml.length);
+const outputCapacity = 8 * 1024 * 1024;
+const output = e.radinvfx_alloc_bytes(outputCapacity);
+assert.ok(input && output, 'RBXL WASM buffers must allocate');
+try {
+  new Uint8Array(e.memory.buffer, input, xml.length).set(xml);
+  const written = e.radinvfx_rbxl_export(input, xml.length, output, outputCapacity);
+  assert.ok(written > 32, 'RBXL serializer failed with code ' + written);
+  const binary = new Uint8Array(e.memory.buffer, output, written);
+  assert.ok(binary.some(byte => byte !== 0), 'RBXL output must contain binary data');
+  console.log('RBXL WASM smoke test passed (' + written + ' bytes).');
 } finally {
   e.radinvfx_free_bytes(input, xml.length);
   e.radinvfx_free_bytes(output, outputCapacity);
