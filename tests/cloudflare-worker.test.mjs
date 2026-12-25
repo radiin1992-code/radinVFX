@@ -52,11 +52,17 @@ try{
  assert.equal(mcp.headers.get("x-radinvfx-gateway"),"cloudflare-edge");
  assert.equal((await mcp.json()).result.tools[0].name,"probe");
 
+ const projectToken="a".repeat(40)+"."+"b".repeat(43);
+ const pathMcp=await worker.fetch(new Request(gateway+"/mcp/"+projectToken,{method:"POST",headers:{"content-type":"application/json","mcp-protocol-version":"2025-11-25"},body:JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/list"})}),env);
+ assert.equal(pathMcp.status,200,"MCP accepts a project token appended to the endpoint URL");
+ assert.equal(forwardedAuthorization,"Bearer "+projectToken,"Gateway converts the URL token into an upstream Bearer credential");
+
+
  const revoked=await worker.fetch(new Request(gateway+"/oauth/revoke",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({token}).toString()}),env);
  assert.equal(revoked.status,200);
  assert.equal(statements.length,2,"OAuth revoke removes the D1 access-token mapping");
  assert.match(statements[1].sql,/DELETE FROM mcp_access_tokens/);
- console.log("Cloudflare gateway tests passed: OAuth metadata rewrite, access-token registration, MCP bearer forwarding and revocation.");
+ console.log("Cloudflare gateway tests passed: OAuth metadata rewrite, access-token registration, MCP bearer forwarding, token-in-path URL authentication and revocation.");
 } finally {
  globalThis.fetch=originalFetch;
 }
