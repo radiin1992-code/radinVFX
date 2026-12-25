@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+const lobbyController = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
+const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const oauthServer = await readFile(new URL('../mcp/oauth.js', import.meta.url), 'utf8');
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
@@ -12,6 +14,9 @@ assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html
 assert.ok(!/<link\b[^>]*href="\/styles\//.test(html) && !/<script\b[^>]*src="\/src\//.test(html), 'standalone HTML has no local CSS or JS file dependencies');
 assert.ok(html.includes('data-bundled-from="styles/mobile-shell.css"') && html.includes('data-bundled-from="styles/visual-overhaul.css"'), 'mobile-first and visual-overhaul styles are inlined');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('id="mcpUrlField"'), 'MCP connection UI is present');
+assert.ok(!lobbyController.includes("document.addEventListener('click', async event => {"), 'lobby controller must not intercept MCP copy controls in capture phase');
+assert.ok(appController.includes("const details='MCP endpoint: '+endpoint+'\\nProject token (paste only on radinVFX OAuth approval page): '+token"), 'MCP copy details keep the project token separate from the endpoint URL');
+assert.ok(!lobbyController.includes("searchParams.set('access_token',token)"), 'MCP access tokens must never be embedded in URL query strings');
 assert.ok(html.includes("import(API_BASE+'/wasm/radinvfx_core.js')") && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
 assert.ok(mcpServer.includes("'/mcp'") && mcpServer.includes('StreamableHTTPServerTransport'), 'Node MCP server and Streamable HTTP transport remain present');
 assert.ok(oauthServer.includes('registerOAuthRoutes'), 'MCP OAuth implementation remains present');
