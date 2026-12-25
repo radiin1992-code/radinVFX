@@ -48,6 +48,13 @@ jobs:
           done
           echo "Could not publish standalone HTML after three attempts."
           exit 1
+      - name: Upload standalone Android HTML
+        uses: actions/upload-artifact@v4
+        with:
+          name: radinvfx-standalone-html
+          path: index.html
+          if-no-files-found: error
+          retention-days: 7
       - name: Report dependency advisories
         run: |
           npm audit --json > /tmp/radin-audit.json || true
