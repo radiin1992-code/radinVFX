@@ -18,4 +18,48 @@ m.tool('scene_bake_particles','Bake a selected ParticleEmitter into a transparen
 m.tool('project_version_list','List cloud checkpoints for this project',{},async()=>{try{const data=await historyRequest(tokenId(t),'GET');return{content:[{type:'text',text:JSON.stringify(data.versions||[],null,2)}]}}catch(e){return{content:[{type:'text',text:'Version history unavailable: '+e.message}],isError:true}}});
 m.tool('project_version_create','Create a named cloud checkpoint of the current VFX scene',{label:z.string().max(80).optional()},async a=>{try{const data=await historyRequest(tokenId(t),'POST',{label:a.label||'MCP checkpoint',project:{format:'radinVFX',version:3,objects:scene()}});return{content:[{type:'text',text:JSON.stringify(data.version,null,2)}]}}catch(e){return{content:[{type:'text',text:'Could not create checkpoint: '+e.message}],isError:true}}});
 m.tool('project_version_restore','Restore a prior cloud checkpoint into the current VFX scene',{versionId:z.string()},async a=>{try{const saved=await historyRequest(tokenId(t),'GET',null,a.versionId),project=saved.project;if(!project||!Array.isArray(project.objects))throw new Error('Saved checkpoint is invalid');const errors=validateObjects(project.objects);if(errors.length)throw new Error(errors.join('; '));projects.set(tokenId(t),project.objects);await persistProject(tokenId(t));return{content:[{type:'text',text:JSON.stringify({restored:true,version:saved.version,objectCount:project.objects.length},null,2)}]}}catch(e){return{content:[{type:'text',text:'Could not restore checkpoint: '+e.message}],isError:true}}});
-return m}app.post('/mcp',async(q,r)=>{const supplied=bearer(q),access=oauth.verifyAccess(supplied);let projectId=access?.sub||null;if(!projectId){const legacyId=tokenId(supplied),legacyState=await tokenStatus(supplied);if(legacyState.unavailable)return r.status(503).json({error:'Project authorization status unavailable'});if(legacyId&&legacyState.valid)projectId=legacyId;}if(!projectId){r.setHeader('WWW-Authenticate','Bearer resource_metadata=\"https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource\", scope=\"mcp:tools\"');return r.status(401).json({error:'OAuth access token required. Legacy project tokens remain supported for existing MCP clients.'});}const projectToken=projectId+'.'+signToken(projectId);const tokenState=await tokenStatus(projectToken);if(tokenState.unavailable)return r.status(503).json({error:'Project authorization status unavailable'});if(!tokenState.valid)return r.status(401).json({error:'The radinVFX project token has been revoked'});try{await loadProject(projectId)}catch(e){return r.status(503).json({error:'Could not load persistent project',detail:e.message})}const m=make(projectToken),tr=new StreamableHTTPServerTransport({sessionIdGenerator:undefined});r.on('close',()=>{tr.close();m.close()});try{await m.connect(tr);await tr.handleRequest(q,r,q.body)}catch(e){console.error(e);if(!r.headersSent)r.status(500).json({error:'MCP request failed'})}});app.get('/mcp',(_q,r)=>r.status(405).send('MCP uses POST'));app.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('radinVFX server started'));
+return m}app.post('/mcp',async(q,r)=>{
+ const supplied=bearer(q),access=oauth.verifyAccess(supplied);
+ let projectId=access?.sub||null;
+ if(!projectId){
+  const legacyId=tokenId(supplied),legacyState=await tokenStatus(supplied);
+  if(legacyState.unavailable)return r.status(503).json({error:'Project authorization status unavailable'});
+  if(legacyId&&legacyState.valid)projectId=legacyId;
+ }
+ if(!projectId){
+  r.setHeader('WWW-Authenticate','Bearer resource_metadata="https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource", scope="mcp:tools"');
+  return r.status(401).json({error:'OAuth access token required. Legacy project tokens remain supported for existing MCP clients.'});
+ }
+ const projectToken=projectId+'.'+signToken(projectId);
+ const tokenState=await tokenStatus(projectToken);
+ if(tokenState.unavailable)return r.status(503).json({error:'Project authorization status unavailable'});
+ if(!tokenState.valid)return r.status(401).json({error:'The radinVFX project token has been revoked'});
+ try{await loadProject(projectId)}catch(e){return r.status(503).json({error:'Could not load persistent project',detail:e.message})}
+ let toolsOrigin=process.env.RADINVFX_MCP_TOOLS_ORIGIN||'https://radinvfx-studio.pages.dev';
+ while(toolsOrigin.endsWith('/'))toolsOrigin=toolsOrigin.slice(0,-1);
+ try{
+  const upstream=await fetch(toolsOrigin+'/mcp',{
+   method:'POST',
+   headers:{
+    'Authorization':'Bearer '+projectToken,
+    'Content-Type':'application/json',
+    'Accept':q.headers.accept||'application/json',
+    'Mcp-Protocol-Version':q.headers['mcp-protocol-version']||'2025-03-26'
+   },
+   body:JSON.stringify(q.body||{}),
+   signal:AbortSignal.timeout(60000)
+  });
+  const contentType=upstream.headers.get('content-type');
+  const protocolVersion=upstream.headers.get('mcp-protocol-version');
+  if(contentType)r.setHeader('Content-Type',contentType);
+  if(protocolVersion)r.setHeader('Mcp-Protocol-Version',protocolVersion);
+  r.setHeader('Cache-Control','no-store');
+  const payload=Buffer.from(await upstream.arrayBuffer());
+  return r.status(upstream.status).send(payload);
+ }catch(e){
+  console.error('Cloudflare MCP tools upstream failed:',e);
+  return r.status(502).json({error:'Cloudflare MCP tools are temporarily unavailable'});
+ }
+});
+app.get('/mcp',(_q,r)=>r.status(405).send('MCP uses POST'));
+app.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('radinVFX server started'));
