@@ -43,3 +43,10 @@ assert.ok(cloudflareWorker.includes('cloudflare-edge') && cloudflareWorker.inclu
 
 assert.ok(appController.includes("const saveCurrent=await fetch(api('/api/scene'),{method:'PUT'") && appController.indexOf('const saveCurrent=await fetch(api(\'/api/scene\')') < appController.indexOf("api(forceNew&&mcpToken?'/api/token/rotate':'/api/token')"), 'rotating an MCP link saves the current scene with the old token before invalidating it');
 console.log('radinVFX standalone Android HTML and preserved MCP infrastructure smoke tests passed.');
+
+assert.ok(appController.includes('const majorGrid=new T.GridHelper(200,20') && appController.includes('material.depthWrite=false') && appController.includes('majorGrid.visible=visible'), 'viewport renders high-contrast minor and major grids with a working visibility toggle');
+assert.ok(appController.includes("document.querySelector('#emptyState').style.display='none'"), 'empty scene has no blank overlay covering the viewport');
+assert.ok(appController.includes('newProjectModal.classList.add(\'open\')') && appController.includes('function createNewProject()'), 'New Project opens a designed in-app project setup instead of a native browser confirm');
+assert.ok(html.includes('id="newProjectModal"') && html.includes('id="newProjectName"') && html.includes('id="createNewProject"'), 'New Project dialog is included in the editor shell');
+assert.ok(html.includes('id="activeProjectName"'), 'active project name is visible in the editor header');
+assert.ok(html.includes('.rv-project-dialog') && html.includes('BLOCK WORKSPACE FINISH') && html.includes('--rv-block-font'), 'block typography and custom project dialog styling are bundled');
