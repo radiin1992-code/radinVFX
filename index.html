@@ -434,7 +434,7 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 </style><style data-bundled-from="styles/visual-overhaul.css">
 /* RADINVFX — ATELIER / complete visual identity replacement
    Warm mineral workspace, cobalt controls, vermilion actions, editorial typography. */
-@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600;700&family=Rajdhani:wght@500;600;700;800&family=Silkscreen:wght@400;700&display=swap');
 
 :root{
  --rv-bg:#e9e5dc;--rv-paper:#f6f3ec;--rv-paper-2:#fffdf8;--rv-ink:#191a20;
@@ -816,6 +816,168 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
  .roblox-gate-card{background:linear-gradient(145deg,#172b43f5,#0a1525f5)!important;color:#edf5ff!important}
 }
 
+
+
+/* RADINVFX BLOCKFORGE — unified voxel / block-editor design system */
+
+:root{
+ --rv-bg:#090e13;--rv-paper:#111a20;--rv-paper-2:#17232a;--rv-ink:#e7f2e9;
+ --rv-muted:#82958a;--rv-line:#304139;--rv-accent:#a5f05b;--rv-accent-2:#54d6b1;
+ --rv-hot:#ff6657;--rv-lime:#d8ff75;--rv-teal:#65e5bd;
+ --rv-shadow:4px 4px 0 #020606;--rv-radius:0px;
+ --rv-mono:'IBM Plex Mono',ui-monospace,monospace;
+ --rv-sans:'Rajdhani','Arial Narrow',sans-serif;
+ --rv-pixel:'Silkscreen',monospace;
+ color-scheme:dark;
+}
+html,body{background:#090e13!important;color:#e7f2e9!important;font-family:var(--rv-mono)!important;letter-spacing:0!important}
+body{background-image:linear-gradient(#ffffff04 1px,transparent 1px),linear-gradient(90deg,#ffffff04 1px,transparent 1px)!important;background-size:24px 24px!important}
+body,button,input,select,textarea{font-family:var(--rv-mono)!important}
+button,.panel,.dialog,.lobby-card,.card-link,.field,.toolbar,.rv-quickbar,.mobile,.panel h3,.item,
+input,select,textarea,.brand-mark,.mcp-glyph,.lobby-art,.roblox-gate-card,#creativeDock{
+ border-radius:0!important
+}
+button{
+ min-height:34px!important;padding:7px 10px!important;
+ background:#17251f!important;color:#e5f3e8!important;
+ border:1px solid #536a54!important;
+ box-shadow:3px 3px 0 #030806!important;
+ font-size:10px!important;font-weight:700!important;letter-spacing:0!important;
+ text-transform:uppercase!important;transition:background .12s,border-color .12s,transform .12s!important
+}
+button:hover{background:#23372b!important;border-color:#a5f05b!important;box-shadow:3px 3px 0 #a5f05b55!important;transform:translate(-1px,-1px)!important}
+button:active{transform:translate(2px,2px)!important;box-shadow:0 0 0 transparent!important}
+button:disabled{opacity:.42!important}
+button.primary,.lobby-primary{background:#a5f05b!important;color:#0b140d!important;border-color:#d0ff91!important;box-shadow:3px 3px 0 #476e2b!important}
+button.primary:hover,.lobby-primary:hover{background:#c2ff7a!important}
+button.btn-danger,.btn-danger,.rv-quickbar button.danger{background:#4b201e!important;color:#ff9b8e!important;border-color:#ff6657!important;box-shadow:3px 3px 0 #1b0908!important}
+header{
+ height:54px!important;padding:0 10px!important;background:#101a1d!important;
+ border:0!important;border-bottom:2px solid #536a54!important;box-shadow:0 4px 0 #030806!important
+}
+header strong{font:700 12px var(--rv-pixel)!important;letter-spacing:0!important;color:#e7f2e9!important}
+header strong>span{border-radius:0!important;background:#a5f05b!important;color:#0a120b!important;box-shadow:3px 3px 0 #476e2b!important}
+header b{color:#a5f05b!important}
+header strong small{font:8px var(--rv-mono)!important;color:#82958a!important}
+header .actions{gap:5px!important}
+header .actions button{min-height:31px!important;padding:5px 8px!important;font-size:9px!important}
+header #save{background:#a5f05b!important;color:#0b140d!important;border-color:#d0ff91!important}
+.layout{height:calc(100dvh - 54px)!important;grid-template-columns:minmax(190px,230px) minmax(0,1fr) minmax(235px,285px)!important;gap:7px!important;padding:7px!important;background:transparent!important}
+.panel{padding:10px!important;background:#101a1d!important;border:1px solid #34483c!important;box-shadow:4px 4px 0 #030806!important;scrollbar-color:#536a54 #101a1d!important}
+.panel.right{border:1px solid #34483c!important}
+.panel h3{margin:8px 0 9px!important;padding:8px!important;background:#1a2a24!important;border:1px solid #405a45!important;border-left:4px solid #a5f05b!important;color:#b9d6bd!important;font:700 9px var(--rv-pixel)!important;letter-spacing:0!important}
+.panel .tools{gap:5px!important}
+.panel .tools button{min-height:36px!important;padding:6px!important;text-align:left!important;font:700 9px var(--rv-mono)!important;background:#17251f!important;border:1px solid #3c5745!important;box-shadow:2px 2px 0 #030806!important}
+.panel .item{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:5px!important;padding:7px!important;margin:3px 0!important;background:#14201c!important;border:1px solid #263d31!important;color:#d9e8dc!important}
+.panel .item.active{background:#263b27!important;border:1px solid #a5f05b!important;color:#dfffad!important;box-shadow:inset 3px 0 #a5f05b!important}
+.panel .item-delete{min-height:25px!important;padding:3px 7px!important}
+.treeActions{gap:5px!important}
+.treeActions button{font-size:8px!important}
+.field{margin:8px 0!important;padding:8px!important;background:#121e1a!important;border:1px solid #2c4235!important}
+.field label{font:600 10px var(--rv-mono)!important;color:#a6bbaa!important}
+input:not([type=checkbox]):not([type=range]),select,textarea,.field input,.field select{
+ background:#09120f!important;color:#e7f2e9!important;border:1px solid #435b48!important;
+ box-shadow:inset 2px 2px 0 #020806!important;padding:7px!important
+}
+input:focus,select:focus,textarea:focus{outline:2px solid #a5f05b55!important;border-color:#a5f05b!important}
+input[type=range],input[type=checkbox]{accent-color:#a5f05b!important}
+.view{border:2px solid #34483c!important;border-radius:0!important;background:#101a1d!important;box-shadow:inset 0 0 0 1px #000!important;overflow:hidden!important}
+.view::after,.view:after{content:none!important;display:none!important}
+.view::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.28;background-image:linear-gradient(#9ce5a008 1px,transparent 1px),linear-gradient(90deg,#9ce5a008 1px,transparent 1px);background-size:22px 22px}
+.toolbar{top:8px!important;left:8px!important;right:8px!important;gap:5px!important;padding:5px!important;width:max-content!important;max-width:calc(100% - 16px)!important;background:#101b18!important;border:1px solid #536a54!important;box-shadow:3px 3px 0 #030806!important}
+.toolbar button{min-height:30px!important;padding:5px 8px!important;font-size:8px!important;background:#1a2a23!important;border-color:#536a54!important}
+.toolbar button.tool-active{background:#a5f05b!important;color:#0b140d!important;border-color:#d0ff91!important;box-shadow:2px 2px 0 #476e2b!important}
+.toolbar button.primary,.toolbar #playBtn{background:#ff6657!important;color:#fff!important;border-color:#ff9b8e!important}
+.toolbar .tool-sep{background:#536a54!important}
+.empty-state{display:none!important;visibility:hidden!important;pointer-events:none!important}
+.hint{display:none!important}
+.rv-quickbar{border:1px solid #536a54!important;background:#101b18!important;box-shadow:3px 3px 0 #030806!important}
+.rv-quickbar button{min-height:29px!important;padding:5px 7px!important;font-size:8px!important}
+.rv-quickbar input{min-height:29px!important}
+.rv-quickbar button.danger{background:#4b201e!important;color:#ff9b8e!important;border-color:#ff6657!important}
+.mobile{background:#101a1d!important;border-top:2px solid #536a54!important;box-shadow:0 -4px 0 #030806!important}
+.mobile button{border:1px solid transparent!important;box-shadow:none!important;background:transparent!important;color:#91a698!important}
+.mobile button[aria-current="page"],.mobile button.active{background:#22362a!important;color:#cfff9c!important;border-color:#a5f05b!important;box-shadow:inset 0 -3px #a5f05b!important}
+.mobile button[data-action="create"]{background:#a5f05b!important;color:#0b140d!important;border:1px solid #d0ff91!important;box-shadow:3px 3px 0 #476e2b!important}
+.mobile button[data-action="create"] svg{stroke:#0b140d!important}
+.lobby{background:#090e13!important;color:#e7f2e9!important}
+.lobby-top,.lobby-bottom{border-color:#34483c!important}
+.brand-lockup{gap:10px!important}
+.brand-mark{background:#a5f05b!important;color:#0b140d!important;border:1px solid #d0ff91!important;box-shadow:4px 4px 0 #476e2b!important}
+.brand-name{font:700 17px var(--rv-pixel)!important;letter-spacing:0!important;color:#e7f2e9!important}
+.brand-name>span{color:#a5f05b!important}
+.brand-name small{font:8px var(--rv-mono)!important;letter-spacing:.04em!important;color:#82958a!important}
+.lobby-status,.eyebrow,.lobby-bottom,.card-top{font-family:var(--rv-mono)!important}
+.lobby-status{border:1px solid #405a45!important;background:#121e1a!important;border-radius:0!important}
+.lobby-copy h1{font:700 clamp(34px,6vw,72px)/1.05 var(--rv-pixel)!important;letter-spacing:-.06em!important;color:#e7f2e9!important}
+.lobby-copy h1 em{color:#a5f05b!important;text-shadow:4px 4px 0 #334d29!important}
+.lobby-lead,.lobby-card p{font-family:var(--rv-mono)!important;color:#a6bbaa!important;line-height:1.7!important}
+.lobby-actions button{border-radius:0!important;font:700 9px var(--rv-mono)!important}
+.lobby-primary{background:#a5f05b!important;color:#0b140d!important}
+.lobby-secondary{background:#17251f!important;color:#e7f2e9!important;border-color:#536a54!important}
+.lobby-card{background:#111c1a!important;border:1px solid #405a45!important;border-radius:0!important;box-shadow:5px 5px 0 #030806!important}
+.lobby-card h2{font:700 10px var(--rv-pixel)!important;color:#e7f2e9!important;letter-spacing:0!important}
+.lobby-card small{color:#82958a!important}
+.card-top{color:#91a698!important}
+.card-live{color:#a5f05b!important}
+.lobby-art{border:1px solid #536a54!important;border-radius:0!important;background:#101d17!important}
+.art-grid{background-image:linear-gradient(#a5f05b12 1px,transparent 1px),linear-gradient(90deg,#a5f05b12 1px,transparent 1px)!important;background-size:16px 16px!important}
+.art-core{border-radius:0!important;background:#a5f05b!important;box-shadow:5px 5px 0 #476e2b!important}
+.art-core span{font-family:var(--rv-pixel)!important}
+.art-orbit{border-radius:0!important;border:1px dashed #a5f05b!important;box-shadow:none!important}
+.orbit-two{border-color:#54d6b1!important}
+.card-link{background:#1a2a23!important;border:1px solid #536a54!important;color:#e7f2e9!important;box-shadow:2px 2px 0 #030806!important}
+.card-link span:last-child{color:#a5f05b!important}
+.mcp-card{background:#111c1a!important}
+.mcp-glyph{border:1px solid #536a54!important;background:#101d17!important;border-radius:0!important}
+.mcp-glyph span{border-radius:0!important;background:#1a2a23!important;color:#a5f05b!important;box-shadow:3px 3px 0 #030806!important}
+.dialog{background:#111c1a!important;color:#e7f2e9!important;border:1px solid #536a54!important;box-shadow:5px 5px 0 #030806!important}
+.modal{background:#030806dd!important;backdrop-filter:none!important}
+#creativeDock{background:#101a1d!important;border:1px solid #536a54!important;box-shadow:5px 5px 0 #030806!important}
+#creativeDock .dock-tabs{border-bottom:1px solid #34483c!important}
+#creativeDock .dock-tabs button.active{background:#a5f05b!important;color:#0b140d!important}
+.roblox-gate-card{background:#111c1a!important;border:1px solid #536a54!important;box-shadow:6px 6px 0 #030806!important}
+.roblox-gate-card h1{font-family:var(--rv-pixel)!important;color:#e7f2e9!important}
+.roblox-gate-card h1 em{color:#a5f05b!important}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ header{height:48px!important;min-height:48px!important;padding:0 6px!important}
+ header>strong{font-size:8px!important;max-width:94px!important}
+ header>strong>span{width:24px!important;height:24px!important}
+ header .actions{gap:4px!important}
+ header .actions button{min-height:29px!important;height:29px!important;padding:4px 7px!important;font-size:8px!important}
+ .layout{inset:48px 0 62px!important}
+ .layout>.view{border:0!important}
+ .toolbar{top:5px!important;left:5px!important;right:5px!important;max-width:calc(100% - 10px)!important;gap:4px!important;padding:4px!important}
+ .toolbar button{min-height:29px!important;height:29px!important;padding:4px 7px!important;font-size:8px!important}
+ .mobile{height:calc(60px + env(safe-area-inset-bottom))!important;padding:4px 5px calc(4px + env(safe-area-inset-bottom))!important}
+ .mobile button{min-height:48px!important;height:48px!important;font-size:8px!important}
+ .mobile button svg{width:18px!important;height:18px!important}
+ .layout>.panel{bottom:calc(67px + env(safe-area-inset-bottom))!important;height:min(78dvh,680px)!important;background:#101a1d!important;border:1px solid #536a54!important;box-shadow:4px 4px 0 #030806!important}
+ .panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .panel .tools button{min-height:42px!important}
+ .panel .field{padding:8px!important}
+ .panel .field label{font-size:10px!important}
+ .rv-quickbar{max-width:calc(100% - 12px)!important}
+ .lobby{padding:calc(10px + env(safe-area-inset-top)) 10px calc(12px + env(safe-area-inset-bottom))!important}
+ .lobby-content{gap:12px!important;padding:15px 0!important}
+ .lobby-copy h1{font-size:clamp(28px,8vw,48px)!important;margin:12px 0!important}
+ .lobby-lead{font-size:10px!important}
+ .lobby-actions{margin:12px 0!important}
+ .lobby-actions button{min-height:38px!important;font-size:8px!important}
+ .lobby-card{padding:10px!important}
+ .lobby-art{height:88px!important;margin:7px 0!important}
+ .mcp-glyph{height:45px!important;margin:7px 0!important}
+ .lobby-bottom{font-size:6px!important}
+}
+@media(max-width:960px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+ header{height:40px!important;min-height:40px!important}
+ .layout{inset:40px 0 54px!important}
+ .mobile{height:calc(52px + env(safe-area-inset-bottom))!important}
+ .mobile button{height:43px!important;min-height:43px!important}
+ .layout>.panel{bottom:calc(59px + env(safe-area-inset-bottom))!important;height:min(84dvh,500px)!important}
+ .toolbar button{min-height:27px!important;height:27px!important}
+}
+
 </style>
 
 </head><body>
@@ -871,7 +1033,7 @@ input[type=range],input[type=checkbox]{accent-color:#64e5dc!important}
 </div>
 <header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part">＋ Part</button><button data-add="MeshPart">＋ MeshPart</button><button data-add="Attachment">＋ Attachment</button><button data-add="ParticleEmitter">＋ ParticleEmitter</button><button data-add="Beam">＋ Beam</button><button data-add="Trail">＋ Trail</button><button data-add="PointLight">＋ PointLight</button><button data-add="SpotLight">＋ SpotLight</button><button data-add="SurfaceLight">＋ SurfaceLight</button><button data-add="SpecialMesh">＋ SpecialMesh</button><button data-add="HairSystem">＋ Hair System</button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="rbxmx" style="width:100%;margin-bottom:6px">Export XML .rbxmx (debug)</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">Select</button><button id="toolMove" title="Move (W)">Move</button><button id="toolRotate" title="Rotate (E)">Rotate</button><button id="toolScale" title="Scale (R)">Scale</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state"><strong>3D Viewport is ready</strong><p>Your scene is empty. Create a Part to see it here, then select it and use the Move, Rotate or Scale gizmo.</p><button id="createFirstPart" class="primary">＋ Create first Part</button></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div><div class="hint">Orbit: drag · Zoom: pinch / scroll · Grid workspace</div></section>
+<section class="view"><canvas id="v"></canvas><div class="toolbar"><button id="toolSelect" class="tool-active" title="Select (Q)">Select</button><button id="toolMove" title="Move (W)">Move</button><button id="toolRotate" title="Rotate (E)">Rotate</button><button id="toolScale" title="Scale (R)">Scale</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
@@ -1641,7 +1803,7 @@ setInterval(()=>{if(!document.hidden)persistLocalProject()},8000);window.addEven
 document.querySelector('#export').onclick=exportJSON;document.querySelector('#json').onclick=exportJSON;
 function importFile(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result),arr=Array.isArray(data)?data:data.objects;if(!Array.isArray(arr))throw Error('Missing objects array');captureHistory();objects.splice(0,objects.length,...arr.map(o=>({...o,id:o.id||crypto.randomUUID(),properties:o.properties||{},position:o.position||[0,1,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1]})));Object.keys(tracks).forEach(k=>delete tracks[k]);Object.assign(tracks,data.tracks||{});timelineDuration=clamp(Number(data.duration)||10,.1,3600);timelineSpeed=clamp(Number(data.playbackSpeed)||1,.05,8);timelineLoopMode=data.loopMode||'loop';document.querySelector('#timelineDuration').value=timelineDuration;document.querySelector('#timeScrub').max=String(timelineDuration);document.querySelector('#timelineSpeed').value=timelineSpeed;document.querySelector('#timelineLoop').value=timelineLoopMode;if(data.fps)document.querySelector('#timelineFps').value=String(clamp(Number(data.fps),1,120));selected=null;rebuild();choose(null);localStorage.setItem('radinvfx-project',JSON.stringify(projectData()));alert('Project imported successfully.')}catch(e){alert('Could not import project: '+e.message)}};reader.onerror=()=>alert('Could not read the selected project file.');reader.onloadend=()=>{document.querySelector('#file').value=''};reader.readAsText(file)}
 document.querySelector('#import').onclick=()=>document.querySelector('#file').click();document.querySelector('#importTop').onclick=()=>document.querySelector('#file').click();document.querySelector('#file').onchange=e=>importFile(e.target.files[0]);
-document.querySelector('#createFirstPart').onclick=()=>add('Part');document.querySelector('#snapToggle').onclick=e=>{snapEnabled=!snapEnabled;transform.setTranslationSnap(snapEnabled?1:null);transform.setRotationSnap(snapEnabled?Math.PI/4:null);transform.setScaleSnap(snapEnabled ? 0.1 : null);e.currentTarget.textContent='Snap: '+(snapEnabled?'on':'off')};document.querySelector('#spaceToggle').onclick=e=>{transformSpace=transformSpace==='world'?'local':'world';transform.setSpace(transformSpace);e.currentTarget.textContent='Space: '+(transformSpace==='world'?'World':'Local')};
+document.querySelector('#snapToggle').onclick=e=>{snapEnabled=!snapEnabled;transform.setTranslationSnap(snapEnabled?1:null);transform.setRotationSnap(snapEnabled?Math.PI/4:null);transform.setScaleSnap(snapEnabled ? 0.1 : null);e.currentTarget.textContent='Snap: '+(snapEnabled?'on':'off')};document.querySelector('#spaceToggle').onclick=e=>{transformSpace=transformSpace==='world'?'local':'world';transform.setSpace(transformSpace);e.currentTarget.textContent='Space: '+(transformSpace==='world'?'World':'Local')};
 document.querySelector('#toolSelect').onclick=()=>setTool('select');document.querySelector('#toolMove').onclick=()=>setTool('translate');document.querySelector('#toolRotate').onclick=()=>setTool('rotate');document.querySelector('#toolScale').onclick=()=>setTool('scale');document.querySelector('#blenderLabBtn').onclick=()=>{let mesh=objects.find(o=>o.id===selected&&['MeshPart','SpecialMesh'].includes(o.className));if(!mesh){add('MeshPart');mesh=objects.find(o=>o.id===selected&&['MeshPart','SpecialMesh'].includes(o.className))}if(mesh){choose(mesh.id);setTimeout(()=>document.querySelector('#blenderWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'}),50);if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}}};document.querySelector('#vfxLabBtn').onclick=()=>{let emitter=objects.find(o=>o.id===selected&&o.className==='ParticleEmitter');if(!emitter){add('ParticleEmitter');emitter=objects.find(o=>o.id===selected&&o.className==='ParticleEmitter')}if(emitter){choose(emitter.id);setTimeout(()=>document.querySelector('#vfxAdvancedLab')?.scrollIntoView({behavior:'smooth',block:'start'}),50);if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}}};document.querySelector('#animationLabBtn').onclick=()=>{document.querySelector('#animationWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}};document.querySelector('#focusSelection').onclick=()=>focusObject(objects.find(o=>o.id===selected));
 window.addEventListener('keydown',e=>{if(playMode)return;const tag=e.target?.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.code==='KeyZ'){e.preventDefault();undo();return}if(mod&&e.code==='KeyY'){e.preventDefault();redo();return}if(mod&&e.code==='KeyD'){e.preventDefault();duplicateSelected();return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();deleteSelected();return}const modes={KeyQ:'select',KeyW:'translate',KeyE:'rotate',KeyR:'scale',KeyF:'focus'};if(modes[e.code]){e.preventDefault();if(modes[e.code]==='focus')focusObject(objects.find(o=>o.id===selected));else setTool(modes[e.code])}});
 document.querySelector('#grid').onclick=e=>{grid.visible=!grid.visible;e.target.textContent='Grid: '+(grid.visible?'on':'off')};document.querySelector('#playBtn').onclick=startPlay;document.querySelector('#stopPlayBtn').onclick=stopPlay;document.querySelector('#reset').onclick=()=>{camera.position.set(7,6,9);controls.target.set(0,.5,0);camera.near=.1;camera.far=1000;camera.updateProjectionMatrix();controls.update()};function setPreview(v){preview=v;document.querySelector('#preview').textContent=preview?'■ Stop preview':'▶ Preview'}document.querySelector('#preview').onclick=()=>setPreview(!preview);document.querySelector('#stop').onclick=()=>setPreview(false);document.querySelector('#vfxBurst').onclick=()=>{const o=objects.find(x=>x.id===selected&&x.className==='ParticleEmitter');if(!o){alert('Select a ParticleEmitter first.');return}const sys=particleSystems.get(o.id);if(!sys)return;for(let i=0;i<100;i++)spawn(sys);setPreview(true)};document.querySelector('#vfxClearGraph').onclick=()=>{const o=objects.find(x=>x.id===selected&&x.className==='ParticleEmitter');if(!o)return;captureHistory();o.properties.graph=[];o.properties.links=[];renderGraph()};document.querySelector('#vfxResetParticles').onclick=()=>{particleSystems.forEach(sys=>{sys.particles.forEach(p=>p.active=false);sys.acc=0;sys.geo.setDrawRange(0,0)})};document.querySelector('#vfxExportPreset').onclick=()=>{const o=objects.find(x=>x.id===selected&&x.className==='ParticleEmitter');if(!o){alert('Select a ParticleEmitter first.');return}download((o.name||'vfx-effect').replace(/[^a-z0-9_-]+/gi,'-')+'.radinvfx-vfx.json',JSON.stringify({format:'radinVFX-emitter',version:1,emitter:o},null,2),'application/json')};document.querySelector('#vfxImportPreset').onclick=()=>document.querySelector('#vfxImportFile').click();document.querySelector('#vfxImportFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const data=JSON.parse(await file.text()),source=data.emitter;if(data.format!=='radinVFX-emitter'||!source||source.className!=='ParticleEmitter')throw Error('Invalid emitter preset');captureHistory();const clone=JSON.parse(JSON.stringify(source));clone.id=crypto.randomUUID();clone.name=(clone.name||'Emitter')+'_imported';objects.push(clone);rebuild();choose(clone.id);persistLocalProject();setPreview(true)}catch(error){alert('Could not import VFX preset: '+error.message)}e.target.value=''};
