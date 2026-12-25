@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node mcp/server.js",
-    "test": "node tests/smoke.mjs && node scripts/test-editor-core.mjs && node scripts/test-mesh-engine.mjs && node tests/oauth-smoke.mjs && node tests/cloudflare-worker.test.mjs && node tests/mcp-animation.test.mjs && node tests/play-rig.test.mjs"
+    "test": "node scripts/build-standalone.mjs --check && node tests/smoke.mjs && node scripts/test-editor-core.mjs && node scripts/test-mesh-engine.mjs && node tests/oauth-smoke.mjs && node tests/cloudflare-worker.test.mjs && node tests/mcp-animation.test.mjs && node tests/play-rig.test.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
