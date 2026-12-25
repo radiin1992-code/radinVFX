@@ -31,7 +31,7 @@ assert.ok(!lobbyController.includes("document.addEventListener('click', async ev
 assert.ok(appController.includes("const details='MCP endpoint: '+endpoint+'\\nProject token (paste only on radinVFX OAuth approval page): '+token"), 'MCP copy details keep the project token separate from the endpoint URL');
 assert.ok(!lobbyController.includes("searchParams.set('access_token',token)"), 'MCP access tokens must never be embedded in URL query strings');
 assert.ok(!lobbyController.includes("localStorage.removeItem('radinvfx-project')") && lobbyController.includes('if(!window.radinNewProjectCancelled) hideLobby()'), 'cancelling New Project from the lobby preserves the autosaved project and keeps the lobby open');
-assert.ok(appController.includes('window.radinNewProjectCancelled=true;return'), 'New Project exposes cancellation state to the lobby controller');
+assert.ok(appController.includes('window.radinNewProjectCancelled=true;newProjectName.value=') && appController.includes('document.querySelector(\'#cancelNewProject\').onclick=closeNewProject'), 'New Project keeps the lobby open while the styled project setup dialog is active and supports cancel');
 assert.ok(html.includes("import(API_BASE+'/wasm/radinvfx_core.js')") && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
 assert.ok(appController.includes("'ROBLOX PHYSICS & QUERY'") && ['anchored','canCollide','canTouch','canQuery'].every(key => appController.includes(key)), 'Part and MeshPart physics/query properties are editable');
 assert.ok(appController.includes("o.properties?.canCollide!==false") && appController.includes('<bool name="CanCollide">'), 'play collision and binary export respect CanCollide');
