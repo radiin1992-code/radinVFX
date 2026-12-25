@@ -1,14 +1,20 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-const worker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
-const edge = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
-
-assert.ok(html.includes('radinVFX') && html.includes('Fresh canvas'), 'new application shell is active');
-assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh'), 'mobile viewport support is active');
-assert.ok(html.includes('checkMcp') && html.includes('/health'), 'connection check is wired to the configured gateway');
-assert.ok(worker.includes('proxyToPagesMcp') && worker.includes('cloudflare-edge'), 'Cloudflare MCP gateway implementation is retained');
-assert.ok(edge.includes('tools/list') && edge.includes('tools/call'), 'MCP tool discovery and invocation implementation is retained');
-
-console.log('radinVFX new-shell integration checks passed.');
+const moduleTag = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
+assert.ok(moduleTag, 'editor module is inlined into the standalone HTML');
+const appJs = moduleTag[1];
+const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: appJs, encoding: 'utf8'});
+assert.equal(syntax.status, 0, 'inlined editor module must parse: ' + syntax.stderr);
+for (const feature of [
+  'function makePlayer()', 'function rigRobloxAvatarModel(model)',
+  'function animatePlayerRig(p,dt,state,speed)', "state==='Walk'", "state==='Run'",
+  "state==='Jump'", "state==='Fall'", "state==='Land'", 'id="sprintBtn"',
+  'id="characterAnimator"', 'function charAddKey()', 'function charSample(track,time)',
+  'id="robloxStartGate"', 'id="robloxGateUsername"', 'PUBLIC AVATAR LOOKUP · NO LOGIN',
+  'Roblox SpawnLocation', 'radinvfx_rbxm_export', 'radinvfx_rbxl_export'
+]) assert.ok(html.includes(feature), 'missing bundled editor feature: ' + feature);
+assert.ok(html.includes('id="lobby"') && html.includes('id="lobbyNew"') && html.includes('id="lobbyMcp"'), 'lobby navigation is bundled');
+console.log('radinVFX standalone editor, avatar and binary-export checks passed.');
