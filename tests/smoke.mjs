@@ -28,8 +28,7 @@ assert.ok(quickActions.includes("action('Duplicate','duplicate')") && quickActio
 assert.ok(quickActions.includes("$('#props input[type=\\\"color\\\"]')") && quickActions.includes("input.dispatchEvent(new Event('change',{bubbles:true}))"), 'quick color and rename controls commit through the actual property editor');
 assert.ok(quickActions.includes("data-action='objects'")===false && quickActions.includes("action==='create'") && quickActions.includes("action==='props'"), 'mobile navigation routes scene/create/properties actions');
 assert.ok(!lobbyController.includes("document.addEventListener('click', async event => {"), 'lobby controller must not intercept MCP copy controls in capture phase');
-assert.ok(appController.includes("const details='MCP endpoint: '+endpoint+'\
-Project token (paste only on radinVFX OAuth approval page): '+token"), 'MCP copy details keep the project token separate from the endpoint URL');
+assert.ok(appController.includes("const details='MCP endpoint: '+endpoint+'\\nProject token (paste only on radinVFX OAuth approval page): '+token"), 'MCP copy details keep the project token separate from the endpoint URL');
 assert.ok(!lobbyController.includes("searchParams.set('access_token',token)"), 'MCP access tokens must never be embedded in URL query strings');
 assert.ok(!lobbyController.includes("localStorage.removeItem('radinvfx-project')") && lobbyController.includes('if(!window.radinNewProjectCancelled) hideLobby()'), 'cancelling New Project from the lobby preserves the autosaved project and keeps the lobby open');
 assert.ok(appController.includes('window.radinNewProjectCancelled=true;return'), 'New Project exposes cancellation state to the lobby controller');
