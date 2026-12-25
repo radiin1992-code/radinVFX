@@ -80,7 +80,7 @@ async function proxyToPagesMcp(request) {
   headers.set("X-Forwarded-Proto", "https");
   headers.set("X-RadinVFX-Gateway", "cloudflare-edge");
   const init = { method: request.method, headers, redirect: "manual" };
-  if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
+  if (request.method !== "GET" && request.method !== "HEAD") { init.body = request.body; init.duplex = "half"; }
   try {
     const upstream = await fetch(new Request(PAGES_ORIGIN + "/mcp", init));
     return new Response(upstream.body, {
@@ -104,7 +104,7 @@ async function oauthRequest(request, path, env) {
   headers.set("X-Forwarded-Proto", "https");
   headers.set("X-RadinVFX-Gateway", "cloudflare-edge");
   const init = { method: request.method, headers, redirect: "manual" };
-  if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
+  if (request.method !== "GET" && request.method !== "HEAD") { init.body = request.body; init.duplex = "half"; }
   let revokeToken = null;
   if (path === "/oauth/revoke" && request.method === "POST") {
     try {
@@ -236,7 +236,7 @@ export default {
     headers.set("X-RadinVFX-Gateway", "cloudflare-edge");
     try {
       const init = { method: request.method, headers, redirect: "manual" };
-      if (request.method !== "GET" && request.method !== "HEAD") init.body = request.body;
+      if (request.method !== "GET" && request.method !== "HEAD") { init.body = request.body; init.duplex = "half"; }
       const upstream = await fetch(new Request(target, init));
       const dynamic = path.startsWith("/api/") || path.startsWith("/oauth/") || path.startsWith("/.well-known/");
       return new Response(upstream.body, {
