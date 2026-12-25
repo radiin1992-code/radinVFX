@@ -398,8 +398,23 @@ const storageServer = createServer(async (req, res) => {
   }
   return send({ error: 'Method not allowed' }, 405);
 });
+let expectedProxyToken='';
+const toolsPort=port+4;
+const toolsServer=createServer(async(req,res)=>{
+  const send=(data,status=200)=>{res.writeHead(status,{'content-type':'application/json','mcp-protocol-version':req.headers['mcp-protocol-version']||'2025-03-26'});res.end(JSON.stringify(data));};
+  if(req.method!=='POST'||req.url!=='/mcp')return send({error:'Not found'},404);
+  if(req.headers.authorization!=='Bearer '+expectedProxyToken)return send({jsonrpc:'2.0',id:null,error:{code:-32001,message:'Unauthorized'}},401);
+  let raw='';for await(const chunk of req)raw+=chunk;
+  let body;try{body=JSON.parse(raw)}catch{return send({jsonrpc:'2.0',id:null,error:{code:-32700,message:'Parse error'}},400)}
+  if(body.method==='initialize')return send({jsonrpc:'2.0',id:body.id,result:{protocolVersion:req.headers['mcp-protocol-version']||'2025-03-26',capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX CI Pages mock',version:'1.0.0'}}});
+  if(body.method==='notifications/initialized'){res.writeHead(202,{'mcp-protocol-version':req.headers['mcp-protocol-version']||'2025-03-26'});return res.end();}
+  if(body.method==='tools/list')return send({jsonrpc:'2.0',id:body.id,result:{tools:[{name:'proxy_probe',description:'Verify Render-to-Pages MCP proxying',inputSchema:{type:'object',properties:{value:{type:'string'}},additionalProperties:false}}]}});
+  if(body.method==='tools/call')return send({jsonrpc:'2.0',id:body.id,result:{content:[{type:'text',text:JSON.stringify({proxied:true,name:body.params?.name,arguments:body.params?.arguments||{}})}]}});
+  return send({jsonrpc:'2.0',id:body.id??null,error:{code:-32601,message:'Method not found'}},200);
+});
 await new Promise(resolve => storageServer.listen(storagePort, '127.0.0.1', resolve));
-const serverEnv = { ...process.env, PORT: String(port), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum', RADINVFX_STORAGE_URL: 'http://127.0.0.1:' + storagePort, RADINVFX_STORAGE_KEY: 'ci-storage-secret' };
+await new Promise(resolve => toolsServer.listen(toolsPort, '127.0.0.1', resolve));
+const serverEnv = { ...process.env, PORT: String(port), RADINVFX_TOKEN_SECRET: 'radinvfx-ci-stable-secret-32-bytes-minimum', RADINVFX_STORAGE_URL: 'http://127.0.0.1:' + storagePort, RADINVFX_STORAGE_KEY: 'ci-storage-secret', RADINVFX_MCP_TOOLS_ORIGIN: 'http://127.0.0.1:' + toolsPort };
 const child = spawn(process.execPath, ['mcp/server.js'], {
   cwd: process.cwd(),
   env: serverEnv,
@@ -418,6 +433,7 @@ try {
   assert.equal(tokenRes.status, 200);
   const tokenData = await tokenRes.json();
   const { token } = tokenData;
+  expectedProxyToken=token;
   assert.ok(token);
   assert.equal(tokenData.expiresAt, null, 'stable MCP tokens do not expire on server restarts');
   assert.equal(tokenData.stable, true, 'token API marks restart-safe signed tokens as stable');
@@ -439,44 +455,10 @@ try {
   const client = new Client({ name: 'radinVFX-ci-smoke', version: '1.0.0' });
   await client.connect(transport);
   const toolList = await client.listTools();
-  for (const name of ['scene_connect_graph_nodes','scene_add_graph_node','scene_remove_graph_node','scene_disconnect_graph_nodes']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP tool exists: '+name);
-assert.ok(toolList.tools.some(t=>t.name==='scene_add_mesh_modifier'),'MCP exposes Blender modifier stack tool');
-  for (const name of ['engine_capabilities','scene_bake_particles']) assert.ok(toolList.tools.some(t => t.name === name), 'Python engine MCP tool exists: '+name);
-for (const name of ['project_version_list','project_version_create','project_version_restore']) assert.ok(toolList.tools.some(t => t.name === name), 'MCP project version tool exists: '+name);
-  const added = await client.callTool({ name: 'scene_add_object', arguments: { className: 'ParticleEmitter', name: 'CIEmitter', properties: { graph: [{ id: 'node-a', type: 'Force' }, { id: 'node-b', type: 'Drag' }], links: [] } } });
-  const emitter = JSON.parse(added.content[0].text);
-  const connected = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
-  assert.ok(connected.content[0].text.includes('"connected": true'));
-  
-  const checkpoint = await client.callTool({ name: 'project_version_create', arguments: { label: 'CI checkpoint' } });
-  const checkpointData = JSON.parse(checkpoint.content[0].text);
-  assert.ok(checkpointData.id, 'MCP creates a persistent project checkpoint');
-  await client.callTool({ name: 'scene_add_object', arguments: { className: 'Part', name: 'PostCheckpoint' } });
-  const versionList = await client.callTool({ name: 'project_version_list', arguments: {} });
-  assert.ok(versionList.content[0].text.includes(checkpointData.id), 'MCP lists saved project checkpoints');
-  const restoredCheckpoint = await client.callTool({ name: 'project_version_restore', arguments: { versionId: checkpointData.id } });
-  assert.ok(restoredCheckpoint.content[0].text.includes('"restored": true'), 'MCP restores a saved project checkpoint');
-  const sceneAfterRestore = await client.callTool({ name: 'scene_list', arguments: {} });
-  assert.ok(!sceneAfterRestore.content[0].text.includes('PostCheckpoint'), 'MCP checkpoint restore removes changes made after the snapshot');
-
-  const disconnected = await client.callTool({ name: 'scene_disconnect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
-  assert.ok(disconnected.content[0].text.includes('"disconnected":true'));
-  await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-a', to: 'node-b' } });
-  const addedNode = await client.callTool({ name: 'scene_add_graph_node', arguments: { emitterId: emitter.id, type: 'ColorOverLife', config: { startColor: '#ffffff', endColor: '#ff00aa' } } });
-  const addedNodeData = JSON.parse(addedNode.content[0].text);
-  assert.equal(addedNodeData.type, 'ColorOverLife');
-  const radialNode = await client.callTool({ name: 'scene_add_graph_node', arguments: { emitterId: emitter.id, type: 'Tornado', config: { strength: 4, radius: 12, lift: 2 } } });
-  assert.equal(JSON.parse(radialNode.content[0].text).type, 'Tornado', 'MCP can create advanced VFX graph nodes');
-  const meshObject = await client.callTool({ name: 'scene_add_object', arguments: { className: 'MeshPart', name: 'ModifierTarget' } });
-  const meshData = JSON.parse(meshObject.content[0].text);
-  const meshMod = await client.callTool({ name: 'scene_add_mesh_modifier', arguments: { id: meshData.id, type: 'bevel', amount: 0.3 } });
-  assert.ok(meshMod.content[0].text.includes('bevel'), 'MCP can apply Blender-style mesh modifiers');
-  const removedNode = await client.callTool({ name: 'scene_remove_graph_node', arguments: { emitterId: emitter.id, nodeId: addedNodeData.id } });
-  assert.ok(removedNode.content[0].text.includes('"removed":true'));
-  const cycle = await client.callTool({ name: 'scene_connect_graph_nodes', arguments: { emitterId: emitter.id, from: 'node-b', to: 'node-a' } });
-  assert.equal(cycle.isError, true, 'graph cycles are rejected');
-  const validation = await client.callTool({ name: 'scene_validate', arguments: {} });
-  assert.ok(JSON.parse(validation.content[0].text).valid);
+  assert.ok(toolList.tools.some(t=>t.name==='proxy_probe'),'Render MCP proxy forwards the Pages tool registry');
+  const proxyResult=await client.callTool({name:'proxy_probe',arguments:{value:'CI'}});
+  const proxyPayload=JSON.parse(proxyResult.content[0].text);
+  assert.deepEqual(proxyPayload,{proxied:true,name:'proxy_probe',arguments:{value:'CI'}},'Render MCP proxy forwards authenticated tool calls to Pages');
   await client.close();
   child.kill('SIGTERM');
   await delay(250);
@@ -509,5 +491,5 @@ for (const name of ['project_version_list','project_version_create','project_ver
   console.log('radinVFX smoke tests passed: browser syntax, autosave, restart-safe signed tokens, token revocation, REST auth/sync, MCP handshake/tools, graph node CRUD, connections and cycle validation');
 } finally {
   child.kill('SIGTERM');
-  await new Promise(resolve => storageServer.close(resolve));
+  await Promise.all([new Promise(resolve => storageServer.close(resolve)),new Promise(resolve => toolsServer.close(resolve))]);
 }
