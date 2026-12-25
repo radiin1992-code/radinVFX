@@ -19,14 +19,14 @@
  const title=document.createElement('span');title.className='rv-quickbar-title';title.textContent='Selected';
  const name=document.createElement('input');name.className='rv-quickbar-name';name.type='text';name.setAttribute('aria-label','Rename selected object');name.placeholder='Object name';
  const action=(label,kind,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.quick=kind;if(cls)b.className=cls;return b};
- bar.append(title,name,action('Focus','focus'),action('Move','move'),action('Rotate','rotate'),action('Scale','scale'),action('Duplicate','duplicate'),action('Delete','delete','danger'));
+ const color=document.createElement('input');color.type='color';color.className='rv-quickbar-color';color.title='Change selected object color';color.setAttribute('aria-label','Change selected object color');\n bar.append(title,name,color,action('Props','props'),action('Focus','focus'),action('Move','move'),action('Rotate','rotate'),action('Scale','scale'),action('Duplicate','duplicate'),action('Delete','delete','danger'));
  view.append(bar);
  const selectedId=()=>$('#tree .item.active');
- const sync=()=>{const row=selectedId(),active=!!row;bar.classList.toggle('visible',active);if(!active)return;const label=row.querySelector('.item-name')?.textContent||'Selected object';const objName=label.split(' · ')[0].replace(/^▣\s*/,'');if(document.activeElement!==name)name.value=objName;title.textContent='OBJECT';};
+ const sync=()=>{const row=selectedId(),active=!!row;bar.classList.toggle('visible',active);if(!active)return;const label=row.querySelector('.item-name')?.textContent||'Selected object';const objName=label.split(' · ')[0].replace(/^▣\s*/,'');if(document.activeElement!==name)name.value=objName;const sourceColor=$('#props input[type=\"color\"]');if(sourceColor&&document.activeElement!==color)color.value=sourceColor.value;title.textContent='OBJECT';};
  const tree=$('#tree');if(tree)new MutationObserver(sync).observe(tree,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});sync();
  name.addEventListener('change',()=>{const input=$('#props input[type="text"]');if(!input)return;input.value=name.value.trim()||input.value;input.dispatchEvent(new Event('change',{bubbles:true}))});
  bar.addEventListener('click',e=>{const b=e.target.closest('[data-quick]');if(!b)return;const kind=b.dataset.quick;
-  if(kind==='focus'){$('#focusSelection')?.click()}
+  if(kind==='props'){openPanel(right)}\n  if(kind==='focus'){$('#focusSelection')?.click()}
   if(kind==='move'){$('#toolMove')?.click()}
   if(kind==='rotate'){$('#toolRotate')?.click()}
   if(kind==='scale'){$('#toolScale')?.click()}
