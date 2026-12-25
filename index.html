@@ -558,11 +558,54 @@ input[type=checkbox]{accent-color:var(--rv-accent)!important}
  <div class="roblox-gate-footer"><span>RADIN LABS</span><span>ROBLOX AVATAR · 3D BASEPLATE · VFX WORKSPACE</span><span>USERNAME LOOKUP</span></div>
 </div>
 <div id="lobby" class="lobby">
-  <div class="lobby-top"><div class="brand-lockup"><span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z" fill="currentColor"/><path d="M20 17h8v8h-8z" fill="#14121e"/></svg></span><span class="brand-name">radin<span>VFX</span><small>CREATION STUDIO</small></span></div><div class="lobby-status"><i></i> CLOUD WORKSPACE <b id="cloudStatus">CHECKING</b><button id="robloxSignIn" class="roblox-signin">SET AVATAR</button></div></div>
-  <div class="lobby-content"><div class="lobby-copy"><div class="eyebrow">REAL-TIME EFFECT WORKSPACE <span>01 / CREATE</span></div><h1>MAKE IT<br><em>MOVE.</em></h1><p class="lobby-lead">A block-built playground for particles, beams, trails and custom Roblox visual effects. Create locally, connect your AI tools through MCP.</p><div class="lobby-actions"><button id="lobbyEnter" class="lobby-primary"><span aria-hidden="true">▣</span> OPEN STUDIO</button><button id="lobbyNew" class="lobby-secondary"><span aria-hidden="true">＋</span> NEW PROJECT</button></div><div class="lobby-footnote"><span class="pulse-dot"></span> EDITOR READY <span>·</span> ANDROID FRIENDLY <span>·</span> AUTOSAVE</div></div>
-    <div class="lobby-cards"><div class="lobby-card main-card"><div class="card-top"><span>01 — WORKSPACE</span><span class="card-live">● READY</span></div><div class="cube-scene"><div class="cube cube-a"></div><div class="cube cube-b"></div><div class="cube cube-c"></div><div class="cube cube-d"></div><div class="cube-glow"></div></div><h2>YOUR EFFECT LAB</h2><p>Open the full editor and build a scene from Parts, emitters and effect graphs.</p><button id="lobbyResume" class="card-link"><span>▤ &nbsp; CONTINUE SESSION</span><span>↗</span></button><small id="lobbySavedState">Checking local project…</small></div>
-    <div class="lobby-card mcp-card"><div class="card-top"><span>02 — AI BRIDGE</span><span class="card-live" id="mcpCardStatus">● INACTIVE</span></div><div class="mcp-glyph"><span aria-label="MCP server icon">⌘</span><b>↔</b><span aria-label="AI client icon">AI</span></div><h2>MCP CONNECTION</h2><p>Set up secure OAuth 2.1 access for ChatGPT and other MCP clients.</p><button id="lobbyMcp" class="card-link"><span>⌘ &nbsp; SET UP CONNECTION</span><span>↗</span></button><small>Cloudflare Pages · MCP gateway</small></div></div>
-  </div><div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span>BUILD / TEST / CREATE</span><span>VERSION 0.2 — PREVIEW</span></div>
+  <div class="lobby-top">
+    <div class="brand-lockup">
+      <span class="brand-mark"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z" fill="currentColor"/><path d="M20 17h8v8h-8z" fill="#07101d"/></svg></span>
+      <span class="brand-name">radin<span>VFX</span><small>REALTIME FX WORKSTATION</small></span>
+    </div>
+    <div class="lobby-top-actions">
+      <div class="lobby-status"><i></i><span>CLOUD STATUS</span><b id="cloudStatus">CHECKING</b></div>
+      <button id="robloxSignIn" class="roblox-signin">SET AVATAR ↗</button>
+    </div>
+  </div>
+  <div class="lobby-content">
+    <section class="lobby-copy">
+      <div class="eyebrow"><span class="eyebrow-line"></span> THE CREATIVE ENGINE <span class="eyebrow-index">01 / 03</span></div>
+      <h1>BUILD THE<br><em>UNSEEN.</em></h1>
+      <p class="lobby-lead">A real-time workshop for building expressive visual effects, shaping 3D scenes and crafting motion for Roblox. Your ideas, your tools, one workspace.</p>
+      <div class="lobby-actions">
+        <button id="lobbyEnter" class="lobby-primary"><span aria-hidden="true">▶</span> ENTER WORKSPACE</button>
+        <button id="lobbyNew" class="lobby-secondary"><span aria-hidden="true">＋</span> NEW PROJECT</button>
+      </div>
+      <div class="lobby-metrics">
+        <div><strong>3D</strong><span>SCENE EDITOR</span></div>
+        <div><strong>VFX</strong><span>LIVE AUTHORING</span></div>
+        <div><strong>AI</strong><span>MCP READY</span></div>
+      </div>
+    </section>
+    <section class="lobby-cards" aria-label="Workspace shortcuts">
+      <article class="lobby-card main-card">
+        <div class="card-top"><span>01 — YOUR WORKSPACE</span><span class="card-live">● READY</span></div>
+        <div class="lobby-art" aria-hidden="true">
+          <div class="art-grid"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+          <div class="art-core"><span>R</span></div>
+          <i class="art-particle particle-one"></i><i class="art-particle particle-two"></i><i class="art-particle particle-three"></i><i class="art-particle particle-four"></i>
+          <div class="art-label art-label-a">PARTICLE SYSTEM <b>LIVE</b></div><div class="art-label art-label-b">3D / MOTION / FX</div>
+        </div>
+        <div class="workspace-card-copy"><div><h2>YOUR CREATION SPACE</h2><p>Pick up where you left off. Your local project and autosave stay right here.</p></div><span class="workspace-index">01</span></div>
+        <button id="lobbyResume" class="card-link"><span>↗ &nbsp; CONTINUE LAST SESSION</span><span>OPEN</span></button>
+        <small id="lobbySavedState">Checking local project…</small>
+      </article>
+      <article class="lobby-card mcp-card">
+        <div class="card-top"><span>02 — CONNECT YOUR TOOLS</span><span class="card-live" id="mcpCardStatus">● INACTIVE</span></div>
+        <div class="mcp-glyph"><span aria-label="MCP server icon">⌘</span><b>↔</b><span aria-label="AI client icon">AI</span><i class="mcp-signal"></i></div>
+        <div class="workspace-card-copy"><div><h2>AI CONNECTION</h2><p>Connect ChatGPT and compatible MCP clients to your creative workflow.</p></div><span class="workspace-index">02</span></div>
+        <button id="lobbyMcp" class="card-link"><span>⌘ &nbsp; CONFIGURE MCP LINK</span><span>SETUP ↗</span></button>
+        <small>SECURE TOKEN · CLOUDFLARE GATEWAY</small>
+      </article>
+    </section>
+  </div>
+  <div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span class="lobby-bottom-center"><i></i> BUILT FOR CREATORS · OPTIMIZED FOR MOBILE</span><span>VFX WORKSPACE <b> / </b> 0.3</span></div>
 </div>
 <header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="robloxAccountBtn" title="Selected Roblox avatar">Set Avatar</button><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part">＋ Part</button><button data-add="MeshPart">＋ MeshPart</button><button data-add="Attachment">＋ Attachment</button><button data-add="ParticleEmitter">＋ ParticleEmitter</button><button data-add="Beam">＋ Beam</button><button data-add="Trail">＋ Trail</button><button data-add="PointLight">＋ PointLight</button><button data-add="SpotLight">＋ SpotLight</button><button data-add="SurfaceLight">＋ SurfaceLight</button><button data-add="SpecialMesh">＋ SpecialMesh</button><button data-add="HairSystem">＋ Hair System</button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="rbxmx" style="width:100%;margin-bottom:6px">Export XML .rbxmx (debug)</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
