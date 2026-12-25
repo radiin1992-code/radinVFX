@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const lobbyController = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
-const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');\nconst quickActions = await readFile(new URL('../src/quick-actions.js', import.meta.url), 'utf8');
+const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const quickActions = await readFile(new URL('../src/quick-actions.js', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const oauthServer = await readFile(new URL('../mcp/oauth.js', import.meta.url), 'utf8');
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
