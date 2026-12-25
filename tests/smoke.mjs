@@ -9,7 +9,7 @@ const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', impor
 
 assert.ok(html.includes('radinVFX') && html.includes('id="lobby"') && html.includes('id="v"'), 'complete editor and lobby DOM are bundled into one HTML file');
 assert.ok(html.includes('viewport-fit=cover') && html.includes('100dvh') && html.includes('safe-area-inset-bottom'), 'HTML supports Android safe areas and viewport sizing');
-assert.ok(!/<link\\b[^>]*href="\\/styles\\//.test(html) && !/<script\\b[^>]*src="\\/src\\//.test(html), 'standalone HTML has no local CSS or JS file dependencies');
+assert.ok(!/<link\b[^>]*href="\/styles\//.test(html) && !/<script\b[^>]*src="\/src\//.test(html), 'standalone HTML has no local CSS or JS file dependencies');
 assert.ok(html.includes('data-bundled-from="styles/mobile-shell.css"') && html.includes('data-bundled-from="styles/visual-overhaul.css"'), 'mobile-first and visual-overhaul styles are inlined');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('id="mcpUrlField"'), 'MCP connection UI is present');
 assert.ok(html.includes("import(API_BASE+'/wasm/radinvfx_core.js')") && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
