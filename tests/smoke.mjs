@@ -194,7 +194,8 @@ assert.ok(source.includes('ColorOverLife') && source.includes('SizeOverLife'), '
 assert.ok(source.includes('async function syncScene()'), 'MCP scene sync exists');
 assert.ok(source.includes('function orderedGraph') && source.includes('Connect out') && source.includes('Disconnect nodes'), 'particle graph supports connect and disconnect');
 assert.ok(source.includes('function beamTrailXml(o,attachmentRefs)'), 'native Beam/Trail XML serializer exists');
-const localBakeStart=moduleScript.indexOf('async function bakeWithPython()'),localBakeEnd=moduleScript.indexOf('function refreshTimeline()',localBakeStart);\nassert.ok(source.includes('function bakeFlipbook(emitter)') && source.includes('canvas.toBlob(resolve,\'image/png\')') && source.includes('function bakeRandom(seed)') && source.includes('Bake Flipbook locally') && localBakeStart>=0 && localBakeEnd>localBakeStart && !moduleScript.slice(localBakeStart,localBakeEnd).includes('onrender.com'), 'flipbook baking runs locally with deterministic Canvas simulation and no Render dependency');
+const localBakeStart=moduleScript.indexOf('async function bakeWithPython()'),localBakeEnd=moduleScript.indexOf('function refreshTimeline()',localBakeStart);
+assert.ok(source.includes('function bakeFlipbook(emitter)') && source.includes('canvas.toBlob(resolve,\'image/png\')') && source.includes('function bakeRandom(seed)') && source.includes('Bake Flipbook locally') && localBakeStart>=0 && localBakeEnd>localBakeStart && !moduleScript.slice(localBakeStart,localBakeEnd).includes('onrender.com'), 'flipbook baking runs locally with deterministic Canvas simulation and no Render dependency');
 const bakeStart=moduleScript.indexOf('function bakeRandom(seed)');
 const bakeEnd=moduleScript.indexOf('async function bakeWithPython()',bakeStart);
 const fakeGradient={addColorStop(){}};
