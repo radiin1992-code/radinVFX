@@ -99,7 +99,9 @@ export default {
       const responseHeaders = new Headers(upstream.headers);
       for (const [key, value] of Object.entries(corsHeaders())) responseHeaders.set(key, value);
       responseHeaders.set("X-RadinVFX-Gateway", "cloudflare-edge");
-      responseHeaders.set("Cache-Control", "no-store");
+      if (useMcpBackend || path.startsWith("/api/") || path.startsWith("/oauth/") || path.startsWith("/.well-known/")) {
+        responseHeaders.set("Cache-Control", "no-store");
+      }
       return new Response(upstream.body, {
         status: upstream.status,
         statusText: upstream.statusText,
