@@ -2473,26 +2473,26 @@ var COLOR_SPACES = {
   [LinearSRGBColorSpace]: {
     transfer: LinearTransfer,
     primaries: Rec709Primaries,
-    toReference: (color) => color,
-    fromReference: (color) => color
+    toReference: (color2) => color2,
+    fromReference: (color2) => color2
   },
   [SRGBColorSpace]: {
     transfer: SRGBTransfer,
     primaries: Rec709Primaries,
-    toReference: (color) => color.convertSRGBToLinear(),
-    fromReference: (color) => color.convertLinearToSRGB()
+    toReference: (color2) => color2.convertSRGBToLinear(),
+    fromReference: (color2) => color2.convertLinearToSRGB()
   },
   [LinearDisplayP3ColorSpace]: {
     transfer: LinearTransfer,
     primaries: P3Primaries,
-    toReference: (color) => color.applyMatrix3(LINEAR_DISPLAY_P3_TO_LINEAR_SRGB),
-    fromReference: (color) => color.applyMatrix3(LINEAR_SRGB_TO_LINEAR_DISPLAY_P3)
+    toReference: (color2) => color2.applyMatrix3(LINEAR_DISPLAY_P3_TO_LINEAR_SRGB),
+    fromReference: (color2) => color2.applyMatrix3(LINEAR_SRGB_TO_LINEAR_DISPLAY_P3)
   },
   [DisplayP3ColorSpace]: {
     transfer: SRGBTransfer,
     primaries: P3Primaries,
-    toReference: (color) => color.convertSRGBToLinear().applyMatrix3(LINEAR_DISPLAY_P3_TO_LINEAR_SRGB),
-    fromReference: (color) => color.applyMatrix3(LINEAR_SRGB_TO_LINEAR_DISPLAY_P3).convertLinearToSRGB()
+    toReference: (color2) => color2.convertSRGBToLinear().applyMatrix3(LINEAR_DISPLAY_P3_TO_LINEAR_SRGB),
+    fromReference: (color2) => color2.applyMatrix3(LINEAR_SRGB_TO_LINEAR_DISPLAY_P3).convertLinearToSRGB()
   }
 };
 var SUPPORTED_WORKING_COLOR_SPACES = /* @__PURE__ */ new Set([LinearSRGBColorSpace, LinearDisplayP3ColorSpace]);
@@ -2508,19 +2508,19 @@ var ColorManagement = {
     }
     this._workingColorSpace = colorSpace;
   },
-  convert: function(color, sourceColorSpace, targetColorSpace) {
+  convert: function(color2, sourceColorSpace, targetColorSpace) {
     if (this.enabled === false || sourceColorSpace === targetColorSpace || !sourceColorSpace || !targetColorSpace) {
-      return color;
+      return color2;
     }
     const sourceToReference = COLOR_SPACES[sourceColorSpace].toReference;
     const targetFromReference = COLOR_SPACES[targetColorSpace].fromReference;
-    return targetFromReference(sourceToReference(color));
+    return targetFromReference(sourceToReference(color2));
   },
-  fromWorkingColorSpace: function(color, targetColorSpace) {
-    return this.convert(color, this._workingColorSpace, targetColorSpace);
+  fromWorkingColorSpace: function(color2, targetColorSpace) {
+    return this.convert(color2, this._workingColorSpace, targetColorSpace);
   },
-  toWorkingColorSpace: function(color, sourceColorSpace) {
-    return this.convert(color, sourceColorSpace, this._workingColorSpace);
+  toWorkingColorSpace: function(color2, sourceColorSpace) {
+    return this.convert(color2, sourceColorSpace, this._workingColorSpace);
   },
   getPrimaries: function(colorSpace) {
     return COLOR_SPACES[colorSpace].primaries;
@@ -3445,46 +3445,46 @@ var Quaternion = class {
     const sin = Math.sin;
     const c1 = cos(x / 2);
     const c2 = cos(y / 2);
-    const c3 = cos(z / 2);
+    const c32 = cos(z / 2);
     const s1 = sin(x / 2);
     const s2 = sin(y / 2);
     const s3 = sin(z / 2);
     switch (order) {
       case "XYZ":
-        this._x = s1 * c2 * c3 + c1 * s2 * s3;
-        this._y = c1 * s2 * c3 - s1 * c2 * s3;
-        this._z = c1 * c2 * s3 + s1 * s2 * c3;
-        this._w = c1 * c2 * c3 - s1 * s2 * s3;
+        this._x = s1 * c2 * c32 + c1 * s2 * s3;
+        this._y = c1 * s2 * c32 - s1 * c2 * s3;
+        this._z = c1 * c2 * s3 + s1 * s2 * c32;
+        this._w = c1 * c2 * c32 - s1 * s2 * s3;
         break;
       case "YXZ":
-        this._x = s1 * c2 * c3 + c1 * s2 * s3;
-        this._y = c1 * s2 * c3 - s1 * c2 * s3;
-        this._z = c1 * c2 * s3 - s1 * s2 * c3;
-        this._w = c1 * c2 * c3 + s1 * s2 * s3;
+        this._x = s1 * c2 * c32 + c1 * s2 * s3;
+        this._y = c1 * s2 * c32 - s1 * c2 * s3;
+        this._z = c1 * c2 * s3 - s1 * s2 * c32;
+        this._w = c1 * c2 * c32 + s1 * s2 * s3;
         break;
       case "ZXY":
-        this._x = s1 * c2 * c3 - c1 * s2 * s3;
-        this._y = c1 * s2 * c3 + s1 * c2 * s3;
-        this._z = c1 * c2 * s3 + s1 * s2 * c3;
-        this._w = c1 * c2 * c3 - s1 * s2 * s3;
+        this._x = s1 * c2 * c32 - c1 * s2 * s3;
+        this._y = c1 * s2 * c32 + s1 * c2 * s3;
+        this._z = c1 * c2 * s3 + s1 * s2 * c32;
+        this._w = c1 * c2 * c32 - s1 * s2 * s3;
         break;
       case "ZYX":
-        this._x = s1 * c2 * c3 - c1 * s2 * s3;
-        this._y = c1 * s2 * c3 + s1 * c2 * s3;
-        this._z = c1 * c2 * s3 - s1 * s2 * c3;
-        this._w = c1 * c2 * c3 + s1 * s2 * s3;
+        this._x = s1 * c2 * c32 - c1 * s2 * s3;
+        this._y = c1 * s2 * c32 + s1 * c2 * s3;
+        this._z = c1 * c2 * s3 - s1 * s2 * c32;
+        this._w = c1 * c2 * c32 + s1 * s2 * s3;
         break;
       case "YZX":
-        this._x = s1 * c2 * c3 + c1 * s2 * s3;
-        this._y = c1 * s2 * c3 + s1 * c2 * s3;
-        this._z = c1 * c2 * s3 - s1 * s2 * c3;
-        this._w = c1 * c2 * c3 - s1 * s2 * s3;
+        this._x = s1 * c2 * c32 + c1 * s2 * s3;
+        this._y = c1 * s2 * c32 + s1 * c2 * s3;
+        this._z = c1 * c2 * s3 - s1 * s2 * c32;
+        this._w = c1 * c2 * c32 - s1 * s2 * s3;
         break;
       case "XZY":
-        this._x = s1 * c2 * c3 - c1 * s2 * s3;
-        this._y = c1 * s2 * c3 - s1 * c2 * s3;
-        this._z = c1 * c2 * s3 + s1 * s2 * c3;
-        this._w = c1 * c2 * c3 + s1 * s2 * s3;
+        this._x = s1 * c2 * c32 - c1 * s2 * s3;
+        this._y = c1 * s2 * c32 - s1 * c2 * s3;
+        this._z = c1 * c2 * s3 + s1 * s2 * c32;
+        this._w = c1 * c2 * c32 + s1 * s2 * s3;
         break;
       default:
         console.warn("THREE.Quaternion: .setFromEuler() encountered an unknown order: " + order);
@@ -6014,13 +6014,13 @@ var Object3D = class _Object3D extends EventDispatcher {
     }
     return void 0;
   }
-  getObjectsByProperty(name, value, result = []) {
-    if (this[name] === value) result.push(this);
+  getObjectsByProperty(name, value, result2 = []) {
+    if (this[name] === value) result2.push(this);
     const children = this.children;
     for (let i = 0, l = children.length; i < l; i++) {
-      children[i].getObjectsByProperty(name, value, result);
+      children[i].getObjectsByProperty(name, value, result2);
     }
-    return result;
+    return result2;
   }
   getWorldPosition(target) {
     this.updateWorldMatrix(true, false);
@@ -6733,39 +6733,39 @@ var Color = class {
     }
     let m;
     if (m = /^(\w+)\(([^\)]*)\)/.exec(style)) {
-      let color;
+      let color2;
       const name = m[1];
       const components = m[2];
       switch (name) {
         case "rgb":
         case "rgba":
-          if (color = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
-            handleAlpha(color[4]);
+          if (color2 = /^\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
+            handleAlpha(color2[4]);
             return this.setRGB(
-              Math.min(255, parseInt(color[1], 10)) / 255,
-              Math.min(255, parseInt(color[2], 10)) / 255,
-              Math.min(255, parseInt(color[3], 10)) / 255,
+              Math.min(255, parseInt(color2[1], 10)) / 255,
+              Math.min(255, parseInt(color2[2], 10)) / 255,
+              Math.min(255, parseInt(color2[3], 10)) / 255,
               colorSpace
             );
           }
-          if (color = /^\s*(\d+)\%\s*,\s*(\d+)\%\s*,\s*(\d+)\%\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
-            handleAlpha(color[4]);
+          if (color2 = /^\s*(\d+)\%\s*,\s*(\d+)\%\s*,\s*(\d+)\%\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
+            handleAlpha(color2[4]);
             return this.setRGB(
-              Math.min(100, parseInt(color[1], 10)) / 100,
-              Math.min(100, parseInt(color[2], 10)) / 100,
-              Math.min(100, parseInt(color[3], 10)) / 100,
+              Math.min(100, parseInt(color2[1], 10)) / 100,
+              Math.min(100, parseInt(color2[2], 10)) / 100,
+              Math.min(100, parseInt(color2[3], 10)) / 100,
               colorSpace
             );
           }
           break;
         case "hsl":
         case "hsla":
-          if (color = /^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\%\s*,\s*(\d*\.?\d+)\%\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
-            handleAlpha(color[4]);
+          if (color2 = /^\s*(\d*\.?\d+)\s*,\s*(\d*\.?\d+)\%\s*,\s*(\d*\.?\d+)\%\s*(?:,\s*(\d*\.?\d+)\s*)?$/.exec(components)) {
+            handleAlpha(color2[4]);
             return this.setHSL(
-              parseFloat(color[1]) / 360,
-              parseFloat(color[2]) / 100,
-              parseFloat(color[3]) / 100,
+              parseFloat(color2[1]) / 360,
+              parseFloat(color2[2]) / 100,
+              parseFloat(color2[3]) / 100,
               colorSpace
             );
           }
@@ -6805,22 +6805,22 @@ var Color = class {
   clone() {
     return new this.constructor(this.r, this.g, this.b);
   }
-  copy(color) {
-    this.r = color.r;
-    this.g = color.g;
-    this.b = color.b;
+  copy(color2) {
+    this.r = color2.r;
+    this.g = color2.g;
+    this.b = color2.b;
     return this;
   }
-  copySRGBToLinear(color) {
-    this.r = SRGBToLinear(color.r);
-    this.g = SRGBToLinear(color.g);
-    this.b = SRGBToLinear(color.b);
+  copySRGBToLinear(color2) {
+    this.r = SRGBToLinear(color2.r);
+    this.g = SRGBToLinear(color2.g);
+    this.b = SRGBToLinear(color2.b);
     return this;
   }
-  copyLinearToSRGB(color) {
-    this.r = LinearToSRGB(color.r);
-    this.g = LinearToSRGB(color.g);
-    this.b = LinearToSRGB(color.b);
+  copyLinearToSRGB(color2) {
+    this.r = LinearToSRGB(color2.r);
+    this.g = LinearToSRGB(color2.g);
+    this.b = LinearToSRGB(color2.b);
     return this;
   }
   convertSRGBToLinear() {
@@ -6888,10 +6888,10 @@ var Color = class {
     this.getHSL(_hslA);
     return this.setHSL(_hslA.h + h, _hslA.s + s, _hslA.l + l);
   }
-  add(color) {
-    this.r += color.r;
-    this.g += color.g;
-    this.b += color.b;
+  add(color2) {
+    this.r += color2.r;
+    this.g += color2.g;
+    this.b += color2.b;
     return this;
   }
   addColors(color1, color2) {
@@ -6906,16 +6906,16 @@ var Color = class {
     this.b += s;
     return this;
   }
-  sub(color) {
-    this.r = Math.max(0, this.r - color.r);
-    this.g = Math.max(0, this.g - color.g);
-    this.b = Math.max(0, this.b - color.b);
+  sub(color2) {
+    this.r = Math.max(0, this.r - color2.r);
+    this.g = Math.max(0, this.g - color2.g);
+    this.b = Math.max(0, this.b - color2.b);
     return this;
   }
-  multiply(color) {
-    this.r *= color.r;
-    this.g *= color.g;
-    this.b *= color.b;
+  multiply(color2) {
+    this.r *= color2.r;
+    this.g *= color2.g;
+    this.b *= color2.b;
     return this;
   }
   multiplyScalar(s) {
@@ -6924,10 +6924,10 @@ var Color = class {
     this.b *= s;
     return this;
   }
-  lerp(color, alpha) {
-    this.r += (color.r - this.r) * alpha;
-    this.g += (color.g - this.g) * alpha;
-    this.b += (color.b - this.b) * alpha;
+  lerp(color2, alpha) {
+    this.r += (color2.r - this.r) * alpha;
+    this.g += (color2.g - this.g) * alpha;
+    this.b += (color2.b - this.b) * alpha;
     return this;
   }
   lerpColors(color1, color2, alpha) {
@@ -6936,9 +6936,9 @@ var Color = class {
     this.b = color1.b + (color2.b - color1.b) * alpha;
     return this;
   }
-  lerpHSL(color, alpha) {
+  lerpHSL(color2, alpha) {
     this.getHSL(_hslA);
-    color.getHSL(_hslB);
+    color2.getHSL(_hslB);
     const h = lerp(_hslA.h, _hslB.h, alpha);
     const s = lerp(_hslA.s, _hslB.s, alpha);
     const l = lerp(_hslA.l, _hslB.l, alpha);
@@ -9022,11 +9022,11 @@ var WebGLCubeRenderTarget = class extends WebGLRenderTarget {
     mesh.material.dispose();
     return this;
   }
-  clear(renderer2, color, depth, stencil) {
+  clear(renderer2, color2, depth, stencil) {
     const currentRenderTarget = renderer2.getRenderTarget();
     for (let i = 0; i < 6; i++) {
       renderer2.setRenderTarget(this, i);
-      renderer2.clear(color, depth, stencil);
+      renderer2.clear(color2, depth, stencil);
     }
     renderer2.setRenderTarget(currentRenderTarget);
   }
@@ -10283,16 +10283,16 @@ function WebGLBackground(renderer2, cubemaps, cubeuvmaps, state, objects2, alpha
       renderList.unshift(planeMesh, planeMesh.geometry, planeMesh.material, 0, 0, null);
     }
   }
-  function setClear(color, alpha2) {
-    color.getRGB(_rgb, getUnlitUniformColorSpace(renderer2));
+  function setClear(color2, alpha2) {
+    color2.getRGB(_rgb, getUnlitUniformColorSpace(renderer2));
     state.buffers.color.setClear(_rgb.r, _rgb.g, _rgb.b, alpha2, premultipliedAlpha);
   }
   return {
     getClearColor: function() {
       return clearColor;
     },
-    setClearColor: function(color, alpha2 = 1) {
-      clearColor.set(color);
+    setClearColor: function(color2, alpha2 = 1) {
+      clearColor.set(color2);
       clearAlpha = alpha2;
       setClear(clearColor, clearAlpha);
     },
@@ -14311,14 +14311,14 @@ function WebGLLights(extensions, capabilities) {
     const scaleFactor = useLegacyLights === true ? Math.PI : 1;
     for (let i = 0, l = lights.length; i < l; i++) {
       const light = lights[i];
-      const color = light.color;
+      const color2 = light.color;
       const intensity = light.intensity;
       const distance = light.distance;
       const shadowMap = light.shadow && light.shadow.map ? light.shadow.map.texture : null;
       if (light.isAmbientLight) {
-        r += color.r * intensity * scaleFactor;
-        g += color.g * intensity * scaleFactor;
-        b += color.b * intensity * scaleFactor;
+        r += color2.r * intensity * scaleFactor;
+        g += color2.g * intensity * scaleFactor;
+        b += color2.b * intensity * scaleFactor;
       } else if (light.isLightProbe) {
         for (let j = 0; j < 9; j++) {
           state.probe[j].addScaledVector(light.sh.coefficients[j], intensity);
@@ -14344,7 +14344,7 @@ function WebGLLights(extensions, capabilities) {
       } else if (light.isSpotLight) {
         const uniforms = cache.get(light);
         uniforms.position.setFromMatrixPosition(light.matrixWorld);
-        uniforms.color.copy(color).multiplyScalar(intensity * scaleFactor);
+        uniforms.color.copy(color2).multiplyScalar(intensity * scaleFactor);
         uniforms.distance = distance;
         uniforms.coneCos = Math.cos(light.angle);
         uniforms.penumbraCos = Math.cos(light.angle * (1 - light.penumbra));
@@ -14371,7 +14371,7 @@ function WebGLLights(extensions, capabilities) {
         spotLength++;
       } else if (light.isRectAreaLight) {
         const uniforms = cache.get(light);
-        uniforms.color.copy(color).multiplyScalar(intensity);
+        uniforms.color.copy(color2).multiplyScalar(intensity);
         uniforms.halfWidth.set(light.width * 0.5, 0, 0);
         uniforms.halfHeight.set(0, light.height * 0.5, 0);
         state.rectArea[rectAreaLength] = uniforms;
@@ -14760,14 +14760,14 @@ function WebGLShadowMap(_renderer, _objects, _capabilities) {
     _renderer.renderBufferDirect(camera2, null, geometry, shadowMaterialHorizontal, fullScreenMesh, null);
   }
   function getDepthMaterial(object, material, light, type) {
-    let result = null;
+    let result2 = null;
     const customMaterial = light.isPointLight === true ? object.customDistanceMaterial : object.customDepthMaterial;
     if (customMaterial !== void 0) {
-      result = customMaterial;
+      result2 = customMaterial;
     } else {
-      result = light.isPointLight === true ? _distanceMaterial : _depthMaterial;
+      result2 = light.isPointLight === true ? _distanceMaterial : _depthMaterial;
       if (_renderer.localClippingEnabled && material.clipShadows === true && Array.isArray(material.clippingPlanes) && material.clippingPlanes.length !== 0 || material.displacementMap && material.displacementScale !== 0 || material.alphaMap && material.alphaTest > 0 || material.map && material.alphaTest > 0) {
-        const keyA = result.uuid, keyB = material.uuid;
+        const keyA = result2.uuid, keyB = material.uuid;
         let materialsForVariant = _materialCache[keyA];
         if (materialsForVariant === void 0) {
           materialsForVariant = {};
@@ -14775,36 +14775,36 @@ function WebGLShadowMap(_renderer, _objects, _capabilities) {
         }
         let cachedMaterial = materialsForVariant[keyB];
         if (cachedMaterial === void 0) {
-          cachedMaterial = result.clone();
+          cachedMaterial = result2.clone();
           materialsForVariant[keyB] = cachedMaterial;
           material.addEventListener("dispose", onMaterialDispose);
         }
-        result = cachedMaterial;
+        result2 = cachedMaterial;
       }
     }
-    result.visible = material.visible;
-    result.wireframe = material.wireframe;
+    result2.visible = material.visible;
+    result2.wireframe = material.wireframe;
     if (type === VSMShadowMap) {
-      result.side = material.shadowSide !== null ? material.shadowSide : material.side;
+      result2.side = material.shadowSide !== null ? material.shadowSide : material.side;
     } else {
-      result.side = material.shadowSide !== null ? material.shadowSide : shadowSide[material.side];
+      result2.side = material.shadowSide !== null ? material.shadowSide : shadowSide[material.side];
     }
-    result.alphaMap = material.alphaMap;
-    result.alphaTest = material.alphaTest;
-    result.map = material.map;
-    result.clipShadows = material.clipShadows;
-    result.clippingPlanes = material.clippingPlanes;
-    result.clipIntersection = material.clipIntersection;
-    result.displacementMap = material.displacementMap;
-    result.displacementScale = material.displacementScale;
-    result.displacementBias = material.displacementBias;
-    result.wireframeLinewidth = material.wireframeLinewidth;
-    result.linewidth = material.linewidth;
-    if (light.isPointLight === true && result.isMeshDistanceMaterial === true) {
-      const materialProperties = _renderer.properties.get(result);
+    result2.alphaMap = material.alphaMap;
+    result2.alphaTest = material.alphaTest;
+    result2.map = material.map;
+    result2.clipShadows = material.clipShadows;
+    result2.clippingPlanes = material.clippingPlanes;
+    result2.clipIntersection = material.clipIntersection;
+    result2.displacementMap = material.displacementMap;
+    result2.displacementScale = material.displacementScale;
+    result2.displacementBias = material.displacementBias;
+    result2.wireframeLinewidth = material.wireframeLinewidth;
+    result2.linewidth = material.linewidth;
+    if (light.isPointLight === true && result2.isMeshDistanceMaterial === true) {
+      const materialProperties = _renderer.properties.get(result2);
       materialProperties.light = light;
     }
-    return result;
+    return result2;
   }
   function renderObject(object, camera2, shadowCamera, light, type) {
     if (object.visible === false) return;
@@ -14857,7 +14857,7 @@ function WebGLState(gl, extensions, capabilities) {
   const isWebGL2 = capabilities.isWebGL2;
   function ColorBuffer() {
     let locked = false;
-    const color = new Vector4();
+    const color2 = new Vector4();
     let currentColorMask = null;
     const currentColorClear = new Vector4(0, 0, 0, 0);
     return {
@@ -14876,10 +14876,10 @@ function WebGLState(gl, extensions, capabilities) {
           g *= a;
           b *= a;
         }
-        color.set(r, g, b, a);
-        if (currentColorClear.equals(color) === false) {
+        color2.set(r, g, b, a);
+        if (currentColorClear.equals(color2) === false) {
           gl.clearColor(r, g, b, a);
-          currentColorClear.copy(color);
+          currentColorClear.copy(color2);
         }
       },
       reset: function() {
@@ -18225,9 +18225,9 @@ var WebGLRenderer = class {
     this.setClearAlpha = function() {
       background.setClearAlpha.apply(background, arguments);
     };
-    this.clear = function(color = true, depth2 = true, stencil2 = true) {
+    this.clear = function(color2 = true, depth2 = true, stencil2 = true) {
       let bits = 0;
-      if (color) {
+      if (color2) {
         let isIntegerFormat = false;
         if (_currentRenderTarget !== null) {
           const targetFormat = _currentRenderTarget.texture.format;
@@ -19286,10 +19286,10 @@ var WebGL1Renderer = class extends WebGLRenderer {
 };
 WebGL1Renderer.prototype.isWebGL1Renderer = true;
 var FogExp2 = class _FogExp2 {
-  constructor(color, density = 25e-5) {
+  constructor(color2, density = 25e-5) {
     this.isFogExp2 = true;
     this.name = "";
-    this.color = new Color(color);
+    this.color = new Color(color2);
     this.density = density;
   }
   clone() {
@@ -19305,10 +19305,10 @@ var FogExp2 = class _FogExp2 {
   }
 };
 var Fog = class _Fog {
-  constructor(color, near = 1, far = 1e3) {
+  constructor(color2, near = 1, far = 1e3) {
     this.isFog = true;
     this.name = "";
-    this.color = new Color(color);
+    this.color = new Color(color2);
     this.near = near;
     this.far = far;
   }
@@ -19775,7 +19775,7 @@ var Curve = class {
     const tangents = [];
     const normals = [];
     const binormals = [];
-    const vec = new Vector3();
+    const vec2 = new Vector3();
     const mat = new Matrix4();
     for (let i = 0; i <= segments; i++) {
       const u = i / segments;
@@ -19798,24 +19798,24 @@ var Curve = class {
     if (tz <= min) {
       normal.set(0, 0, 1);
     }
-    vec.crossVectors(tangents[0], normal).normalize();
-    normals[0].crossVectors(tangents[0], vec);
+    vec2.crossVectors(tangents[0], normal).normalize();
+    normals[0].crossVectors(tangents[0], vec2);
     binormals[0].crossVectors(tangents[0], normals[0]);
     for (let i = 1; i <= segments; i++) {
       normals[i] = normals[i - 1].clone();
       binormals[i] = binormals[i - 1].clone();
-      vec.crossVectors(tangents[i - 1], tangents[i]);
-      if (vec.length() > Number.EPSILON) {
-        vec.normalize();
+      vec2.crossVectors(tangents[i - 1], tangents[i]);
+      if (vec2.length() > Number.EPSILON) {
+        vec2.normalize();
         const theta = Math.acos(clamp(tangents[i - 1].dot(tangents[i]), -1, 1));
-        normals[i].applyMatrix4(mat.makeRotationAxis(vec, theta));
+        normals[i].applyMatrix4(mat.makeRotationAxis(vec2, theta));
       }
       binormals[i].crossVectors(tangents[i], normals[i]);
     }
     if (closed === true) {
       let theta = Math.acos(clamp(normals[0].dot(normals[segments]), -1, 1));
       theta /= segments;
-      if (tangents[0].dot(vec.crossVectors(normals[0], normals[segments])) > 0) {
+      if (tangents[0].dot(vec2.crossVectors(normals[0], normals[segments])) > 0) {
         theta = -theta;
       }
       for (let i = 1; i <= segments; i++) {
@@ -19946,12 +19946,12 @@ var ArcCurve = class extends EllipseCurve {
   }
 };
 function CubicPoly() {
-  let c0 = 0, c1 = 0, c2 = 0, c3 = 0;
+  let c0 = 0, c1 = 0, c2 = 0, c32 = 0;
   function init(x0, x1, t0, t1) {
     c0 = x0;
     c1 = t0;
     c2 = -3 * x0 + 3 * x1 - 2 * t0 - t1;
-    c3 = 2 * x0 - 2 * x1 + t0 + t1;
+    c32 = 2 * x0 - 2 * x1 + t0 + t1;
   }
   return {
     initCatmullRom: function(x0, x1, x2, x3, tension) {
@@ -19967,7 +19967,7 @@ function CubicPoly() {
     calc: function(t) {
       const t2 = t * t;
       const t3 = t2 * t;
-      return c0 + c1 * t + c2 * t2 + c3 * t3;
+      return c0 + c1 * t + c2 * t2 + c32 * t3;
     }
   };
 }
@@ -21406,11 +21406,11 @@ var Interpolant = class {
     return this.settings || this.DefaultSettings_;
   }
   copySampleValue_(index) {
-    const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset = index * stride;
+    const result2 = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset = index * stride;
     for (let i = 0; i !== stride; ++i) {
-      result[i] = values[offset + i];
+      result2[i] = values[offset + i];
     }
-    return result;
+    return result2;
   }
   // Template methods for derived classes:
   interpolate_() {
@@ -21471,15 +21471,15 @@ var CubicInterpolant = class extends Interpolant {
     this._offsetNext = iNext * stride;
   }
   interpolate_(i1, t0, t, t1) {
-    const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, o1 = i1 * stride, o0 = o1 - stride, oP = this._offsetPrev, oN = this._offsetNext, wP = this._weightPrev, wN = this._weightNext, p = (t - t0) / (t1 - t0), pp = p * p, ppp = pp * p;
+    const result2 = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, o1 = i1 * stride, o0 = o1 - stride, oP = this._offsetPrev, oN = this._offsetNext, wP = this._weightPrev, wN = this._weightNext, p = (t - t0) / (t1 - t0), pp = p * p, ppp = pp * p;
     const sP = -wP * ppp + 2 * wP * pp - wP * p;
     const s0 = (1 + wP) * ppp + (-1.5 - 2 * wP) * pp + (-0.5 + wP) * p + 1;
     const s1 = (-1 - wN) * ppp + (1.5 + wN) * pp + 0.5 * p;
     const sN = wN * ppp - wN * pp;
     for (let i = 0; i !== stride; ++i) {
-      result[i] = sP * values[oP + i] + s0 * values[o0 + i] + s1 * values[o1 + i] + sN * values[oN + i];
+      result2[i] = sP * values[oP + i] + s0 * values[o0 + i] + s1 * values[o1 + i] + sN * values[oN + i];
     }
-    return result;
+    return result2;
   }
 };
 var LinearInterpolant = class extends Interpolant {
@@ -21487,11 +21487,11 @@ var LinearInterpolant = class extends Interpolant {
     super(parameterPositions, sampleValues, sampleSize, resultBuffer);
   }
   interpolate_(i1, t0, t, t1) {
-    const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset1 = i1 * stride, offset0 = offset1 - stride, weight1 = (t - t0) / (t1 - t0), weight0 = 1 - weight1;
+    const result2 = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, offset1 = i1 * stride, offset0 = offset1 - stride, weight1 = (t - t0) / (t1 - t0), weight0 = 1 - weight1;
     for (let i = 0; i !== stride; ++i) {
-      result[i] = values[offset0 + i] * weight0 + values[offset1 + i] * weight1;
+      result2[i] = values[offset0 + i] * weight0 + values[offset1 + i] * weight1;
     }
-    return result;
+    return result2;
   }
 };
 var DiscreteInterpolant = class extends Interpolant {
@@ -21532,14 +21532,14 @@ var KeyframeTrack = class {
     json.type = track.ValueTypeName;
     return json;
   }
-  InterpolantFactoryMethodDiscrete(result) {
-    return new DiscreteInterpolant(this.times, this.values, this.getValueSize(), result);
+  InterpolantFactoryMethodDiscrete(result2) {
+    return new DiscreteInterpolant(this.times, this.values, this.getValueSize(), result2);
   }
-  InterpolantFactoryMethodLinear(result) {
-    return new LinearInterpolant(this.times, this.values, this.getValueSize(), result);
+  InterpolantFactoryMethodLinear(result2) {
+    return new LinearInterpolant(this.times, this.values, this.getValueSize(), result2);
   }
-  InterpolantFactoryMethodSmooth(result) {
-    return new CubicInterpolant(this.times, this.values, this.getValueSize(), result);
+  InterpolantFactoryMethodSmooth(result2) {
+    return new CubicInterpolant(this.times, this.values, this.getValueSize(), result2);
   }
   setInterpolation(interpolation) {
     let factoryMethod;
@@ -21747,17 +21747,17 @@ var QuaternionLinearInterpolant = class extends Interpolant {
     super(parameterPositions, sampleValues, sampleSize, resultBuffer);
   }
   interpolate_(i1, t0, t, t1) {
-    const result = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, alpha = (t - t0) / (t1 - t0);
+    const result2 = this.resultBuffer, values = this.sampleValues, stride = this.valueSize, alpha = (t - t0) / (t1 - t0);
     let offset = i1 * stride;
     for (let end = offset + stride; offset !== end; offset += 4) {
-      Quaternion.slerpFlat(result, 0, values, offset - stride, values, offset, alpha);
+      Quaternion.slerpFlat(result2, 0, values, offset - stride, values, offset, alpha);
     }
-    return result;
+    return result2;
   }
 };
 var QuaternionKeyframeTrack = class extends KeyframeTrack {
-  InterpolantFactoryMethodLinear(result) {
-    return new QuaternionLinearInterpolant(this.times, this.values, this.getValueSize(), result);
+  InterpolantFactoryMethodLinear(result2) {
+    return new QuaternionLinearInterpolant(this.times, this.values, this.getValueSize(), result2);
   }
 };
 QuaternionKeyframeTrack.prototype.ValueTypeName = "quaternion";
@@ -22111,11 +22111,11 @@ var TextureLoader = class extends Loader {
   }
 };
 var Light = class extends Object3D {
-  constructor(color, intensity = 1) {
+  constructor(color2, intensity = 1) {
     super();
     this.isLight = true;
     this.type = "Light";
-    this.color = new Color(color);
+    this.color = new Color(color2);
     this.intensity = intensity;
   }
   dispose() {
@@ -22274,8 +22274,8 @@ var SpotLightShadow = class extends LightShadow {
   }
 };
 var SpotLight = class extends Light {
-  constructor(color, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2) {
-    super(color, intensity);
+  constructor(color2, intensity, distance = 0, angle = Math.PI / 3, penumbra = 0, decay = 2) {
+    super(color2, intensity);
     this.isSpotLight = true;
     this.type = "SpotLight";
     this.position.copy(Object3D.DEFAULT_UP);
@@ -22381,8 +22381,8 @@ var PointLightShadow = class extends LightShadow {
   }
 };
 var PointLight = class extends Light {
-  constructor(color, intensity, distance = 0, decay = 2) {
-    super(color, intensity);
+  constructor(color2, intensity, distance = 0, decay = 2) {
+    super(color2, intensity);
     this.isPointLight = true;
     this.type = "PointLight";
     this.distance = distance;
@@ -22413,8 +22413,8 @@ var DirectionalLightShadow = class extends LightShadow {
   }
 };
 var DirectionalLight = class extends Light {
-  constructor(color, intensity) {
-    super(color, intensity);
+  constructor(color2, intensity) {
+    super(color2, intensity);
     this.isDirectionalLight = true;
     this.type = "DirectionalLight";
     this.position.copy(Object3D.DEFAULT_UP);
@@ -22616,8 +22616,8 @@ var PropertyBinding = class _PropertyBinding {
           if (childNode.name === nodeName || childNode.uuid === nodeName) {
             return childNode;
           }
-          const result = searchNodeSubtree(childNode.children);
-          if (result) return result;
+          const result2 = searchNodeSubtree(childNode.children);
+          if (result2) return result2;
         }
         return null;
       };
@@ -22994,14 +22994,14 @@ var GridHelper = class extends LineSegments {
     for (let i = 0, j = 0, k = -halfSize; i <= divisions; i++, k += step) {
       vertices.push(-halfSize, 0, k, halfSize, 0, k);
       vertices.push(k, 0, -halfSize, k, 0, halfSize);
-      const color = i === center ? color1 : color2;
-      color.toArray(colors, j);
+      const color3 = i === center ? color1 : color2;
+      color3.toArray(colors, j);
       j += 3;
-      color.toArray(colors, j);
+      color3.toArray(colors, j);
       j += 3;
-      color.toArray(colors, j);
+      color3.toArray(colors, j);
       j += 3;
-      color.toArray(colors, j);
+      color3.toArray(colors, j);
       j += 3;
     }
     const geometry = new BufferGeometry();
@@ -23066,17 +23066,17 @@ var AxesHelper = class extends LineSegments {
     this.type = "AxesHelper";
   }
   setColors(xAxisColor, yAxisColor, zAxisColor) {
-    const color = new Color();
+    const color2 = new Color();
     const array = this.geometry.attributes.color.array;
-    color.set(xAxisColor);
-    color.toArray(array, 0);
-    color.toArray(array, 3);
-    color.set(yAxisColor);
-    color.toArray(array, 6);
-    color.toArray(array, 9);
-    color.set(zAxisColor);
-    color.toArray(array, 12);
-    color.toArray(array, 15);
+    color2.set(xAxisColor);
+    color2.toArray(array, 0);
+    color2.toArray(array, 3);
+    color2.set(yAxisColor);
+    color2.toArray(array, 6);
+    color2.toArray(array, 9);
+    color2.set(zAxisColor);
+    color2.toArray(array, 12);
+    color2.toArray(array, 15);
     this.geometry.attributes.color.needsUpdate = true;
     return this;
   }
@@ -23096,6 +23096,196 @@ if (typeof window !== "undefined") {
   } else {
     window.__THREE__ = REVISION;
   }
+}
+
+// src/export/roblox/roblox-mesh-converter.js
+var ROBLOX_MESH_TRIANGLE_LIMIT = 2e4;
+function isRobloxAssetUri(v) {
+  return typeof v === "string" && (/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(v) || /^https:\/\/(www\.)?roblox\.com\/asset\/?\?id=\d+$/i.test(v));
+}
+function getObjectMesh(o, radinMesh) {
+  const p = o?.properties || {}, m = p.customMeshData || o?.meshData;
+  if (m?.positions && m?.indices) return m;
+  const t = p.proceduralType || p.meshType;
+  return radinMesh?.createMeshData && t ? radinMesh.createMeshData(t, p.meshDetail || 24, p.meshModifiers || []) : null;
+}
+function assessMeshPart(o, radinMesh) {
+  const p = o?.properties || {}, meshId = p.meshId || o?.meshId || "", mesh = getObjectMesh(o, radinMesh), triangles = mesh?.indices?.length ? Math.floor(mesh.indices.length / 3) : 0;
+  if (isRobloxAssetUri(meshId)) return { status: "has-asset", meshId, triangles, warnings: [] };
+  if (!triangles) return { status: "no-geometry", meshId: "", triangles: 0, warnings: ["No valid geometry or Roblox MeshId"] };
+  const warnings = ["Custom geometry is exported as OBJ; upload it in Roblox Studio and assign the resulting asset ID to MeshId"];
+  if (triangles > ROBLOX_MESH_TRIANGLE_LIMIT) warnings.push("Mesh exceeds the configured 20,000-triangle advisory limit");
+  return { status: "needs-asset-upload", meshId: "", triangles, warnings };
+}
+function meshToObj(m, name = "radinVFX_Mesh") {
+  const p = m?.positions, ix = m?.indices;
+  if (!p || !ix || p.length < 9 || p.length % 3 || ix.length < 3 || ix.length % 3) throw Error("Mesh has no valid triangle geometry");
+  const vc = p.length / 3;
+  if ([...p].some((v) => !Number.isFinite(v))) throw Error("Mesh contains non-finite vertices");
+  if ([...ix].some((i) => !Number.isInteger(i) || i < 0 || i >= vc)) throw Error("Mesh contains invalid triangle indices");
+  const n = new Float64Array(p.length);
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], q = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    for (const k of [a, b, c]) for (let j = 0; j < 3; j++) n[k + j] += q[j];
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    for (let j = 0; j < 3; j++) n[i + j] /= l;
+  }
+  const lines = ["# radinVFX OBJ export", "o " + String(name).replace(/[^A-Za-z0-9_-]+/g, "_")];
+  for (let i = 0; i < p.length; i += 3) lines.push("v " + p[i] + " " + p[i + 1] + " " + p[i + 2]);
+  for (let i = 0; i < n.length; i += 3) lines.push("vn " + n[i] + " " + n[i + 1] + " " + n[i + 2]);
+  for (let i = 0; i < ix.length; i += 3) lines.push("f " + [ix[i], ix[i + 1], ix[i + 2]].map((v) => v + 1 + "//" + (v + 1)).join(" "));
+  return lines.join("\n") + "\n";
+}
+
+// src/export/roblox/roblox-validation.js
+var SUPPORTED_ROBLOX_CLASSES = Object.freeze(["Part", "MeshPart", "SpecialMesh", "ParticleEmitter", "Attachment", "Beam", "Trail", "PointLight", "SpotLight", "SurfaceLight"]);
+var vec = (v, n = 3) => Array.isArray(v) && v.length === n && v.every((x) => Number.isFinite(Number(x)));
+function validateRobloxExport(objects2, options = {}) {
+  const issues = [], list = Array.isArray(objects2) ? objects2 : [], byId = /* @__PURE__ */ new Map(), byName = /* @__PURE__ */ new Map(), add2 = (level, code, message, id = null) => issues.push({ level, code, message, objectId: id });
+  if (!list.length) {
+    add2("ERROR", "EMPTY_SCENE", "Scene has no objects to export");
+    return result(issues);
+  }
+  for (const o of list) {
+    if (!o || typeof o !== "object") {
+      add2("ERROR", "INVALID_OBJECT", "Scene contains a non-object entry");
+      continue;
+    }
+    if (!o.id) {
+      add2("ERROR", "MISSING_ID", "Object " + (o.name || "(unnamed)") + " has no ID");
+      continue;
+    }
+    if (byId.has(String(o.id))) add2("ERROR", "DUPLICATE_ID", "Duplicate object ID " + o.id, o.id);
+    byId.set(String(o.id), o);
+    if (o.name) byName.set(String(o.name), o);
+  }
+  const parentOf = (o) => o.parentId ?? o.parent ?? o.properties?.parent ?? null;
+  for (const o of byId.values()) {
+    const p = parentOf(o);
+    if (p != null && p !== "" && !byId.has(String(p)) && !byName.has(String(p))) add2("ERROR", "MISSING_PARENT", "Parent " + p + " of " + o.name + " does not exist", o.id);
+  }
+  const done = /* @__PURE__ */ new Set();
+  for (const start of byId.values()) {
+    let cur = start;
+    const path = /* @__PURE__ */ new Set();
+    while (cur && !done.has(String(cur.id))) {
+      const id = String(cur.id);
+      if (path.has(id)) {
+        add2("ERROR", "PARENT_CYCLE", "Circular parent relationship at " + (cur.name || id), cur.id);
+        break;
+      }
+      path.add(id);
+      const p = parentOf(cur);
+      cur = p == null || p === "" ? null : byId.get(String(p)) || byName.get(String(p)) || null;
+    }
+    for (const id of path) done.add(id);
+  }
+  for (const o of byId.values()) {
+    const cls = o.className || o.type;
+    if (!SUPPORTED_ROBLOX_CLASSES.includes(cls)) {
+      add2("ERROR", "UNSUPPORTED_CLASS", "Class " + String(cls) + " is not implemented by the Roblox exporter", o.id);
+      continue;
+    }
+    if (o.position != null && !vec(o.position)) add2("ERROR", "INVALID_POSITION", "Invalid position on " + o.name, o.id);
+    if (o.rotation != null && !vec(o.rotation)) add2("ERROR", "INVALID_ROTATION", "Invalid rotation on " + o.name, o.id);
+    if (o.size != null && (!vec(o.size) || o.size.some((v) => Number(v) <= 0))) add2("ERROR", "INVALID_SIZE", "Size must contain three positive finite values on " + o.name, o.id);
+    if (o.transparency != null && (!Number.isFinite(Number(o.transparency)) || Number(o.transparency) < 0 || Number(o.transparency) > 1)) add2("WARNING", "TRANSPARENCY_CLAMPED", "Transparency on " + o.name + " will be clamped", o.id);
+    if (cls === "MeshPart") {
+      const a = assessMeshPart(o, options.radinMesh);
+      if (a.status === "no-geometry") add2("ERROR", "MESH_MISSING", "MeshPart " + o.name + " has no valid MeshId or geometry", o.id);
+      else if (a.status === "needs-asset-upload") for (const w of a.warnings) add2("WARNING", "MESH_NEEDS_UPLOAD", o.name + ": " + w, o.id);
+      const m = getObjectMesh(o, options.radinMesh);
+      if (m) {
+        const vc = (m.positions?.length || 0) / 3;
+        if (!Array.isArray(m.positions) || !Array.isArray(m.indices) || m.positions.length % 3 || m.indices.length % 3 || m.indices.some((i) => !Number.isInteger(i) || i < 0 || i >= vc)) add2("ERROR", "MESH_BAD_INDEX", "Mesh data on " + o.name + " has invalid triangle indices", o.id);
+        if (m.positions.some((v) => !Number.isFinite(v))) add2("ERROR", "MESH_BAD_VERTEX", "Mesh data on " + o.name + " has non-finite vertices", o.id);
+      }
+      const id = o.properties?.meshId || o.meshId;
+      if (id && !isRobloxAssetUri(id)) add2("ERROR", "MESHID_INVALID", "MeshId on " + o.name + " is not a Roblox asset URI", o.id);
+    }
+    if (cls === "SpecialMesh") {
+      const id = o.properties?.meshId || o.meshId;
+      if (id && !isRobloxAssetUri(id)) add2("ERROR", "MESHID_INVALID", "SpecialMesh MeshId on " + o.name + " is invalid", o.id);
+    }
+    if (cls === "ParticleEmitter") {
+      const p = o.properties || {};
+      if (p.texture && !isRobloxAssetUri(p.texture)) add2("WARNING", "TEXTURE_NEEDS_UPLOAD", "Particle texture on " + o.name + " needs a Roblox asset URI", o.id);
+      if (p.graph && !Array.isArray(p.graph)) add2("ERROR", "INVALID_PARTICLE_GRAPH", "Particle graph must be an array", o.id);
+      for (const n of Array.isArray(p.graph) ? p.graph : []) if (n && n.enabled !== false && !["ColorOverLife", "SizeOverLife", "AlphaOverLife", "Drag"].includes(n.type)) add2("WARNING", "GRAPH_PREVIEW_ONLY", n.type + " node on " + o.name + " is preview-only", o.id);
+    }
+    if (cls === "Beam" || cls === "Trail") {
+      const p = o.properties || {};
+      for (const key2 of ["attachment0", "attachment1"]) {
+        const ref = p[key2] ?? o[key2];
+        if (!ref || !byId.has(String(ref)) && !byName.has(String(ref))) add2("ERROR", "INVALID_ATTACHMENT_REFERENCE", cls + " " + o.name + " needs a valid " + key2, o.id);
+      }
+      if (p.texture && !isRobloxAssetUri(p.texture)) add2("WARNING", "TEXTURE_NEEDS_UPLOAD", "Texture on " + o.name + " needs a Roblox asset URI", o.id);
+    }
+    if (["PointLight", "SpotLight", "SurfaceLight"].includes(cls)) {
+      const p = o.properties || {};
+      for (const k of ["brightness", "range", "angle"]) if (p[k] != null && !Number.isFinite(Number(p[k]))) add2("ERROR", "INVALID_LIGHT_PROPERTY", "Invalid " + k + " on " + o.name, o.id);
+      if (p.range != null && Number(p.range) < 0) add2("ERROR", "INVALID_LIGHT_RANGE", "Light range cannot be negative", o.id);
+      if (p.angle != null && (Number(p.angle) < 0 || Number(p.angle) > 180)) add2("ERROR", "INVALID_LIGHT_ANGLE", "Light angle must be 0\u2013180", o.id);
+    }
+  }
+  add2("INFO", "OBJECT_COUNT", list.length + " scene object(s) inspected");
+  return result(issues);
+}
+function result(issues) {
+  const count = (l) => issues.filter((x) => x.level === l).length;
+  return { ok: count("ERROR") === 0, errors: count("ERROR"), warnings: count("WARNING"), infos: count("INFO"), issues };
+}
+
+// src/export/roblox/roblox-material-converter.js
+var ROBLOX_MATERIAL_VALUES = Object.freeze({ Plastic: 256, SmoothPlastic: 272, Neon: 288, Wood: 512, Marble: 784, Concrete: 816, Granite: 832, Brick: 848, CorrodedMetal: 1040, DiamondPlate: 1056, Foil: 1072, Metal: 1088, Grass: 1280, Sand: 1296, Fabric: 1312, Ice: 1536, Glass: 1568, ForceField: 1584 });
+var clamp2 = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
+function convertMaterial(input = {}) {
+  const p = input.properties || {}, s = { ...input, ...p }, rough = clamp2(s.roughness ?? 0.5, 0, 1), metal = clamp2(s.metalness ?? 0, 0, 1), em = clamp2(s.emissive ?? s.emissiveIntensity ?? 0, 0, 10), trans = clamp2(s.transparency ?? input.transparency ?? 0, 0, 1);
+  let material = s.robloxMaterial in ROBLOX_MATERIAL_VALUES ? s.robloxMaterial : em >= 0.5 ? "Neon" : trans >= 0.3 ? "Glass" : metal >= 0.4 ? rough > 0.6 ? "CorrodedMetal" : "Metal" : rough < 0.35 ? "SmoothPlastic" : "Plastic";
+  const notes = [];
+  if (s.texture || s.textureId || s.map || s.normalMap) notes.push("Texture assets require Roblox upload and asset IDs; texture data is not embedded");
+  if (s.wireframe) notes.push("Wireframe preview is not represented in Roblox");
+  if (s.flatShading) notes.push("Flat shading is not preserved exactly");
+  return { material, materialValue: ROBLOX_MATERIAL_VALUES[material], reflectance: Math.round(clamp2(metal * (1 - rough), 0, 1) * 1e3) / 1e3, transparency: trans, notes };
+}
+
+// src/export/roblox/roblox-lighting-converter.js
+var clamp3 = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
+function color(v) {
+  if (Array.isArray(v) && v.length >= 3) return v.slice(0, 3).map((x) => clamp3(x, 0, 1));
+  if (typeof v === "string" && /^#?[\da-f]{6}$/i.test(v)) {
+    const n = parseInt(v.replace("#", ""), 16);
+    return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255];
+  }
+  return null;
+}
+function convertLighting(env = {}) {
+  const lighting = {}, warnings = [];
+  for (const [src, dst] of [["ambient", "Ambient"], ["outdoorAmbient", "OutdoorAmbient"], ["fogColor", "FogColor"]]) {
+    if (env[src] != null) {
+      const c = color(env[src]);
+      if (c) lighting[dst] = c;
+      else warnings.push("Invalid " + src + " color");
+    }
+  }
+  if (env.brightness != null) lighting.Brightness = clamp3(env.brightness, 0, 10);
+  if (env.clockTime != null) lighting.ClockTime = clamp3(env.clockTime, 0, 24);
+  if (env.shadows != null) lighting.GlobalShadows = !!env.shadows;
+  if (env.exposure != null) lighting.ExposureCompensation = clamp3(env.exposure, -5, 5);
+  if (env.fogNear != null) lighting.FogStart = Math.max(0, +env.fogNear || 0);
+  if (env.fogFar != null) lighting.FogEnd = Math.max(1, +env.fogFar || 1);
+  let atmosphere = null;
+  if (env.fogDensity != null) atmosphere = { Density: clamp3(env.fogDensity, 0, 1), Offset: 0, Color: color(env.fogColor) || [0.78, 0.78, 0.78], Decay: [0.4, 0.4, 0.4], Glare: 0, Haze: 0 };
+  for (const k of ["clouds", "rain", "snow", "lightning", "bloom", "vignette", "grain", "chromaticAberration", "lensDistortion", "reflectionProbe"]) if (env[k]) warnings.push(k + " is preview-only or requires manual Roblox setup");
+  return { lighting, atmosphere, warnings };
+}
+var c3 = (n, c) => '<Color3 name="' + n + '"><R>' + c[0] + "</R><G>" + c[1] + "</G><B>" + c[2] + "</B></Color3>";
+function lightingToXml(x) {
+  const props = Object.entries(x.lighting).map(([k, v]) => Array.isArray(v) ? c3(k, v) : typeof v === "boolean" ? '<bool name="' + k + '">' + v + "</bool>" : '<float name="' + k + '">' + v + "</float>").join("");
+  const a = x.atmosphere ? '<Item class="Atmosphere" referent="RBX_RADINVFX_ATMOSPHERE"><Properties><string name="Name">Atmosphere</string><float name="Density">' + x.atmosphere.Density + '</float><float name="Offset">0</float>' + c3("Color", x.atmosphere.Color) + c3("Decay", x.atmosphere.Decay) + '<float name="Glare">0</float><float name="Haze">0</float></Properties></Item>' : "";
+  return '<Item class="Lighting" referent="RBX_RADINVFX_LIGHTING"><Properties><string name="Name">Lighting</string>' + props + "</Properties>" + a + "</Item>";
 }
 
 // node_modules/three/examples/jsm/controls/OrbitControls.js
@@ -25054,7 +25244,7 @@ var OBJLoader = class extends Loader {
       text = text.replace(/\\\n/g, "");
     }
     const lines = text.split("\n");
-    let result = [];
+    let result2 = [];
     for (let i = 0, l = lines.length; i < l; i++) {
       const line = lines[i].trimStart();
       if (line.length === 0) continue;
@@ -25139,8 +25329,8 @@ var OBJLoader = class extends Loader {
         const lineData = line.slice(1).trim();
         const pointData = lineData.split(" ");
         state.addPointGeometry(pointData);
-      } else if ((result = _object_pattern.exec(line)) !== null) {
-        const name = (" " + result[0].slice(1).trim()).slice(1);
+      } else if ((result2 = _object_pattern.exec(line)) !== null) {
+        const name = (" " + result2[0].slice(1).trim()).slice(1);
         state.startObject(name);
       } else if (_material_use_pattern.test(line)) {
         state.object.startMaterial(line.substring(7).trim(), state.materialLibraries);
@@ -25149,9 +25339,9 @@ var OBJLoader = class extends Loader {
       } else if (_map_use_pattern.test(line)) {
         console.warn('THREE.OBJLoader: Rendering identifier "usemap" not supported. Textures must be defined in MTL files.');
       } else if (lineFirstChar === "s") {
-        result = line.split(" ");
-        if (result.length > 1) {
-          const value = result[1].trim().toLowerCase();
+        result2 = line.split(" ");
+        if (result2.length > 1) {
+          const value = result2[1].trim().toLowerCase();
           state.object.smooth = value !== "0" && value !== "off";
         } else {
           state.object.smooth = true;
@@ -26225,7 +26415,7 @@ UnrealBloomPass.BlurDirectionX = new Vector2(1, 0);
 UnrealBloomPass.BlurDirectionY = new Vector2(0, 1);
 
 // src/app.js
-var clamp2 = (value, min, max) => Math.min(max, Math.max(min, value));
+var clamp4 = (value, min, max) => Math.min(max, Math.max(min, value));
 var postEnabledInput = document.querySelector("#postEnabled");
 var postStatus = document.querySelector("#postStatus");
 var atmosphereEnabled = false;
@@ -26885,7 +27075,7 @@ function rigRobloxAvatarModel(model) {
   const partBounds = Object.fromEntries(partNames.map((k) => [k, new Box3()]));
   const pending = [];
   for (const mesh of allMeshes) {
-    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), pos = source.getAttribute("position"), normal = source.getAttribute("normal"), uv = source.getAttribute("uv"), color = source.getAttribute("color");
+    const source = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry.clone(), pos = source.getAttribute("position"), normal = source.getAttribute("normal"), uv = source.getAttribute("uv"), color2 = source.getAttribute("color");
     const relative = new Matrix4().copy(model.matrixWorld).invert().multiply(mesh.matrixWorld), normalMatrix = new Matrix3().getNormalMatrix(relative);
     const groups = source.groups?.length ? source.groups : [{ start: 0, count: pos.count, materialIndex: 0 }], matBuckets = /* @__PURE__ */ new Map();
     const materialAt = (i) => {
@@ -26915,7 +27105,7 @@ function rigRobloxAvatarModel(model) {
           bucket.normals.push(nv.x, nv.y, nv.z);
         }
         if (uv) bucket.uvs.push(uv.getX(i + j), uv.getY(i + j));
-        if (color) bucket.colors.push(color.getX(i + j), color.getY(i + j), color.getZ(i + j));
+        if (color2) bucket.colors.push(color2.getX(i + j), color2.getY(i + j), color2.getZ(i + j));
       }
     }
     for (const bucket of matBuckets.values()) pending.push({ bucket, material: Array.isArray(mesh.material) ? mesh.material[bucket.mi] || mesh.material[0] : mesh.material });
@@ -27225,7 +27415,7 @@ function charStop() {
 }
 function charTick(dt) {
   if (!characterClipPlaying || !player) return;
-  const mode = charEl("charLoopMode")?.value || (characterClip.loop ? "loop" : "once"), speed = clamp2(Number(charEl("charSpeed")?.value) || 1, 0.05, 8), duration = Math.max(0.1, Number(characterClip.duration) || 2), step = Math.max(0, dt) * speed;
+  const mode = charEl("charLoopMode")?.value || (characterClip.loop ? "loop" : "once"), speed = clamp4(Number(charEl("charSpeed")?.value) || 1, 0.05, 8), duration = Math.max(0.1, Number(characterClip.duration) || 2), step = Math.max(0, dt) * speed;
   if (mode === "pingpong") {
     let phase = (characterClipTime + step * characterDirection) % (duration * 2);
     if (phase < 0) phase += duration * 2;
@@ -27489,7 +27679,7 @@ function charReverseClip() {
   charSetStatus("CLIP REVERSED");
 }
 function charBakeKeys() {
-  const fps = clamp2(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps);
+  const fps = clamp4(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps);
   const baked = {};
   for (const joint of CHAR_JOINTS) {
     const source = characterClip.tracks[joint] || [];
@@ -27928,9 +28118,9 @@ function particleVisual(o) {
   geo.setAttribute("aAlpha", new BufferAttribute(alphas, 1));
   geo.setAttribute("aRotation", new BufferAttribute(rotations, 1));
   const blendMode = o.properties?.compositeBlend || "normal", blendConfig = blendMode === "additive" ? { blending: AdditiveBlending } : blendMode === "screen" ? { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor, blendEquation: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, blendEquationAlpha: AddEquation } : blendMode === "multiply" ? { blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor, blendEquation: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, blendEquationAlpha: AddEquation } : { blending: NormalBlending };
-  const mat = new ShaderMaterial({ transparent: true, depthWrite: o.properties?.compositeDepthWrite === true, depthTest: o.properties?.compositeDepthTest !== false, vertexColors: true, ...blendConfig, uniforms: { pixelRatio: { value: Math.min(devicePixelRatio, 2) }, opacity: { value: (1 - Math.max(0, Math.min(1, Number(o.transparency) || 0))) * clamp2(Number(o.properties?.compositeOpacity ?? 1), 0, 1) }, shapeMode: { value: { Circle: 0, Soft: 1, Square: 2, Diamond: 3, Star: 4 }[o.properties?.particleShape] ?? 0 } }, vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aRotation; varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float pixelRatio; void main(){vColor=color; vAlpha=aAlpha; vRotation=aRotation; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=max(1.0,aSize*pixelRatio*(260.0/max(1.0,-mv.z))); gl_Position=projectionMatrix*mv;}", fragmentShader: "varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float opacity; uniform int shapeMode; void main(){vec2 p=gl_PointCoord-vec2(0.5); float c=cos(vRotation),s=sin(vRotation); p=mat2(c,-s,s,c)*p; float d=length(p); float mask=1.0; if(shapeMode==0){if(d>0.5) discard; mask=1.0-smoothstep(0.32,0.5,d);} else if(shapeMode==1){if(d>0.5) discard; mask=exp(-d*d*18.0);} else if(shapeMode==2){if(max(abs(p.x),abs(p.y))>0.5) discard;} else if(shapeMode==3){if(abs(p.x)+abs(p.y)>0.5) discard;} else {float a=atan(p.y,p.x),r=length(p),edge=0.25+0.22*abs(cos(a*2.5)); if(r>edge) discard;} gl_FragColor=vec4(vColor,mask*opacity*vAlpha);}" });
+  const mat = new ShaderMaterial({ transparent: true, depthWrite: o.properties?.compositeDepthWrite === true, depthTest: o.properties?.compositeDepthTest !== false, vertexColors: true, ...blendConfig, uniforms: { pixelRatio: { value: Math.min(devicePixelRatio, 2) }, opacity: { value: (1 - Math.max(0, Math.min(1, Number(o.transparency) || 0))) * clamp4(Number(o.properties?.compositeOpacity ?? 1), 0, 1) }, shapeMode: { value: { Circle: 0, Soft: 1, Square: 2, Diamond: 3, Star: 4 }[o.properties?.particleShape] ?? 0 } }, vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aRotation; varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float pixelRatio; void main(){vColor=color; vAlpha=aAlpha; vRotation=aRotation; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=max(1.0,aSize*pixelRatio*(260.0/max(1.0,-mv.z))); gl_Position=projectionMatrix*mv;}", fragmentShader: "varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float opacity; uniform int shapeMode; void main(){vec2 p=gl_PointCoord-vec2(0.5); float c=cos(vRotation),s=sin(vRotation); p=mat2(c,-s,s,c)*p; float d=length(p); float mask=1.0; if(shapeMode==0){if(d>0.5) discard; mask=1.0-smoothstep(0.32,0.5,d);} else if(shapeMode==1){if(d>0.5) discard; mask=exp(-d*d*18.0);} else if(shapeMode==2){if(max(abs(p.x),abs(p.y))>0.5) discard;} else if(shapeMode==3){if(abs(p.x)+abs(p.y)>0.5) discard;} else {float a=atan(p.y,p.x),r=length(p),edge=0.25+0.22*abs(cos(a*2.5)); if(r>edge) discard;} gl_FragColor=vec4(vColor,mask*opacity*vAlpha);}" });
   const points = new Points(geo, mat);
-  points.renderOrder = clamp2(Math.round(Number(o.properties?.compositeOrder ?? 0)), -100, 100);
+  points.renderOrder = clamp4(Math.round(Number(o.properties?.compositeOrder ?? 0)), -100, 100);
   group.add(points);
   const particles = Array.from({ length: cap }, () => ({ life: 0, max: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, active: false }));
   particleSystems.set(o.id, { o, group, geo, arr, colors, sizes, alphas, rotations, particles, acc: 0, cap, meshCache: null });
@@ -27941,14 +28131,14 @@ function lightFaceVector(face) {
   return (map[face] || map.Front).clone();
 }
 function makeLightVisual(o) {
-  const p = o.properties || {}, group = new Group(), color = new Color(o.color || "#9b83e8"), enabled = p.enabled !== false, brightness = Math.max(0, Number(p.brightness ?? 2)), range = Math.max(0, Number(p.range ?? 12)), size = (o.size || [1, 1, 1]).map((v) => Math.max(0.05, Math.abs(Number(v) || 1))), face = lightFaceVector(p.face), marker = new Mesh(new SphereGeometry(0.13, 14, 10), new MeshBasicMaterial({ color }));
+  const p = o.properties || {}, group = new Group(), color2 = new Color(o.color || "#9b83e8"), enabled = p.enabled !== false, brightness = Math.max(0, Number(p.brightness ?? 2)), range = Math.max(0, Number(p.range ?? 12)), size = (o.size || [1, 1, 1]).map((v) => Math.max(0.05, Math.abs(Number(v) || 1))), face = lightFaceVector(p.face), marker = new Mesh(new SphereGeometry(0.13, 14, 10), new MeshBasicMaterial({ color: color2 }));
   group.add(marker);
   const extent = Math.abs(face.x) * size[0] + Math.abs(face.y) * size[1] + Math.abs(face.z) * size[2], surfaceCenter = face.clone().multiplyScalar(extent / 2 + 6e-3);
   if (o.className === "PointLight") {
-    const light = new PointLight(color, enabled ? brightness : 0, range, 2);
+    const light = new PointLight(color2, enabled ? brightness : 0, range, 2);
     group.add(light);
   } else if (o.className === "SpotLight") {
-    const light = new SpotLight(color, enabled ? brightness : 0, range, Math.max(1e-3, Math.min(Math.PI / 2, Number(p.angle ?? 90) * Math.PI / 360)), 0.18, 2);
+    const light = new SpotLight(color2, enabled ? brightness : 0, range, Math.max(1e-3, Math.min(Math.PI / 2, Number(p.angle ?? 90) * Math.PI / 360)), 0.18, 2);
     light.position.copy(surfaceCenter);
     light.castShadow = p.shadows === true;
     const target = new Object3D();
@@ -27967,13 +28157,13 @@ function makeLightVisual(o) {
       u = new Vector3(1, 0, 0);
       v = new Vector3(0, 1, 0);
     }
-    const panel = new Mesh(new PlaneGeometry(Math.abs(face.x) * size[2] + Math.abs(face.y) * size[0] + Math.abs(face.z) * size[0], Math.abs(face.x) * size[1] + Math.abs(face.y) * size[2] + Math.abs(face.z) * size[1]), new MeshBasicMaterial({ color, transparent: true, opacity: 0.22, side: DoubleSide, depthWrite: false }));
+    const panel = new Mesh(new PlaneGeometry(Math.abs(face.x) * size[2] + Math.abs(face.y) * size[0] + Math.abs(face.z) * size[0], Math.abs(face.x) * size[1] + Math.abs(face.y) * size[2] + Math.abs(face.z) * size[1]), new MeshBasicMaterial({ color: color2, transparent: true, opacity: 0.22, side: DoubleSide, depthWrite: false }));
     panel.position.copy(surfaceCenter);
     panel.quaternion.setFromUnitVectors(new Vector3(0, 0, 1), face);
     group.add(panel);
     const spreadU = Math.abs(face.x) * size[2] + Math.abs(face.y) * size[0] + Math.abs(face.z) * size[0], spreadV = Math.abs(face.x) * size[1] + Math.abs(face.y) * size[2] + Math.abs(face.z) * size[1], angle = Math.max(1e-3, Math.min(Math.PI / 2, Number(p.angle ?? 90) * Math.PI / 360));
     for (const a of [-0.34, 0, 0.34]) for (const b of [-0.34, 0, 0.34]) {
-      const light = new SpotLight(color, enabled ? brightness / 9 : 0, range, angle, 0.35, 2);
+      const light = new SpotLight(color2, enabled ? brightness / 9 : 0, range, angle, 0.35, 2);
       light.position.copy(surfaceCenter).add(u.clone().multiplyScalar(a * spreadU)).add(v.clone().multiplyScalar(b * spreadV));
       const target = new Object3D();
       target.position.copy(light.position).add(face.clone().multiplyScalar(Math.max(0.1, range)));
@@ -28048,8 +28238,8 @@ function makeVisual(o) {
     const dot = new Mesh(new SphereGeometry(0.14, 14, 10), new MeshBasicMaterial({ color: "#69e6ff" }));
     m.add(dot);
     const axes = [[[0.55, 0, 0], 16735603], [[0, 0.55, 0], 7597468], [[0, 0, 0.55], 7187199]];
-    for (const [v, color] of axes) {
-      const line = new Line(new BufferGeometry().setFromPoints([new Vector3(), new Vector3(...v)]), new LineBasicMaterial({ color }));
+    for (const [v, color2] of axes) {
+      const line = new Line(new BufferGeometry().setFromPoints([new Vector3(), new Vector3(...v)]), new LineBasicMaterial({ color: color2 }));
       m.add(line);
     }
   } else if (o.className === "SpecialMesh" || o.className === "MeshPart") {
@@ -28201,7 +28391,7 @@ function tickBeamVisuals() {
     ribbon.geometry.getAttribute("position").needsUpdate = true;
     ribbon.geometry.getAttribute("color").needsUpdate = true;
     ribbon.geometry.computeBoundingSphere();
-    ribbon.material.opacity = clamp2(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
+    ribbon.material.opacity = clamp4(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
   }
 }
 function tickTrailVisuals(dt) {
@@ -28235,7 +28425,7 @@ function tickTrailVisuals(dt) {
     let indexCount = 0;
     const scale = Array.isArray(p.widthScale) ? p.widthScale : [Number(p.widthStart ?? 1), Number(p.widthEnd ?? 0)], w0 = Number(scale[0] ?? 1), w1 = Number(scale.at(-1) ?? 0), colorKeys = Array.isArray(p.colorSequence) && p.colorSequence.length ? p.colorSequence : [p.colorStart || o.color || "#ffffff", p.colorEnd || o.color || "#ffffff"], colorA = new Color(colorKeys[0]), colorB = new Color(colorKeys.at(-1)), trans = Array.isArray(p.transparency) ? p.transparency : [p.transparencyStart ?? 0, p.transparencyEnd ?? 1];
     for (let i = 0; i < count; i++) {
-      const sample = history[i], age = clamp2(sample.age / life, 0, 1), width = Math.max(0, w0 + (w1 - w0) * age), v = i * 6, ci = i * 18, ct = 1 - age, cr = colorA.r + (colorB.r - colorA.r) * ct, cg = colorA.g + (colorB.g - colorA.g) * ct, cb = colorA.b + (colorB.b - colorA.b) * ct;
+      const sample = history[i], age = clamp4(sample.age / life, 0, 1), width = Math.max(0, w0 + (w1 - w0) * age), v = i * 6, ci = i * 18, ct = 1 - age, cr = colorA.r + (colorB.r - colorA.r) * ct, cg = colorA.g + (colorB.g - colorA.g) * ct, cb = colorA.b + (colorB.b - colorA.b) * ct;
       if (attached && sample.a && sample.b) {
         const left = root.worldToLocal(sample.a.clone()), right = root.worldToLocal(sample.b.clone()), mid = left.clone().add(right).multiplyScalar(0.5), half = right.clone().sub(left).multiplyScalar(0.5 * width);
         positions[v] = mid.x - half.x;
@@ -28277,7 +28467,7 @@ function tickTrailVisuals(dt) {
     indexAttribute.needsUpdate = true;
     geometry.setDrawRange(0, indexCount);
     geometry.computeBoundingSphere();
-    ribbon.material.opacity = clamp2(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
+    ribbon.material.opacity = clamp4(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
   }
 }
 function disposeVisual(root) {
@@ -28537,7 +28727,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     return input;
   });
   vertexIndex.onchange = () => {
-    props.meshSelectedVertex = clamp2(Math.trunc(Number(vertexIndex.value) || 0), 0, Math.max(0, editData().positions.length / 3 - 1));
+    props.meshSelectedVertex = clamp4(Math.trunc(Number(vertexIndex.value) || 0), 0, Math.max(0, editData().positions.length / 3 - 1));
     vertexIndex.value = String(props.meshSelectedVertex);
     coordInputs.forEach((input, k) => input.value = String(editData().positions[props.meshSelectedVertex * 3 + k] ?? 0));
   };
@@ -28777,8 +28967,8 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     props.proceduralType = type.value;
     delete props.customMeshData;
     props.meshDetail = Number(detail.value);
-    props.arrayCount = clamp2(Math.round(Number(countInput.value) || 3), 2, 8);
-    props.arraySpacing = clamp2(Number(spacingInput.value) || 1.25, 0.05, 20);
+    props.arrayCount = clamp4(Math.round(Number(countInput.value) || 3), 2, 8);
+    props.arraySpacing = clamp4(Number(spacingInput.value) || 1.25, 0.05, 20);
     rebuildAfterProperty2(o);
   };
   actions.append(apply);
@@ -28794,7 +28984,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
       props.meshDetail = Number(detail.value);
       props.meshModifiers = props.meshModifiers || [];
       delete props.customMeshData;
-      props.meshModifiers.push({ type: kind, amount: Number(strength.value), count: clamp2(Number(countInput.value) || 3, 2, 8), spacing: Math.max(0.05, Number(spacingInput.value) || 1.25), brush: sculptToggle.checked, radius: clamp2(Number(meshBrushRadius.value) || 1.5, 0.05, 20), center: [0, 0, 0], seed: props.meshModifiers.length + 17 });
+      props.meshModifiers.push({ type: kind, amount: Number(strength.value), count: clamp4(Number(countInput.value) || 3, 2, 8), spacing: Math.max(0.05, Number(spacingInput.value) || 1.25), brush: sculptToggle.checked, radius: clamp4(Number(meshBrushRadius.value) || 1.5, 0.05, 20), center: [0, 0, 0], seed: props.meshModifiers.length + 17 });
       props.arrayCount = Number(countInput.value);
       props.arraySpacing = Number(spacingInput.value);
       props.sculptBrush = sculptToggle.checked;
@@ -28872,9 +29062,9 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     try {
       const data = window.RadinMesh.createMeshData(type.value, Number(detail.value), props.meshModifiers || []);
       const response = await fetch(PYTHON_ENGINE + "/v1/mesh/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      const result = await response.json();
-      if (!response.ok) throw Error(result.detail || "Python analysis failed");
-      report.textContent = "Python \u2713 " + result.vertices.toLocaleString() + " vertices \xB7 " + result.triangles.toLocaleString() + " triangles \xB7 area " + result.surface_area + " \xB7 volume " + result.volume + " \xB7 boundary " + result.boundary_edges + " \xB7 non-manifold " + result.non_manifold_edges + " \xB7 " + (result.watertight ? "Watertight" : "Open / needs repair");
+      const result2 = await response.json();
+      if (!response.ok) throw Error(result2.detail || "Python analysis failed");
+      report.textContent = "Python \u2713 " + result2.vertices.toLocaleString() + " vertices \xB7 " + result2.triangles.toLocaleString() + " triangles \xB7 area " + result2.surface_area + " \xB7 volume " + result2.volume + " \xB7 boundary " + result2.boundary_edges + " \xB7 non-manifold " + result2.non_manifold_edges + " \xB7 " + (result2.watertight ? "Watertight" : "Open / needs repair");
     } catch (error) {
       report.textContent = "Python analysis unavailable: " + error.message;
     } finally {
@@ -29633,7 +29823,7 @@ function choose(id) {
     burstNow.className = "primary";
     burstNow.onclick = () => {
       captureHistory();
-      o.properties.burst = { id: crypto.randomUUID(), count: clamp2(Math.round(Number(o.properties.burstCount) || 100), 1, 1e4), delay: Math.max(0, Number(o.properties.burstDelay) || 0), repeat_count: clamp2(Math.round(Number(o.properties.burstRepeats) || 1), 1, 100), repeat_delay: Math.max(0, Number(o.properties.burstRepeatDelay) || 0.25) };
+      o.properties.burst = { id: crypto.randomUUID(), count: clamp4(Math.round(Number(o.properties.burstCount) || 100), 1, 1e4), delay: Math.max(0, Number(o.properties.burstDelay) || 0), repeat_count: clamp4(Math.round(Number(o.properties.burstRepeats) || 1), 1, 100), repeat_delay: Math.max(0, Number(o.properties.burstRepeatDelay) || 0.25) };
       const system = particleSystems.get(o.id);
       if (system) system.burstId = null;
       setPreview(true);
@@ -30026,14 +30216,14 @@ function restoreHistorySnapshot(snapshot) {
     objects.splice(0, objects.length, ...data.objects || []);
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks || {});
-    timelineDuration = clamp2(Number(data.duration) || 10, 0.1, 3600);
-    timelineSpeed = clamp2(Number(data.playbackSpeed) || 1, 0.05, 8);
+    timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
+    timelineSpeed = clamp4(Number(data.playbackSpeed) || 1, 0.05, 8);
     timelineLoopMode = data.loopMode || "loop";
     document.querySelector("#timelineDuration").value = timelineDuration;
     document.querySelector("#timeScrub").max = String(timelineDuration);
     document.querySelector("#timelineSpeed").value = timelineSpeed;
     document.querySelector("#timelineLoop").value = timelineLoopMode;
-    if (data.fps) document.querySelector("#timelineFps").value = String(clamp2(Number(data.fps), 1, 120));
+    if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
     selected = null;
     currentTime = 0;
     timelineDirection = 1;
@@ -30160,7 +30350,7 @@ function xmlNumberSequenceData(value, start = 0, end = start) {
   if (Array.isArray(value) && value.length >= 2) {
     return value.map((v, i) => {
       const item = typeof v === "object" && v ? Number(v.value ?? v.v) : Number(v), time = typeof v === "object" && v && Number.isFinite(Number(v.time)) ? Number(v.time) : i / (value.length - 1);
-      return clamp2(Number.isFinite(item) ? item : start, -1e4, 1e4) + "|" + clamp2(time, 0, 1);
+      return clamp4(Number.isFinite(item) ? item : start, -1e4, 1e4) + "|" + clamp4(time, 0, 1);
     }).sort((a, b) => Number(a.split("|")[1]) - Number(b.split("|")[1])).map((item) => {
       const [v, t] = item.split("|");
       return t + " " + v + " 0";
@@ -30171,24 +30361,24 @@ function xmlNumberSequenceData(value, start = 0, end = start) {
 function xmlColorSequenceData(value, start = "#ffffff", end = start) {
   if (Array.isArray(value) && value.length >= 2) {
     return value.map((v, i) => {
-      const color = typeof v === "object" && v ? v.color || v.value || start : v, time = typeof v === "object" && v && Number.isFinite(Number(v.time)) ? Number(v.time) : i / (value.length - 1), rgb = xmlRgb(color);
-      return { time: clamp2(time, 0, 1), rgb };
+      const color2 = typeof v === "object" && v ? v.color || v.value || start : v, time = typeof v === "object" && v && Number.isFinite(Number(v.time)) ? Number(v.time) : i / (value.length - 1), rgb = xmlRgb(color2);
+      return { time: clamp4(time, 0, 1), rgb };
     }).sort((a, b) => a.time - b.time).map((item) => item.time + " " + item.rgb[0] / 255 + " " + item.rgb[1] / 255 + " " + item.rgb[2] / 255 + " 0").join(" ");
   }
   return xmlColorSequence(start, end);
 }
 function partXml(o, children = "", host = false, referent = null) {
-  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp2(Number(o.transparency) || 0, 0, 1)) + "</float>";
+  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp4(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o)));
   return '<Item class="Part" referent="' + (referent || "RBX_" + crypto.randomUUID().replace(/-/g, "")) + '"><Properties>' + props + "</Properties>" + children + "</Item>";
 }
 function meshPartXml(o, referent, children = "") {
   const p = o.properties || {}, meshId = String(p.meshId || ""), textureId = String(p.textureId || ""), size = o.size || [1, 1, 1], rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, primitive = String(p.proceduralType || ""), primitiveShapes = { Cube: 0, Box: 0, Brick: 0, Sphere: 1, UVSphere: 1, Cylinder: 2 };
   if (!meshId && primitiveShapes[primitive] !== void 0) {
-    return '<Item class="Part" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><token name="Shape">' + primitiveShapes[primitive] + '</token><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + clamp2(Number(o.transparency) || 0, 0, 1) + "</float></Properties>" + children + "</Item>";
+    return '<Item class="Part" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><token name="Shape">' + primitiveShapes[primitive] + '</token><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + clamp4(Number(o.transparency) || 0, 0, 1) + "</float></Properties>" + children + "</Item>";
   }
   if (!/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(meshId)) throw Error((o.name || "MeshPart") + ": this procedural MeshPart shape needs a Roblox mesh asset URI; only Cube/Box/Brick, Sphere/UVSphere and Cylinder have native Part fallbacks");
   if (textureId && !/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(textureId)) throw Error((o.name || "MeshPart") + ": textureId must be a Roblox asset URI");
-  return '<Item class="MeshPart" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><float name="Transparency">' + clamp2(Number(o.transparency) || 0, 0, 1) + '</float><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><Content name="MeshId"><url>' + xmlEsc(meshId) + '</url></Content><Content name="TextureID"><url>' + xmlEsc(textureId) + '</url></Content><token name="RenderFidelity">' + ({ Automatic: 0, Precise: 1, Performance: 2 }[p.renderFidelity] ?? 0) + '</token><token name="CollisionFidelity">' + ({ Default: 0, Hull: 1, Box: 2, PreciseConvexDecomposition: 3 }[p.collisionFidelity] ?? 0) + '</token><bool name="DoubleSided">' + (p.doubleSided === true ? "true" : "false") + "</bool></Properties>" + children + "</Item>";
+  return '<Item class="MeshPart" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><float name="Transparency">' + clamp4(Number(o.transparency) || 0, 0, 1) + '</float><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><Content name="MeshId"><url>' + xmlEsc(meshId) + '</url></Content><Content name="TextureID"><url>' + xmlEsc(textureId) + '</url></Content><token name="RenderFidelity">' + ({ Automatic: 0, Precise: 1, Performance: 2 }[p.renderFidelity] ?? 0) + '</token><token name="CollisionFidelity">' + ({ Default: 0, Hull: 1, Box: 2, PreciseConvexDecomposition: 3 }[p.collisionFidelity] ?? 0) + '</token><bool name="DoubleSided">' + (p.doubleSided === true ? "true" : "false") + "</bool></Properties>" + children + "</Item>";
 }
 function specialMeshXml(o, referent) {
   const p = o.properties || {}, meshTypeMap = { Head: 0, Torso: 1, Wedge: 2, Sphere: 3, Cylinder: 4, FileMesh: 5, Brick: 6 }, meshId = String(p.meshId || ""), textureId = String(p.textureId || "");
@@ -30200,17 +30390,17 @@ function attachmentXml(o, referent, position = o.position || [0, 0, 0], rotation
   return '<Item class="Attachment" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(position, rotation) + "</Properties></Item>";
 }
 function emitterXml(o) {
-  const p = o.properties || {}, nodes = safeGraphNodes(p.graph), colorNode = nodes.find((n) => n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp2(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp2(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp2(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp2(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp2(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp2(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp2(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp2(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp2(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
+  const p = o.properties || {}, nodes = safeGraphNodes(p.graph), colorNode = nodes.find((n) => n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp4(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp4(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp4(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp4(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp4(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp4(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp4(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp4(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp4(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
   return '<Item class="ParticleEmitter" referent="RBX_' + crypto.randomUUID().replace(/-/g, "") + '"><Properties>' + props + "</Properties></Item>";
 }
 function beamTrailXml(o, attachmentRefs) {
-  const p = o.properties || {}, a0 = attachmentRefs.get(String(p.attachment0 || "")), a1 = attachmentRefs.get(String(p.attachment1 || "")), color = xmlColorSequence(p.colorStart || o.color || "#ffffff", p.colorEnd || o.color || "#ffffff"), width0 = Math.max(0, Number(p.width0 ?? 0.35)), width1 = Math.max(0, Number(p.width1 ?? 0.08)), segments = Math.max(1, Math.min(100, Math.round(Number(p.segments) || 12))), modeMap = { Stretch: 0, Wrap: 1, Static: 2 }, textureMode = modeMap[p.textureMode] ?? 0, texture = String(p.texture || ""), textureXml = texture ? '<Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>" : "";
+  const p = o.properties || {}, a0 = attachmentRefs.get(String(p.attachment0 || "")), a1 = attachmentRefs.get(String(p.attachment1 || "")), color2 = xmlColorSequence(p.colorStart || o.color || "#ffffff", p.colorEnd || o.color || "#ffffff"), width0 = Math.max(0, Number(p.width0 ?? 0.35)), width1 = Math.max(0, Number(p.width1 ?? 0.08)), segments = Math.max(1, Math.min(100, Math.round(Number(p.segments) || 12))), modeMap = { Stretch: 0, Wrap: 1, Static: 2 }, textureMode = modeMap[p.textureMode] ?? 0, texture = String(p.texture || ""), textureXml = texture ? '<Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>" : "";
   if (!a0 || !a1) throw Error((o.name || o.className) + ": both Attachment references must resolve before export");
   if (o.className === "Beam") {
-    return '<Item class="Beam" referent="RBX_' + crypto.randomUUID().replace(/-/g, "").toUpperCase() + '"><Properties><string name="Name">' + xmlEsc(o.name) + '</string><Ref name="Attachment0">' + a0 + '</Ref><Ref name="Attachment1">' + a1 + '</Ref><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><bool name="FaceCamera">' + (p.faceCamera === false ? "false" : "true") + '</bool><float name="Width0">' + width0 + '</float><float name="Width1">' + width1 + '</float><float name="CurveSize0">' + (Number(p.curveSize0 ?? p.curve0) || 0) + '</float><float name="CurveSize1">' + (Number(p.curveSize1 ?? p.curve1) || 0) + '</float><int name="Segments">' + segments + '</int><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="LightEmission">' + Math.max(0, Math.min(1, Number(p.lightEmission) || 0)) + '</float><float name="LightInfluence">' + Math.max(0, Math.min(1, Number(p.lightInfluence) || 0)) + "</float>" + textureXml + '<float name="TextureLength">' + Math.max(0.01, Number(p.textureLength) || 1) + '</float><float name="TextureSpeed">' + (Number(p.textureSpeed) || 0) + '</float><token name="TextureMode">' + textureMode + '</token><ColorSequence name="Color">' + color + '</ColorSequence><NumberSequence name="Transparency">' + xmlNumberSequence(Number(p.transparencyStart) || 0, Number(p.transparencyEnd) || 0) + "</NumberSequence></Properties></Item>";
+    return '<Item class="Beam" referent="RBX_' + crypto.randomUUID().replace(/-/g, "").toUpperCase() + '"><Properties><string name="Name">' + xmlEsc(o.name) + '</string><Ref name="Attachment0">' + a0 + '</Ref><Ref name="Attachment1">' + a1 + '</Ref><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><bool name="FaceCamera">' + (p.faceCamera === false ? "false" : "true") + '</bool><float name="Width0">' + width0 + '</float><float name="Width1">' + width1 + '</float><float name="CurveSize0">' + (Number(p.curveSize0 ?? p.curve0) || 0) + '</float><float name="CurveSize1">' + (Number(p.curveSize1 ?? p.curve1) || 0) + '</float><int name="Segments">' + segments + '</int><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="LightEmission">' + Math.max(0, Math.min(1, Number(p.lightEmission) || 0)) + '</float><float name="LightInfluence">' + Math.max(0, Math.min(1, Number(p.lightInfluence) || 0)) + "</float>" + textureXml + '<float name="TextureLength">' + Math.max(0.01, Number(p.textureLength) || 1) + '</float><float name="TextureSpeed">' + (Number(p.textureSpeed) || 0) + '</float><token name="TextureMode">' + textureMode + '</token><ColorSequence name="Color">' + color2 + '</ColorSequence><NumberSequence name="Transparency">' + xmlNumberSequence(Number(p.transparencyStart) || 0, Number(p.transparencyEnd) || 0) + "</NumberSequence></Properties></Item>";
   }
   const lifetime = Math.max(0.03, Number(p.lifetime) || 0.35), widthScale = Array.isArray(p.widthScale) ? p.widthScale : [Number(p.widthStart ?? 1), Number(p.widthEnd ?? 0)], widthStart = Math.max(0, Number(widthScale[0] ?? 1)), widthEnd = Math.max(0, Number(widthScale.at(-1) ?? 0));
-  return '<Item class="Trail" referent="RBX_' + crypto.randomUUID().replace(/-/g, "").toUpperCase() + '"><Properties><string name="Name">' + xmlEsc(o.name) + '</string><Ref name="Attachment0">' + a0 + '</Ref><Ref name="Attachment1">' + a1 + '</Ref><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><bool name="FaceCamera">' + (p.faceCamera === false ? "false" : "true") + '</bool><float name="Lifetime">' + lifetime + '</float><float name="MinLength">' + Math.max(0, Number(p.minLength) || 0.1) + '</float><float name="LightEmission">' + Math.max(0, Math.min(1, Number(p.lightEmission) || 0)) + '</float><float name="LightInfluence">' + Math.max(0, Math.min(1, Number(p.lightInfluence) || 0)) + "</float>" + textureXml + '<float name="TextureLength">' + Math.max(0.01, Number(p.textureLength) || 1) + '</float><float name="TextureSpeed">' + (Number(p.textureSpeed) || 0) + '</float><token name="TextureMode">' + textureMode + '</token><ColorSequence name="Color">' + color + '</ColorSequence><NumberSequence name="WidthScale">' + xmlNumberSequence(widthStart, widthEnd) + '</NumberSequence><NumberSequence name="Transparency">' + xmlNumberSequence(Number(p.transparencyStart) || 0, Number(p.transparencyEnd ?? 1)) + "</NumberSequence></Properties></Item>";
+  return '<Item class="Trail" referent="RBX_' + crypto.randomUUID().replace(/-/g, "").toUpperCase() + '"><Properties><string name="Name">' + xmlEsc(o.name) + '</string><Ref name="Attachment0">' + a0 + '</Ref><Ref name="Attachment1">' + a1 + '</Ref><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><bool name="FaceCamera">' + (p.faceCamera === false ? "false" : "true") + '</bool><float name="Lifetime">' + lifetime + '</float><float name="MinLength">' + Math.max(0, Number(p.minLength) || 0.1) + '</float><float name="LightEmission">' + Math.max(0, Math.min(1, Number(p.lightEmission) || 0)) + '</float><float name="LightInfluence">' + Math.max(0, Math.min(1, Number(p.lightInfluence) || 0)) + "</float>" + textureXml + '<float name="TextureLength">' + Math.max(0.01, Number(p.textureLength) || 1) + '</float><float name="TextureSpeed">' + (Number(p.textureSpeed) || 0) + '</float><token name="TextureMode">' + textureMode + '</token><ColorSequence name="Color">' + color2 + '</ColorSequence><NumberSequence name="WidthScale">' + xmlNumberSequence(widthStart, widthEnd) + '</NumberSequence><NumberSequence name="Transparency">' + xmlNumberSequence(Number(p.transparencyStart) || 0, Number(p.transparencyEnd ?? 1)) + "</NumberSequence></Properties></Item>";
 }
 function validateScene() {
   const errors = [], warnings = [], ids = /* @__PURE__ */ new Set();
@@ -30251,7 +30441,7 @@ function validateScene() {
     if (o.className === "MeshPart") {
       const meshId = String(o.properties?.meshId || ""), validMesh = /^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(meshId), nativePrimitive = ["Cube", "Box", "Brick", "Sphere", "UVSphere", "Cylinder"].includes(String(o.properties?.proceduralType || ""));
       if (meshId && !validMesh) errors.push(label + ": meshId must be a valid Roblox asset URI");
-      if (!validMesh && !nativePrimitive) errors.push(label + ": procedural MeshPart needs a Roblox meshId asset URI; only Cube/Box/Brick, Sphere/UVSphere and Cylinder have native Part fallbacks");
+      if (!validMesh && !nativePrimitive && !getObjectMesh(o, window.RadinMesh)) errors.push(label + ": MeshPart has no Roblox MeshId or exportable geometry");
     }
     if (["Beam", "Trail"].includes(o.className)) {
       const p = o.properties || {}, attachment0 = findAttachmentObject(p.attachment0), attachment1 = findAttachmentObject(p.attachment1);
@@ -30281,9 +30471,13 @@ document.querySelector("#validate").onclick = () => {
 };
 function buildRBXMX() {
   updateAttachmentVisuals();
-  const validation = validateScene();
+  const validation = validateScene(), robloxValidation = validateRobloxExport(objects, { radinMesh: window.RadinMesh });
   if (!validation.valid) {
     alert("Fix scene errors before exporting:\\n" + validation.errors.join("\\n"));
+    return;
+  }
+  if (!robloxValidation.ok) {
+    alert("Roblox export validation failed:\\n" + robloxValidation.issues.filter((i) => i.level === "ERROR").map((i) => i.message).join("\\n"));
     return;
   }
   if (!objects.length) {
@@ -30295,7 +30489,7 @@ function buildRBXMX() {
   const attachmentRefs = new Map(objects.filter((o) => o.className === "Attachment").map((o) => [String(o.id), byRef.get(String(o.id))]));
   for (const o of objects.filter((o2) => o2.className === "Attachment")) attachmentRefs.set(String(o.name), byRef.get(String(o.id)));
   const parentOf = (o) => byId.get(String(o.parent || o.properties?.parent || "")) || byName.get(String(o.parent || o.properties?.parent || "")) || null, parts = [], emitted = /* @__PURE__ */ new Set();
-  let supported = 0, skipped = [];
+  let supported = 0, skipped = [], meshUploads = [];
   const partChildren = (part) => {
     let children = "";
     for (const child of objects) {
@@ -30331,6 +30525,15 @@ function buildRBXMX() {
       continue;
     }
     if (o.className === "MeshPart") {
+      const assessment = assessMeshPart(o, window.RadinMesh), mesh = getObjectMesh(o, window.RadinMesh), nativeShape = ["Cube", "Box", "Brick", "Sphere", "UVSphere", "Cylinder"].includes(String(o.properties?.proceduralType || ""));
+      if (assessment.status !== "has-asset" && !nativeShape) {
+        if (mesh) {
+          meshUploads.push({ name: o.name, obj: meshToObj(mesh, o.name) });
+          skipped.push(o.name + " (custom mesh exported as OBJ; upload and assign MeshId)");
+        } else skipped.push(o.name + " (MeshPart requires a Roblox mesh asset URI)");
+        emitted.add(o.id);
+        continue;
+      }
       const children = partChildren(o);
       parts.push(meshPartXml(o, byRef.get(String(o.id)), children));
       emitted.add(o.id);
@@ -30395,37 +30598,41 @@ function buildRBXMX() {
       return;
     }
   }
-  return { xml, supported, skipped, warnings: validation.warnings };
+  const materialNotes = objects.filter((o) => o.className === "Part" || o.className === "MeshPart").flatMap((o) => convertMaterial(o).notes.map((n) => o.name + ": " + n));
+  const warnings = [...validation.warnings, ...robloxValidation.issues.filter((i) => i.level === "WARNING").map((i) => i.message), ...materialNotes];
+  return { xml, supported, skipped, meshUploads, warnings };
 }
 function exportRBXMX() {
-  const result = buildRBXMX();
-  if (!result) return;
-  download("radinVFX-roblox-model.rbxmx", result.xml, "application/xml");
-  alert("RBXMX XML debug export created for " + result.supported + " supported object(s)." + (result.skipped.length ? " Skipped unsupported: " + result.skipped.join(", ") : "") + (result.warnings.length ? "\\n\\nCompatibility warnings:\\n" + result.warnings.join("\\n") : ""));
+  const result2 = buildRBXMX();
+  if (!result2) return;
+  download("radinVFX-roblox-model.rbxmx", result2.xml, "application/xml");
+  alert("RBXMX XML debug export created for " + result2.supported + " supported object(s)." + (result2.skipped.length ? " Skipped unsupported: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\\n\\nCompatibility warnings:\\n" + result2.warnings.join("\\n") : ""));
 }
 function buildRBXLXML() {
-  const result = buildRBXMX();
-  if (!result) return;
+  const result2 = buildRBXMX();
+  if (!result2) return;
   const modelOpen = '<Item class="Model" referent="RBX_RADINVFX_ROOT">';
-  if (!result.xml.includes(modelOpen)) {
+  if (!result2.xml.includes(modelOpen)) {
     alert("RBXL export cancelled: model root is missing.");
     return;
   }
-  const xml = result.xml.replace(modelOpen, '<Item class="Workspace" referent="RBX_RADINVFX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties>' + modelOpen).replace("</Item></roblox>", "</Item></Item></roblox>");
+  const lighting = convertLighting({ brightness: 2, clockTime: dayCycleEnabled ? dayCycleTime : 12, shadows: dynamicShadowsEnabled, fogColor: atmosphereColor, fogDensity: atmosphereEnabled ? atmosphereDensity : null, clouds: weatherEnabled && weatherClouds > 0, rain: weatherEnabled && weatherMode === "rain", snow: weatherEnabled && weatherMode === "snow", lightning: weatherEnabled && weatherMode === "storm" });
+  const xml = result2.xml.replace(modelOpen, '<Item class="Workspace" referent="RBX_RADINVFX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties>' + modelOpen).replace("</Item></roblox>", "</Item></Item>" + lightingToXml(lighting) + "</roblox>");
+  result2.warnings.push(...lighting.warnings);
   const parsed = new DOMParser().parseFromString(xml, "application/xml");
   if (parsed.querySelector("parsererror") || !parsed.querySelector('Item[class="Workspace"]')) {
     alert("RBXL export cancelled: generated place XML is invalid.");
     return;
   }
-  return { ...result, xml };
+  return { ...result2, xml };
 }
-async function exportRobloxBinary(result, format) {
+async function exportRobloxBinary(result2, format) {
   const isPlace = format === "rbxl", exportFn = isPlace ? rustCore?.radinvfx_rbxl_export : rustCore?.radinvfx_rbxm_export;
   if (!rustCoreReady || !exportFn || !rustCore?.radinvfx_alloc_bytes || !rustCore?.radinvfx_free_bytes) {
     alert("Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.");
     return;
   }
-  const input = new TextEncoder().encode(result.xml);
+  const input = new TextEncoder().encode(result2.xml);
   if (input.length > 8 * 1024 * 1024) {
     alert("Export XML exceeds the safe 8 MB input limit.");
     return;
@@ -30454,7 +30661,8 @@ async function exportRobloxBinary(result, format) {
     a.download = isPlace ? "radinVFX-roblox-place.rbxl" : "radinVFX-roblox-model.rbxm";
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    alert("Genuine binary " + format.toUpperCase() + " created and round-trip verified. Objects encoded: " + result.supported + "." + (result.skipped.length ? "\nSkipped unsupported: " + result.skipped.join(", ") : "") + (result.warnings.length ? "\n\nCompatibility warnings:\n" + result.warnings.join("\n") : ""));
+    for (const m of result2.meshUploads || []) download(m.name.replace(/[^A-Za-z0-9_-]+/g, "_") + ".obj", m.obj, "text/plain");
+    alert("Binary " + format.toUpperCase() + " created and decoded by the Roblox serializer. Roblox Studio compatibility is not yet verified. Objects encoded: " + result2.supported + "." + (result2.meshUploads?.length ? "\nCustom mesh OBJ files also downloaded: " + result2.meshUploads.length : "") + (result2.skipped.length ? "\nSkipped/converted: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\n\nCompatibility warnings:\n" + result2.warnings.join("\n") : ""));
   } catch (error) {
     alert(format.toUpperCase() + " export failed: " + error.message);
   } finally {
@@ -30463,12 +30671,12 @@ async function exportRobloxBinary(result, format) {
   }
 }
 async function exportRBXM() {
-  const result = buildRBXMX();
-  if (result) await exportRobloxBinary(result, "rbxm");
+  const result2 = buildRBXMX();
+  if (result2) await exportRobloxBinary(result2, "rbxm");
 }
 async function exportRBXL() {
-  const result = buildRBXLXML();
-  if (result) await exportRobloxBinary(result, "rbxl");
+  const result2 = buildRBXLXML();
+  if (result2) await exportRobloxBinary(result2, "rbxl");
 }
 document.querySelector("#rbxm")?.addEventListener("click", exportRBXM);
 document.querySelector("#rbxl")?.addEventListener("click", exportRBXL);
@@ -30801,10 +31009,10 @@ function loadProjectDataIntoEditor(saved) {
   applyWeatherSettings(saved?.atmosphere || {});
   applyDayCycleSettings(saved?.atmosphere || {});
   applyLightingFxSettings(saved?.atmosphere || {});
-  timelineDuration = clamp2(Number(saved?.duration) || 10, 0.1, 3600);
-  timelineSpeed = clamp2(Number(saved?.playbackSpeed) || 1, 0.05, 8);
+  timelineDuration = clamp4(Number(saved?.duration) || 10, 0.1, 3600);
+  timelineSpeed = clamp4(Number(saved?.playbackSpeed) || 1, 0.05, 8);
   timelineLoopMode = saved?.loopMode || "loop";
-  if (saved?.fps) document.querySelector("#timelineFps").value = String(clamp2(Number(saved.fps), 1, 120));
+  if (saved?.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(saved.fps), 1, 120));
   document.querySelector("#timelineDuration").value = timelineDuration;
   document.querySelector("#timeScrub").max = String(timelineDuration);
   document.querySelector("#timelineSpeed").value = timelineSpeed;
@@ -30953,14 +31161,14 @@ function importFile(file) {
       objects.splice(0, objects.length, ...arr.map((o) => ({ ...o, id: o.id || crypto.randomUUID(), properties: o.properties || {}, position: o.position || [0, 1, 0], rotation: o.rotation || [0, 0, 0], size: o.size || [1, 1, 1] })));
       Object.keys(tracks).forEach((k) => delete tracks[k]);
       Object.assign(tracks, data.tracks || {});
-      timelineDuration = clamp2(Number(data.duration) || 10, 0.1, 3600);
-      timelineSpeed = clamp2(Number(data.playbackSpeed) || 1, 0.05, 8);
+      timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
+      timelineSpeed = clamp4(Number(data.playbackSpeed) || 1, 0.05, 8);
       timelineLoopMode = data.loopMode || "loop";
       document.querySelector("#timelineDuration").value = timelineDuration;
       document.querySelector("#timeScrub").max = String(timelineDuration);
       document.querySelector("#timelineSpeed").value = timelineSpeed;
       document.querySelector("#timelineLoop").value = timelineLoopMode;
-      if (data.fps) document.querySelector("#timelineFps").value = String(clamp2(Number(data.fps), 1, 120));
+      if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
       selected = null;
       rebuild();
       choose(null);
@@ -31184,7 +31392,7 @@ function bakeSampleRange(value, fallback, rng) {
 }
 function bakeSequence(values, t, fallbackA = 0, fallbackB = fallbackA) {
   if (!Array.isArray(values) || values.length < 2) return fallbackA + (fallbackB - fallbackA) * t;
-  const points = values.map((entry, i) => ({ time: clamp2(Number(entry?.time ?? i / (values.length - 1)), 0, 1), value: Number(entry?.value ?? entry?.v ?? entry) })).sort((a2, b2) => a2.time - b2.time), time = clamp2(t, 0, 1);
+  const points = values.map((entry, i) => ({ time: clamp4(Number(entry?.time ?? i / (values.length - 1)), 0, 1), value: Number(entry?.value ?? entry?.v ?? entry) })).sort((a2, b2) => a2.time - b2.time), time = clamp4(t, 0, 1);
   let index = points.findIndex((point) => point.time >= time);
   if (index < 0) return Number.isFinite(points.at(-1).value) ? points.at(-1).value : fallbackB;
   if (index === 0) return Number.isFinite(points[0].value) ? points[0].value : fallbackA;
@@ -31193,7 +31401,7 @@ function bakeSequence(values, t, fallbackA = 0, fallbackB = fallbackA) {
 }
 function bakeColorSequence(values, t, start, end) {
   if (!Array.isArray(values) || values.length < 2) return bakeColor(start, end, t);
-  const points = values.map((entry, i) => ({ time: clamp2(Number(entry?.time ?? i / (values.length - 1)), 0, 1), color: entry?.color || entry?.value || entry })).sort((a2, b2) => a2.time - b2.time), time = clamp2(t, 0, 1);
+  const points = values.map((entry, i) => ({ time: clamp4(Number(entry?.time ?? i / (values.length - 1)), 0, 1), color: entry?.color || entry?.value || entry })).sort((a2, b2) => a2.time - b2.time), time = clamp4(t, 0, 1);
   let index = points.findIndex((point) => point.time >= time);
   if (index < 0) return points.at(-1).color;
   if (index === 0) return points[0].color;
@@ -31206,11 +31414,11 @@ function bakeFlipbook(emitter) {
   canvas2.height = rows * cell;
   const ctx = canvas2.getContext("2d", { alpha: true });
   if (!ctx) throw Error("Canvas 2D is unavailable");
-  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp2(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp2(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp2(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp2(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp2(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp2(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp2(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph, p.links), particles = [];
+  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp4(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp4(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp4(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp4(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp4(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp4(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp4(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph, p.links), particles = [];
   let accumulator = 0, serial = 0;
   const spawn2 = () => {
     if (particles.length >= maxParticles) return;
-    const angleX = (rng() * 2 - 1) * spreadX * Math.PI / 180, angleY = (rng() * 2 - 1) * spreadY * Math.PI / 180, speed = bakeSampleRange(p.speed, baseSpeed, rng), shape = p.emitterShape || "Point", radius = clamp2(Number(p.shapeRadius ?? 0.5), 0.01, 100);
+    const angleX = (rng() * 2 - 1) * spreadX * Math.PI / 180, angleY = (rng() * 2 - 1) * spreadY * Math.PI / 180, speed = bakeSampleRange(p.speed, baseSpeed, rng), shape = p.emitterShape || "Point", radius = clamp4(Number(p.shapeRadius ?? 0.5), 0.01, 100);
     let x = 0, y = 0, z = 0;
     if (shape === "Sphere") {
       const sy = rng() * 2 - 1, theta = rng() * Math.PI * 2, r = radius * Math.cbrt(rng()), ring = Math.sqrt(1 - sy * sy);
@@ -31243,17 +31451,17 @@ function bakeFlipbook(emitter) {
     for (let i = 0; i < count; i++) spawn2();
     for (let i = particles.length - 1; i >= 0; i--) {
       const q = particles[i];
-      const step = dt * clamp2(Number(p.timeScale ?? 1), 0, 1);
+      const step = dt * clamp4(Number(p.timeScale ?? 1), 0, 1);
       q.age += step;
       if (q.age >= q.life) {
         particles.splice(i, 1);
         continue;
       }
-      const age = clamp2(q.age / q.life, 0, 1);
+      const age = clamp4(q.age / q.life, 0, 1);
       q.vx += (Number(acceleration[0]) || 0) * step;
       q.vy += (gravity + (Number(acceleration[1]) || 0)) * step;
       q.vz += (Number(acceleration[2]) || 0) * step;
-      const baseDrag = Math.exp(-clamp2(Number(p.drag) || 0, 0, 20) * step);
+      const baseDrag = Math.exp(-clamp4(Number(p.drag) || 0, 0, 20) * step);
       q.vx *= baseDrag;
       q.vy *= baseDrag;
       q.vz *= baseDrag;
@@ -31285,28 +31493,28 @@ function bakeFlipbook(emitter) {
             break;
           }
           case "Drag": {
-            const d = Math.exp(-clamp2(val("amount", 1), 0, 20) * step);
+            const d = Math.exp(-clamp4(val("amount", 1), 0, 20) * step);
             q.vx *= d;
             q.vy *= d;
             q.vz *= d;
             break;
           }
           case "Dampen": {
-            const d = Math.exp(-clamp2(val("amount", 1), 0, 20) * step);
+            const d = Math.exp(-clamp4(val("amount", 1), 0, 20) * step);
             q.vx *= d;
             q.vy *= d;
             q.vz *= d;
             break;
           }
           case "VelocityScale": {
-            const f = Math.pow(clamp2(val("scale", 1), 0, 10), step);
+            const f = Math.pow(clamp4(val("scale", 1), 0, 10), step);
             q.vx *= f;
             q.vy *= f;
             q.vz *= f;
             break;
           }
           case "VelocityOverLife": {
-            const next = clamp2(val("startScale", 1) + (val("endScale", 0) - val("startScale", 1)) * age, 0, 10), previous = q.velocityScale ?? 1;
+            const next = clamp4(val("startScale", 1) + (val("endScale", 0) - val("startScale", 1)) * age, 0, 10), previous = q.velocityScale ?? 1;
             if (previous > 1e-5) {
               const ratio = next / previous;
               q.vx *= ratio;
@@ -31324,7 +31532,7 @@ function bakeFlipbook(emitter) {
             q.rotation = Array.isArray(n.rotationSequence) ? bakeSequence(n.rotationSequence, age, val("startDegrees", 0), val("endDegrees", 360)) : val("startDegrees", 0) + (val("endDegrees", 360) - val("startDegrees", 0)) * age;
             break;
           case "SpeedLimit": {
-            const m = clamp2(val("maxSpeed", 20), 0, 200), l = Math.hypot(q.vx, q.vy, q.vz);
+            const m = clamp4(val("maxSpeed", 20), 0, 200), l = Math.hypot(q.vx, q.vy, q.vz);
             if (l > m && l > 0) {
               q.vx *= m / l;
               q.vy *= m / l;
@@ -31340,7 +31548,7 @@ function bakeFlipbook(emitter) {
           case "Attractor":
           case "Repulsor":
           case "RadialForce": {
-            const dx = val("x", 0) - q.x, dy = val("y", 0) - q.y, dz = val("z", 0) - q.z, dist = Math.hypot(dx, dy, dz), r = clamp2(val("radius", 8), 0.1, 200), sgn = node.type === "Repulsor" ? -1 : 1;
+            const dx = val("x", 0) - q.x, dy = val("y", 0) - q.y, dz = val("z", 0) - q.z, dist = Math.hypot(dx, dy, dz), r = clamp4(val("radius", 8), 0.1, 200), sgn = node.type === "Repulsor" ? -1 : 1;
             if (dist > 1e-5 && dist < r) {
               const a = sgn * val("strength", 5) * (1 - dist / r) * step / dist;
               q.vx += dx * a;
@@ -31352,7 +31560,7 @@ function bakeFlipbook(emitter) {
           case "Vortex":
           case "Tornado":
           case "Orbit": {
-            const dx = q.x - val("x", 0), dz = q.z - val("z", 0), dist = Math.hypot(dx, dz), r = clamp2(val("radius", 8), 0.1, 200), s = val("strength", 1);
+            const dx = q.x - val("x", 0), dz = q.z - val("z", 0), dist = Math.hypot(dx, dz), r = clamp4(val("radius", 8), 0.1, 200), s = val("strength", 1);
             if (dist > 1e-5 && dist < r) {
               const a = s * (1 - dist / r) * step / dist;
               q.vx += -dz * a;
@@ -31362,7 +31570,7 @@ function bakeFlipbook(emitter) {
             break;
           }
           case "Spring": {
-            const k = clamp2(val("stiffness", 8), 0, 100), d = clamp2(val("damping", 1.5), 0, 30);
+            const k = clamp4(val("stiffness", 8), 0, 100), d = clamp4(val("damping", 1.5), 0, 30);
             q.vx += (-q.x * k - q.vx * d) * step;
             q.vy += (-q.y * k - q.vy * d) * step;
             q.vz += (-q.z * k - q.vz * d) * step;
@@ -31384,7 +31592,7 @@ function bakeFlipbook(emitter) {
             q.z -= uz * dist;
             const vn = q.vx * ux + q.vy * uy + q.vz * uz;
             if (vn < 0) {
-              const restitution = clamp2(Number(n.restitution ?? 0.55), 0, 1), friction = 1 - clamp2(Number(n.friction ?? 0.15), 0, 1), tx = q.vx - vn * ux, ty = q.vy - vn * uy, tz = q.vz - vn * uz;
+              const restitution = clamp4(Number(n.restitution ?? 0.55), 0, 1), friction = 1 - clamp4(Number(n.friction ?? 0.15), 0, 1), tx = q.vx - vn * ux, ty = q.vy - vn * uy, tz = q.vz - vn * uz;
               q.vx = tx * friction - vn * restitution * ux;
               q.vy = ty * friction - vn * restitution * uy;
               q.vz = tz * friction - vn * restitution * uz;
@@ -31394,9 +31602,9 @@ function bakeFlipbook(emitter) {
           const floor = Number(n.floorY ?? 0);
           if (q.y < floor) {
             q.y = floor;
-            q.vy = Math.abs(q.vy) * clamp2(Number(n.restitution ?? 0.55), 0, 1);
-            q.vx *= 1 - clamp2(Number(n.friction ?? 0.15), 0, 1);
-            q.vz *= 1 - clamp2(Number(n.friction ?? 0.15), 0, 1);
+            q.vy = Math.abs(q.vy) * clamp4(Number(n.restitution ?? 0.55), 0, 1);
+            q.vx *= 1 - clamp4(Number(n.friction ?? 0.15), 0, 1);
+            q.vz *= 1 - clamp4(Number(n.friction ?? 0.15), 0, 1);
           }
         }
       }
@@ -31406,7 +31614,7 @@ function bakeFlipbook(emitter) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const q of particles) {
-      const age = clamp2(q.age / q.life, 0, 1), colorStart = p.colorStart || emitter.color || "#ffffff", colorEnd = p.colorEnd || emitter.color || "#ffffff";
+      const age = clamp4(q.age / q.life, 0, 1), colorStart = p.colorStart || emitter.color || "#ffffff", colorEnd = p.colorEnd || emitter.color || "#ffffff";
       let rgb = bakeColorSequence(p.colorSequence, age, colorStart, colorEnd);
       for (const node of graph) {
         const n = node.properties || node;
@@ -31419,12 +31627,12 @@ function bakeFlipbook(emitter) {
         if (node.enabled !== false && node.type === "SizeOverLife") radius = Math.max(0.5, bakeSequence(n.sizeSequence || [n.startSize ?? baseSize, n.endSize ?? 0.01], age, baseSize, 0.01) * 70);
       }
       const transparencyValues = Array.isArray(p.transparency) ? p.transparency : [p.transparencyStart ?? 0, p.transparencyEnd ?? 1];
-      let alpha = clamp2(1 - bakeSequence(transparencyValues, age, 0, 1), 0, 1);
+      let alpha = clamp4(1 - bakeSequence(transparencyValues, age, 0, 1), 0, 1);
       for (const node of graph) {
         const n = node.properties || node;
         if (node.enabled !== false && node.type === "AlphaOverLife") {
           const alphaValue = Array.isArray(n.alphaSequence) ? bakeSequence(n.alphaSequence, age, 1, 0) : Number(n.startAlpha ?? 1) + (Number(n.endAlpha ?? 0) - Number(n.startAlpha ?? 1)) * age;
-          alpha *= clamp2(alphaValue, 0, 1);
+          alpha *= clamp4(alphaValue, 0, 1);
         }
       }
       if (alpha <= 5e-3) continue;
@@ -31578,7 +31786,7 @@ var curveDragPoint = null;
 var curveSvg = document.querySelector("#curvePreview");
 function moveCurveHandle(event) {
   if (!curveDragPoint || !curveSvg) return;
-  const rect = curveSvg.getBoundingClientRect(), x = clamp2((event.clientX - rect.left) / Math.max(1, rect.width) * 220, 10, 210), y = clamp2((event.clientY - rect.top) / Math.max(1, rect.height) * 120, 0, 120), index = curveDragPoint === "1" ? 0 : 2, other = curveDragPoint === "1" ? 1 : 3, xi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][index]), yi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][other]);
+  const rect = curveSvg.getBoundingClientRect(), x = clamp4((event.clientX - rect.left) / Math.max(1, rect.width) * 220, 10, 210), y = clamp4((event.clientY - rect.top) / Math.max(1, rect.height) * 120, 0, 120), index = curveDragPoint === "1" ? 0 : 2, other = curveDragPoint === "1" ? 1 : 3, xi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][index]), yi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][other]);
   xi.value = String(Math.round((x - 10) / 2));
   yi.value = String(Math.round(110 - y));
   curveDraw();
@@ -31678,7 +31886,7 @@ function updateHairAtTime(o, t) {
   }
 }
 function timelineEase(t, e = "linear", bezier = [0.25, 0.1, 0.25, 1]) {
-  t = clamp2(t, 0, 1);
+  t = clamp4(t, 0, 1);
   if (e === "bezier") {
     const [x1, y1, x2, y2] = Array.isArray(bezier) && bezier.length === 4 ? bezier : [0.25, 0.1, 0.25, 1], curve = (u2, a, b) => 3 * (1 - u2) * (1 - u2) * u2 * a + 3 * (1 - u2) * u2 * u2 * b + u2 * u2 * u2;
     let lo = 0, hi = 1, u = t;
@@ -31732,7 +31940,7 @@ function timelineMix(a, b, t) {
 }
 function applyTimeline(t, silent = false) {
   const fps = Number(document.querySelector("#timelineFps")?.value) || 30;
-  currentTime = Math.round(clamp2(t, 0, timelineDuration) * fps) / fps;
+  currentTime = Math.round(clamp4(t, 0, timelineDuration) * fps) / fps;
   for (const o of objects) {
     if (o.className === "HairSystem") {
       updateHairAtTime(o, currentTime);
@@ -31790,7 +31998,7 @@ function applyTimeline(t, silent = false) {
   if (!silent) refreshTimeline();
 }
 function timelineBake() {
-  const fps = clamp2(Number(document.querySelector("#timelineFps")?.value) || 30, 1, 120), steps = Math.min(1e4, Math.ceil(timelineDuration * fps));
+  const fps = clamp4(Number(document.querySelector("#timelineFps")?.value) || 30, 1, 120), steps = Math.min(1e4, Math.ceil(timelineDuration * fps));
   for (const o of objects) {
     if (o.className === "HairSystem") continue;
     const source = (tracks[o.id] || []).slice().sort((a, b) => a.t - b.t);
@@ -31863,9 +32071,9 @@ document.querySelector("#importTimelineFile").onchange = async (e) => {
     captureHistory();
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks);
-    timelineDuration = clamp2(Number(data.duration) || 10, 0.1, 3600);
+    timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
     document.querySelector("#timelineDuration").value = timelineDuration;
-    if (data.fps) document.querySelector("#timelineFps").value = String(clamp2(Number(data.fps), 1, 120));
+    if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
     document.querySelector("#timeScrub").max = String(timelineDuration);
     currentTime = 0;
     applyTimeline(0);
@@ -31887,12 +32095,12 @@ document.querySelector("#addKey").onclick = () => {
   curveLoad(timelineSelectedKey);
 };
 document.querySelector("#timelineDuration").onchange = (e) => {
-  timelineDuration = clamp2(Number(e.target.value) || 10, 0.1, 3600);
+  timelineDuration = clamp4(Number(e.target.value) || 10, 0.1, 3600);
   document.querySelector("#timeScrub").max = String(timelineDuration);
   currentTime = Math.min(currentTime, timelineDuration);
   refreshTimeline();
 };
-document.querySelector("#timelineSpeed").onchange = (e) => timelineSpeed = clamp2(Number(e.target.value) || 1, 0.05, 8);
+document.querySelector("#timelineSpeed").onchange = (e) => timelineSpeed = clamp4(Number(e.target.value) || 1, 0.05, 8);
 document.querySelector("#timelineLoop").onchange = (e) => timelineLoopMode = e.target.value;
 document.querySelector("#timelineAutoKey").onchange = (e) => autoKeyEnabled = e.target.checked;
 document.querySelector("#timeScrub").addEventListener("pointerdown", () => captureHistory());
@@ -32068,15 +32276,15 @@ function rustIntegrateBatch(active, dt, acceleration, drag, maxSpeed) {
     }
     const processed = rustCore.radinvfx_integrate_physics_batch(ptr, length, dt, acceleration[0], acceleration[1], acceleration[2], drag, maxSpeed);
     if (processed !== active.length) throw Error("Rust batch rejected");
-    const result = new Float32Array(rustCore.memory.buffer, ptr, length);
+    const result2 = new Float32Array(rustCore.memory.buffer, ptr, length);
     for (let i = 0; i < active.length; i++) {
       const p = active[i], o = i * 6;
-      p.x = result[o];
-      p.y = result[o + 1];
-      p.z = result[o + 2];
-      p.vx = result[o + 3];
-      p.vy = result[o + 4];
-      p.vz = result[o + 5];
+      p.x = result2[o];
+      p.y = result2[o + 1];
+      p.z = result2[o + 2];
+      p.vx = result2[o + 3];
+      p.vy = result2[o + 4];
+      p.vz = result2[o + 5];
     }
     return true;
   } catch (error) {
@@ -32093,7 +32301,7 @@ function tickParticles(dt) {
       sys.geo.setDrawRange(0, 0);
       return;
     }
-    const simDt = dt * clamp2(Number(props.timeScale ?? 1), 0, 8), limit = clamp2(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
+    const simDt = dt * clamp4(Number(props.timeScale ?? 1), 0, 8), limit = clamp4(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
     if (preview && props.enabled !== false) {
       sys.acc += simDt * Math.max(0, Number(props.rate ?? defaults.rate));
       let count = Math.min(30, Math.floor(sys.acc), limit);
@@ -32103,7 +32311,7 @@ function tickParticles(dt) {
     if (preview && props.burst && (props.burst.id || JSON.stringify(props.burst)) !== sys.burstId) {
       const burst = props.burst;
       sys.burstId = burst.id || JSON.stringify(burst);
-      sys.burstQueue = { count: clamp2(Math.round(burst.count || 0), 0, 1e4), delay: Math.max(0, Number(burst.delay) || 0), repeat: clamp2(Math.round(burst.repeat_count || 1), 1, 100), repeatDelay: Math.max(0, Number(burst.repeat_delay) || 0), elapsed: 0, done: 0 };
+      sys.burstQueue = { count: clamp4(Math.round(burst.count || 0), 0, 1e4), delay: Math.max(0, Number(burst.delay) || 0), repeat: clamp4(Math.round(burst.repeat_count || 1), 1, 100), repeatDelay: Math.max(0, Number(burst.repeat_delay) || 0), elapsed: 0, done: 0 };
     }
     if (preview && sys.burstQueue) {
       const q = sys.burstQueue;
@@ -32120,7 +32328,7 @@ function tickParticles(dt) {
     const emitterPos = o.position || [0, 0, 0], previousEmitterPos = sys.lastEmitterPos || emitterPos, emitterDelta = emitterPos.map((v, i) => Number(v) - Number(previousEmitterPos[i] || 0));
     sys.emitterVelocity = dt > 1e-5 ? emitterDelta.map((v) => v / dt) : [0, 0, 0];
     sys.lastEmitterPos = [...emitterPos];
-    const gravity = Number(props.gravity ?? -1.5), gravityVector = Array.isArray(props.gravityVector) ? props.gravityVector : [Number(props.gravityX) || 0, Number(props.gravityY ?? gravity), Number(props.gravityZ) || 0], accel = Array.isArray(props.acceleration) ? props.acceleration : [props.accelerationX || 0, props.accelerationY || 0, props.accelerationZ || 0], drag = Math.max(0, Number(props.drag) || 0), maxParticleSpeed = clamp2(Number(props.maxSpeed ?? 1e3), 0.01, 1e3), physicsAccel = gravityVector.map((v, i) => (Number(v) || 0) + (Number(accel[i]) || 0)), baseColor = new Color(o.color || "#b69cff"), colorStart = new Color(graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife")?.startColor || props.colorStart || (Array.isArray(props.colorSequence) ? props.colorSequence[0] : null) || "#ffffff"), colorEnd = new Color(graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife")?.endColor || props.colorEnd || (Array.isArray(props.colorSequence) ? props.colorSequence.at(-1) : null) || "#ff4d9d"), colorScratch = new Color(), colorNode = graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife"), sizeNode = graph.find((n2) => n2.enabled !== false && n2.type === "SizeOverLife");
+    const gravity = Number(props.gravity ?? -1.5), gravityVector = Array.isArray(props.gravityVector) ? props.gravityVector : [Number(props.gravityX) || 0, Number(props.gravityY ?? gravity), Number(props.gravityZ) || 0], accel = Array.isArray(props.acceleration) ? props.acceleration : [props.accelerationX || 0, props.accelerationY || 0, props.accelerationZ || 0], drag = Math.max(0, Number(props.drag) || 0), maxParticleSpeed = clamp4(Number(props.maxSpeed ?? 1e3), 0.01, 1e3), physicsAccel = gravityVector.map((v, i) => (Number(v) || 0) + (Number(accel[i]) || 0)), baseColor = new Color(o.color || "#b69cff"), colorStart = new Color(graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife")?.startColor || props.colorStart || (Array.isArray(props.colorSequence) ? props.colorSequence[0] : null) || "#ffffff"), colorEnd = new Color(graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife")?.endColor || props.colorEnd || (Array.isArray(props.colorSequence) ? props.colorSequence.at(-1) : null) || "#ff4d9d"), colorScratch = new Color(), colorNode = graph.find((n2) => n2.enabled !== false && n2.type === "ColorOverLife"), sizeNode = graph.find((n2) => n2.enabled !== false && n2.type === "SizeOverLife");
     for (const p of sys.particles) {
       if (!p.active) continue;
       if (props.lockedToPart !== true) {
@@ -32273,7 +32481,7 @@ function tickParticles(dt) {
             p.z -= normal.z * distance;
             const vn = p.vx * normal.x + p.vy * normal.y + p.vz * normal.z;
             if (vn < 0) {
-              const restitution = clamp2(Number(node.restitution ?? 0.55), 0, 1), friction = clamp2(Number(node.friction ?? 0.2), 0, 1);
+              const restitution = clamp4(Number(node.restitution ?? 0.55), 0, 1), friction = clamp4(Number(node.friction ?? 0.2), 0, 1);
               p.vx -= (1 + restitution) * vn * normal.x;
               p.vy -= (1 + restitution) * vn * normal.y;
               p.vz -= (1 + restitution) * vn * normal.z;
@@ -32285,21 +32493,21 @@ function tickParticles(dt) {
         }
       }
       const t = Math.max(0, Math.min(1, p.life / p.max));
-      const color = colorScratch.copy(baseColor);
+      const color2 = colorScratch.copy(baseColor);
       let size = Number(props.particleSize) || 0.12;
-      if (colorNode) color.lerpColors(colorStart, colorEnd, t);
+      if (colorNode) color2.lerpColors(colorStart, colorEnd, t);
       if (sizeNode) size = (Number(sizeNode.startSize) || 0.1) + (Number(sizeNode.endSize || 0) - Number(sizeNode.startSize || 0.1)) * t;
       else {
         const sizeStart = Number(props.sizeStart ?? (Array.isArray(props.size) ? props.size[0] : size)), sizeEnd = Number(props.sizeEnd ?? (Array.isArray(props.size) ? props.size.at(-1) : size));
         size = sizeStart + (sizeEnd - sizeStart) * t;
       }
-      const alphaNode = graph.find((n2) => n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1)), opacity = clamp2(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1);
+      const alphaNode = graph.find((n2) => n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1)), opacity = clamp4(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1);
       pos[n] = p.x;
       pos[n + 1] = p.y;
       pos[n + 2] = p.z;
-      col[n] = color.r;
-      col[n + 1] = color.g;
-      col[n + 2] = color.b;
+      col[n] = color2.r;
+      col[n + 1] = color2.g;
+      col[n + 2] = color2.b;
       siz[n / 3] = Math.max(1e-3, size);
       alpha[n / 3] = opacity;
       sys.rotations[n / 3] = p.rotation || 0;
@@ -32723,7 +32931,7 @@ var lightingFxStatus = document.querySelector("#lightingFxStatus");
 var dayCycleClock = document.querySelector("#dayCycleClock");
 var dayCycleStatus = document.querySelector("#dayCycleStatus");
 function updateDayCycle() {
-  const hour = (dayCycleTime % 24 + 24) % 24, angle = hour / 24 * Math.PI * 2 - Math.PI / 2, sunY = Math.sin(angle), sunX = Math.cos(angle), day = clamp2((sunY + 0.12) / 0.42, 0, 1);
+  const hour = (dayCycleTime % 24 + 24) % 24, angle = hour / 24 * Math.PI * 2 - Math.PI / 2, sunY = Math.sin(angle), sunX = Math.cos(angle), day = clamp4((sunY + 0.12) / 0.42, 0, 1);
   celestialGroup.visible = dayCycleEnabled;
   weatherGroup.visible = weatherEnabled || dayCycleEnabled;
   if (!dayCycleEnabled) {
@@ -32746,7 +32954,7 @@ function updateDayCycle() {
     moonMesh.position.copy(sunPos).multiplyScalar(-1);
     sunMesh.visible = sunY > -0.12;
     moonMesh.visible = sunY < 0.08;
-    starMat.opacity = clamp2((0.22 - day) * 1.5, 0, 0.8);
+    starMat.opacity = clamp4((0.22 - day) * 1.5, 0, 0.8);
     key.position.copy(sunPos);
     key.color.setRGB(1, 0.72 + 0.25 * day, 0.52 + 0.45 * day);
     shaftGroup.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), sunPos.clone().normalize());
@@ -32765,13 +32973,13 @@ function applyLightingFxSettings(settings = {}) {
   dynamicShadowsEnabled = !!settings.dynamicShadowsEnabled;
   shadowQuality = [512, 1024, 2048].includes(Number(settings.shadowQuality)) ? Number(settings.shadowQuality) : isMobileViewport ? 512 : 1024;
   volumetricEnabled = !!settings.volumetricEnabled;
-  volumetricIntensity = clamp2(Number(settings.volumetricIntensity ?? 0.45), 0, 1.5);
-  ambientFill = clamp2(Number(settings.ambientFill ?? 1), 0, 2);
-  keyLightIntensity = clamp2(Number(settings.keyLightIntensity ?? 2.5), 0, 8);
+  volumetricIntensity = clamp4(Number(settings.volumetricIntensity ?? 0.45), 0, 1.5);
+  ambientFill = clamp4(Number(settings.ambientFill ?? 1), 0, 2);
+  keyLightIntensity = clamp4(Number(settings.keyLightIntensity ?? 2.5), 0, 8);
   key.intensity = keyLightIntensity;
   lightingFxInputs.keyIntensity.value = String(keyLightIntensity);
   reflectionEnabled = settings.reflectionEnabled !== false;
-  reflectionIntensity = clamp2(Number(settings.reflectionIntensity ?? 1), 0, 3);
+  reflectionIntensity = clamp4(Number(settings.reflectionIntensity ?? 1), 0, 3);
   reflectionProbeResolution = [64, 128, 256].includes(Number(settings.reflectionProbeResolution)) ? Number(settings.reflectionProbeResolution) : 64;
   configureReflectionProbe(reflectionProbeResolution);
   scene.environment = reflectionEnabled ? reflectionProbeReady ? reflectionProbeTarget.texture : studioEnvironment : null;
@@ -32781,9 +32989,9 @@ function applyLightingFxSettings(settings = {}) {
   lightingFxInputs.reflectionResolution.value = String(reflectionProbeResolution);
   document.querySelector("#reflectionIntensityValue").textContent = reflectionIntensity.toFixed(2);
   document.querySelector("#reflectionStatus").textContent = reflectionEnabled ? (reflectionProbeReady ? "Live scene probe captured \xB7 " + reflectionProbeResolution + "px \xB7 manual refresh" : "Procedural studio fallback \xB7 live probe not captured") + " \xB7 " + reflectionIntensity.toFixed(2) + "\xD7" : "Environment reflections disabled";
-  shadowSoftness = clamp2(Number(settings.shadowSoftness ?? 4), 1, 12);
-  shadowBias = clamp2(Number(settings.shadowBias ?? -5e-4), -0.01, 0.01);
-  shadowNormalBias = clamp2(Number(settings.shadowNormalBias ?? 0.02), 0, 0.1);
+  shadowSoftness = clamp4(Number(settings.shadowSoftness ?? 4), 1, 12);
+  shadowBias = clamp4(Number(settings.shadowBias ?? -5e-4), -0.01, 0.01);
+  shadowNormalBias = clamp4(Number(settings.shadowNormalBias ?? 0.02), 0, 0.1);
   lightingFxInputs.softness.value = String(shadowSoftness);
   lightingFxInputs.bias.value = String(shadowBias);
   lightingFxInputs.normalBias.value = String(shadowNormalBias);
@@ -32816,9 +33024,9 @@ function applyLightingFxSettings(settings = {}) {
 }
 function applyDayCycleSettings(settings = {}) {
   dayCycleEnabled = !!settings.dayCycleEnabled;
-  dayCycleTime = clamp2(Number(settings.dayCycleTime ?? 12), 0, 24);
-  dayCycleSpeed = clamp2(Number(settings.dayCycleSpeed ?? 2), 0, 60);
-  dayCycleSun = clamp2(Number(settings.dayCycleSun ?? 2.5), 0.1, 4);
+  dayCycleTime = clamp4(Number(settings.dayCycleTime ?? 12), 0, 24);
+  dayCycleSpeed = clamp4(Number(settings.dayCycleSpeed ?? 2), 0, 60);
+  dayCycleSun = clamp4(Number(settings.dayCycleSun ?? 2.5), 0.1, 4);
   dayCycleInputs.enabled.checked = dayCycleEnabled;
   dayCycleInputs.time.value = String(dayCycleTime);
   dayCycleInputs.speed.value = String(dayCycleSpeed);
@@ -32828,10 +33036,10 @@ function applyDayCycleSettings(settings = {}) {
 function applyWeatherSettings(settings = {}) {
   weatherEnabled = !!settings.weatherEnabled;
   weatherMode = ["clear", "cloudy", "rain", "snow", "storm", "sunset"].includes(settings.weatherMode) ? settings.weatherMode : "clear";
-  weatherClouds = clamp2(Number(settings.clouds ?? 0.18), 0, 1);
-  weatherIntensity = clamp2(Number(settings.intensity ?? 0.55), 0, 1);
-  weatherWind = clamp2(Number(settings.weatherWind ?? 0.5), 0, 3);
-  weatherParticleCount = clamp2(Number(settings.particleCount ?? 0.55), 0, 1);
+  weatherClouds = clamp4(Number(settings.clouds ?? 0.18), 0, 1);
+  weatherIntensity = clamp4(Number(settings.intensity ?? 0.55), 0, 1);
+  weatherWind = clamp4(Number(settings.weatherWind ?? 0.5), 0, 3);
+  weatherParticleCount = clamp4(Number(settings.particleCount ?? 0.55), 0, 1);
   weatherInputs.enabled.checked = weatherEnabled;
   weatherInputs.mode.value = weatherMode;
   weatherInputs.clouds.value = String(weatherClouds);
@@ -32841,7 +33049,7 @@ function applyWeatherSettings(settings = {}) {
   weatherGroup.visible = weatherEnabled || dayCycleEnabled;
   const modeIndex = { clear: 0, cloudy: 1, rain: 2, snow: 3, storm: 3, sunset: 5 }[weatherMode];
   skyUniforms.uWeather.value = modeIndex;
-  skyUniforms.uClouds.value = clamp2(weatherClouds + (weatherMode === "cloudy" ? 0.32 : weatherMode === "storm" ? 0.4 : 0), 0, 1);
+  skyUniforms.uClouds.value = clamp4(weatherClouds + (weatherMode === "cloudy" ? 0.32 : weatherMode === "storm" ? 0.4 : 0), 0, 1);
   skyUniforms.uIntensity.value = weatherIntensity;
   rainSystem.points.visible = weatherEnabled && (weatherMode === "rain" || weatherMode === "storm") && weatherParticleCount > 0;
   snowSystem.points.visible = weatherEnabled && weatherMode === "snow" && weatherParticleCount > 0;
@@ -32854,11 +33062,11 @@ function applyWeatherSettings(settings = {}) {
 }
 function applyAtmosphereSettings(settings = {}) {
   heightFogEnabled = !!settings.heightEnabled;
-  heightFogHeight = clamp2(Number(settings.height ?? 2), -10, 80);
-  heightFogThickness = clamp2(Number(settings.thickness ?? 8), 1, 30);
-  heightFogOpacity = clamp2(Number(settings.layerOpacity ?? 0.12), 0, 0.45);
-  heightFogLayers = Math.round(clamp2(Number(settings.layers ?? 4), 1, 6));
-  heightFogWind = clamp2(Number(settings.wind ?? 0.35), 0, 3);
+  heightFogHeight = clamp4(Number(settings.height ?? 2), -10, 80);
+  heightFogThickness = clamp4(Number(settings.thickness ?? 8), 1, 30);
+  heightFogOpacity = clamp4(Number(settings.layerOpacity ?? 0.12), 0, 0.45);
+  heightFogLayers = Math.round(clamp4(Number(settings.layers ?? 4), 1, 6));
+  heightFogWind = clamp4(Number(settings.wind ?? 0.35), 0, 3);
   heightFogInputs.enabled.checked = heightFogEnabled;
   heightFogInputs.height.value = String(heightFogHeight);
   heightFogInputs.thickness.value = String(heightFogThickness);
@@ -32876,8 +33084,8 @@ function applyAtmosphereSettings(settings = {}) {
   heightFogStatus.textContent = heightFogEnabled ? "Layered height fog active \xB7 " + heightFogLayers + " drifting sheets" : "Height fog disabled";
   atmosphereEnabled = !!settings.enabled;
   atmosphereColor = typeof settings.color === "string" ? settings.color : "#a9c5dc";
-  atmosphereDensity = clamp2(Number(settings.density ?? 3e-3), 0, 0.035);
-  atmosphereScatter = clamp2(Number(settings.scatter ?? 0.25), 0, 1);
+  atmosphereDensity = clamp4(Number(settings.density ?? 3e-3), 0, 0.035);
+  atmosphereScatter = clamp4(Number(settings.scatter ?? 0.25), 0, 1);
   atmosphereEnabledInput.checked = atmosphereEnabled;
   atmosphereColorInput.value = atmosphereColor;
   atmosphereDensityInput.value = String(atmosphereDensity);
@@ -32895,31 +33103,31 @@ function applyCompositorSettings(settings = {}) {
   settings = settings && typeof settings === "object" ? settings : {};
   sanitizeCompositorGraph(settings.graph);
   postProcessingEnabled = !!settings.enabled;
-  bloomPass.strength = clamp2(Number(settings.bloomStrength ?? 0.7), 0, 3);
-  bloomPass.radius = clamp2(Number(settings.bloomRadius ?? 0.45), 0, 1);
-  bloomPass.threshold = clamp2(Number(settings.bloomThreshold ?? 0.82), 0, 1);
-  vignettePass.uniforms.darkness.value = clamp2(Number(settings.vignette ?? 0.22), 0, 1);
-  gradePass.uniforms.saturation.value = clamp2(Number(settings.saturation ?? 1), 0, 2);
-  gradePass.uniforms.contrast.value = clamp2(Number(settings.contrast ?? 1), 0.5, 1.5);
-  gradePass.uniforms.exposure.value = clamp2(Number(settings.exposure ?? 1), 0.5, 2);
-  gradePass.uniforms.temperature.value = clamp2(Number(settings.temperature ?? 0), -1, 1);
-  gradePass.uniforms.chromatic.value = clamp2(Number(settings.chromatic ?? 0), 0, 0.012);
-  gradePass.uniforms.grain.value = clamp2(Number(settings.grain ?? 0), 0, 0.15);
-  gradePass.uniforms.distortion.value = clamp2(Number(settings.distortion ?? 0), -0.25, 0.25);
-  gradePass.uniforms.focusBlur.value = clamp2(Number(settings.focusBlur ?? 0), 0, 0.08);
-  gradePass.uniforms.focusX.value = clamp2(Number(settings.focusX ?? 0.5), 0, 1);
-  gradePass.uniforms.focusY.value = clamp2(Number(settings.focusY ?? 0.5), 0, 1);
-  gradePass.uniforms.focusRange.value = clamp2(Number(settings.focusRange ?? 0.22), 0.05, 0.8);
-  gradePass.uniforms.flare.value = clamp2(Number(settings.flare ?? 0), 0, 2);
-  gradePass.uniforms.flareStretch.value = clamp2(Number(settings.flareStretch ?? 0.65), 0, 1);
-  gradePass.uniforms.flareGhosts.value = clamp2(Number(settings.flareGhosts ?? 0.35), 0, 1);
-  gradePass.uniforms.lensDirt.value = clamp2(Number(settings.lensDirt ?? 0), 0, 1);
-  gradePass.uniforms.opticalArtifacts.value = clamp2(Number(settings.opticalArtifacts ?? 0), 0, 1);
-  gradePass.uniforms.godRays.value = clamp2(Number(settings.godRays ?? 0), 0, 2);
-  gradePass.uniforms.godRaysX.value = clamp2(Number(settings.godRaysX ?? 0.5), 0, 1);
-  gradePass.uniforms.godRaysY.value = clamp2(Number(settings.godRaysY ?? 0.35), 0, 1);
-  gradePass.uniforms.godRaysDensity.value = clamp2(Number(settings.godRaysDensity ?? 0.65), 0, 1);
-  postQuality = clamp2(Number(settings.quality ?? 0.75), 0.5, 1);
+  bloomPass.strength = clamp4(Number(settings.bloomStrength ?? 0.7), 0, 3);
+  bloomPass.radius = clamp4(Number(settings.bloomRadius ?? 0.45), 0, 1);
+  bloomPass.threshold = clamp4(Number(settings.bloomThreshold ?? 0.82), 0, 1);
+  vignettePass.uniforms.darkness.value = clamp4(Number(settings.vignette ?? 0.22), 0, 1);
+  gradePass.uniforms.saturation.value = clamp4(Number(settings.saturation ?? 1), 0, 2);
+  gradePass.uniforms.contrast.value = clamp4(Number(settings.contrast ?? 1), 0.5, 1.5);
+  gradePass.uniforms.exposure.value = clamp4(Number(settings.exposure ?? 1), 0.5, 2);
+  gradePass.uniforms.temperature.value = clamp4(Number(settings.temperature ?? 0), -1, 1);
+  gradePass.uniforms.chromatic.value = clamp4(Number(settings.chromatic ?? 0), 0, 0.012);
+  gradePass.uniforms.grain.value = clamp4(Number(settings.grain ?? 0), 0, 0.15);
+  gradePass.uniforms.distortion.value = clamp4(Number(settings.distortion ?? 0), -0.25, 0.25);
+  gradePass.uniforms.focusBlur.value = clamp4(Number(settings.focusBlur ?? 0), 0, 0.08);
+  gradePass.uniforms.focusX.value = clamp4(Number(settings.focusX ?? 0.5), 0, 1);
+  gradePass.uniforms.focusY.value = clamp4(Number(settings.focusY ?? 0.5), 0, 1);
+  gradePass.uniforms.focusRange.value = clamp4(Number(settings.focusRange ?? 0.22), 0.05, 0.8);
+  gradePass.uniforms.flare.value = clamp4(Number(settings.flare ?? 0), 0, 2);
+  gradePass.uniforms.flareStretch.value = clamp4(Number(settings.flareStretch ?? 0.65), 0, 1);
+  gradePass.uniforms.flareGhosts.value = clamp4(Number(settings.flareGhosts ?? 0.35), 0, 1);
+  gradePass.uniforms.lensDirt.value = clamp4(Number(settings.lensDirt ?? 0), 0, 1);
+  gradePass.uniforms.opticalArtifacts.value = clamp4(Number(settings.opticalArtifacts ?? 0), 0, 1);
+  gradePass.uniforms.godRays.value = clamp4(Number(settings.godRays ?? 0), 0, 2);
+  gradePass.uniforms.godRaysX.value = clamp4(Number(settings.godRaysX ?? 0.5), 0, 1);
+  gradePass.uniforms.godRaysY.value = clamp4(Number(settings.godRaysY ?? 0.35), 0, 1);
+  gradePass.uniforms.godRaysDensity.value = clamp4(Number(settings.godRaysDensity ?? 0.65), 0, 1);
+  postQuality = clamp4(Number(settings.quality ?? 0.75), 0.5, 1);
   if (Array.isArray(settings.graph)) {
     const allowed = new Set(Object.keys(compositorPasses));
     compositorGraph.splice(0, compositorGraph.length, ...settings.graph.filter((node) => node && allowed.has(node.type)).slice(0, 3).map((node) => ({ id: String(node.id || "comp-" + crypto.randomUUID()), type: node.type, enabled: node.enabled !== false })));
@@ -32981,7 +33189,7 @@ for (const [id, apply] of [["bloomStrength", (v) => bloomPass.strength = v], ["b
   input.onchange = () => persistLocalProject();
 }
 document.querySelector("#postQuality").onchange = (e) => {
-  postQuality = clamp2(Number(e.target.value), 0.5, 1);
+  postQuality = clamp4(Number(e.target.value), 0.5, 1);
   resize();
   persistLocalProject();
 };
