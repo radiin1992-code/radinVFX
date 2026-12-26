@@ -28337,6 +28337,7 @@ function applyTriangleOverlay() {
   }
 }
 function rebuild() {
+  meshEditPickHandler = null;
   transform.detach();
   for (const v of visuals.values()) {
     scene.remove(v);
@@ -28403,6 +28404,7 @@ function pickViewport(e) {
   }
   choose(id);
 }
+var meshEditPickHandler = null;
 var pickStart = null;
 canvas.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || playMode) return;
@@ -28412,7 +28414,13 @@ canvas.addEventListener("pointerup", (e) => {
   if (!pickStart) return;
   const moved = Math.hypot(e.clientX - pickStart.x, e.clientY - pickStart.y);
   pickStart = null;
-  if (moved < 5 && !transformDragging) setTimeout(() => pickViewport(e), 0);
+  if (moved < 5 && !transformDragging) {
+    if (meshEditPickHandler) {
+      meshEditPickHandler(e);
+      return;
+    }
+    setTimeout(() => pickViewport(e), 0);
+  }
 });
 function renderTree() {
   const t = document.querySelector("#tree");
@@ -28454,6 +28462,33 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   section.append(note);
   const typeWrap = document.createElement("div");
   typeWrap.className = "field";
+  const typeLabel = document.createElement("label");
+  typeLabel.textContent = "Procedural shape";
+  const type = document.createElement("select");
+  window.RadinMesh.MESH_TYPES.forEach((v) => {
+    const option = document.createElement("option");
+    option.value = v;
+    option.textContent = v;
+    type.append(option);
+  });
+  type.value = props.proceduralType || (props.meshType && props.meshType !== "FileMesh" ? props.meshType : "Sphere");
+  typeWrap.append(typeLabel, type);
+  section.append(typeWrap);
+  const detailWrap = document.createElement("div");
+  detailWrap.className = "field";
+  const detailLabel = document.createElement("label");
+  detailLabel.textContent = "Mesh detail \xB7 6\u201364";
+  const detail = document.createElement("input");
+  detail.type = "range";
+  detail.min = "6";
+  detail.max = "64";
+  detail.step = "1";
+  detail.value = String(props.meshDetail || 24);
+  const detailValue = document.createElement("span");
+  detailValue.textContent = detail.value;
+  detail.oninput = () => detailValue.textContent = detail.value;
+  detailWrap.append(detailLabel, detail, detailValue);
+  section.append(detailWrap);
   const editBox = document.createElement("div");
   editBox.style.cssText = "padding:9px;border:1px solid #6b8eb7;border-radius:10px;background:#101b2c;margin:10px 0";
   const editHead = document.createElement("h3");
@@ -28512,22 +28547,100 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   const setVertexBtn = document.createElement("button");
   setVertexBtn.textContent = "Set Vertex Position";
   setVertexBtn.onclick = () => {
-    captureHistory();
-    const d = editData();
-    props.customMeshData = window.RadinMesh.setVertex(d, Number(vertexIndex.value), coordInputs.map((x) => Number(x.value) || 0));
-    rebuildAfterProperty2(o);
-    persistLocalProject();
+    try {
+      captureHistory();
+      props.customMeshData = window.RadinMesh.setVertex(editData(), Number(vertexIndex.value), coordInputs.map((x) => Number(x.value) || 0));
+      rebuildAfterProperty2(o);
+      persistLocalProject();
+    } catch (error) {
+      alert(error.message);
+    }
   };
   const moveVertexBtn = document.createElement("button");
   moveVertexBtn.textContent = "Move Vertex +0.1";
   moveVertexBtn.onclick = () => {
-    captureHistory();
-    props.customMeshData = window.RadinMesh.moveVertex(editData(), Number(vertexIndex.value), [0, 0.1, 0]);
-    rebuildAfterProperty2(o);
-    persistLocalProject();
+    try {
+      captureHistory();
+      props.customMeshData = window.RadinMesh.moveVertex(editData(), Number(vertexIndex.value), [0, 0.1, 0]);
+      rebuildAfterProperty2(o);
+      persistLocalProject();
+    } catch (error) {
+      alert(error.message);
+    }
   };
   vertexActions.append(setVertexBtn, moveVertexBtn);
   editBox.append(vertexActions);
+  const pickActions = document.createElement("div");
+  pickActions.className = "tools";
+  const pickVertex = document.createElement("button");
+  pickVertex.textContent = "Pick Vertex in Viewport";
+  pickVertex.onclick = () => {
+    try {
+      const d = editData(), root = visuals.get(o.id);
+      let mesh = null;
+      root?.traverse((n) => {
+        if (!mesh && n.isMesh) mesh = n;
+      });
+      if (!mesh) throw Error("Mesh geometry is not available");
+      let points = mesh.children.find((n) => n.userData?.rvMeshPickPoints);
+      if (!points) {
+        points = new Points(mesh.geometry, new PointsMaterial({ color: "#ffe66d", size: 0.11, sizeAttenuation: true, depthTest: false }));
+        points.userData.rvMeshPickPoints = true;
+        points.renderOrder = 999;
+        mesh.add(points);
+      }
+      meshEditPickHandler = (event) => {
+        const rect = canvas.getBoundingClientRect(), pointer = new Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), ray = new Raycaster();
+        ray.params.Points.threshold = 0.16;
+        ray.setFromCamera(pointer, camera);
+        const hit = ray.intersectObject(points, false)[0];
+        if (hit) {
+          vertexIndex.value = String(hit.index);
+          vertexIndex.dispatchEvent(new Event("change"));
+        }
+        return true;
+      };
+      pickVertex.textContent = "Picking Vertex \xB7 tap a point";
+      pickFace.textContent = "Pick Face";
+      stopPick.textContent = "Stop Picking";
+    } catch (error) {
+      alert(error.message);
+    }
+  };
+  pickActions.append(pickVertex);
+  const pickFace = document.createElement("button");
+  pickFace.textContent = "Pick Face in Viewport";
+  pickFace.onclick = () => {
+    const root = visuals.get(o.id);
+    let mesh = null;
+    root?.traverse((n) => {
+      if (!mesh && n.isMesh) mesh = n;
+    });
+    if (!mesh) {
+      alert("Mesh geometry is not available");
+      return;
+    }
+    meshEditPickHandler = (event) => {
+      const rect = canvas.getBoundingClientRect(), pointer = new Vector2((event.clientX - rect.left) / rect.width * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1), ray = new Raycaster();
+      ray.setFromCamera(pointer, camera);
+      const hit = ray.intersectObject(mesh, false)[0];
+      if (hit && Number.isInteger(hit.faceIndex)) faceIndex.value = String(hit.faceIndex);
+      return true;
+    };
+    pickFace.textContent = "Picking Face \xB7 tap a face";
+    pickVertex.textContent = "Pick Vertex";
+    stopPick.textContent = "Stop Picking";
+  };
+  pickActions.append(pickFace);
+  const stopPick = document.createElement("button");
+  stopPick.textContent = "Stop Picking";
+  stopPick.onclick = () => {
+    meshEditPickHandler = null;
+    pickVertex.textContent = "Pick Vertex in Viewport";
+    pickFace.textContent = "Pick Face in Viewport";
+  };
+  pickActions.append(stopPick);
+  editBox.append(pickActions);
   const faceRow = document.createElement("div");
   faceRow.className = "field";
   const faceLabel = document.createElement("label");
@@ -28595,33 +28708,6 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   };
   editBox.append(clearEdit);
   section.append(editBox);
-  const typeLabel = document.createElement("label");
-  typeLabel.textContent = "Procedural shape";
-  const type = document.createElement("select");
-  window.RadinMesh.MESH_TYPES.forEach((v) => {
-    const option = document.createElement("option");
-    option.value = v;
-    option.textContent = v;
-    type.append(option);
-  });
-  type.value = props.proceduralType || (props.meshType && props.meshType !== "FileMesh" ? props.meshType : "Sphere");
-  typeWrap.append(typeLabel, type);
-  section.append(typeWrap);
-  const detailWrap = document.createElement("div");
-  detailWrap.className = "field";
-  const detailLabel = document.createElement("label");
-  detailLabel.textContent = "Mesh detail \xB7 6\u201364";
-  const detail = document.createElement("input");
-  detail.type = "range";
-  detail.min = "6";
-  detail.max = "64";
-  detail.step = "1";
-  detail.value = String(props.meshDetail || 24);
-  const detailValue = document.createElement("span");
-  detailValue.textContent = detail.value;
-  detail.oninput = () => detailValue.textContent = detail.value;
-  detailWrap.append(detailLabel, detail, detailValue);
-  section.append(detailWrap);
   const strengthWrap = document.createElement("div");
   strengthWrap.className = "field";
   const strengthLabel = document.createElement("label");
@@ -28689,6 +28775,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   apply.onclick = () => {
     captureHistory();
     props.proceduralType = type.value;
+    delete props.customMeshData;
     props.meshDetail = Number(detail.value);
     props.arrayCount = clamp2(Math.round(Number(countInput.value) || 3), 2, 8);
     props.arraySpacing = clamp2(Number(spacingInput.value) || 1.25, 0.05, 20);
@@ -28706,6 +28793,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
       props.meshType = type.value;
       props.meshDetail = Number(detail.value);
       props.meshModifiers = props.meshModifiers || [];
+      delete props.customMeshData;
       props.meshModifiers.push({ type: kind, amount: Number(strength.value), count: clamp2(Number(countInput.value) || 3, 2, 8), spacing: Math.max(0.05, Number(spacingInput.value) || 1.25), brush: sculptToggle.checked, radius: clamp2(Number(meshBrushRadius.value) || 1.5, 0.05, 20), center: [0, 0, 0], seed: props.meshModifiers.length + 17 });
       props.arrayCount = Number(countInput.value);
       props.arraySpacing = Number(spacingInput.value);
@@ -28760,6 +28848,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   clear.onclick = () => {
     captureHistory();
     props.meshModifiers = [];
+    delete props.customMeshData;
     props.proceduralType = type.value;
     props.meshType = type.value;
     props.meshDetail = Number(detail.value);
@@ -28897,6 +28986,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     captureHistory();
     const mode = brushMode.value, map = { grab: "displace", pinch: "pinch", twist: "twist" };
     props.meshModifiers = props.meshModifiers || [];
+    delete props.customMeshData;
     props.meshModifiers.push({ type: map[mode] || mode, amount: Number(brushStrength.value), radius: Number(brushRadius.value), seed: props.meshModifiers.length + 37, brush: mode });
     props.sculptStrength = Number(brushStrength.value);
     props.sculptRadius = Number(brushRadius.value);
@@ -28906,8 +28996,8 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   const stats = document.createElement("p");
   stats.style.cssText = "font-size:10px;color:#8cebd0;margin:8px 0";
   try {
-    const data = window.RadinMesh.createMeshData(type.value, Number(detail.value), props.meshModifiers || []);
-    stats.textContent = data.vertexCount.toLocaleString() + " vertices \xB7 " + data.triangleCount.toLocaleString() + " triangles";
+    const data = props.customMeshData || window.RadinMesh.createMeshData(type.value, Number(detail.value), props.meshModifiers || []), meshStats = window.RadinMesh.meshStats(data);
+    stats.textContent = meshStats.vertices.toLocaleString() + " vertices \xB7 " + meshStats.edges.toLocaleString() + " edges \xB7 " + meshStats.faces.toLocaleString() + " faces \xB7 " + meshStats.triangles.toLocaleString() + " triangles";
   } catch {
     stats.textContent = "Mesh statistics unavailable";
   }
