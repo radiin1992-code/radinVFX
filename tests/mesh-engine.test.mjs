@@ -22,6 +22,28 @@ try {
  assert.equal(invalidReport.invalidIndices,1,"mesh validator reports invalid index count");
  const nonFiniteReport=M.validateMeshData({positions:[0,0,0,1,0,0,0,NaN,0],indices:[0,1,2]});
  assert.equal(nonFiniteReport.valid,false,"mesh validator rejects non-finite vertex data");
+
+ const editBase=M.createMeshData("Cube",12);
+ const stats=M.meshStats(editBase);
+ assert.equal(stats.vertices,editBase.vertexCount,"mesh stats count vertices");
+ assert.equal(stats.faces,editBase.triangleCount,"triangle mesh reports triangular faces");
+ assert.ok(stats.edges>0,"mesh stats count unique edges");
+ const moved=M.moveVertex(editBase,0,[.1,.2,.3]);
+ assert.notDeepEqual(moved.positions,editBase.positions,"vertex move changes real geometry");
+ const positioned=M.setVertex(editBase,0,[2,3,4]);
+ assert.deepEqual(positioned.positions.slice(0,3),[2,3,4],"vertex position can be set directly");
+ const extruded=M.extrudeFace(editBase,0,.2);
+ assert.equal(extruded.vertexCount,editBase.vertexCount+3,"face extrusion creates top vertices");
+ assert.equal(extruded.triangleCount,editBase.triangleCount+6,"face extrusion creates side topology");
+ const inset=M.insetFace(editBase,0,.25);
+ assert.equal(inset.vertexCount,editBase.vertexCount+3,"face inset creates inner vertices");
+ assert.equal(inset.triangleCount,editBase.triangleCount+6,"face inset creates ring topology");
+ const dissolved=M.dissolveFace(editBase,0);
+ assert.equal(dissolved.triangleCount,editBase.triangleCount-1,"face dissolve removes the selected face");
+ const triangulated=M.triangulate(editBase);
+ assert.deepEqual(triangulated.indices,editBase.indices,"triangulation preserves an already triangular index buffer");
+ assert.throws(()=>M.moveVertex(editBase,999,[0,0,0]),/out of range/,"invalid vertex selection is rejected");
+
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
