@@ -210,4 +210,5 @@
  #radinMobileNav{gap:1px!important;padding-left:4px!important;padding-right:4px!important}
  #radinMobileNav>button{font-size:8px!important;padding-left:0!important;padding-right:0!important}
 }
-\n/* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}\n
+
+/* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
