@@ -19,7 +19,7 @@
  header>strong{font-size:11px!important;letter-spacing:.07em;max-width:106px;overflow:hidden;white-space:nowrap}
  header>strong>span{width:27px!important;height:27px!important;border-radius:9px 3px 9px 3px!important;background:linear-gradient(140deg,#45e4dc,#9b83ff)!important;color:#071321!important}
  header b{color:var(--rv-cyan)!important}
- header .actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;justify-content:flex-start!important}
+ header .actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;justify-content:flex-end!important;margin-left:auto!important}
  header .actions::-webkit-scrollbar{display:none}
  header .actions button{flex:0 0 auto!important;min-height:35px!important;height:35px!important;padding:6px 10px!important;border-radius:10px 4px 10px 4px!important;font-size:10px!important}
  header #autosaveStatus{display:none!important}
@@ -63,7 +63,7 @@
  #creativeDock{display:none!important;position:fixed!important;z-index:190!important;left:6px!important;right:6px!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(64dvh,650px)!important;max-height:calc(100dvh - 130px)!important;margin:0!important;padding:0!important;overflow:hidden!important;flex-direction:column!important;border:1px solid #4a6d8b!important;border-radius:22px 7px 16px 7px!important;background:linear-gradient(150deg,#14263d,#091422)!important;box-shadow:0 22px 70px #000e!important}
  body.mobile-dock-open #creativeDock{display:flex!important;animation:rv-sheet-in .2s ease-out both}
  #creativeDock::before{content:"";width:38px;height:4px;border-radius:9px;background:#7893ad;align-self:center;flex:0 0 auto;margin:9px auto 4px}
- #creativeDock .dock-tabs{display:flex!important;flex:0 0 auto!important;gap:6px!important;padding:8px!important;overflow-x:auto!important;white-space:nowrap!important;border-bottom:1px solid #2c4560!important}
+ #creativeDock .dock-tabs{display:flex!important;flex:0 0 auto!important;gap:6px!important;padding:8px!important;overflow-x:auto!important;white-space:nowrap!important;justify-content:flex-end!important;border-bottom:1px solid #2c4560!important}
  #creativeDock .dock-tabs button{flex:0 0 auto!important;min-height:38px!important;border-radius:11px 4px 11px 4px!important;font-size:10px!important}
  #creativeDock .dock-tabs button.active{background:linear-gradient(120deg,#0d8996,#6455ba)!important;border-color:#66e8e0!important}
  #creativeDock .dock-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:10px!important;overscroll-behavior:contain!important}
@@ -210,3 +210,4 @@
  #radinMobileNav{gap:1px!important;padding-left:4px!important;padding-right:4px!important}
  #radinMobileNav>button{font-size:8px!important;padding-left:0!important;padding-right:0!important}
 }
+\n/* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}\n
