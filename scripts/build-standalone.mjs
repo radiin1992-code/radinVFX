@@ -49,6 +49,9 @@ assert.ok(html.includes('id="v"') && html.includes('id="lobby"') && html.include
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'Cloudflare MCP UI must be present');
 assert.ok(html.includes('radinvfx_rbxm_export') && html.includes('radinvfx_rbxl_export'), 'real Rust binary export adapter must be present');
 
+assert.ok(!html.includes('cdn.jsdelivr.net/npm/three') && !html.includes('type="importmap"'), 'standalone HTML must bundle Three.js locally without CDN/import-map startup dependencies');
+assert.ok(!/from\\s+[\"']https?:\\/\\//.test(bundledApp), 'bundled editor must not retain remote static module imports');
+
 const output = new URL('../index.html', import.meta.url);
 if (process.argv.includes('--check')) {
   const current = await fs.readFile(output, 'utf8');
