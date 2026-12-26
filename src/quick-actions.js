@@ -1,5 +1,8 @@
 (()=>{ 
  const $=s=>document.querySelector(s),nav=$('#radinMobileNav'),view=$('.view'),left=$('#left'),right=$('#right');
+ const mcpTop=$('#mcpTop'),cloudTop=$('#cloudTop');
+ if(mcpTop)mcpTop.addEventListener('click',()=>$('#mcp')?.click());
+ if(cloudTop)cloudTop.addEventListener('click',()=>$('#versionsBtn')?.click());
  if(!nav||!view||!left||!right)return;
  const closePanels=()=>{left.classList.remove('mobile-open');right.classList.remove('mobile-open');document.body.classList.remove('mobile-panel-open')};
  const openPanel=(panel)=>{const was=panel.classList.contains('mobile-open');closePanels();if(!was){panel.classList.add('mobile-open');document.body.classList.add('mobile-panel-open');panel.scrollTop=0;addPanelClose(panel)}};
