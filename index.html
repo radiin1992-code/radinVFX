@@ -255,7 +255,7 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
  header>strong{font-size:11px!important;letter-spacing:.07em;max-width:106px;overflow:hidden;white-space:nowrap}
  header>strong>span{width:27px!important;height:27px!important;border-radius:9px 3px 9px 3px!important;background:linear-gradient(140deg,#45e4dc,#9b83ff)!important;color:#071321!important}
  header b{color:var(--rv-cyan)!important}
- header .actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;justify-content:flex-start!important}
+ header .actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;max-width:none!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important;justify-content:flex-end!important;margin-left:auto!important}
  header .actions::-webkit-scrollbar{display:none}
  header .actions button{flex:0 0 auto!important;min-height:35px!important;height:35px!important;padding:6px 10px!important;border-radius:10px 4px 10px 4px!important;font-size:10px!important}
  header #autosaveStatus{display:none!important}
@@ -299,7 +299,7 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
  #creativeDock{display:none!important;position:fixed!important;z-index:190!important;left:6px!important;right:6px!important;bottom:calc(80px + env(safe-area-inset-bottom))!important;width:auto!important;height:min(64dvh,650px)!important;max-height:calc(100dvh - 130px)!important;margin:0!important;padding:0!important;overflow:hidden!important;flex-direction:column!important;border:1px solid #4a6d8b!important;border-radius:22px 7px 16px 7px!important;background:linear-gradient(150deg,#14263d,#091422)!important;box-shadow:0 22px 70px #000e!important}
  body.mobile-dock-open #creativeDock{display:flex!important;animation:rv-sheet-in .2s ease-out both}
  #creativeDock::before{content:"";width:38px;height:4px;border-radius:9px;background:#7893ad;align-self:center;flex:0 0 auto;margin:9px auto 4px}
- #creativeDock .dock-tabs{display:flex!important;flex:0 0 auto!important;gap:6px!important;padding:8px!important;overflow-x:auto!important;white-space:nowrap!important;border-bottom:1px solid #2c4560!important}
+ #creativeDock .dock-tabs{display:flex!important;flex:0 0 auto!important;gap:6px!important;padding:8px!important;overflow-x:auto!important;white-space:nowrap!important;justify-content:flex-end!important;border-bottom:1px solid #2c4560!important}
  #creativeDock .dock-tabs button{flex:0 0 auto!important;min-height:38px!important;border-radius:11px 4px 11px 4px!important;font-size:10px!important}
  #creativeDock .dock-tabs button.active{background:linear-gradient(120deg,#0d8996,#6455ba)!important;border-color:#66e8e0!important}
  #creativeDock .dock-content{flex:1 1 auto!important;min-height:0!important;overflow:auto!important;padding:10px!important;overscroll-behavior:contain!important}
@@ -430,6 +430,24 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
  .toolbar button{padding-left:7px!important;padding-right:7px!important}
  .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+
+/* Mobile alignment + Blender-style editing controls */
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){
+ #radinMobileNav{display:flex!important;width:100%!important;left:0!important;right:0!important;justify-content:space-between!important;gap:3px!important;padding-left:8px!important;padding-right:8px!important}
+ #radinMobileNav>button{flex:1 1 0!important;min-width:0!important;max-width:none!important;margin:0!important}
+ header .actions{justify-content:flex-end!important}
+ header .actions #backLobby{order:20!important;margin-left:auto!important;background:linear-gradient(120deg,#21435a,#29345a)!important;border-color:#5b9eb1!important}
+ .toolbar{justify-content:flex-start!important;align-content:center!important}
+ .toolbar button{flex:0 0 auto!important}
+ .toolbar #triangleToggle.tool-active,.toolbar #autoKeyToggle.tool-active{background:linear-gradient(120deg,#0d8996,#6455ba)!important;border-color:#66e8e0!important}
+}
+@media (max-width:390px) and (orientation:portrait){
+ #radinMobileNav{gap:1px!important;padding-left:4px!important;padding-right:4px!important}
+ #radinMobileNav>button{font-size:8px!important;padding-left:0!important;padding-right:0!important}
+}
+
+/* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
 
 </style><style data-bundled-from="styles/visual-overhaul.css">
 /* RADINVFX — ATELIER / complete visual identity replacement
@@ -1123,6 +1141,20 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 .lobby-projects{flex:0 0 auto!important}
 .lobby-bottom{flex:0 0 auto!important}
 
+
+/* RADINVFX EDITOR ALIGNMENT / TRIANGLE + KEYFRAME TOOLS */
+#backLobby{border-color:#5a9aaf;background:linear-gradient(135deg,#21475d,#29335a);color:#effcff}
+#triangleToggle,#autoKeyToggle,#addKeyframeNow{border:1px solid #55728b;background:linear-gradient(180deg,#263f55,#142638);color:#e8f7ff;box-shadow:0 3px 0 #050d16}
+#triangleToggle.tool-active,#autoKeyToggle.tool-active{background:linear-gradient(180deg,#43c9b8,#218b85);color:#061b20;border-color:#8bfff0}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ #radinMobileNav{justify-content:space-between!important;gap:3px!important;width:100%!important}
+ #radinMobileNav>button{flex:1 1 0!important;min-width:0!important;max-width:none!important}
+ header .actions{justify-content:flex-end!important}
+ header .actions #backLobby{margin-left:auto!important;flex:0 0 auto!important}
+ .toolbar{justify-content:flex-start!important;max-width:calc(100vw - 12px)!important}
+ .toolbar #triangleToggle,.toolbar #autoKeyToggle,.toolbar #addKeyframeNow{flex:0 0 auto!important}
+}
+
 </style>
 
 </head><body>
@@ -1180,9 +1212,9 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   </section>
   <div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span class="lobby-bottom-center"><i></i> BUILT FOR CREATORS · OPTIMIZED FOR MOBILE</span><span>VFX WORKSPACE <b> / </b> 0.3</span></div>
 </div>
-<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Roblox Export</button></div></header>
+<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Roblox Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
+<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
@@ -1261,12 +1293,12 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 <div class="field"><label for="reflectionResolution">Probe resolution</label><select id="reflectionResolution"><option value="64" selected>Mobile · 64</option><option value="128">Balanced · 128</option><option value="256">High · 256</option></select></div>
 <button id="captureReflectionProbe" class="secondary" type="button">Capture live scene reflections</button><button id="captureSelectedReflectionProbe" class="secondary" type="button">Capture around selected object</button>
 <p id="reflectionStatus" style="font-size:9px;color:#93b8c8">Procedural studio fallback · live probe not captured</p>
-<div class="field"><label for="ambientFill">Ambient fill · <span id="ambientFillValue">100%</span></label><input id="ambientFill" type="range" min="0" max="2" step=".01" value="1"></div>
+<div class="field"><label for="keyLightIntensity">Key light intensity · <span id="keyLightIntensityValue">2.50</span></label><input id="keyLightIntensity" type="range" min="0" max="8" step=".05" value="2.5"></div><div class="field"><label for="ambientFill">Ambient fill · <span id="ambientFillValue">100%</span></label><input id="ambientFill" type="range" min="0" max="2" step=".01" value="1"></div>
 <div class="field"><label for="shadowSoftness">Shadow softness · <span id="shadowSoftnessValue">4</span></label><input id="shadowSoftness" type="range" min="1" max="12" step=".5" value="4"></div>
 <div class="field"><label for="shadowBias">Shadow bias</label><input id="shadowBias" type="range" min="-.01" max=".01" step=".0001" value="-.0005"></div>
 <div class="field"><label for="shadowNormalBias">Normal bias</label><input id="shadowNormalBias" type="range" min="0" max=".1" step=".001" value=".02"></div>
 <p id="atmosphereStatus" style="font-size:9px;color:#93b8c8;margin:6px 0 0">Atmosphere disabled · viewport clear</p></section>
-<h3>Animation timeline</h3><div id="animationWorkspace" class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">＋ Keyframe</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button><button id="deleteTimelineKey">Delete selected</button><button id="reverseTimeline">Reverse</button><button id="bakeTimeline">Bake frames</button><button id="exportTimeline">Export</button><button id="importTimeline">Import</button><input id="importTimelineFile" type="file" accept=".json,application/json" hidden></div>
+<h3>Animation timeline</h3><div id="animationWorkspace" class="timelineBox"><div style="display:flex;justify-content:space-between;font-size:11px;color:#c6bdd9"><span>Time</span><strong id="timeLabel">0.00s</strong></div><input id="timeScrub" type="range" min="0" max="10" step=".01" value="0"><div class="timelineBtns"><button id="addKey" class="primary">◆ Add Keypoint</button><button id="playTimeline">▶ Play</button><button id="clearKeys">Clear keys</button><button id="deleteTimelineKey">Delete selected</button><button id="reverseTimeline">Reverse</button><button id="bakeTimeline">Bake frames</button><button id="exportTimeline">Export</button><button id="importTimeline">Import</button><input id="importTimelineFile" type="file" accept=".json,application/json" hidden></div>
 <div class="char-anim-grid"><label>Duration s <input id="timelineDuration" type="number" min=".1" max="3600" step=".1" value="10"></label><label>FPS <select id="timelineFps"><option>12</option><option>24</option><option selected>30</option><option>60</option><option>120</option></select></label></div>
 <div class="char-anim-grid"><label>Playback × <input id="timelineSpeed" type="number" min=".05" max="8" step=".05" value="1"></label><label>Loop mode <select id="timelineLoop"><option value="once">Once</option><option value="loop" selected>Loop</option><option value="pingpong">Ping-pong</option></select></label></div>
 <div class="field"><label>New key easing</label><select id="timelineEasing"><option value="linear">Linear</option><option value="smooth" selected>Smooth</option><option value="in">Ease In</option><option value="out">Ease Out</option><option value="in_out">Ease In-Out</option><option value="sine">Sine</option><option value="cubic">Cubic</option><option value="step">Hold / Step</option><option value="back">Back</option><option value="bounce">Bounce</option><option value="expo">Exponential</option><option value="circ">Circular</option><option value="quart">Quartic</option><option value="quint">Quintic</option><option value="quint_in_out">Quintic In-Out</option><option value="sine_in_out">Sine In-Out</option><option value="elastic">Elastic</option></select></div>
@@ -1295,7 +1327,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  <div id="channelCurveStatus" class="status">Each channel keeps its own easing handles between keyframes.</div>
 </section>
 <label class="char-loop"><input id="timelineAutoKey" type="checkbox"> Auto-key after gizmo edits</label><div id="timelineStatus" style="font-size:10px;color:#9eabc2;margin:5px 0">TIMELINE READY</div>
-<div id="keyList" class="keyList">Select an object to animate.</div><div class="tools"><button id="timelineDuplicateKey">Duplicate selected key</button><button id="timelineSelectFirst">Select first key</button></div></div>
+<div class="field"><label>ANIMATION KEYPOINTS · TRANSFORM / COLOR / TRANSPARENCY</label></div><div id="keyList" class="keyList">Select an object to animate.</div><div class="tools"><button id="timelineDuplicateKey">Duplicate selected key</button><button id="timelineSelectFirst">Select first key</button></div></div>
 <h3>Character Animation Editor</h3>
 <section id="characterAnimator" class="char-anim">
  <div class="char-anim-head"><input id="charClipName" value="My Character Animation" maxlength="48" aria-label="Animation name"><span id="charAnimStatus">LOCAL DRAFT</span></div>
@@ -26206,6 +26238,7 @@ var dayCycleTime = 12;
 var dayCycleSpeed = 2;
 var dayCycleSun = 2.5;
 var ambientFill = 1;
+var keyLightIntensity = 2.5;
 var reflectionEnabled = true;
 var reflectionIntensity = 1;
 var shadowSoftness = 4;
@@ -26470,7 +26503,13 @@ function rebuildCompositorGraph() {
     pass.enabled = true;
   });
 }
+function sanitizeCompositorGraph(nodes) {
+  const safe = Array.isArray(nodes) ? nodes.filter((node) => node && typeof node === "object" && !Array.isArray(node) && typeof node.type === "string").map((node) => ({ ...node, enabled: node.enabled !== false })) : [];
+  compositorGraph.splice(0, compositorGraph.length, ...safe);
+  return compositorGraph;
+}
 function renderCompositorGraph() {
+  sanitizeCompositorGraph(compositorGraph);
   const host = document.querySelector("#compositorGraphNodes");
   if (!host) return;
   host.replaceChildren();
@@ -26682,6 +26721,7 @@ var particleSystems = /* @__PURE__ */ new Map();
 var tracks = {};
 var undoStack = [];
 var redoStack = [];
+var triangleOverlayEnabled = false;
 var selected = null;
 var preview = false;
 var lastTime = 0;
@@ -28269,6 +28309,22 @@ function applyRemoteScene(remote) {
   if (activeObject) attachTransform(activeObject);
   else transform.detach();
 }
+function applyTriangleOverlay() {
+  for (const root of visuals.values()) root.traverse((mesh) => {
+    if (!mesh.isMesh || !mesh.material) return;
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    for (const material of materials) {
+      if (!material.userData) material.userData = {};
+      if (material.userData.rvBaseWireframe === void 0) material.userData.rvBaseWireframe = !!material.wireframe;
+      material.wireframe = triangleOverlayEnabled || material.userData.rvBaseWireframe;
+    }
+  });
+  const button = document.querySelector("#triangleToggle");
+  if (button) {
+    button.textContent = "Triangles: " + (triangleOverlayEnabled ? "ON" : "OFF");
+    button.classList.toggle("tool-active", triangleOverlayEnabled);
+  }
+}
 function rebuild() {
   transform.detach();
   for (const v of visuals.values()) {
@@ -28282,6 +28338,7 @@ function rebuild() {
     visuals.set(o.id, m);
     scene.add(m);
   });
+  applyTriangleOverlay();
   renderTree();
   const active = objects.find((o) => o.id === selected);
   if (active) attachTransform(active);
@@ -29538,11 +29595,17 @@ function graphHasPath(links, start, target) {
   }
   return false;
 }
+function safeGraphNodes(nodes) {
+  return Array.isArray(nodes) ? nodes.filter((n) => n && typeof n === "object" && !Array.isArray(n) && typeof n.type === "string").map((n) => ({ ...n, enabled: n.enabled !== false, properties: n.properties && typeof n.properties === "object" && !Array.isArray(n.properties) ? n.properties : {} })) : [];
+}
 function orderedGraph(nodes, links = []) {
-  return window.RadinCore.orderedGraph(nodes, links);
+  const safeNodes = safeGraphNodes(nodes).filter((n) => typeof n.id === "string");
+  const ids = new Set(safeNodes.map((n) => n.id));
+  const safeLinks = Array.isArray(links) ? links.filter((l) => l && typeof l === "object" && ids.has(l.from) && ids.has(l.to)) : [];
+  const ordered = window.RadinCore.orderedGraph(safeNodes, safeLinks);
+  return safeGraphNodes(ordered);
 }
 function renderGraph() {
-  var _a, _b;
   const host = document.querySelector("#graphPanel");
   if (!host) return;
   host.innerHTML = "";
@@ -29551,8 +29614,8 @@ function renderGraph() {
     host.innerHTML = '<p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p>';
     return;
   }
-  (_a = o.properties).graph ?? (_a.graph = []);
-  (_b = o.properties).links ?? (_b.links = []);
+  o.properties.graph = Array.isArray(o.properties.graph) ? o.properties.graph.filter((node) => node && typeof node === "object" && typeof node.type === "string").map((node) => ({ ...node, enabled: node.enabled !== false, properties: node.properties && typeof node.properties === "object" ? node.properties : {} })) : [];
+  o.properties.links = Array.isArray(o.properties.links) ? o.properties.links.filter((link) => link && typeof link === "object" && o.properties.graph.some((node) => node.id === link.from) && o.properties.graph.some((node) => node.id === link.to)) : [];
   const tools = document.createElement("div");
   tools.className = "graphTools";
   [["Force", "\uFF0B Force"], ["Gravity", "\uFF0B Gravity"], ["Spring", "\uFF0B Spring Constraint"], ["PlaneCollision", "\uFF0B Plane Collision"], ["SineForce", "\uFF0B Oscillating Force"], ["VelocityOverLife", "\uFF0B Velocity over life"], ["RotationOverLife", "\uFF0B Rotation over life"], ["Turbulence", "\uFF0B Turbulence"], ["VelocityScale", "\uFF0B Speed"], ["Drag", "\uFF0B Drag"], ["Attractor", "\uFF0B Attractor"], ["Repulsor", "\uFF0B Repulsor"], ["RadialForce", "\uFF0B Radial Force"], ["Vortex", "\uFF0B Vortex"], ["Tornado", "\uFF0B Tornado"], ["Dampen", "\uFF0B Dampen"], ["SpeedLimit", "\uFF0B Speed Limit"], ["Noise", "\uFF0B Noise"], ["CurlNoise", "\uFF0B Curl noise"], ["Wind", "\uFF0B Wind"], ["Orbit", "\uFF0B Orbit"], ["Collision", "\uFF0B Ground bounce"], ["ColorOverLife", "\uFF0B Color over life"], ["SizeOverLife", "\uFF0B Size over life"], ["AlphaOverLife", "\uFF0B Alpha over life"]].forEach(([type, label]) => {
@@ -29576,7 +29639,7 @@ function renderGraph() {
   output.style.cssText = "text-align:center;color:#a78bfa;font-size:10px;margin:8px 0";
   output.textContent = graphPendingFrom ? "Choose a node input to connect" : "EMITTER OUTPUT \xB7 connect node ports";
   host.append(output);
-  o.properties.graph.forEach((node, index) => {
+  o.properties.graph.filter((node) => node && typeof node === "object").forEach((node, index) => {
     const box = document.createElement("div");
     box.className = "graphNode";
     const title = document.createElement("strong");
@@ -29590,6 +29653,7 @@ function renderGraph() {
     toggle.onchange = () => {
       captureHistory();
       node.enabled = toggle.checked;
+      persistLocalProject();
     };
     enabled.append(toggle);
     box.append(enabled);
@@ -29696,7 +29760,7 @@ function rebuildAfterProperty(o) {
 }
 document.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => add(b.dataset.add));
 function projectData() {
-  return { format: "radinVFX", version: 4, createdWith: "radinVFX Studio", objects, tracks, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps")?.value) || 30, playbackSpeed: timelineSpeed, loopMode: timelineLoopMode, atmosphere: { enabled: atmosphereEnabled, color: atmosphereColor, density: atmosphereDensity, scatter: atmosphereScatter, heightEnabled: heightFogEnabled, height: heightFogHeight, thickness: heightFogThickness, layerOpacity: heightFogOpacity, layers: heightFogLayers, wind: heightFogWind, weatherEnabled, weatherMode, clouds: weatherClouds, intensity: weatherIntensity, weatherWind, particleCount: weatherParticleCount, dayCycleEnabled, dayCycleTime, dayCycleSpeed, dayCycleSun, ambientFill, reflectionEnabled, reflectionIntensity, reflectionProbeResolution, shadowSoftness, shadowBias, shadowNormalBias, dynamicShadowsEnabled, shadowQuality, volumetricEnabled, volumetricIntensity }, compositor: { enabled: postProcessingEnabled, graph: compositorGraph, bloomStrength: bloomPass.strength, bloomRadius: bloomPass.radius, bloomThreshold: bloomPass.threshold, vignette: vignettePass.uniforms.darkness.value, saturation: gradePass.uniforms.saturation.value, contrast: gradePass.uniforms.contrast.value, exposure: gradePass.uniforms.exposure.value, temperature: gradePass.uniforms.temperature.value, chromatic: gradePass.uniforms.chromatic.value, grain: gradePass.uniforms.grain.value, distortion: gradePass.uniforms.distortion.value, focusBlur: gradePass.uniforms.focusBlur.value, focusX: gradePass.uniforms.focusX.value, focusY: gradePass.uniforms.focusY.value, focusRange: gradePass.uniforms.focusRange.value, flare: gradePass.uniforms.flare.value, flareStretch: gradePass.uniforms.flareStretch.value, flareGhosts: gradePass.uniforms.flareGhosts.value, lensDirt: gradePass.uniforms.lensDirt.value, opticalArtifacts: gradePass.uniforms.opticalArtifacts.value, godRays: gradePass.uniforms.godRays.value, godRaysX: gradePass.uniforms.godRaysX.value, godRaysY: gradePass.uniforms.godRaysY.value, godRaysDensity: gradePass.uniforms.godRaysDensity.value, quality: postQuality } };
+  return { format: "radinVFX", version: 5, createdWith: "radinVFX Studio", viewport: { triangles: triangleOverlayEnabled }, autoKeyEnabled, objects, tracks, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps")?.value) || 30, playbackSpeed: timelineSpeed, loopMode: timelineLoopMode, atmosphere: { enabled: atmosphereEnabled, color: atmosphereColor, density: atmosphereDensity, scatter: atmosphereScatter, heightEnabled: heightFogEnabled, height: heightFogHeight, thickness: heightFogThickness, layerOpacity: heightFogOpacity, layers: heightFogLayers, wind: heightFogWind, weatherEnabled, weatherMode, clouds: weatherClouds, intensity: weatherIntensity, weatherWind, particleCount: weatherParticleCount, dayCycleEnabled, dayCycleTime, dayCycleSpeed, dayCycleSun, ambientFill, keyLightIntensity, reflectionEnabled, reflectionIntensity, reflectionProbeResolution, shadowSoftness, shadowBias, shadowNormalBias, dynamicShadowsEnabled, shadowQuality, volumetricEnabled, volumetricIntensity }, compositor: { enabled: postProcessingEnabled, graph: compositorGraph, bloomStrength: bloomPass.strength, bloomRadius: bloomPass.radius, bloomThreshold: bloomPass.threshold, vignette: vignettePass.uniforms.darkness.value, saturation: gradePass.uniforms.saturation.value, contrast: gradePass.uniforms.contrast.value, exposure: gradePass.uniforms.exposure.value, temperature: gradePass.uniforms.temperature.value, chromatic: gradePass.uniforms.chromatic.value, grain: gradePass.uniforms.grain.value, distortion: gradePass.uniforms.distortion.value, focusBlur: gradePass.uniforms.focusBlur.value, focusX: gradePass.uniforms.focusX.value, focusY: gradePass.uniforms.focusY.value, focusRange: gradePass.uniforms.focusRange.value, flare: gradePass.uniforms.flare.value, flareStretch: gradePass.uniforms.flareStretch.value, flareGhosts: gradePass.uniforms.flareGhosts.value, lensDirt: gradePass.uniforms.lensDirt.value, opticalArtifacts: gradePass.uniforms.opticalArtifacts.value, godRays: gradePass.uniforms.godRays.value, godRaysX: gradePass.uniforms.godRaysX.value, godRaysY: gradePass.uniforms.godRaysY.value, godRaysDensity: gradePass.uniforms.godRaysDensity.value, quality: postQuality } };
 }
 function captureHistory() {
   if (historyRestoring) return;
@@ -29894,7 +29958,7 @@ function attachmentXml(o, referent, position = o.position || [0, 0, 0], rotation
   return '<Item class="Attachment" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(position, rotation) + "</Properties></Item>";
 }
 function emitterXml(o) {
-  const p = o.properties || {}, nodes = p.graph || [], colorNode = nodes.find((n) => n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp2(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp2(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp2(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp2(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp2(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp2(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp2(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp2(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp2(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
+  const p = o.properties || {}, nodes = safeGraphNodes(p.graph), colorNode = nodes.find((n) => n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp2(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp2(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp2(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp2(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp2(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp2(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp2(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp2(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp2(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
   return '<Item class="ParticleEmitter" referent="RBX_' + crypto.randomUUID().replace(/-/g, "") + '"><Properties>' + props + "</Properties></Item>";
 }
 function beamTrailXml(o, attachmentRefs) {
@@ -29935,7 +29999,9 @@ function validateScene() {
         for (const l of p.links) if (!l || !Array.isArray(p.graph) || !p.graph.some((n) => n.id === l.from) || !p.graph.some((n) => n.id === l.to)) errors.push(label + ": invalid graph link");
       }
       if (Array.isArray(p.graph)) {
-        const graphIssues = window.RadinCore.validateGraph(p.graph, p.links || []);
+        const cleanNodes = safeGraphNodes(p.graph), cleanIds = new Set(cleanNodes.map((n) => n.id));
+        const cleanLinks = Array.isArray(p.links) ? p.links.filter((l) => l && typeof l === "object" && cleanIds.has(l.from) && cleanIds.has(l.to)) : [];
+        const graphIssues = window.RadinCore.validateGraph(cleanNodes, cleanLinks);
         for (const issue of graphIssues) errors.push(label + ": " + issue);
       }
     }
@@ -29962,7 +30028,7 @@ function validateScene() {
       if (p.range !== void 0 && Number(p.range) < 0) errors.push(label + ": light range cannot be negative");
       if (p.angle !== void 0 && (Number(p.angle) < 0 || Number(p.angle) > 180)) errors.push(label + ": light angle must be between 0 and 180");
     }
-    if (o.className === "ParticleEmitter" && !(o.properties?.graph || []).some((n) => n.type === "ColorOverLife" || n.type === "SizeOverLife")) {
+    if (o.className === "ParticleEmitter" && !safeGraphNodes(o.properties?.graph).some((n) => n.type === "ColorOverLife" || n.type === "SizeOverLife")) {
     }
   }
   return { valid: errors.length === 0, errors, warnings, objects: objects.length, exportable: objects.filter((o) => ["Part", "MeshPart", "SpecialMesh", "ParticleEmitter", "Attachment", "Beam", "Trail", "PointLight", "SpotLight", "SurfaceLight"].includes(o.className)).length };
@@ -30179,8 +30245,12 @@ if (activeProjectName) {
 function closeNewProject() {
   newProjectModal.classList.remove("open");
 }
-function createNewProject() {
+async function createNewProject() {
   persistLocalProject();
+  try {
+    await pendingProjectWrite;
+  } catch {
+  }
   activeProjectId = crypto.randomUUID();
   hasProjectSession = true;
   try {
@@ -30233,6 +30303,85 @@ document.querySelector("#createNewProject").onclick = createNewProject;
 newProjectModal.addEventListener("click", (event) => {
   if (event.target === newProjectModal) closeNewProject();
 });
+var PROJECT_DB_NAME = "radinvfx-project-library";
+var PROJECT_DB_VERSION = 1;
+function openProjectDatabase() {
+  return new Promise((resolve, reject) => {
+    if (!("indexedDB" in window)) {
+      reject(new Error("IndexedDB unavailable"));
+      return;
+    }
+    const request = indexedDB.open(PROJECT_DB_NAME, PROJECT_DB_VERSION);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects", { keyPath: "id" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
+  });
+}
+async function saveProjectRecordToDB(record) {
+  const db = await openProjectDatabase();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("projects", "readwrite");
+    tx.objectStore("projects").put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("IndexedDB save failed"));
+    tx.onabort = () => reject(tx.error || new Error("IndexedDB save aborted"));
+  });
+  db.close();
+}
+async function readProjectRecordsFromDB() {
+  const db = await openProjectDatabase();
+  const records = await new Promise((resolve, reject) => {
+    const tx = db.transaction("projects", "readonly"), request = tx.objectStore("projects").getAll();
+    request.onsuccess = () => resolve(Array.isArray(request.result) ? request.result : []);
+    request.onerror = () => reject(request.error || new Error("IndexedDB read failed"));
+  });
+  db.close();
+  return records;
+}
+async function hydrateProjectLibraryFromDB() {
+  try {
+    const stored = await readProjectRecordsFromDB();
+    let changed = false;
+    for (const record of stored) {
+      if (!record?.id || !record.data) continue;
+      const index = projectRecords.findIndex((item) => item.id === record.id);
+      if (index < 0) {
+        projectRecords.push(record);
+        changed = true;
+      } else if ((record.updatedAt || 0) > (projectRecords[index].updatedAt || 0)) {
+        projectRecords[index] = record;
+        changed = true;
+      }
+    }
+    if (changed) {
+      projectRecords.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+      if (!activeProjectId || !projectRecords.some((record) => record.id === activeProjectId)) activeProjectId = projectRecords[0]?.id || "";
+      if (activeProjectId) {
+        const current = projectRecords.find((record) => record.id === activeProjectId);
+        if (current) {
+          hasProjectSession = true;
+          loadProjectDataIntoEditor(current.data);
+          try {
+            localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
+            localStorage.setItem("radinvfx-project-name", current.name || "Untitled Project");
+          } catch {
+          }
+          const title = document.querySelector("#activeProjectName");
+          if (title) title.textContent = current.name || "UNTITLED PROJECT";
+        }
+      }
+      writeProjectRecords();
+      renderProjectCards();
+      const state = document.querySelector("#lobbySavedState");
+      if (state) state.textContent = projectRecords.length + " SAVED PROJECTS \xB7 DEVICE BACKUP RESTORED";
+    }
+  } catch (error) {
+    console.warn("IndexedDB project recovery skipped", error);
+  }
+}
 var PROJECTS_KEY = "radinvfx-projects-v1";
 var ACTIVE_PROJECT_KEY = "radinvfx-active-project-id";
 var projectRecords = [];
@@ -30251,9 +30400,16 @@ function writeProjectRecords() {
     localStorage.setItem(PROJECTS_KEY, JSON.stringify(projectRecords));
     return true;
   } catch (error) {
-    const status = document.querySelector("#autosaveStatus");
-    if (status) status.textContent = "Project list save failed \xB7 storage full";
-    return false;
+    try {
+      const compact = projectRecords.map((record) => ({ ...record, thumbnail: "" }));
+      localStorage.setItem(PROJECTS_KEY, JSON.stringify(compact));
+      projectRecords = compact;
+      return true;
+    } catch (second) {
+      const status = document.querySelector("#autosaveStatus");
+      if (status) status.textContent = "Local storage full \xB7 device backup is being used";
+      return false;
+    }
   }
 }
 function projectTitle() {
@@ -30270,7 +30426,7 @@ function captureProjectThumbnail() {
     ctx.fillStyle = "#0a1422";
     ctx.fillRect(0, 0, thumb.width, thumb.height);
     ctx.drawImage(canvas, 0, 0, thumb.width, thumb.height);
-    return thumb.toDataURL("image/jpeg", 0.42);
+    return thumb.toDataURL("image/jpeg", 0.28);
   } catch (error) {
     console.warn("Project preview capture skipped", error);
     return "";
@@ -30337,35 +30493,65 @@ function updateActiveProjectPreview() {
   const detail = document.querySelector('.lobby-project-card[data-project-id="' + activeProjectId + '"] .lobby-project-meta small');
   if (detail) detail.textContent = (objects.length || 0) + " OBJECTS \xB7 " + new Date(record.updatedAt).toLocaleString();
 }
+var pendingProjectWrite = Promise.resolve();
+var projectSaveRevision = 0;
 function persistLocalProject() {
   try {
-    const data = projectData();
+    const data = JSON.parse(JSON.stringify(projectData()));
     if (!activeProjectId && !hasProjectSession && !objects.length && !Object.keys(tracks).length) return true;
     const serialized = JSON.stringify(data);
-    localStorage.setItem("radinvfx-project", serialized);
     if (!activeProjectId) activeProjectId = crypto.randomUUID();
     hasProjectSession = true;
+    const now2 = Date.now();
     let record = projectRecords.find((p) => p.id === activeProjectId);
     if (!record) {
-      record = { id: activeProjectId, name: projectTitle(), createdAt: Date.now(), updatedAt: Date.now(), thumbnail: "", data };
+      record = { id: activeProjectId, name: projectTitle(), createdAt: now2, updatedAt: now2, thumbnail: "", data };
       projectRecords.push(record);
     }
     record.name = projectTitle();
     record.data = data;
-    record.updatedAt = Date.now();
-    localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
-    writeProjectRecords();
-    const s = document.querySelector("#autosaveStatus");
-    if (s) s.textContent = "Autosaved \xB7 " + (/* @__PURE__ */ new Date()).toLocaleTimeString();
+    record.updatedAt = now2;
+    const writeRevision = ++projectSaveRevision;
+    try {
+      localStorage.setItem("radinvfx-project", serialized);
+      localStorage.setItem(ACTIVE_PROJECT_KEY, activeProjectId);
+    } catch (storageError) {
+      console.warn("Local project cache unavailable; IndexedDB backup will be used", storageError);
+    }
+    const localIndexSaved = writeProjectRecords();
+    const dbSnapshot = JSON.parse(JSON.stringify(record));
+    pendingProjectWrite = pendingProjectWrite.catch(() => {
+    }).then(() => saveProjectRecordToDB(dbSnapshot)).then(() => {
+      const status2 = document.querySelector("#autosaveStatus");
+      if (status2 && writeRevision === projectSaveRevision) status2.textContent = "Saved to device \xB7 " + (/* @__PURE__ */ new Date()).toLocaleTimeString();
+    }).catch((error) => {
+      console.warn("IndexedDB project backup failed", error);
+      const status2 = document.querySelector("#autosaveStatus");
+      if (status2 && writeRevision === projectSaveRevision) status2.textContent = localIndexSaved ? "Saved locally \xB7 device backup unavailable" : "SAVE FAILED \xB7 export a JSON backup";
+    });
+    const status = document.querySelector("#autosaveStatus");
+    if (status) status.textContent = localIndexSaved ? "Autosaved \xB7 " + (/* @__PURE__ */ new Date()).toLocaleTimeString() : "Saving device backup\u2026";
     return true;
   } catch (e) {
-    const s = document.querySelector("#autosaveStatus");
-    if (s) s.textContent = "Save failed \xB7 storage full";
+    const status = document.querySelector("#autosaveStatus");
+    if (status) status.textContent = "Save failed \xB7 " + (e?.message || "unknown error");
     return false;
   }
 }
 function loadProjectDataIntoEditor(saved) {
-  objects.splice(0, objects.length, ...saved?.objects || []);
+  saved = saved && typeof saved === "object" ? saved : {};
+  saved.objects = Array.isArray(saved.objects) ? saved.objects.filter((o) => o && typeof o === "object" && !Array.isArray(o)).map((o) => ({ ...o, properties: o.properties && typeof o.properties === "object" && !Array.isArray(o.properties) ? o.properties : {}, position: Array.isArray(o.position) ? o.position : [0, 1, 0], rotation: Array.isArray(o.rotation) ? o.rotation : [0, 0, 0], size: Array.isArray(o.size) ? o.size : [1, 1, 1] })) : [];
+  saved.tracks = saved.tracks && typeof saved.tracks === "object" ? saved.tracks : {};
+  saved.compositor = saved.compositor && typeof saved.compositor === "object" ? saved.compositor : {};
+  saved.atmosphere = saved.atmosphere && typeof saved.atmosphere === "object" ? saved.atmosphere : {};
+  triangleOverlayEnabled = !!saved?.viewport?.triangles;
+  autoKeyEnabled = !!saved?.autoKeyEnabled;
+  const autoKeyButton = document.querySelector("#autoKeyToggle");
+  if (autoKeyButton) {
+    autoKeyButton.textContent = "Auto Key: " + (autoKeyEnabled ? "ON" : "OFF");
+    autoKeyButton.classList.toggle("tool-active", autoKeyEnabled);
+  }
+  objects.splice(0, objects.length, ...Array.isArray(saved?.objects) ? saved.objects.filter((o) => o && typeof o === "object") : []);
   Object.keys(tracks).forEach((k) => delete tracks[k]);
   Object.assign(tracks, saved?.tracks || {});
   applyCompositorSettings(saved?.compositor || {});
@@ -30463,6 +30649,26 @@ document.querySelector("#save").onclick = () => {
     setTimeout(() => document.querySelector("#save").textContent = "Save", 1300);
   }
 };
+document.querySelector("#triangleToggle")?.addEventListener("click", () => {
+  triangleOverlayEnabled = !triangleOverlayEnabled;
+  applyTriangleOverlay();
+  persistLocalProject();
+});
+document.querySelector("#autoKeyToggle")?.addEventListener("click", (event) => {
+  autoKeyEnabled = !autoKeyEnabled;
+  event.currentTarget.textContent = "Auto Key: " + (autoKeyEnabled ? "ON" : "OFF");
+  event.currentTarget.classList.toggle("tool-active", autoKeyEnabled);
+  persistLocalProject();
+});
+document.querySelector("#addKeyframeNow")?.addEventListener("click", () => {
+  addKeyframe();
+  persistLocalProject();
+  const button = document.querySelector("#addKeyframeNow");
+  if (button) {
+    button.textContent = "Key Added \u2713";
+    setTimeout(() => button.textContent = "+ Keyframe", 900);
+  }
+});
 setInterval(() => {
   if (!document.hidden) {
     persistLocalProject();
@@ -30470,9 +30676,15 @@ setInterval(() => {
   }
 }, 1e3);
 window.addEventListener("beforeunload", persistLocalProject);
+window.addEventListener("pagehide", persistLocalProject);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "hidden") persistLocalProject();
 });
+try {
+  navigator.storage?.persist?.().catch(() => {
+  });
+} catch {
+}
 document.querySelector("#export").onclick = async () => {
   const choice = window.prompt("ROBLOX BINARY EXPORT\\n\\nType RBXM for a model file or RBXL for a place file.", "RBXM");
   if (choice === null) return;
@@ -30752,7 +30964,7 @@ function bakeFlipbook(emitter) {
   canvas2.height = rows * cell;
   const ctx = canvas2.getContext("2d", { alpha: true });
   if (!ctx) throw Error("Canvas 2D is unavailable");
-  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp2(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp2(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp2(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp2(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp2(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp2(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp2(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph || [], p.links || []), particles = [];
+  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp2(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp2(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp2(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp2(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp2(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp2(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp2(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph, p.links), particles = [];
   let accumulator = 0, serial = 0;
   const spawn2 = () => {
     if (particles.length >= maxParticles) return;
@@ -31801,7 +32013,7 @@ function tickParticles(dt) {
     }
     let n = 0;
     for (const p of active) {
-      for (const node of (Array.isArray(o.properties.graph) ? o.properties.graph : []).filter((node2) => node2 && typeof node2 === "object")) {
+      for (const node of safeGraphNodes(o.properties.graph)) {
         if (node.enabled === false) continue;
         if (node.type === "Collision") {
           const floor = Number(node.floorY) || 0;
@@ -31910,7 +32122,35 @@ document.querySelector("#lobbyNew").onclick = () => {
   document.querySelector("#lobby").classList.add("hidden");
   document.querySelector("#new").click();
 };
-document.querySelector("#lobbyResume").onclick = () => document.querySelector("#lobby").classList.add("hidden");
+document.querySelector("#lobbyResume").onclick = () => {
+  const current = projectRecords.find((record) => record.id === activeProjectId);
+  if (current) openProjectRecord(current.id);
+  else document.querySelector("#lobby").classList.add("hidden");
+};
+document.querySelector("#backLobby")?.addEventListener("click", async () => {
+  const button = document.querySelector("#backLobby");
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Saving\u2026";
+  }
+  persistLocalProject();
+  try {
+    await pendingProjectWrite;
+    const record = projectRecords.find((p) => p.id === activeProjectId);
+    if (record) await saveProjectRecordToDB(JSON.parse(JSON.stringify(record)));
+    renderProjectCards();
+    document.querySelector("#lobby")?.classList.remove("hidden");
+  } catch (error) {
+    const status = document.querySelector("#autosaveStatus");
+    if (status) status.textContent = "SAVE FAILED \xB7 " + (error?.message || "backup unavailable");
+    alert("Project backup failed. Keep the editor open and export a JSON backup before leaving.");
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Lobby";
+    }
+  }
+});
 document.querySelector("#lobbyMcp").onclick = () => makeToken(false);
 var hasSavedProject = !!(localStorage.getItem("radinvfx-project") || localStorage.getItem(PROJECTS_KEY));
 document.querySelector("#lobbySavedState").textContent = hasSavedProject ? "Saved projects are available below." : "No saved project on this device yet.";
@@ -32027,6 +32267,7 @@ document.querySelector("#modal").onclick = (e) => {
 };
 try {
   initializeProjectLibrary();
+  hydrateProjectLibraryFromDB();
 } catch (error) {
   console.error("Project library startup failed", error);
   const saved = JSON.parse(localStorage.getItem("radinvfx-project") || "null");
@@ -32235,7 +32476,7 @@ var heightFogStatus = document.querySelector("#postHeightFogStatus");
 var weatherInputs = { enabled: document.querySelector("#weatherEnabled"), mode: document.querySelector("#weatherMode"), clouds: document.querySelector("#weatherClouds"), intensity: document.querySelector("#weatherIntensity"), wind: document.querySelector("#weatherWind"), particles: document.querySelector("#weatherParticleCount") };
 var weatherStatus = document.querySelector("#weatherStatus");
 var dayCycleInputs = { enabled: document.querySelector("#dayCycleEnabled"), time: document.querySelector("#dayCycleTime"), speed: document.querySelector("#dayCycleSpeed"), sun: document.querySelector("#dayCycleSun") };
-var lightingFxInputs = { shadows: document.querySelector("#dynamicShadowsEnabled"), quality: document.querySelector("#shadowQuality"), volumetric: document.querySelector("#volumetricEnabled"), intensity: document.querySelector("#volumetricIntensity"), ambient: document.querySelector("#ambientFill"), reflectionEnabled: document.querySelector("#reflectionEnabled"), reflectionIntensity: document.querySelector("#reflectionIntensity"), reflectionResolution: document.querySelector("#reflectionResolution"), softness: document.querySelector("#shadowSoftness"), bias: document.querySelector("#shadowBias"), normalBias: document.querySelector("#shadowNormalBias") };
+var lightingFxInputs = { shadows: document.querySelector("#dynamicShadowsEnabled"), quality: document.querySelector("#shadowQuality"), volumetric: document.querySelector("#volumetricEnabled"), intensity: document.querySelector("#volumetricIntensity"), ambient: document.querySelector("#ambientFill"), keyIntensity: document.querySelector("#keyLightIntensity"), reflectionEnabled: document.querySelector("#reflectionEnabled"), reflectionIntensity: document.querySelector("#reflectionIntensity"), reflectionResolution: document.querySelector("#reflectionResolution"), softness: document.querySelector("#shadowSoftness"), bias: document.querySelector("#shadowBias"), normalBias: document.querySelector("#shadowNormalBias") };
 var lightingFxStatus = document.querySelector("#lightingFxStatus");
 var dayCycleClock = document.querySelector("#dayCycleClock");
 var dayCycleStatus = document.querySelector("#dayCycleStatus");
@@ -32284,6 +32525,9 @@ function applyLightingFxSettings(settings = {}) {
   volumetricEnabled = !!settings.volumetricEnabled;
   volumetricIntensity = clamp2(Number(settings.volumetricIntensity ?? 0.45), 0, 1.5);
   ambientFill = clamp2(Number(settings.ambientFill ?? 1), 0, 2);
+  keyLightIntensity = clamp2(Number(settings.keyLightIntensity ?? 2.5), 0, 8);
+  key.intensity = keyLightIntensity;
+  lightingFxInputs.keyIntensity.value = String(keyLightIntensity);
   reflectionEnabled = settings.reflectionEnabled !== false;
   reflectionIntensity = clamp2(Number(settings.reflectionIntensity ?? 1), 0, 3);
   reflectionProbeResolution = [64, 128, 256].includes(Number(settings.reflectionProbeResolution)) ? Number(settings.reflectionProbeResolution) : 64;
@@ -32305,6 +32549,8 @@ function applyLightingFxSettings(settings = {}) {
   key.shadow.radius = shadowSoftness;
   key.shadow.bias = shadowBias;
   key.shadow.normalBias = shadowNormalBias;
+  const keyIntensityLabel = document.querySelector("#keyLightIntensityValue");
+  if (keyIntensityLabel) keyIntensityLabel.textContent = keyLightIntensity.toFixed(2);
   lightingFxInputs.ambient.value = String(ambientFill);
   document.querySelector("#ambientFillValue").textContent = Math.round(ambientFill * 100) + "%";
   lightingFxInputs.shadows.checked = dynamicShadowsEnabled;
@@ -32404,6 +32650,8 @@ function applyAtmosphereSettings(settings = {}) {
   }
 }
 function applyCompositorSettings(settings = {}) {
+  settings = settings && typeof settings === "object" ? settings : {};
+  sanitizeCompositorGraph(settings.graph);
   postProcessingEnabled = !!settings.enabled;
   bloomPass.strength = clamp2(Number(settings.bloomStrength ?? 0.7), 0, 3);
   bloomPass.radius = clamp2(Number(settings.bloomRadius ?? 0.45), 0, 1);
@@ -32510,7 +32758,7 @@ for (const input of Object.values(dayCycleInputs)) {
   input.onchange = () => persistLocalProject();
 }
 for (const input of Object.values(lightingFxInputs)) {
-  input.oninput = () => applyLightingFxSettings({ dynamicShadowsEnabled: lightingFxInputs.shadows.checked, shadowQuality: Number(lightingFxInputs.quality.value), volumetricEnabled: lightingFxInputs.volumetric.checked, volumetricIntensity: Number(lightingFxInputs.intensity.value), ambientFill: Number(lightingFxInputs.ambient.value), reflectionEnabled: lightingFxInputs.reflectionEnabled.checked, reflectionIntensity: Number(lightingFxInputs.reflectionIntensity.value), reflectionProbeResolution: Number(lightingFxInputs.reflectionResolution.value), shadowSoftness: Number(lightingFxInputs.softness.value), shadowBias: Number(lightingFxInputs.bias.value), shadowNormalBias: Number(lightingFxInputs.normalBias.value) });
+  input.oninput = () => applyLightingFxSettings({ dynamicShadowsEnabled: lightingFxInputs.shadows.checked, shadowQuality: Number(lightingFxInputs.quality.value), volumetricEnabled: lightingFxInputs.volumetric.checked, volumetricIntensity: Number(lightingFxInputs.intensity.value), ambientFill: Number(lightingFxInputs.ambient.value), keyLightIntensity: Number(lightingFxInputs.keyIntensity.value), reflectionEnabled: lightingFxInputs.reflectionEnabled.checked, reflectionIntensity: Number(lightingFxInputs.reflectionIntensity.value), reflectionProbeResolution: Number(lightingFxInputs.reflectionResolution.value), shadowSoftness: Number(lightingFxInputs.softness.value), shadowBias: Number(lightingFxInputs.bias.value), shadowNormalBias: Number(lightingFxInputs.normalBias.value) });
   input.onchange = () => persistLocalProject();
 }
 document.querySelector("#captureReflectionProbe").onclick = () => captureEnvironmentProbe();
