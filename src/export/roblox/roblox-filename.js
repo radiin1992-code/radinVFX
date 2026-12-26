@@ -1,4 +1,4 @@
-const INVALID_FILE_CHARS=/[<>:"/\\|?*\u0000-\u001f]/g;
+const INVALID_FILE_CHARS=/[<>:"\/\\|?*\u0000-\u001f]/g;
 export function sanitizeProjectFileBaseName(value){
  let name=String(value??'').normalize('NFKC').trim().replace(INVALID_FILE_CHARS,' ').replace(/[. ]+$/g,'').replace(/\s+/g,' ');
  name=name.replace(/^\.+/,'').trim();
