@@ -8,6 +8,9 @@ import {EffectComposer} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/example
 import {RenderPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {ShaderPass} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/postprocessing/ShaderPass.js';
+
+// Shared numeric clamp helper used throughout the 3D editor.
+const clamp=(value,min,max)=>Math.min(max,Math.max(min,value));
 const API_BASE='https://radinvfx-mcp-gateway.radiin1992.workers.dev';const PYTHON_ENGINE='https://radinvfx-python-engine.onrender.com';const api=path=>API_BASE+path;async function checkCloudGateway(){const label=document.querySelector('#cloudStatus');try{const r=await fetch(API_BASE+'/gateway-health',{cache:'no-store'});const d=await r.json();if(!r.ok||!d.ok)throw Error('Gateway unavailable');label.textContent=d.origin==='online'?'ONLINE':'WAKING';label.style.color=d.origin==='online'?'#7ce6b2':'#ffb37b'}catch{label.textContent='OFFLINE';label.style.color='#ffb37b'}}checkCloudGateway();setInterval(checkCloudGateway,30000);
 const canvas=document.querySelector('#v'),isMobileViewport=matchMedia('(max-width:760px), (pointer:coarse)').matches,renderer=new T.WebGLRenderer({canvas,antialias:!isMobileViewport,alpha:false,powerPreference:'high-performance',stencil:false,depth:true});const viewportDpr=()=>Math.min(devicePixelRatio||1,isMobileViewport?1:1.5);renderer.setPixelRatio(viewportDpr());renderer.outputColorSpace=T.SRGBColorSpace;renderer.shadowMap.enabled=false;renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();scene.background=new T.Color('#171522');
