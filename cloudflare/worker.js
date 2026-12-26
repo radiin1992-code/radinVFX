@@ -66,11 +66,10 @@ async function storeOAuthAccessToken(env, token) {
   ).bind(digest, claims.sub, claims.exp).run();
 }
 function routesToRender(path) {
+  // Only the OAuth authorization service lives on Render.
+  // Project tokens, scene storage, Roblox helpers and editor APIs are Pages Functions.
   return path.startsWith("/oauth/") || path.startsWith("/.well-known/") ||
-    path === "/health" ||
-    path === "/api/token" || path.startsWith("/api/token/") ||
-    path === "/api/scene" || path.startsWith("/api/scene/") ||
-    path === "/api/versions" || path.startsWith("/api/versions/");
+    path === "/health";
 }
 async function proxyToPagesMcp(request) {
   const incoming = new URL(request.url);
