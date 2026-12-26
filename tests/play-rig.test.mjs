@@ -4,9 +4,10 @@ import { spawnSync } from 'node:child_process';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const sourceApp = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-const moduleTag = html.match(/<script type="module">([\\s\\S]*?)<\\/script>/);
-assert.ok(moduleTag, 'editor module is inlined into the standalone HTML');
-const appJs = moduleTag[1];
+const moduleStart = html.indexOf('<script type="module">');
+const moduleEnd = html.indexOf('</script>', moduleStart);
+assert.ok(moduleStart >= 0 && moduleEnd > moduleStart, 'editor module is inlined into the standalone HTML');
+const appJs = html.slice(moduleStart + '<script type="module">'.length, moduleEnd);
 const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {input: appJs, encoding: 'utf8'});
 assert.equal(syntax.status, 0, 'inlined editor module must parse: ' + syntax.stderr);
 
