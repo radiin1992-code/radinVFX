@@ -50,7 +50,7 @@ assert.ok(html.includes('id="lobbyMcp"') && html.includes('radinvfx-mcp-gateway.
 assert.ok(html.includes('radinvfx_rbxm_export') && html.includes('radinvfx_rbxl_export'), 'real Rust binary export adapter must be present');
 
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/three') && !html.includes('type="importmap"'), 'standalone HTML must bundle Three.js locally without CDN/import-map startup dependencies');
-assert.ok(!/from\\s+[\"']https?:\\/\\//.test(bundledApp), 'bundled editor must not retain remote static module imports');
+assert.ok(!bundledApp.includes('from "https://') && !bundledApp.includes("from 'https://"), 'bundled editor must not retain remote static module imports');
 
 const output = new URL('../index.html', import.meta.url);
 if (process.argv.includes('--check')) {
