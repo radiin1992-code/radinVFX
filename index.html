@@ -23288,6 +23288,21 @@ function lightingToXml(x) {
   return '<Item class="Lighting" referent="RBX_RADINVFX_LIGHTING"><Properties><string name="Name">Lighting</string>' + props + "</Properties>" + a + "</Item>";
 }
 
+// src/export/roblox/roblox-filename.js
+var INVALID_FILE_CHARS = /[<>:"\/\\|?*\u0000-\u001f]/g;
+function sanitizeProjectFileBaseName(value) {
+  let name = String(value ?? "").normalize("NFKC").trim().replace(INVALID_FILE_CHARS, " ").replace(/[. ]+$/g, "").replace(/\s+/g, " ");
+  name = name.replace(/^\.+/, "").trim();
+  if (!name || /^\.+$/.test(name)) name = "My Project";
+  if (/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$/i.test(name)) name = "_" + name;
+  return name.slice(0, 120).replace(/[. ]+$/g, "") || "My Project";
+}
+function projectExportFilename(projectName, extension) {
+  const ext = String(extension ?? "").replace(/^\.+/, "").toLowerCase();
+  if (!/^[a-z0-9]{1,8}$/.test(ext)) throw new Error("Invalid export extension");
+  return sanitizeProjectFileBaseName(projectName) + "." + ext;
+}
+
 // node_modules/three/examples/jsm/controls/OrbitControls.js
 var _changeEvent = { type: "change" };
 var _startEvent = { type: "start" };
@@ -30602,10 +30617,20 @@ function buildRBXMX() {
   const warnings = [...validation.warnings, ...robloxValidation.issues.filter((i) => i.level === "WARNING").map((i) => i.message), ...materialNotes];
   return { xml, supported, skipped, meshUploads, warnings };
 }
+function currentRobloxProjectName() {
+  const label = document.querySelector("#activeProjectName")?.textContent?.trim();
+  if (label && label !== "UNTITLED PROJECT") return label;
+  try {
+    return localStorage.getItem("radinvfx-project-name") || label || "My Project";
+  } catch {
+    return label || "My Project";
+  }
+}
 function exportRBXMX() {
   const result2 = buildRBXMX();
   if (!result2) return;
-  download("radinVFX-roblox-model.rbxmx", result2.xml, "application/xml");
+  const base = currentRobloxProjectName();
+  download(projectExportFilename(base, "rbxmx"), result2.xml, "application/xml");
   alert("RBXMX XML debug export created for " + result2.supported + " supported object(s)." + (result2.skipped.length ? " Skipped unsupported: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\\n\\nCompatibility warnings:\\n" + result2.warnings.join("\\n") : ""));
 }
 function buildRBXLXML() {
@@ -30658,10 +30683,10 @@ async function exportRobloxBinary(result2, format) {
     const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = isPlace ? "radinVFX-roblox-place.rbxl" : "radinVFX-roblox-model.rbxm";
+    a.download = projectExportFilename(currentRobloxProjectName(), isPlace ? "rbxl" : "rbxm");
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-    for (const m of result2.meshUploads || []) download(m.name.replace(/[^A-Za-z0-9_-]+/g, "_") + ".obj", m.obj, "text/plain");
+    for (const m of result2.meshUploads || []) download(projectExportFilename(currentRobloxProjectName() + " - " + m.name, "obj"), m.obj, "text/plain");
     alert("Binary " + format.toUpperCase() + " created and decoded by the Roblox serializer. Roblox Studio compatibility is not yet verified. Objects encoded: " + result2.supported + "." + (result2.meshUploads?.length ? "\nCustom mesh OBJ files also downloaded: " + result2.meshUploads.length : "") + (result2.skipped.length ? "\nSkipped/converted: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\n\nCompatibility warnings:\n" + result2.warnings.join("\n") : ""));
   } catch (error) {
     alert(format.toUpperCase() + " export failed: " + error.message);
