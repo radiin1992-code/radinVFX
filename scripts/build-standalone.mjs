@@ -22,7 +22,6 @@ const bundledApp = appBundle.outputFiles[0].text;
 assert.ok(bundledApp.length > 100000, 'Three.js editor bundle must include the actual engine');
 
 // The standalone editor has no browser import-map or remote Three.js dependency.
-html = html.replace(/<script type="importmap">[\\s\\S]*?<\\/script>/, '');
 
 for (const match of [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\/(styles\/[^"]+)"[^>]*>/g)]) {
   const css = await read(match[1]);
