@@ -211,7 +211,8 @@
  #radinMobileNav>button{font-size:8px!important;padding-left:0!important;padding-right:0!important}
 }
 
-/* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
+/* radinVFX editor recovery polish */
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
 
 /* RADINVFX viewport layout inspired by the supplied reference.
    Existing app tools stay authoritative; the rail only triggers their real controls. */
@@ -236,3 +237,37 @@
 }
 .rv-viewport-rail,.rv-viewport-status{display:none}
 @media (max-width:960px) and (orientation:portrait){.rv-viewport-rail,.rv-viewport-status{display:none!important}}
+
+/* Reference-matched landscape editor: keep the actual scene viewport central.
+   Applies to wide Android WebViews as well as narrow phones in landscape. */
+@media (orientation:landscape) and (max-height:720px){
+ html,body{height:100%!important;min-height:100%!important;overflow:hidden!important}
+ body{--rv-head:43px;--rv-foot:25px}
+ header{height:var(--rv-head)!important;min-height:var(--rv-head)!important;padding:0 9px!important;display:flex!important;align-items:center!important;gap:8px!important;overflow:hidden!important}
+ header>strong{flex:0 0 auto!important;max-width:180px!important;white-space:nowrap!important;overflow:hidden!important;font-size:12px!important}
+ header .actions{display:flex!important;flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;overflow-y:hidden!important;white-space:nowrap!important;justify-content:flex-end!important;gap:5px!important}
+ header .actions button{flex:0 0 auto!important;min-height:32px!important;height:32px!important;padding:5px 9px!important;font-size:9px!important}
+ header #autosaveStatus{display:none!important}
+ .layout{position:relative!important;inset:auto!important;width:100%!important;height:calc(100dvh - var(--rv-head) - var(--rv-foot))!important;min-height:0!important;display:grid!important;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important;gap:0!important;padding:0!important;margin:0!important}
+ .layout>#left,.layout>#right{display:none!important}
+ .layout>.view{position:relative!important;grid-column:1!important;grid-row:1!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;border:0!important;border-radius:0!important;overflow:hidden!important}
+ .view>canvas{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;touch-action:none!important}
+ .toolbar{position:absolute!important;top:6px!important;left:8px!important;right:8px!important;bottom:auto!important;transform:none!important;width:auto!important;max-width:none!important;min-height:39px!important;height:auto!important;display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:center!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;padding:4px 6px!important;border:1px solid #48505e!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;z-index:24!important;scrollbar-width:none!important}
+ .toolbar::-webkit-scrollbar{display:none!important}
+ .toolbar button{flex:0 0 auto!important;min-width:0!important;height:31px!important;min-height:31px!important;padding:4px 9px!important;border-radius:5px!important;font-size:9px!important;white-space:nowrap!important}
+ .rv-viewport-rail{position:absolute!important;z-index:25!important;display:flex!important;flex-direction:column!important;gap:5px!important;top:55px!important;left:7px!important;width:43px!important;padding:5px!important;border:1px solid #48505e!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;backdrop-filter:blur(12px)!important;box-shadow:0 5px 18px #0008!important}
+ .rv-viewport-rail button{width:31px!important;min-width:31px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:5px!important;font-size:15px!important;background:#292d37!important;border:1px solid #4a505b!important;color:#e8ebf2!important}
+ .rv-viewport-rail button.active{background:#713e50!important;border-color:#e66a83!important;color:#fff!important}
+ .rv-viewport-rail span{height:1px!important;background:#555d69!important;margin:2px 1px!important}
+ .rv-viewport-status{position:fixed!important;z-index:220!important;inset:auto 0 0!important;height:var(--rv-foot)!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 10px!important;background:#25262d!important;border-top:1px solid #50515a!important;color:#b9bbc4!important;font:700 9px var(--block-font)!important;letter-spacing:.13em!important;white-space:nowrap!important;overflow:hidden!important}
+ .rv-viewport-status span{overflow:hidden!important;text-overflow:ellipsis!important}
+ .rv-viewport-status i{display:inline-block!important;width:6px!important;height:6px!important;border-radius:50%!important;background:#83d9a1!important;margin-right:5px!important;box-shadow:0 0 8px #83d9a1!important}
+ #radinMobileNav,.mobile{display:none!important}
+ .hint{bottom:8px!important;left:58px!important;max-width:55%!important}
+ .play-controls{bottom:30px!important}
+}
+@media (orientation:landscape) and (max-height:720px) and (max-width:700px){
+ header>strong{max-width:90px!important;font-size:10px!important}
+ .toolbar button{padding-left:7px!important;padding-right:7px!important}
+ .rv-viewport-status{font-size:8px!important;letter-spacing:.08em!important}
+}
