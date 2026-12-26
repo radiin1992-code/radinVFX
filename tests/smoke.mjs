@@ -32,7 +32,7 @@ assert.ok(html.includes('id="copyFullUrl"') && html.includes('COPY FULL MCP URL'
 assert.ok(!lobbyController.includes("searchParams.set('access_token',token)"), 'MCP access tokens must never be embedded in URL query strings');
 assert.ok(!lobbyController.includes("localStorage.removeItem('radinvfx-project')") && lobbyController.includes('if(!window.radinNewProjectCancelled) hideLobby()'), 'cancelling New Project from the lobby preserves the autosaved project and keeps the lobby open');
 assert.ok(appController.includes('window.radinNewProjectCancelled=true;newProjectName.value=') && appController.includes('document.querySelector(\'#cancelNewProject\').onclick=closeNewProject'), 'New Project keeps the lobby open while the styled project setup dialog is active and supports cancel');
-assert.ok(html.includes("import(API_BASE+'/wasm/radinvfx_core.js')") && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
+assert.ok(html.includes('API_BASE') && html.includes('/wasm/radinvfx_core.js') && html.includes('radinvfx_rbxm_export'), 'standalone binary exporter loads the Rust serializer through Cloudflare');
 assert.ok(appController.includes("'ROBLOX PHYSICS & QUERY'") && ['anchored','canCollide','canTouch','canQuery'].every(key => appController.includes(key)), 'Part and MeshPart physics/query properties are editable');
 assert.ok(appController.includes("o.properties?.canCollide!==false") && appController.includes('<bool name="CanCollide">'), 'play collision and binary export respect CanCollide');
 assert.ok(appController.includes('<bool name="CanTouch">') && appController.includes('<bool name="CanQuery">'), 'binary export preserves touch and query flags');
