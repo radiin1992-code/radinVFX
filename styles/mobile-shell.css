@@ -212,3 +212,27 @@
 }
 
 /* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
+
+/* RADINVFX viewport layout inspired by the supplied reference.
+   Existing app tools stay authoritative; the rail only triggers their real controls. */
+@media (max-width:960px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+ body{--rv-head:42px;--rv-foot:25px}
+ header{height:var(--rv-head)!important;min-height:var(--rv-head)!important;padding:0 9px!important}
+ .layout{inset:var(--rv-head) 0 var(--rv-foot)!important}
+ .layout>.view{position:relative!important}
+ .toolbar{top:5px!important;left:8px!important;right:8px!important;max-width:none!important;min-height:40px!important;padding:4px 6px!important;gap:5px!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;border-color:#48505e!important;z-index:24!important}
+ .toolbar button{height:33px!important;min-height:33px!important;padding:5px 9px!important;border-radius:5px!important;font-size:10px!important}
+ .rv-viewport-rail{position:absolute!important;z-index:23!important;display:flex!important;flex-direction:column!important;gap:5px!important;top:56px!important;left:7px!important;width:43px!important;padding:5px!important;border:1px solid #48505e!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;backdrop-filter:blur(12px)!important;box-shadow:0 5px 18px #0008!important}
+ .rv-viewport-rail button{width:31px!important;min-width:31px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:5px!important;font-size:15px!important;background:#292d37!important;border:1px solid #4a505b!important;color:#e8ebf2!important}
+ .rv-viewport-rail button.active{background:#713e50!important;border-color:#e66a83!important;color:#fff!important}
+ .rv-viewport-rail span{height:1px!important;background:#555d69!important;margin:2px 1px!important}
+ .rv-viewport-status{position:fixed!important;z-index:220!important;inset:auto 0 0!important;height:25px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 10px!important;background:#25262d!important;border-top:1px solid #50515a!important;color:#b9bbc4!important;font:700 9px var(--block-font)!important;letter-spacing:.13em!important;white-space:nowrap!important;overflow:hidden!important}
+ .rv-viewport-status span{overflow:hidden!important;text-overflow:ellipsis!important}
+ .rv-viewport-status i{display:inline-block!important;width:6px!important;height:6px!important;border-radius:50%!important;background:#83d9a1!important;margin-right:5px!important;box-shadow:0 0 8px #83d9a1!important}
+ .mobile{display:none!important}
+ .hint{bottom:7px!important;left:58px!important;max-width:55%!important}
+ .play-controls{bottom:14px!important}
+ .layout>.panel{bottom:31px!important}
+}
+.rv-viewport-rail,.rv-viewport-status{display:none}
+@media (max-width:960px) and (orientation:portrait){.rv-viewport-rail,.rv-viewport-status{display:none!important}}
