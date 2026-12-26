@@ -688,3 +688,17 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 .lobby-content{flex:0 0 auto!important}
 .lobby-projects{flex:0 0 auto!important}
 .lobby-bottom{flex:0 0 auto!important}
+
+
+/* RADINVFX EDITOR ALIGNMENT / TRIANGLE + KEYFRAME TOOLS */
+#backLobby{border-color:#5a9aaf;background:linear-gradient(135deg,#21475d,#29335a);color:#effcff}
+#triangleToggle,#autoKeyToggle,#addKeyframeNow{border:1px solid #55728b;background:linear-gradient(180deg,#263f55,#142638);color:#e8f7ff;box-shadow:0 3px 0 #050d16}
+#triangleToggle.tool-active,#autoKeyToggle.tool-active{background:linear-gradient(180deg,#43c9b8,#218b85);color:#061b20;border-color:#8bfff0}
+@media(max-width:960px),(max-height:600px) and (pointer:coarse){
+ #radinMobileNav{justify-content:space-between!important;gap:3px!important;width:100%!important}
+ #radinMobileNav>button{flex:1 1 0!important;min-width:0!important;max-width:none!important}
+ header .actions{justify-content:flex-end!important}
+ header .actions #backLobby{margin-left:auto!important;flex:0 0 auto!important}
+ .toolbar{justify-content:flex-start!important;max-width:calc(100vw - 12px)!important}
+ .toolbar #triangleToggle,.toolbar #autoKeyToggle,.toolbar #addKeyframeNow{flex:0 0 auto!important}
+}
