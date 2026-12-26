@@ -62,5 +62,7 @@ assert.ok(html.includes('class="block-tool block-tool-cube"') && html.includes('
 
 assert.ok(html.includes('id="lobbyProjectsGrid"') && html.includes('id="lobbyProjectCount"') && html.includes('PREVIOUS PROJECTS'), 'lobby includes a persistent previous-project gallery');
 assert.ok(appController.includes("const PROJECTS_KEY='radinvfx-projects-v1'") && appController.includes('function openProjectRecord(id)') && appController.includes('function initializeProjectLibrary()'), 'project library supports multiple persistent projects and switching');
+const atmosphereStateIndex=appController.indexOf('let atmosphereEnabled=false,atmosphereColor=');
+assert.ok(atmosphereStateIndex>=0 && atmosphereStateIndex<appController.indexOf('function projectData()'), 'atmosphere and height-fog state is initialized before project serialization or restore can access it');
 assert.ok(appController.includes('setInterval(()=>{if(!document.hidden){persistLocalProject();updateActiveProjectPreview()}},1000)') && appController.includes("thumb.width=176;thumb.height=99"), 'active project thumbnail and autosave refresh every second');
 assert.ok(appController.includes("localStorage.setItem('radinvfx-mcp-token'") && appController.includes("if(mcpToken&&!forceNew)"), 'existing MCP token is reused rather than regenerated during normal startup or panel reopen');
