@@ -1,9 +1,28 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { build as esbuild } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
 const read = p => fs.readFile(new URL(p, root), 'utf8');
 let html = await read('templates/editor-shell.html');
+
+// Bundle Three.js and all editor modules locally. The Android WebView must not
+// need jsDelivr (or any other CDN) just to evaluate the first 3D-engine module.
+const appBundle = await esbuild({
+  entryPoints: [new URL('../src/app.js', import.meta.url).pathname],
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  target: ['es2020'],
+  legalComments: 'none',
+  write: false
+});
+assert.equal(appBundle.errors.length, 0, 'Three.js editor module bundle must compile');
+const bundledApp = appBundle.outputFiles[0].text;
+assert.ok(bundledApp.length > 100000, 'Three.js editor bundle must include the actual engine');
+
+// The standalone editor has no browser import-map or remote Three.js dependency.
+html = html.replace(/<script type="importmap">[\\s\\S]*?<\\/script>/, '');
 
 for (const match of [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\/(styles\/[^"]+)"[^>]*>/g)]) {
   const css = await read(match[1]);
@@ -13,7 +32,7 @@ for (const match of [...html.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*href="\/
 
 for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><\/script>/g)]) {
   const sourcePath = match[1];
-  let code = await read(sourcePath);
+  let code = sourcePath === 'src/app.js' ? bundledApp : await read(sourcePath);
   if (sourcePath === 'src/app.js') {
     code = code.replace("import('/wasm/radinvfx_core.js')", "import(API_BASE+'/wasm/radinvfx_core.js')");
     code = code.replace("new URL('/wasm/radinvfx_core_bg.wasm',location.href)", "new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')");
