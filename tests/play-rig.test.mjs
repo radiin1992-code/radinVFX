@@ -10,8 +10,8 @@ const syntax = spawnSync(process.execPath, ['--check', '--input-type=module'], {
 assert.equal(syntax.status, 0, 'inlined editor module must parse: ' + syntax.stderr);
 for (const feature of [
   'function makePlayer()', 'function rigRobloxAvatarModel(model)',
-  "state==='Walk'", "state==='Run'",
-  "state==='Jump'", "state==='Fall'", "state==='Land'", 'id="sprintBtn"',
+  "state==="Walk"", "state==="Run"",
+  "state==="Jump"", "state==="Fall"", "state==="Land"", 'id="sprintBtn"',
   'id="characterAnimator"', 'function charAddKey()', 'function charSample(track,time)',
   'radinvfx_rbxm_export', 'radinvfx_rbxl_export'
  ]) assert.ok(html.includes(feature), 'missing bundled editor feature: ' + feature);
