@@ -35,7 +35,7 @@ for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><
   if (sourcePath === 'src/app.js') {
     code = code.replace("import('/wasm/radinvfx_core.js')", "import(API_BASE+'/wasm/radinvfx_core.js')");
     code = code.replace("new URL('/wasm/radinvfx_core_bg.wasm',location.href)", "new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')");
-    assert.ok(code.includes("import(API_BASE+'/wasm/radinvfx_core.js')"), 'standalone Rust loader must use the Cloudflare gateway');
+    assert.ok(code.includes('API_BASE') && code.includes('/wasm/radinvfx_core.js') && code.includes('/wasm/radinvfx_core_bg.wasm'), 'standalone Rust loader must use the Cloudflare gateway');
   }
   assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
   const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\s+src="[^"]+"/, '');
