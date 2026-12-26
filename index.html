@@ -449,6 +449,30 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 
 /* radinVFX editor recovery polish */\n@media (max-width:960px),(max-height:600px) and (pointer:coarse){header .actions{direction:ltr;justify-content:flex-end!important;scroll-padding-inline-end:8px}.toolbar{justify-content:flex-start!important;direction:ltr}.layout>.panel .tools{justify-content:stretch!important}#creativeDock .dock-tabs{direction:ltr;justify-content:flex-end!important}#radinMobileNav{direction:ltr}}
 
+/* RADINVFX viewport layout inspired by the supplied reference.
+   Existing app tools stay authoritative; the rail only triggers their real controls. */
+@media (max-width:960px) and (orientation:landscape),(max-height:500px) and (pointer:coarse){
+ body{--rv-head:42px;--rv-foot:25px}
+ header{height:var(--rv-head)!important;min-height:var(--rv-head)!important;padding:0 9px!important}
+ .layout{inset:var(--rv-head) 0 var(--rv-foot)!important}
+ .layout>.view{position:relative!important}
+ .toolbar{top:5px!important;left:8px!important;right:8px!important;max-width:none!important;min-height:40px!important;padding:4px 6px!important;gap:5px!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;border-color:#48505e!important;z-index:24!important}
+ .toolbar button{height:33px!important;min-height:33px!important;padding:5px 9px!important;border-radius:5px!important;font-size:10px!important}
+ .rv-viewport-rail{position:absolute!important;z-index:23!important;display:flex!important;flex-direction:column!important;gap:5px!important;top:56px!important;left:7px!important;width:43px!important;padding:5px!important;border:1px solid #48505e!important;border-radius:7px!important;background:rgba(22,25,34,.94)!important;backdrop-filter:blur(12px)!important;box-shadow:0 5px 18px #0008!important}
+ .rv-viewport-rail button{width:31px!important;min-width:31px!important;height:34px!important;min-height:34px!important;padding:0!important;border-radius:5px!important;font-size:15px!important;background:#292d37!important;border:1px solid #4a505b!important;color:#e8ebf2!important}
+ .rv-viewport-rail button.active{background:#713e50!important;border-color:#e66a83!important;color:#fff!important}
+ .rv-viewport-rail span{height:1px!important;background:#555d69!important;margin:2px 1px!important}
+ .rv-viewport-status{position:fixed!important;z-index:220!important;inset:auto 0 0!important;height:25px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:0 10px!important;background:#25262d!important;border-top:1px solid #50515a!important;color:#b9bbc4!important;font:700 9px var(--block-font)!important;letter-spacing:.13em!important;white-space:nowrap!important;overflow:hidden!important}
+ .rv-viewport-status span{overflow:hidden!important;text-overflow:ellipsis!important}
+ .rv-viewport-status i{display:inline-block!important;width:6px!important;height:6px!important;border-radius:50%!important;background:#83d9a1!important;margin-right:5px!important;box-shadow:0 0 8px #83d9a1!important}
+ .mobile{display:none!important}
+ .hint{bottom:7px!important;left:58px!important;max-width:55%!important}
+ .play-controls{bottom:14px!important}
+ .layout>.panel{bottom:31px!important}
+}
+.rv-viewport-rail,.rv-viewport-status{display:none}
+@media (max-width:960px) and (orientation:portrait){.rv-viewport-rail,.rv-viewport-status{display:none!important}}
+
 </style><style data-bundled-from="styles/visual-overhaul.css">
 /* RADINVFX — ATELIER / complete visual identity replacement
    Warm mineral workspace, cobalt controls, vermilion actions, editorial typography. */
@@ -1214,7 +1238,16 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 </div>
 <header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="save" class="primary">Save</button><button id="versionsBtn" title="Cloud project versions">Versions</button><button id="importTop">Import</button><button id="export">Roblox Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
+<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
+<button type="button" data-rail-action="toolSelect" class="active" aria-label="Select" title="Select">↖</button>
+<button type="button" data-rail-action="toolMove" aria-label="Move" title="Move">✥</button>
+<button type="button" data-rail-action="toolRotate" aria-label="Rotate" title="Rotate">⟳</button>
+<button type="button" data-rail-action="toolScale" aria-label="Scale" title="Scale">⤢</button>
+<span></span>
+<button type="button" data-rail-action="addPart" aria-label="Add part" title="Add Part">＋</button>
+<button type="button" data-rail-action="mobObjects" aria-label="Objects" title="Objects">▤</button>
+<button type="button" data-rail-action="mobProps" aria-label="Properties" title="Properties">◉</button>
+</nav><div id="rvViewportStatus" class="rv-viewport-status"><span><i></i> <b id="rvEngineLabel">ENGINE READY</b></span><span id="rvObjectStatus">0 OBJECTS</span><span>RADINVFX · 3D VIEWPORT</span></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
 <aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
@@ -33274,6 +33307,30 @@ try {
 } catch (error) {
   console.error("radinVFX character UI initialization failed", error);
 }
+document.querySelector("#rvViewportRail")?.addEventListener("click", (e) => {
+  const button = e.target.closest("button[data-rail-action]");
+  if (!button) return;
+  const action = button.dataset.railAction;
+  if (action === "addPart") {
+    add("Part");
+    return;
+  }
+  if (action === "mobObjects" || action === "mobProps") {
+    document.querySelector("#" + action)?.click();
+    return;
+  }
+  document.querySelector("#" + action)?.click();
+  document.querySelectorAll('#rvViewportRail button[data-rail-action^="tool"]').forEach((item) => item.classList.toggle("active", item === button));
+});
+var rvStatusSync = () => {
+  const count = document.querySelector("#count")?.textContent?.trim() || String(objects.length);
+  const output = document.querySelector("#rvObjectStatus");
+  if (output) output.textContent = count + " OBJECTS";
+  const label = document.querySelector("#rvEngineLabel");
+  if (label) label.textContent = document.querySelector(".view")?.dataset.engineReady === "true" ? "ENGINE READY" : "ENGINE STARTING";
+};
+setInterval(rvStatusSync, 1e3);
+rvStatusSync();
 document.querySelector("#mobObjects")?.addEventListener("click", () => {
   const left = document.querySelector("#left"), right = document.querySelector("#right");
   if (!left || !right) return;
