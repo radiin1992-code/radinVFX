@@ -1214,6 +1214,175 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  .toolbar #triangleToggle,.toolbar #autoKeyToggle,.toolbar #addKeyframeNow{flex:0 0 auto!important}
 }
 
+
+/* ==========================================================
+   RADINVFX — REFERENCE VIEWPORT LAYOUT (landscape workstation)
+   This intentionally replaces the old three-column editor
+   with the reference composition: header, tool strip, large
+   centered 3D viewport, left quick-tool rail and bottom status.
+   Existing editor controls remain the source of truth.
+   ========================================================== */
+@media (orientation:landscape) and (max-height:760px) {
+  :root { --rv-ref-header:44px; --rv-ref-status:26px; }
+  html, body {
+    width:100% !important; height:100% !important;
+    min-height:0 !important; overflow:hidden !important;
+  }
+  body { position:relative !important; }
+  body > header {
+    position:fixed !important; z-index:300 !important;
+    inset:0 0 auto 0 !important;
+    width:100% !important; height:var(--rv-ref-header) !important;
+    min-height:var(--rv-ref-header) !important; max-height:var(--rv-ref-header) !important;
+    display:flex !important; flex-flow:row nowrap !important;
+    align-items:center !important; gap:10px !important;
+    padding:0 10px !important; margin:0 !important;
+    overflow:hidden !important; border-radius:0 !important;
+    background:#24242b !important; border-bottom:1px solid #555660 !important;
+    box-shadow:0 2px 12px #0008 !important;
+  }
+  body > header > strong {
+    flex:0 0 auto !important; width:auto !important; max-width:180px !important;
+    overflow:hidden !important; white-space:nowrap !important;
+    font-size:12px !important; line-height:1 !important;
+  }
+  body > header > strong small { display:none !important; }
+  body > header > .actions {
+    flex:1 1 auto !important; min-width:0 !important; width:auto !important;
+    display:flex !important; flex-flow:row nowrap !important;
+    align-items:center !important; justify-content:flex-end !important;
+    gap:5px !important; overflow-x:auto !important; overflow-y:hidden !important;
+    white-space:nowrap !important; scrollbar-width:none !important;
+  }
+  body > header > .actions::-webkit-scrollbar { display:none !important; }
+  body > header > .actions button {
+    flex:0 0 auto !important; height:32px !important; min-height:32px !important;
+    padding:4px 9px !important; border-radius:5px !important;
+    font-size:9px !important; letter-spacing:.12em !important;
+    background:#303039 !important; border:1px solid #555660 !important;
+    box-shadow:none !important;
+  }
+  body > header > .actions #autosaveStatus { display:none !important; }
+
+  body > main.layout {
+    position:fixed !important; z-index:1 !important;
+    inset:var(--rv-ref-header) 0 var(--rv-ref-status) 0 !important;
+    width:100% !important; height:auto !important; min-height:0 !important;
+    max-height:none !important; margin:0 !important; padding:0 !important;
+    display:block !important; overflow:hidden !important;
+    background:#0b1420 !important;
+  }
+  body > main.layout > *:not(.view) { display:none !important; }
+  body > main.layout > .view {
+    position:absolute !important; inset:0 !important;
+    display:block !important; width:100% !important; height:100% !important;
+    min-width:0 !important; min-height:0 !important; max-width:none !important;
+    margin:0 !important; padding:0 !important; border:0 !important;
+    border-radius:0 !important; overflow:hidden !important;
+    background:radial-gradient(ellipse at 50% 42%,#1d2b3d 0%,#111b29 58%,#0a111c 100%) !important;
+    box-shadow:none !important;
+  }
+  body > main.layout > .view > canvas#v {
+    position:absolute !important; inset:0 !important;
+    display:block !important; width:100% !important; height:100% !important;
+    max-width:none !important; max-height:none !important;
+    touch-action:none !important;
+  }
+  .view:before {
+    content:"PERSPECTIVE  ·  REALTIME 3D VIEWPORT" !important;
+    position:absolute !important; z-index:16 !important;
+    top:62px !important; left:14px !important; right:auto !important;
+    padding:11px 14px !important; border:1px solid #566171 !important;
+    border-radius:6px !important; background:#30333ddd !important;
+    color:#e4e6ed !important; font:800 10px var(--rv-mono,monospace) !important;
+    letter-spacing:.2em !important; pointer-events:none !important;
+  }
+  .view:after {
+    content:"" !important; position:absolute !important; inset:0 !important;
+    z-index:1 !important; pointer-events:none !important;
+    background:linear-gradient(#dce7ff08 1px,transparent 1px),linear-gradient(90deg,#dce7ff08 1px,transparent 1px) !important;
+    background-size:34px 34px !important;
+    mask-image:linear-gradient(transparent 8%,#000 34%,#000 88%,transparent) !important;
+  }
+  .view .toolbar {
+    position:absolute !important; z-index:30 !important;
+    top:6px !important; left:8px !important; right:8px !important;
+    bottom:auto !important; width:auto !important; max-width:none !important;
+    min-height:43px !important; height:43px !important;
+    display:flex !important; flex-flow:row nowrap !important;
+    align-items:center !important; justify-content:flex-start !important;
+    gap:5px !important; padding:4px 6px !important;
+    overflow-x:auto !important; overflow-y:hidden !important;
+    border:1px solid #51535e !important; border-radius:7px !important;
+    background:#282a32ed !important; box-shadow:0 5px 18px #0008 !important;
+    backdrop-filter:blur(12px) !important; scrollbar-width:none !important;
+  }
+  .view .toolbar::-webkit-scrollbar { display:none !important; }
+  .view .toolbar button {
+    flex:0 0 auto !important; width:auto !important; min-width:0 !important;
+    height:33px !important; min-height:33px !important;
+    padding:5px 10px !important; border-radius:5px !important;
+    background:#343640 !important; border:1px solid #5a5d68 !important;
+    color:#f0f1f5 !important; box-shadow:none !important;
+    font-size:9px !important; font-weight:800 !important;
+    letter-spacing:.14em !important; white-space:nowrap !important;
+  }
+  .view .toolbar button.tool-active,
+  .view .toolbar button[aria-pressed="true"] {
+    background:#633f50 !important; border-color:#e66a83 !important;
+    color:#fff !important; box-shadow:inset 0 0 0 1px #e66a8344 !important;
+  }
+  .view .toolbar .tool-sep { flex:0 0 1px !important; height:23px !important; margin:0 3px !important; }
+  .rv-viewport-rail {
+    position:absolute !important; z-index:31 !important;
+    display:flex !important; flex-flow:column nowrap !important;
+    align-items:center !important; gap:5px !important;
+    top:57px !important; left:7px !important; right:auto !important;
+    width:52px !important; height:auto !important; padding:6px !important;
+    border:1px solid #555965 !important; border-radius:7px !important;
+    background:#282a32ed !important; box-shadow:0 6px 20px #0008 !important;
+    backdrop-filter:blur(12px) !important;
+  }
+  .rv-viewport-rail button {
+    display:grid !important; place-items:center !important;
+    width:38px !important; min-width:38px !important;
+    height:38px !important; min-height:38px !important;
+    padding:0 !important; border-radius:5px !important;
+    background:#343640 !important; border:1px solid #5a5d68 !important;
+    color:#f0f1f5 !important; font-size:16px !important;
+  }
+  .rv-viewport-rail button.active {
+    background:#633f50 !important; border-color:#e66a83 !important;
+  }
+  .rv-viewport-rail span {
+    display:block !important; width:100% !important; height:1px !important;
+    margin:2px 0 !important; background:#626570 !important;
+  }
+  #rvViewportStatus {
+    position:fixed !important; z-index:320 !important;
+    inset:auto 0 0 0 !important; width:100% !important;
+    height:var(--rv-ref-status) !important; min-height:var(--rv-ref-status) !important;
+    display:flex !important; flex-flow:row nowrap !important;
+    align-items:center !important; justify-content:space-between !important;
+    gap:12px !important; padding:0 10px !important;
+    border-top:1px solid #555660 !important; background:#25262d !important;
+    color:#c3c4cc !important; overflow:hidden !important;
+    font:800 9px var(--rv-mono,monospace) !important;
+    letter-spacing:.14em !important; white-space:nowrap !important;
+  }
+  #rvViewportStatus span { min-width:0 !important; overflow:hidden !important; text-overflow:ellipsis !important; }
+  #rvViewportStatus i { display:inline-block !important; width:7px !important; height:7px !important; border-radius:50% !important; background:#75d7a1 !important; margin-right:5px !important; }
+  #creativeDock,#radinMobileNav,.mobile,.workspace-grip { display:none !important; }
+  .view .hint { left:58px !important; bottom:8px !important; max-width:55% !important; }
+  .view .play-controls { bottom:34px !important; }
+}
+@media (orientation:landscape) and (max-height:760px) and (max-width:760px) {
+  body > header > strong { max-width:90px !important; font-size:10px !important; }
+  body > header > .actions button { padding-left:6px !important; padding-right:6px !important; }
+  .view .toolbar button { padding-left:7px !important; padding-right:7px !important; }
+  #rvViewportStatus { font-size:8px !important; letter-spacing:.07em !important; }
+}
+
 </style>
 
 </head><body>
