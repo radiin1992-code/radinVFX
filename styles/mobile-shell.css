@@ -271,3 +271,63 @@
  .toolbar button{padding-left:7px!important;padding-right:7px!important}
  .rv-viewport-status{font-size:8px!important;letter-spacing:.08em!important}
 }
+
+
+/* FIX: landscape must preserve the screenshot's LEFT / CENTER / RIGHT editor.
+   Earlier rules collapsed both sidebars and hid the MCP dock in landscape. */
+@media (orientation:landscape) and (max-height:720px) and (max-width:1100px){
+  body{--rv-head:43px;--rv-foot:49px}
+  header{height:var(--rv-head)!important;min-height:var(--rv-head)!important}
+  .layout{
+    position:fixed!important;inset:var(--rv-head) 0 var(--rv-foot)!important;
+    width:100%!important;height:auto!important;min-height:0!important;
+    display:grid!important;
+    grid-template-columns:minmax(145px,19vw) minmax(0,1fr) minmax(165px,21vw)!important;
+    grid-template-rows:minmax(0,1fr)!important;gap:5px!important;
+    padding:5px!important;margin:0!important;
+  }
+  .layout>#left,.layout>#right{
+    display:block!important;position:relative!important;inset:auto!important;
+    grid-row:1!important;width:auto!important;height:100%!important;
+    min-width:0!important;max-width:none!important;max-height:100%!important;
+    margin:0!important;padding:9px!important;overflow:auto!important;
+    border:1px solid #3c526c!important;border-radius:8px!important;
+    background:linear-gradient(155deg,#14243a,#0b1525)!important;
+    box-shadow:0 4px 16px #0006!important;transform:none!important;
+  }
+  .layout>#left{grid-column:1!important;left:auto!important;right:auto!important}
+  .layout>#right{grid-column:3!important;left:auto!important;right:auto!important}
+  .layout>.view{
+    grid-column:2!important;grid-row:1!important;position:relative!important;
+    width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+    border:1px solid #485d73!important;border-radius:8px!important;overflow:hidden!important;
+  }
+  .layout>.panel.mobile-open{display:block!important}
+  .layout>.panel .tools{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:5px!important}
+  .layout>.panel .tools button{min-height:34px!important;padding:5px!important;font-size:9px!important}
+  .layout>.panel h3{font-size:9px!important;margin:9px 0 6px!important}
+  .layout>.panel .field{padding:7px!important;margin:7px 0!important}
+  .layout>.panel .field label{font-size:9px!important}
+  .toolbar{top:5px!important;left:5px!important;right:5px!important;max-width:none!important;overflow-x:auto!important}
+  .toolbar button{height:29px!important;min-height:29px!important;padding:4px 7px!important;font-size:8px!important}
+  #radinMobileNav,.mobile{
+    display:flex!important;position:fixed!important;z-index:240!important;
+    inset:auto 0 0!important;width:100%!important;height:var(--rv-foot)!important;
+    min-height:var(--rv-foot)!important;padding:3px 7px!important;
+    gap:4px!important;justify-content:space-between!important;align-items:center!important;
+    transform:none!important;border:0!important;border-top:1px solid #395775!important;
+    border-radius:0!important;background:#0b1524f5!important;box-shadow:0 -4px 16px #0008!important;
+  }
+  #radinMobileNav>button{display:flex!important;flex:1 1 0!important;min-width:0!important;
+    max-width:none!important;height:40px!important;min-height:40px!important;
+    flex-direction:column!important;justify-content:center!important;align-items:center!important;
+    gap:1px!important;padding:2px!important;font-size:8px!important}
+  #radinMobileNav>button svg{width:16px!important;height:16px!important}
+  #radinMobileNav #mobMcp{order:-1!important;color:#65e8e2!important;
+    border:1px solid #347f86!important;background:#123746!important;
+    box-shadow:inset 0 0 0 1px #65e8e222!important}
+  #radinMobileNav #mobMcp svg{stroke:#65e8e2!important}
+  .rv-viewport-rail{display:flex!important}
+  .rv-viewport-status{display:none!important}
+  #creativeDock{display:none!important}
+}
