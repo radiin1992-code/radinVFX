@@ -871,3 +871,30 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   .view .toolbar button { padding-left:7px !important; padding-right:7px !important; }
   #rvViewportStatus { font-size:8px !important; letter-spacing:.07em !important; }
 }
+
+
+/* Reference header actions: MCP stays in the TOP BAR, never in the hidden side panel. */
+@media (orientation:landscape) and (max-height:760px) {
+  body > header > .actions #mcpTop {
+    display:inline-flex !important; flex:0 0 auto !important;
+    align-items:center !important; justify-content:center !important;
+    min-width:112px !important; height:32px !important;
+    border:1px solid #8a8997 !important; border-radius:5px !important;
+    background:#343640 !important; color:#f5f2fa !important;
+    font-weight:900 !important; letter-spacing:.12em !important;
+  }
+  body > header > .actions #cloudTop {
+    display:inline-flex !important; flex:0 0 auto !important;
+  }
+  body > header > .actions #save {
+    display:inline-flex !important; flex:0 0 auto !important;
+  }
+  body > header > strong { flex:0 1 175px !important; }
+  body > header > .actions { justify-content:flex-start !important; }
+  .rv-viewport-rail { left:7px !important; right:auto !important; }
+  .view .toolbar { left:8px !important; right:8px !important; }
+}
+@media (orientation:landscape) and (max-height:760px) and (max-width:760px) {
+  body > header > .actions #mcpTop { min-width:94px !important; padding:4px 6px !important; }
+  body > header > .actions #cloudTop { min-width:48px !important; }
+}
