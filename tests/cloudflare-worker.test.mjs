@@ -23,6 +23,9 @@ globalThis.fetch=async input=>{
   forwardedAuthorization=new Headers(input.headers).get("authorization");
   return Response.json({jsonrpc:"2.0",id:1,result:{tools:[{name:"probe"}]}});
  }
+ if(url.origin===pages&&url.pathname==="/api/token"&&input.method==="POST")return Response.json({token:"test-project-token",endpoint:"/mcp",stable:true,persistent:true});
+ if(url.origin===pages&&url.pathname==="/api/token/rotate"&&input.method==="POST")return Response.json({ok:true,token:"rotated-project-token",endpoint:"/mcp",rotated:true,scenePreserved:true});
+ if(url.origin===pages&&url.pathname==="/api/scene")return Response.json({ok:true,objects:[]});
  throw new Error("Unexpected upstream request: "+url);
 };
 try{
@@ -46,6 +49,15 @@ try{
  assert.match(statements[0].sql,/INSERT INTO mcp_access_tokens/);
  assert.equal(statements[0].values[1],projectId);
 
+ const createToken=await worker.fetch(new Request(gateway+"/api/token",{method:"POST"}),env);
+ assert.equal(createToken.status,200,"project token creation must reach the Cloudflare Pages Function, not Render");
+ assert.equal((await createToken.json()).token,"test-project-token");
+ const rotateToken=await worker.fetch(new Request(gateway+"/api/token/rotate",{method:"POST",headers:{authorization:"Bearer "+projectId}}),env);
+ assert.equal(rotateToken.status,200,"project token rotation must reach the Cloudflare Pages Function, not Render");
+ assert.equal((await rotateToken.json()).token,"rotated-project-token");
+ const scene=await worker.fetch(new Request(gateway+"/api/scene",{headers:{authorization:"Bearer "+projectId}}),env);
+ assert.equal(scene.status,200,"scene sync must reach the Cloudflare Pages Function");
+ 
  const mcp=await worker.fetch(new Request(gateway+"/mcp",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json","mcp-protocol-version":"2025-11-25"},body:JSON.stringify({jsonrpc:"2.0",id:1,method:"tools/list"})}),env);
  assert.equal(mcp.status,200);
  assert.equal(forwardedAuthorization,"Bearer "+token,"Gateway forwards the bearer token to Pages MCP");
