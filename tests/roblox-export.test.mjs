@@ -1,3 +1,4 @@
+import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
 import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri} from '../src/export/roblox/roblox-mesh-converter.js';
 import {convertMaterial,ROBLOX_MATERIAL_VALUES} from '../src/export/roblox/roblox-material-converter.js';
@@ -31,4 +32,10 @@ const beam=[{id:'a',className:'Attachment'},{id:'b',className:'Beam',properties:
 assert.ok(validateRobloxExport(beam).issues.some(x=>x.code==='INVALID_ATTACHMENT_REFERENCE'));
 const cycle=[{id:'a',className:'Part',parent:'b'},{id:'b',className:'Part',parent:'a'}];
 assert.ok(validateRobloxExport(cycle).issues.some(x=>x.code==='PARENT_CYCLE'));
+assert.equal(projectExportFilename('My Project Name','rbxm'),'My Project Name.rbxm');
+assert.equal(projectExportFilename('My Project Name','rbxl'),'My Project Name.rbxl');
+assert.equal(projectExportFilename('My Project Name','rbxmx'),'My Project Name.rbxmx');
+assert.equal(projectExportFilename('  Dragon: Arena/Final?  ','rbxm'),'Dragon Arena Final.rbxm');
+assert.equal(sanitizeProjectFileBaseName('CON'),'_CON');
+assert.throws(()=>projectExportFilename('Project','exe!'),/extension/);
 console.log('Roblox export conversion and validation tests passed.');
