@@ -1470,6 +1470,50 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   body > header > .actions #cloudTop { min-width:48px !important; }
 }
 
+
+/* RADINVFX FINAL VIEWPORT TOOL DISTRIBUTION
+   Keep viewport controls grouped across the canvas instead of piling up at its left edge. */
+@media (orientation:landscape) and (max-height:760px) {
+  .view .toolbar {
+    left:50% !important;
+    right:auto !important;
+    width:calc(100% - 92px) !important;
+    max-width:calc(100% - 92px) !important;
+    transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-flow:row wrap !important;
+    justify-content:center !important;
+    align-content:center !important;
+    align-items:center !important;
+    gap:6px !important;
+    height:auto !important;
+    max-height:104px !important;
+    padding:5px 8px !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+  }
+  .view .toolbar button { flex:0 0 auto !important; }
+  #rvViewportRail { left:auto !important; right:8px !important; }
+}
+@media (max-width:960px) and (orientation:portrait) {
+  .view .toolbar {
+    left:50% !important;
+    right:auto !important;
+    width:calc(100% - 14px) !important;
+    max-width:calc(100% - 14px) !important;
+    transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-flow:row wrap !important;
+    justify-content:center !important;
+    align-content:center !important;
+    gap:5px !important;
+    height:auto !important;
+    max-height:94px !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+  }
+}
+
 </style>
 
 </head><body>
@@ -31731,6 +31775,38 @@ function renderProjectCards() {
     host.append(card);
   }
 }
+function syncProjectCard(record) {
+  if (!record) return;
+  const host = document.querySelector("#lobbyProjectsGrid");
+  if (!host) return;
+  let card = Array.from(host.querySelectorAll(".lobby-project-card")).find((item) => item.dataset.projectId === record.id);
+  if (!card) {
+    renderProjectCards();
+    card = Array.from(host.querySelectorAll(".lobby-project-card")).find((item) => item.dataset.projectId === record.id);
+    if (!card) return;
+  }
+  const name = card.querySelector(".lobby-project-meta strong");
+  if (name) name.textContent = record.name || "Untitled Project";
+  const detail = card.querySelector(".lobby-project-meta small");
+  if (detail) detail.textContent = (record.data?.objects?.length || 0) + " OBJECTS \xB7 " + new Date(record.updatedAt || record.createdAt || Date.now()).toLocaleString();
+  const badge = card.querySelector(".lobby-project-badge");
+  if (badge) badge.textContent = record.id === activeProjectId ? "OPEN" : "PROJECT";
+  card.classList.toggle("is-current", record.id === activeProjectId);
+  const image = card.querySelector(".lobby-project-thumb");
+  if (image && record.thumbnail) {
+    image.src = record.thumbnail;
+    image.classList.remove("is-empty");
+  }
+  const count = document.querySelector("#lobbyProjectCount");
+  if (count) count.textContent = String(projectRecords.length).padStart(2, "0");
+  const savedState = document.querySelector("#lobbySavedState");
+  if (savedState) savedState.textContent = projectRecords.length + " SAVED PROJECT" + (projectRecords.length === 1 ? "" : "S") + " \xB7 LIVE AUTOSAVE";
+  const resume = document.querySelector("#lobbyResume");
+  if (resume) {
+    resume.disabled = !projectRecords.length;
+    resume.style.opacity = projectRecords.length ? "1" : ".5";
+  }
+}
 function updateActiveProjectPreview() {
   if (!activeProjectId) return;
   const record = projectRecords.find((p) => p.id === activeProjectId);
@@ -31740,13 +31816,7 @@ function updateActiveProjectPreview() {
   record.thumbnail = thumb;
   record.updatedAt = Date.now();
   writeProjectRecords();
-  const image = document.querySelector('.lobby-project-card[data-project-id="' + activeProjectId + '"] .lobby-project-thumb');
-  if (image) {
-    image.src = thumb;
-    image.classList.remove("is-empty");
-  }
-  const detail = document.querySelector('.lobby-project-card[data-project-id="' + activeProjectId + '"] .lobby-project-meta small');
-  if (detail) detail.textContent = (objects.length || 0) + " OBJECTS \xB7 " + new Date(record.updatedAt).toLocaleString();
+  syncProjectCard(record);
 }
 var pendingProjectWrite = Promise.resolve();
 var projectSaveRevision = 0;
@@ -31774,6 +31844,7 @@ function persistLocalProject() {
       console.warn("Local project cache unavailable; IndexedDB backup will be used", storageError);
     }
     const localIndexSaved = writeProjectRecords();
+    syncProjectCard(record);
     const dbSnapshot = JSON.parse(JSON.stringify(record));
     pendingProjectWrite = pendingProjectWrite.catch(() => {
     }).then(() => saveProjectRecordToDB(dbSnapshot)).then(() => {
