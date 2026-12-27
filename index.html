@@ -1742,7 +1742,8 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
         location.reload();
       }
     } else if(button.id==='lobbyMcp') {
-      openMcp();
+      if(typeof window.radinOpenMcp==='function') window.radinOpenMcp();
+      else openMcp();
     }
   }, true);
   setTimeout(()=>{const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view&&!view.dataset.engineReady){view.classList.add('viewport-boot-failed');if(status&&status.textContent==='3D ENGINE STARTING')status.textContent='3D ENGINE DID NOT START · check module/network error'}} ,12000);
@@ -33065,14 +33066,8 @@ async function makeToken(forceNew = false) {
       window.radinSetMcpVisual(true);
       return;
     }
-    if (!forceNew && !mcpToken) {
-      field.value = "";
-      const urlField = document.querySelector("#mcpUrlField");
-      if (urlField) urlField.value = API_BASE + "/mcp";
-      info.textContent = "No saved MCP token on this device.";
-      status.textContent = "No key was generated. Tap New link only when you want to create one.";
-      window.radinSetMcpVisual(false);
-      return;
+    if (!mcpToken && !forceNew) {
+      info.textContent = "No saved MCP token found. Creating your first secure MCP link\u2026";
     }
     info.textContent = forceNew ? "Saving the current scene before creating a fresh link\u2026" : "Creating your first MCP token\u2026";
     status.textContent = "Please wait\u2026";
