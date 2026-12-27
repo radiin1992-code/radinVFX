@@ -29,3 +29,13 @@ test('weight paint rejects unknown bones, invalid radii and incomplete smoothing
  assert.throws(()=>paintWeights([0,0,0,0,1,0],rig,{boneId:'root',center:[0,0,0],radius:0}),/radius/);
  assert.throws(()=>paintWeights([0,0,0,0,1,0],rig,{boneId:'root',center:[0,0,0],radius:1,mode:'smooth'}),/adjacency/);
 });
+
+test('rig animation interpolates shortest-path bone rotations and translations',()=>{
+ const {interpolateRigPose}=await import('../src/rigging-engine.js');
+ const half=interpolateRigPose({arm:{rotation:[0,0,0,1],translation:[0,0,0]}},{arm:{rotation:[0,0,1,0],translation:[2,4,6]}},.5);
+ assert.ok(Math.abs(half.arm.rotation[2]-Math.SQRT1_2)<1e-6);
+ assert.ok(Math.abs(half.arm.rotation[3]-Math.SQRT1_2)<1e-6);
+ assert.deepEqual(half.arm.translation,[1,2,3]);
+ const same=interpolateRigPose({arm:{rotation:[0,0,0,1]}},{arm:{rotation:[0,0,0,-1]}},.5);
+ assert.ok(Math.abs(Math.abs(same.arm.rotation[3])-1)<1e-8);
+});
