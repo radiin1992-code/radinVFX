@@ -18,6 +18,8 @@ test('mesh workspace exposes rig creation, per-vertex and radial weights, pose a
  assert.match(app,/paintWeights\(d\.positions,rig,settings\)/);
  assert.match(app,/Apply Bone Pose/);
  assert.match(app,/Reset Rig Pose/);
+ assert.match(app,/Key Bone Pose at Current Time/);
+ assert.match(app,/Bone pose key saved/);
  assert.match(app,/Solve IK Target/);
  assert.match(app,/Brush center · XYZ/);
  assert.match(app,/Grab displacement · XYZ/);
