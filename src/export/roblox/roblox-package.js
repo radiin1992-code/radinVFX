@@ -19,8 +19,10 @@ function asBytes(value) {
   return encoder.encode(String(value ?? ''));
 }
 function safePath(value) {
-  const path = String(value || '').replace(/\\/g, '/').replace(/^\/+/, '');
-  const segments = path.split('/').filter(x => x && x !== '.' && x !== '..');
+  const path = String(value || '').replaceAll('\\\\', '/').replace(/^\\/+/, '');
+  const rawSegments = path.split('/');
+  if (rawSegments.some(segment => segment === '..')) throw new Error('ZIP entry needs a safe relative path');
+  const segments = rawSegments.filter(segment => segment && segment !== '.');
   if (!segments.length) throw new Error('ZIP entry needs a safe relative path');
   return segments.join('/');
 }
