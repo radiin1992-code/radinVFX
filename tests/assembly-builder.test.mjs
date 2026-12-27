@@ -20,7 +20,9 @@ assert.ok(scene.some(o => o.className === 'Part' && o.properties.proceduralType 
 assert.ok(scene.every(o => o.properties.anchored === true));
 assert.throws(() => buildAssembly([], { parts: [] }), /At least one/);
 assert.throws(() => buildAssembly([], { parts: [{ size: [0, 1, 1] }] }), /size values/);
-assert.throws(() => buildAssembly([], { parts: [{ shape: 'wedge' }] }), /unsupported shape/);
+assert.throws(() => buildAssembly([], { parts: [{ shape: 'unknown-shape' }] }), /unsupported shape/);
+const meshScene=[];const meshResult=buildAssembly(meshScene,{name:'Creature',parts:[{name:'Horn',shape:'cone',size:[.5,2,.5],studs:false},{name:'Body',shape:'uvsphere',size:[2,1,1],studs:false}]});
+assert.equal(meshResult.sourcePartCount,2);assert.ok(meshScene.every(o=>o.className==='MeshPart'));assert.ok(meshScene.every(o=>o.properties.customMeshData?.indices?.length>0));
 assert.throws(() => buildAssembly([], { parts: Array.from({ length: 301 }, () => ({})) }), /at most 300/);
 const rotated = [];
 const rotatedResult = buildAssembly(rotated, {
