@@ -675,7 +675,7 @@ end
     }
 
     else if(!p.name.startsWith('sfx_'))throw Error('Unknown tool');
-    if(!['scene_list','scene_validate','vfx_export_luau','sfx_list','sfx_get','sfx_validate','sfx_export_data','sfx_render_wav','sfx_export_roblox_luau'].includes(p.name))await db.prepare("UPDATE scenes SET scene_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE token_id=?").bind(JSON.stringify(s),tid).run();
+    if(!['project_get_state','project_validate','project_export_json','scene_list','scene_validate','vfx_export_luau','sfx_list','sfx_get','sfx_validate','sfx_export_data','sfx_render_wav','sfx_export_roblox_luau'].includes(p.name))await db.prepare("UPDATE scenes SET scene_json=?,updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE token_id=?").bind(JSON.stringify(s),tid).run();
    }
    result={content:[{type:'text',text:JSON.stringify(out,null,2)}]};
   }else throw Error('Method not found');
