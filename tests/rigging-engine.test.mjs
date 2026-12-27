@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {autoWeights,normalizeWeights,skinPositions,solveTwoBoneIK,validateRig} from '../src/rigging-engine.js';
+import {autoWeights,normalizeWeights,skinPositions,solveTwoBoneIK,validateRig,paintWeights} from '../src/rigging-engine.js';
 const bones=[{id:'root',name:'Root',parent:null,position:[0,0,0],rotation:[0,0,0,1]},{id:'child',name:'Child',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}];
 test('auto weights produce normalized four-influence skin weights',()=>{const weights=autoWeights([0,0,0,0,1,0],bones);assert.equal(weights.length,2);for(const row of weights)assert.ok(Math.abs(row.reduce((s,w)=>s+w.weight,0)-1)<1e-9);assert.ok(rowCount(weights)<=4)});
 function rowCount(w){return Math.max(...w.map(x=>x.length))}
@@ -8,3 +8,24 @@ test('weight normalization removes invalid influences and caps four bones',()=>{
 test('linear blend skinning preserves bind pose and applies bone rotation',()=>{const positions=[0,1,0,0,2,0],rig={bones,weights:[[{boneId:'root',weight:1}],[{boneId:'child',weight:1}]]};assert.deepEqual(skinPositions(positions,rig),positions);const rotated=skinPositions(positions,rig,{child:{rotation:[0,0,Math.sin(Math.PI/4),Math.cos(Math.PI/4)]}});assert.ok(Math.abs(rotated[3]+1)<1e-6&&Math.abs(rotated[4]-1)<1e-6)});
 test('rig validation rejects hierarchy cycles and malformed weights',()=>{const rig={bones:[...bones],weights:[[{boneId:'root',weight:1}]]};assert.throws(()=>validateRig(rig,2),/one entry/i);const cycle={bones:[{...bones[0],parent:'child'},bones[1]],weights:[[],[]]};assert.throws(()=>validateRig(cycle,2),/cycle/i)});
 test('two-bone IK returns a stable reachable joint and clamps unreachable targets',()=>{const solved=solveTwoBoneIK([0,0,0],[1,1,0],1,1,[0,0,1]);assert.equal(solved.reachable,true);assert.ok(Math.abs(Math.hypot(...solved.joint)-1)<1e-6);const far=solveTwoBoneIK([0,0,0],[9,0,0],1,1);assert.equal(far.reachable,false);assert.equal(far.clamped,true)});
+
+test('radial weight paint replaces and normalizes nearby vertices while respecting four influences',()=>{
+ const rig={bones:[...bones,{id:'extra',name:'Extra',parent:null,position:[0,0,1],rotation:[0,0,0,1]}],weights:[[{boneId:'root',weight:1}],[{boneId:'root',weight:1}]]};
+ const result=paintWeights([0,0,0,0,2,0],rig,{boneId:'child',center:[0,0,0],radius:1,strength:1,mode:'replace',weight:1});
+ assert.equal(result.affected,1);assert.ok(rig.weights[0].some(w=>w.boneId==='child'));assert.ok(Math.abs(rig.weights[0].reduce((s,w)=>s+w.weight,0)-1)<1e-9);assert.ok(rig.weights.every(row=>row.length<=4));
+});
+test('weight paint supports additive, subtractive and adjacency smoothing modes',()=>{
+ const rig={bones:[...bones],weights:[[{boneId:'root',weight:1}],[{boneId:'root',weight:.2},{boneId:'child',weight:.8}]]};
+ paintWeights([0,0,0,0,0,0],rig,{boneId:'child',center:[0,0,0],radius:2,strength:1,mode:'add',weight:.2});
+ assert.ok(rig.weights[0].find(w=>w.boneId==='child').weight>0);
+ paintWeights([0,0,0,0,0,0],rig,{boneId:'child',center:[0,0,0],radius:2,strength:1,mode:'subtract',weight:.1});
+ const before=rig.weights[0].find(w=>w.boneId==='child').weight;
+ paintWeights([0,0,0,0,0,0],rig,{boneId:'child',center:[0,0,0],radius:2,strength:1,mode:'smooth',adjacency:[[1],[0]]});
+ assert.notEqual(rig.weights[0].find(w=>w.boneId==='child').weight,before);
+});
+test('weight paint rejects unknown bones, invalid radii and incomplete smoothing adjacency',()=>{
+ const rig={bones,weights:[[{boneId:'root',weight:1}],[{boneId:'child',weight:1}]]};
+ assert.throws(()=>paintWeights([0,0,0,0,1,0],rig,{boneId:'missing',center:[0,0,0],radius:1}),/Unknown paint bone/);
+ assert.throws(()=>paintWeights([0,0,0,0,1,0],rig,{boneId:'root',center:[0,0,0],radius:0}),/radius/);
+ assert.throws(()=>paintWeights([0,0,0,0,1,0],rig,{boneId:'root',center:[0,0,0],radius:1,mode:'smooth'}),/adjacency/);
+});
