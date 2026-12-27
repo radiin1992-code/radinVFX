@@ -81,3 +81,16 @@ test('Blender edit selection transforms only the selected vertex set',()=>{
  assert.match(app,/Apply Move \+ Scale to Selection/);
  assert.match(app,/window\.RadinMesh\.transformVertices\(editData\(\),ids/);
 });
+
+test('Blender edit mode exposes a functional Edge Mode with topology operations',()=>{
+ assert.match(app,/EDIT SELECTION · VERTEX \/ EDGE \/ FACE/);
+ assert.match(app,/Edge Mode/);
+ assert.match(app,/Selected edge index/);
+ assert.match(app,/Split Selected Edge/);
+ assert.match(app,/Move Selected Edge/);
+ assert.match(app,/Collapse Selected Edge/);
+ assert.match(app,/window\.RadinMesh\.splitEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
+ assert.match(app,/window\.RadinMesh\.moveEdge\(editData\(\),Number\(selectedEdgeInput\.value\)/);
+ assert.match(app,/window\.RadinMesh\.collapseEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
+ assert.match(app,/meshSelectionMode/);
+});
