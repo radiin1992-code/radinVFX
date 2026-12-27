@@ -114,6 +114,6 @@ assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMes
 const sfxTools=['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data'];
 for(const name of sfxTools)assert.ok(edgeMcp.includes("name:'"+name+"'"),'MCP exposes SFX tool '+name);
 assert.ok(edgeMcp.includes("className:'SoundEffect'")&&edgeMcp.includes("properties:{sfx:design}"),'MCP stores SFX designs inside shared project scene state');
-assert.ok(appController.includes('function sfxRenderBuffer')&&appController.includes('OfflineAudioContext')&&appController.includes('function sfxEncodeWav'),'SFX editor renders layered audio and exports PCM WAV');
+assert.ok(appController.includes('renderSfx(sfxEngineDesign(o))')&&appController.includes('encodeWav')&&appController.includes('function sfxDrawWave'),'SFX editor renders layered audio, draws a waveform and exports PCM WAV through the shared DSP engine');
 assert.ok(appController.includes('function sfxPreview')&&appController.includes('function sfxExportJson')&&appController.includes('reverb_send')&&appController.includes('lfo_depth'),'SFX editor supports live preview, portable recipes, effect sends and modulation');
 assert.ok(html.includes('id="sfxLabBtn"')&&html.includes('RADINVFX · SFX LAB'),'standalone app includes the dedicated SFX workspace');
