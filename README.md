@@ -58,6 +58,10 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## Animation runtime event synchronization
+
+Animation clips support explicit `once`, `loop`, and `pingpong` playback modes. The generated Roblox Luau runtime evaluates keyframes and dispatches timeline events in forward or reverse traversal, including SFX play/stop, particle bursts, visibility changes, and supported property changes. Loop and ping-pong traversal splits large frame steps at each boundary so events are not skipped when a frame crosses multiple boundaries. Runtime catch-up is bounded to 128 segments per Heartbeat to prevent runaway work after severe stalls. MCP `animation_create`, `animation_update`, and `animation_play` accept `loop_mode`; the legacy boolean `loop` remains supported.
+
 ## UV islands and atlas packing
 
 The UV workspace detects connected islands from shared triangle edges, reports per-island triangle and vertex membership, and packs islands into the 0–1 tile using a deterministic uniform-scale shelf packer with configurable padding. The packer preserves vertex order, triangle indices, and per-face colors. The MCP provides paged island inspection through `modeling_uv_islands` and applies atlas layouts through `modeling_uv_pack`. Island packing is currently axis-aligned; automatic island rotation, seam painting, and interactive per-island dragging are not yet implemented.
