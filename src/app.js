@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { createDefaultMaterialGraph, evaluateMaterialGraph } from './material-graph.js';
 import { sculptMeshStroke } from './sculpt-engine.js';
+import { advanceTimelinePlayback } from './timeline-playback.js';
 import { autoWeights, normalizeWeights, skinPositions, solveTwoBoneIK, validateRig, paintWeights, interpolateRigPose } from './rigging-engine.js';
 import { findUVIslands, packUVIslands } from './uv-engine.js';
 import { validateRobloxExport } from './export/roblox/roblox-validation.js';
@@ -1069,18 +1070,11 @@ let viewportContextLost=false;canvas.addEventListener('webglcontextlost',event=>
   try{
   if(timelinePlaying){
    const duration=Math.max(.1,Number(timelineDuration)||10),step=Math.max(0,dt)*Math.max(.05,Number(timelineSpeed)||1),previous=currentTime,oldDirection=timelineDirection;
-   if(timelineLoopMode==='pingpong'){
-    let phase=(currentTime+step*timelineDirection)%(duration*2);if(phase<0)phase+=duration*2;
-    const direction=phase<=duration?1:-1,nextTime=phase<=duration?phase:duration*2-phase;
-    if(direction===oldDirection)fireTimelineEvents(previous,nextTime,direction<0);else if(oldDirection>0){fireTimelineEvents(previous,duration,false);fireTimelineEvents(duration,nextTime,true)}else{fireTimelineEvents(previous,0,true);fireTimelineEvents(0,nextTime,false)}
-    currentTime=nextTime;timelineDirection=direction;
-   }else if(timelineLoopMode==='loop'){
-    const raw=currentTime+step;currentTime=raw%duration;timelineDirection=1;
-    if(raw>=duration){fireTimelineEvents(previous,duration,false);fireTimelineBoundary(0,false);fireTimelineEvents(0,currentTime,false)}else fireTimelineEvents(previous,currentTime,false);
-   }else{
-    currentTime=Math.min(duration,currentTime+step);fireTimelineEvents(previous,currentTime,false);
-    if(currentTime>=duration){timelinePlaying=false;document.querySelector('#playTimeline').textContent='▶ Play'}
-   }
+   const advance=advanceTimelinePlayback(previous,step,duration,timelineLoopMode,oldDirection,128);
+   for(const part of advance.steps){if(part.type==='segment')fireTimelineEvents(part.from,part.to,part.reverse);else if(part.type==='boundary')fireTimelineBoundary(part.time,false)}
+   currentTime=advance.time;timelineDirection=advance.direction;
+   if(advance.completed){timelinePlaying=false;document.querySelector('#playTimeline').textContent='▶ Play'}
+   if(advance.dropped){const status=document.querySelector('#timelineStatus');if(status)status.textContent='FRAME CATCH-UP LIMITED · skipped excess playback events to keep the editor responsive'}
    applyTimeline(currentTime,true)
   }
  }catch(error){timelinePlaying=false;console.error('radinVFX timeline update failed',error)}
