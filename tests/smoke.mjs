@@ -5,6 +5,7 @@ const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const lobbyController = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
 const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
 const quickActions = await readFile(new URL('../src/quick-actions.js', import.meta.url), 'utf8');
+const mobileShell = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
 const oauthServer = await readFile(new URL('../mcp/oauth.js', import.meta.url), 'utf8');
 const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 'utf8');
@@ -26,7 +27,8 @@ assert.ok(html.includes('id="lobbyMcp"') && html.includes('id="mcpUrlField"'), '
 assert.ok(html.includes('src/quick-actions.js')===false && html.includes('rv-quickbar-color') && html.includes('Change selected object color'), 'contextual selected-object actions and color control are bundled into standalone HTML');
 assert.ok(quickActions.includes("action('Duplicate','duplicate')") && quickActions.includes("action('Delete','delete','danger')") && quickActions.includes("action('Props','props')"), 'selected-object quick bar exposes duplicate, delete and properties actions');
 assert.ok(quickActions.includes("$('#props input[type=\\\"color\\\"]')") && quickActions.includes("input.dispatchEvent(new Event('change',{bubbles:true}))"), 'quick color and rename controls commit through the actual property editor');
-assert.ok(quickActions.includes("data-action='objects'")===false && quickActions.includes("action==='create'") && quickActions.includes("action==='props'"), 'mobile navigation routes scene/create/properties actions');
+assert.ok(mobileShell.includes("case'objects':panel('objects')") && mobileShell.includes("case'create':panel('create')") && mobileShell.includes("case'props':panel('props')") && !quickActions.includes('nav.addEventListener'), 'one authoritative mobile controller routes scene/create/properties actions');
+assert.ok(mobileShell.includes('window.radinCloseMobilePanels=closeSheets') && mobileShell.includes('dismissOnRotation') && mobileShell.includes('ignoreNavUntil') && lobbyController.includes('radinCloseMobilePanels'), 'rotation and project entry force-close mobile panels and suppress ghost taps');
 assert.ok(!lobbyController.includes("document.addEventListener('click', async event => {"), 'lobby controller must not intercept MCP copy controls in capture phase');
 assert.ok(html.includes('id="copyFullUrl"') && html.includes('COPY FULL MCP URL') && appController.includes("API_BASE+'/mcp/'+encodeURIComponent(token)"), 'one-tap copy action copies the complete MCP URL with the project token in its path');
 assert.ok(!lobbyController.includes("searchParams.set('access_token',token)"), 'MCP access tokens must never be embedded in URL query strings');
