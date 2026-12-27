@@ -32,5 +32,5 @@ const gainControlled=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:t
 assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rather than being ignored');
 
 
-const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,12,'SFX design duration is capped for safe mobile rendering');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer produces the full capped SFX duration');
+const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,12,'SFX design duration is capped for safe mobile rendering');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer produces the full capped SFX duration');assert.throws(()=>renderSfx({...p,duration:20}),/limited to 12 seconds/,'direct render requests above the mobile safety cap are rejected');
 console.log('SFX engine tests passed');
