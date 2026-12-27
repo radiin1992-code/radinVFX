@@ -5,7 +5,7 @@ const mesh={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1
 const scene=[{id:'mesh-1',name:'EditableQuad',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(mesh)}}];
 let sceneJson=JSON.stringify(scene);
 const db={prepare(sql){return{bind(...values){return{
- first:async()=>sql.includes('FROM project_tokens')?{token_id:'ci-modeling-token'}:sql.includes('SELECT scene_json')?{scene_json}:null,
+ first:async()=>sql.includes('FROM project_tokens')?{token_id:'ci-modeling-token'}:sql.includes('SELECT scene_json')?{scene_json:sceneJson}:null,
  run:async()=>{if(sql.includes('UPDATE scenes SET scene_json'))sceneJson=values[0];return{success:true}}
 }}}}};
 const env={RADINVFX_DB:db},endpoint='https://fx.test/mcp';
