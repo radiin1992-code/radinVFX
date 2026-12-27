@@ -510,7 +510,7 @@ else if(p.name==='modeling_mesh_stats'){const o=s.find(x=>x.id===a.id);if(!o||![
      const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
      const d=o.properties?.customMeshData||o.meshData;if(!d?.positions||!Array.isArray(d.uvs)||d.uvs.length!==d.positions.length/3*2)throw Error('Valid UV coordinates are not available. Generate UVs first.');
      const scale=a.scale||[1,1],offset=a.offset||[0,0],angle=(Number(a.rotation)||0)*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle);let uv=d.uvs.slice();
-     if(a.normalize){const us=uv.filter((_,i)=>i%2===0),vs=uv.filter((_,i)=>i%2===1),umin=Math.min(...us),umax=Math.max(...us),vmin=Math.min(...vs),vmax=Math.max(...vs);for(let i=0;i<uv.length;i+=2){uv[i]=(uv[i]-umin)/(umax-umin||1);uv[i+1]=(uv[i+1]-vmin)/(vmax-vmin||1)}}
+     if(a.normalize){let umin=Infinity,umax=-Infinity,vmin=Infinity,vmax=-Infinity;for(let i=0;i<uv.length;i+=2){umin=Math.min(umin,uv[i]);umax=Math.max(umax,uv[i]);vmin=Math.min(vmin,uv[i+1]);vmax=Math.max(vmax,uv[i+1])}for(let i=0;i<uv.length;i+=2){uv[i]=(uv[i]-umin)/(umax-umin||1);uv[i+1]=(uv[i+1]-vmin)/(vmax-vmin||1)}}
      for(let i=0;i<uv.length;i+=2){const u=(uv[i]-.5)*Number(scale[0]??1),v=(uv[i+1]-.5)*Number(scale[1]??1);uv[i]=.5+u*c-v*sn+Number(offset[0]||0);uv[i+1]=.5+u*sn+v*c+Number(offset[1]||0)}
      d.uvs=uv;o.properties=o.properties||{};o.properties.customMeshData=d;o.mesh_revision=(o.mesh_revision||0)+1;out={id:o.id,uvCount:uv.length/2,normalized:!!a.normalize,mesh_revision:o.mesh_revision};
     }
