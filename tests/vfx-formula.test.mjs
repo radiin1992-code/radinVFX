@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+
+const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+const start=source.indexOf('const vfxFormulaCache=new WeakMap();');
+const end=source.indexOf('function tickParticles(dt){',start);
+assert.ok(start>=0&&end>start,'custom VFX formula engine is embedded before particle simulation');
+const snippet=source.slice(start,end)+'\nglobalThis.compileVfxFormula=compileVfxFormula;';
+const sandbox={console:{warn(){}},Math,WeakMap,Number,String,Error,Set};
+vm.runInNewContext(snippet,sandbox,{filename:'radinVFX-custom-formula.js'});
+const compile=sandbox.compileVfxFormula;
+const close=(actual,expected)=>assert.ok(Math.abs(actual-expected)<1e-8,actual+' should equal '+expected);
+close(compile('sin(t)+x*2')({t:Math.PI/2,x:3}),7);
+close(compile('clamp(2*age,0,1)')({age:.75}),1);
+close(compile('min(abs(vx),max(2,3))')({vx:-4}),3);
+close(compile('smoothstep(0,1,age)')({age:.5}),.5);
+close(compile('-x^2 + pow(y,2)')({x:2,y:3}),5);
+assert.throws(()=>compile('window.alert(1)'),/Unsupported|Unknown|Unexpected/);
+assert.throws(()=>compile('x + ;'),/Unexpected|Invalid/);
+assert.throws(()=>compile('a + 1'),/Unknown VFX formula variable/);
+assert.throws(()=>compile('x'.repeat(221)),/220 characters/);
+console.log('radinVFX custom formula VFX tests passed.');
