@@ -58,4 +58,5 @@ const sampleRoundTrip=JSON.parse((await call('tools/call',{name:'sfx_get',argume
 assert.ok(sampleRoundTrip.properties.sfx.layers.some(l=>l.sample_pcm16==='AQIDBA=='&&l.sample_name==='tiny.wav'),'MCP preserves imported sample bytes and source name');
 
 assert.ok(JSON.parse(sceneJson).some(o=>o.id===id&&o.className==='SoundEffect'),'SFX data persists in the shared project scene for app/MCP sync');
+const deleted=JSON.parse((await call('tools/call',{name:'sfx_delete',arguments:{id}})).content[0].text);assert.equal(deleted.deleted,true);assert.ok(!JSON.parse(sceneJson).some(o=>o.id===id),'SFX delete removes the shared project object');
 console.log('MCP SFX suite passed: procedural design, layer editing, batch, validation, portable recipe export, real WAV render and project persistence.');
