@@ -40,7 +40,10 @@ pub extern "C" fn radinvfx_version() -> u32 { 3 }
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
     if float_count == 0 || float_count > MAX_FLOATS { return core::ptr::null_mut(); }
-    let mut buffer = Vec::<f32>::with_capacity(float_count);
+    // Box<[T]> preserves the exact allocation length across the FFI boundary.
+    // Vec::with_capacity does not promise capacity == requested length, so
+    // reconstructing it with the requested capacity in radinvfx_free was unsound.
+    let mut buffer = vec![0.0f32; float_count].into_boxed_slice();
     let ptr = buffer.as_mut_ptr();
     core::mem::forget(buffer);
     ptr
@@ -49,7 +52,8 @@ pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
 #[no_mangle]
 pub unsafe extern "C" fn radinvfx_free(ptr: *mut f32, float_count: usize) {
     if !ptr.is_null() && float_count > 0 && float_count <= MAX_FLOATS {
-        drop(Vec::from_raw_parts(ptr, 0, float_count));
+        let slice = core::ptr::slice_from_raw_parts_mut(ptr, float_count);
+        drop(Box::from_raw(slice));
     }
 }
 
@@ -66,7 +70,9 @@ pub unsafe extern "C" fn radinvfx_integrate_batch(
         return 0;
     }
     let data = core::slice::from_raw_parts_mut(ptr, float_count);
+    if data.iter().any(|value| !value.is_finite()) { return 0; }
     integrate_slice(data, dt, gravity);
+    if data.iter().any(|value| !value.is_finite()) { return 0; }
     (float_count / 6) as u32
 }
 
@@ -89,7 +95,9 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
         return 0;
     }
     let data = core::slice::from_raw_parts_mut(ptr, float_count);
+    if data.iter().any(|value| !value.is_finite()) { return 0; }
     integrate_physics_slice(data, dt, ax, ay, az, drag, max_speed);
+    if data.iter().any(|value| !value.is_finite()) { return 0; }
     (float_count / 6) as u32
 }
 
