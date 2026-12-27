@@ -64,5 +64,16 @@
   document.body.classList.toggle('radin-mobile',mobile);
   if(!mobile)closeSheets();
  };
- window.addEventListener('resize',syncLayout,{passive:true});window.addEventListener('orientationchange',()=>setTimeout(syncLayout,120),{passive:true});syncLayout();
+ // Any physical rotation (including a 180-degree flip) must dismiss transient
+ // panels. Otherwise Creation Toolkit can remain layered over the whole viewport.
+ const dismissOnRotation=()=>{
+  closeSheets();
+  syncLayout();
+  setTimeout(()=>{closeSheets();syncLayout()},260);
+ };
+ window.addEventListener('resize',syncLayout,{passive:true});
+ window.addEventListener('orientationchange',dismissOnRotation,{passive:true});
+ if(screen.orientation?.addEventListener)screen.orientation.addEventListener('change',dismissOnRotation);
+ syncLayout();
+ closeSheets();
 })();
