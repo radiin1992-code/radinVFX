@@ -195,3 +195,10 @@ Animation JSON import restores versioned timeline events, playback speed, and lo
 
 ### Sculpt mirror symmetry
 Direct viewport sculpting supports independent X, Y, and Z mirror axes around the selected object's local origin. Enable one or more axes in the Sculpt panel; each brush sample is mirrored across the selected planes, and mirrored grab displacement and brush orientation are reflected consistently. Symmetry preferences are saved with the project. This is brush symmetry for the current mesh origin, not automatic topology welding or a live symmetry modifier.
+
+
+### Surface-aware sculpt brush preview
+- Direct viewport sculpting now displays a live torus cursor over the selected editable mesh while the pointer moves across its surface.
+- The preview raycasts the same visible geometry used by sculpt strokes, aligns its plane to the hit surface normal, and scales to the configured brush radius in world space.
+- The cursor hides when the pointer leaves the viewport, the selected object changes, sculpting is disabled, or the pointer is no longer over the mesh. It does not participate in mesh geometry, exports, or project data.
+- UI regression tests cover cursor creation, surface alignment, radius scaling, and visibility lifecycle. Device-level touch verification remains pending.
