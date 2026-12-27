@@ -222,3 +222,12 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - The edit panel exposes per-axis Move and Scale controls for the active selection.
 - Regression tests cover selected-only movement, untouched unselected vertices, empty-selection rejection, browser-engine parity, and UI controls.
 - Edge selection and a full Blender-style component selection overlay are still separate future work.
+
+
+### Blender Edge Mode and topology editing
+- Added a deterministic unique-edge table derived from triangle topology in both typed and browser mesh engines.
+- Edge Mode exposes edge-index selection and real Split, Move, and Collapse operations.
+- Split inserts a midpoint and rewrites every incident triangle while retaining face colors and interpolated UV coordinates.
+- Move translates both edge endpoints together; Collapse merges the endpoints through the existing validated vertex-weld operation.
+- Added regression tests for unique edge listing, midpoint creation, incident-face subdivision, endpoint movement, collapse, invalid edge indices, and browser/typed engine parity.
+- Edge selection is currently index-based; a projected viewport edge-picking/highlight overlay remains future work.
