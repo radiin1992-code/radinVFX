@@ -27,3 +27,7 @@ test('timeline event dispatcher validates record shape, timestamp and action',()
  assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return"));
  assert.ok(app.includes("if(typeof event.action!=='string')return;"));
 });
+
+test('starting or stopping VFX clears the fractional emission accumulator',()=>{
+ assert.ok(app.includes("if(system)system.acc=0"));
+});
