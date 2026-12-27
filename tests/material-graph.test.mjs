@@ -22,7 +22,7 @@ test('material graph supports mix and multiply nodes',()=>{
  const result=evaluateMaterialGraph(graph);assert.equal(result.baseColor,'#800080');assert.equal(result.roughness,.4);
 });
 test('material graph rejects cycles, missing links and invalid outputs',()=>{
- const base=createDefaultMaterialGraph();base.nodes.find(n=>n.id==='base').inputs={link:{node:'shader'}};
+ const base=createDefaultMaterialGraph();base.nodes.find(n=>n.id==='shader').inputs.baseColor={node:'shader'};
  assert.throws(()=>evaluateMaterialGraph(base),/cycle/i);
  const missing=createDefaultMaterialGraph();missing.nodes.find(n=>n.id==='shader').inputs.baseColor={node:'absent'};
  assert.throws(()=>evaluateMaterialGraph(missing),/missing node/i);
