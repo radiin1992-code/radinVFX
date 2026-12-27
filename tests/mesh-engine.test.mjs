@@ -43,7 +43,7 @@ try {
  assert.equal(dissolved.triangleCount,editBase.triangleCount-1,"face dissolve removes the selected face");
  const triangulated=M.triangulate(editBase);
  assert.deepEqual(triangulated.indices,editBase.indices,"triangulation preserves an already triangular index buffer");
- assert.throws(()=>M.moveVertex(editBase,999,[0,0,0]),/out of range/,"invalid vertex selection is rejected");
+ assert.throws(()=>M.moveVertex(editBase,editBase.vertexCount+999,[0,0,0]),/out of range/,"invalid vertex selection is rejected");
 
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
