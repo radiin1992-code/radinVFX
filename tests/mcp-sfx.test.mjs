@@ -29,7 +29,7 @@ assert.equal(design.properties.sfx.layers[1].chorus,.45);assert.equal(design.pro
 const updated=JSON.parse((await call('tools/call',{name:'sfx_update_layer',arguments:{id,layer_id:layer.layer.id,patch:{frequency:660,pan:.6,delay_send:.25}}})).content[0].text);
 assert.equal(updated.layer.frequency,660);
 const chorusUpdated=JSON.parse((await call('tools/call',{name:'sfx_update_layer',arguments:{id,layer_id:layer.layer.id,patch:{chorus:.8,chorus_rate:2.2,chorus_depth:.6}}})).content[0].text);assert.equal(chorusUpdated.layer.chorus,.8);
-const key=JSON.parse((await call('tools/call',{name:'sfx_add_keyframe',arguments:{id,layer_id:layer.layer.id,time:.4,values:{frequency:880,gain:.3,pan:-.5}}})).content[0].text);assert.equal(key.keyframe_count,1);
+const key=JSON.parse((await call('tools/call',{name:'sfx_add_keyframe',arguments:{id,layer_id:layer.layer.id,time:.4,values:{frequency:880,gain:.3,pan:-.5,delay_time:.4,delay_feedback:.65,drive:.7,bitcrush:5,tremolo:.6,chorus:.8,chorus_rate:4,chorus_depth:.75,playback_rate:1.2}}})).content[0].text);assert.equal(key.keyframe_count,1);assert.equal(key.keyframe.values.delayTime,.4);assert.equal(key.keyframe.values.delayFeedback,.65);assert.equal(key.keyframe.values.drive,.7);assert.equal(key.keyframe.values.chorusRate,4);assert.equal(key.keyframe.values.playbackRate,1.2);
 const keyRemoved=JSON.parse((await call('tools/call',{name:'sfx_remove_keyframe',arguments:{id,layer_id:layer.layer.id,keyframe_id:key.keyframe.id}})).content[0].text);assert.equal(keyRemoved.removed,true);
 
 const duplicate=JSON.parse((await call('tools/call',{name:'sfx_duplicate_layer',arguments:{id,layer_id:layer.layer.id}})).content[0].text);
