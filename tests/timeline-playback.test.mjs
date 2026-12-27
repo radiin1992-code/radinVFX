@@ -9,6 +9,7 @@ test('once playback clamps at duration and marks completion',()=>{
 test('loop playback traverses multiple boundaries and fires time-zero markers',()=>{
  const result=advanceTimelinePlayback(8,25,10,'loop');
  assert.equal(result.time,3);assert.deepEqual(result.boundaries,[0,0,0]);
+ assert.deepEqual(result.steps.map(x=>x.type),['segment','boundary','segment','boundary','segment','boundary','segment']);
  assert.deepEqual(result.segments.map(x=>[x.from,x.to]),[[8,10],[0,10],[0,10],[0,3]]);
 });
 test('ping-pong playback emits correctly directed segments over multiple bounces',()=>{
