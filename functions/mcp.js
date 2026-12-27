@@ -1,6 +1,5 @@
 import { json, auth } from './_shared/radin-auth.js';
 import { normalizeSfxProject, renderSfx, encodeWav } from '../src/sfx-engine.js';
-import { renderSfx, encodeWav } from '../src/sfx-engine.js';
 
 const schemas = {
   obj: { type: 'object', properties: {} },
