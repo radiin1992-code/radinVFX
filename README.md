@@ -58,6 +58,12 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## Procedural PBR material graph
+
+The mesh inspector includes an editable material node graph with RGB, Value, Multiply, Mix, Principled, and Material Output nodes. RGB and scalar nodes can be connected to the Principled base color, roughness, and metalness inputs; the Principled output is evaluated before the Three.js viewport material is created. The graph is stored in each object's project properties.
+
+The graph evaluator validates node IDs, supported node types, missing links, output connectivity, and cycles. It clamps physical surface values to safe ranges. MCP tools `modeling_material_graph_set` and `modeling_material_graph_get` validate, assign, and retrieve the same graph structure. This is a compact procedural PBR graph foundation; it is not yet a full Blender shader editor (no arbitrary GLSL node compilation, texture sampling nodes, UV texture painting, or full node-group system).
+
 ## Flipbook baking
 
 The editor now bakes transparent PNG flipbooks directly with the browser Canvas API. **Bake Flipbook locally** runs a deterministic particle preview on the current device and exports an 8×8 sprite sheet without calling a hosted Python service, Render, or a paid API. The bake includes core emitter settings, multi-point color/size/transparency curves, particle rotation, time scaling, global drag, force/gravity, velocity and rotation-over-life, turbulence/noise, attraction/repulsion, vortex/tornado/orbit, spring, speed limits, collision/plane collision, wind, color-over-life, size-over-life, and alpha-over-life graph behavior. This keeps the Android web-wrapper workflow self-contained; particle counts and duration are capped to protect mobile devices. The `python-engine/` folder remains an optional reference implementation and is not required by the deployed editor.
