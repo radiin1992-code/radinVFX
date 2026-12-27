@@ -33687,20 +33687,10 @@ document.querySelector("#closeModal").onclick = () => document.querySelector("#m
 document.querySelector("#modal").onclick = (e) => {
   if (e.target.id === "modal") e.currentTarget.classList.remove("open");
 };
-var perfFrames = 0;
-var perfWindowStart = performance.now();
-var perfFps = 0;
-var perfHud = document.createElement("div");
-perfHud.id = "radinPerfHud";
-perfHud.style.cssText = "position:absolute;z-index:20;right:10px;top:10px;padding:5px 8px;border:1px solid #ffffff22;border-radius:8px;background:#10131dcc;color:#8cebd0;font:11px ui-monospace,monospace;pointer-events:none;backdrop-filter:blur(8px)";
-perfHud.textContent = "FPS -- \xB7 120 target";
-document.querySelector(".view")?.append(perfHud);
 var viewportContextLost = false;
 canvas.addEventListener("webglcontextlost", (event) => {
   event.preventDefault();
   viewportContextLost = true;
-  perfHud.textContent = "VIEWPORT PAUSED \xB7 GPU context lost";
-  perfHud.style.color = "#ffb37b";
 });
 canvas.addEventListener("webglcontextrestored", () => {
   viewportContextLost = false;
@@ -33709,11 +33699,7 @@ canvas.addEventListener("webglcontextrestored", () => {
     resize();
     controls.enabled = !playMode;
     controls.update();
-    perfHud.textContent = "VIEWPORT RESTORED";
-    perfHud.style.color = "#8cebd0";
   } catch (error) {
-    perfHud.textContent = "VIEWPORT RECOVERY ERROR";
-    perfHud.style.color = "#ff8297";
     console.error("radinVFX viewport recovery failed", error);
   }
 });
@@ -33773,14 +33759,6 @@ function loop(now2) {
   rainSystem.uniforms.uTime.value = now2 / 1e3;
   snowSystem.uniforms.uTime.value = now2 / 1e3;
   try {
-    perfFrames++;
-    if (now2 - perfWindowStart >= 500) {
-      perfFps = Math.round(perfFrames * 1e3 / (now2 - perfWindowStart));
-      perfHud.textContent = "FPS " + perfFps + " \xB7 viewport protected";
-      perfHud.style.color = "#8cebd0";
-      perfFrames = 0;
-      perfWindowStart = now2;
-    }
     if (transformDragging && transformDragStartedAt && now2 - transformDragStartedAt > 1800 && !viewportPointerActive) {
       transformDragging = false;
       transformDragStartedAt = 0;
@@ -33796,8 +33774,6 @@ function loop(now2) {
       controls.update();
     }
   } catch (error) {
-    perfHud.textContent = "VIEWPORT UPDATE RECOVERED";
-    perfHud.style.color = "#ffb37b";
     console.error("radinVFX viewport update failed", error);
   }
   try {
@@ -33805,15 +33781,12 @@ function loop(now2) {
     tickBeamVisuals();
     tickTrailVisuals(dt);
   } catch (error) {
-    perfHud.textContent = "BEAM/TRAIL UPDATE RECOVERED";
-    perfHud.style.color = "#ffb37b";
     console.error("radinVFX attachment VFX update failed", error);
   }
   try {
     tickParticles(dt);
   } catch (error) {
-    perfHud.textContent = "VFX SIMULATION PAUSED \xB7 " + (error?.message || "error");
-    perfHud.style.color = "#ffb37b";
+    +(error?.message || "error");
     console.error("radinVFX particle update failed", error);
   }
   try {
@@ -33843,8 +33816,6 @@ function loop(now2) {
     }
   } catch (error) {
     timelinePlaying = false;
-    perfHud.textContent = "TIMELINE PAUSED \xB7 VIEWPORT SAFE";
-    perfHud.style.color = "#ffb37b";
     console.error("radinVFX timeline update failed", error);
   }
   try {
@@ -33869,8 +33840,7 @@ function loop(now2) {
     }
   } catch (error) {
     const message = String(error?.message || error || "GPU ERROR"), stack = String(error?.stack || message), firstFrame = (stack.split("\n").find((line) => /app\.js|three|wasm|render/i.test(line) && line.trim() !== message) || "Stack unavailable").trim();
-    perfHud.textContent = "VIEWPORT RENDER ERROR \xB7 " + message;
-    perfHud.style.color = "#ff8297";
+    +message;
     const root = document.querySelector(".view"), status = document.querySelector("#viewportBootStatus");
     if (root) root.classList.add("viewport-boot-failed");
     if (status) {
