@@ -365,11 +365,13 @@ for row in ATTACHMENTS:
     data_name = "RadinVFX_" + row["sfx_name"]
     speaker_data = bpy.data.speakers.new(data_name)
     speaker_data.sound = sound
-    speaker_data.volume = max(0.0, min(2.0, float(row["volume"])))
-    speaker_data.use_spatial = bool(row["spatial"])
+    speaker_data.volume = max(0.0, min(1.0, float(row["volume"])) )
     speaker_data.distance_reference = max(0.01, float(row["min_distance"]))
-    speaker_data.distance_max = max(speaker_data.distance_reference, float(row["max_distance"]))
-    speaker_data.attenuation = max(0.0, min(10.0, float(row["rolloff"])))
+    speaker_data.distance_max = max(speaker_data.distance_reference, float(row["max_distance"])) if row["spatial"] else 1000000.0
+    speaker_data.attenuation = max(0.0, min(10.0, float(row["rolloff"]))) if row["spatial"] else 0.0
+    speaker_data.cone_angle_inner = 360.0
+    speaker_data.cone_angle_outer = 360.0
+    speaker_data.cone_volume_outer = 1.0
     speaker_obj = bpy.data.objects.new(data_name, speaker_data)
     bpy.context.scene.collection.objects.link(speaker_obj)
     speaker_obj.parent = target
