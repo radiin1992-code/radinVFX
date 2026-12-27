@@ -9,6 +9,7 @@ try {
   const mesh=M.createMeshData(type,16);
   assert.ok(mesh.vertexCount>0,type+" has vertices");
   assert.ok(mesh.triangleCount>0,type+" has triangles");
+  assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+" is blockified with square raised studs");
   assert.equal(mesh.positions.length,mesh.vertexCount*3,type+" position buffer is valid");
   assert.ok(mesh.positions.every(Number.isFinite),type+" positions are finite");
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount),type+" indices are in range");
@@ -56,7 +57,7 @@ try {
   else {assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology")}
  }
  const bounded=M.createMeshData("Sphere",1000);
- assert.ok(bounded.vertexCount<10000,"detail is safely capped");
+ assert.ok(bounded.blockCount<=10000&&bounded.vertexCount<200000,"detail and generated block geometry are safely capped");
  const deterministic=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  const repeat=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  assert.deepEqual(deterministic.positions,repeat.positions,"seeded mesh noise is deterministic");
