@@ -180,3 +180,6 @@ The Blender workspace includes an optional touch-first viewport sculpt mode for 
 ### Timeline-driven VFX emission
 
 Timeline events can start or stop continuous emission on a selected ParticleEmitter without disabling the particle system itself. Stopping emission leaves already spawned particles alive to finish their lifetime; starting emission resets the emitter accumulator for a clean restart. Existing bounded burst events remain available alongside attached SFX playback and visibility/property events. VFX start/stop events validate their target type and are saved with the project.
+
+
+Animation JSON export (format version 4) preserves the complete timeline event list together with playback speed and loop mode. This keeps authored attached-SFX playback, VFX emission start/stop, particle bursts, visibility changes and supported property events alongside keyframe tracks when transferring an animation project.
