@@ -59,6 +59,7 @@ assert.ok(rendered.byte_length>44);
 assert.equal(Buffer.from(rendered.base64,'base64').subarray(0,4).toString(),'RIFF');
 assert.equal(Buffer.from(rendered.base64,'base64').subarray(8,12).toString(),'WAVE');
 assert.ok(rendered.duration<=1.25 && rendered.frames>0);
+const renderedSecond=JSON.parse((await call('tools/call',{name:'sfx_render_wav',arguments:{id,start_seconds:1.25,max_seconds:1.25}})).content[0].text);assert.equal(renderedSecond.rendered,true);assert.ok(renderedSecond.duration>1.1&&renderedSecond.duration<=1.15,'MCP can render the remaining portion of a long SFX design');
 assert.ok(rendered.byte_length>44);
 
 const preview=JSON.parse((await call('tools/call',{name:'sfx_preview',arguments:{id}})).content[0].text);assert.equal(preview.previewQueued,true);
