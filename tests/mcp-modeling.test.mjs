@@ -61,6 +61,15 @@ assert.ok(result.triangles>=1);
 current=JSON.parse(sceneJson)[0].properties.customMeshData;
 assert.equal(current.uvs.length,current.positions.length/3*2,'collapse keeps UV buffer aligned');
 assert.equal(current.faceColors.length,current.indices.length/3,'collapse keeps face colors aligned');
+const graph={version:1,output:'out',nodes:[
+ {id:'base',type:'RGB',value:'#12abef',inputs:{}},{id:'rough',type:'Value',value:.3,inputs:{}},{id:'metal',type:'Value',value:.7,inputs:{}},
+ {id:'shader',type:'Principled',inputs:{baseColor:{node:'base'},roughness:{node:'rough'},metalness:{node:'metal'}}},
+ {id:'out',type:'Output',inputs:{surface:{node:'shader'}}}
+]};
+const graphSet=await tool('modeling_material_graph_set',{id:'mesh-1',graph});
+assert.equal(graphSet.valid,true);assert.equal(graphSet.surface.baseColor,'#12abef');
+const graphGet=await tool('modeling_material_graph_get',{id:'mesh-1'});
+assert.equal(graphGet.graph.nodes.length,5);
 const materialResult=await tool('modeling_set_material',{id:'mesh-1',material:'Standard',roughness:.22,metalness:.8,clearcoat:.65,clearcoatRoughness:.12,transmission:.3,ior:1.52,sheen:.4,sheenColor:'#aabbcc',sheenRoughness:.25,envMapIntensity:1.4,wireframe:false,flatShading:true,doubleSided:true});\ncurrent=JSON.parse(sceneJson)[0].properties;\nassert.equal(current.materialPreset,'Standard');assert.equal(current.clearcoat,.65);assert.equal(current.transmission,.3);assert.equal(current.ior,1.52);assert.equal(current.sheen,.4);assert.equal(current.sheenColor,'#aabbcc');assert.equal(current.flatShading,true);
 \nconst invalid=await onRequest({request:new Request(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'modeling_mesh_edit_edge',arguments:{id:'mesh-1',vertex_a:0,vertex_b:99,operation:'split'}}})}),env});
 const invalidBody=await invalid.json();
