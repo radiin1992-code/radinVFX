@@ -1820,6 +1820,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  <div id="sfxDesignList" class="sfx-design-list"></div>
  <div class="sfx-form"><label>Design name<input id="sfxDesignName" data-sfx-design="name" maxlength="80"></label><label>Description<input id="sfxDesignDescription" data-sfx-design="description" maxlength="500"></label></div>
  <p style="font-size:10px;color:#aaa5bc;line-height:1.5">Layered procedural sound design. Build original effects from oscillators, noise, envelopes, filters, modulation, delay and reverb. Preview and export real stereo WAV.</p>
+ <canvas id="sfxWaveform" width="720" height="100" style="display:block;width:100%;height:90px;background:#0a1422;border:1px solid #293d57;border-radius:8px;margin:8px 0"></canvas>
  <div class="sfx-actions"><button id="sfxAddOsc" class="primary">＋ Oscillator</button><button id="sfxAddNoise">＋ Noise</button><button data-sfx-add="sweep">＋ Sweep</button><button data-sfx-add="impact">＋ Impact</button><button data-sfx-add="sub">＋ Sub</button><button data-sfx-add="ambience">＋ Ambience</button><button data-sfx-add="texture">＋ Texture</button><label class="sfx-file">Import audio sample<input id="sfxImportSample" type="file" accept="audio/*" hidden></label><button id="sfxDuplicate">Duplicate</button><button id="sfxRemove">Remove</button></div>
  <div id="sfxLayerList" class="sfx-layer-list"></div>
  <h3>Selected layer</h3>
@@ -1878,6 +1879,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label>Master pan<input data-sfx-global="masterPan" type="range" min="-1" max="1" step=".01" value="0"></label>
   <label class="sfx-check"><input data-sfx-global="normalize" type="checkbox" checked> Normalize output</label>
   <label class="sfx-check"><input data-sfx-global="limiter" type="checkbox" checked> Soft limiter</label>
+  <label>Master compressor<input data-sfx-effect="compressor" type="range" min="0" max="1" step=".01" value="0"></label>
  </div>
  <div class="sfx-actions" style="margin-top:10px"><button id="sfxPreview" class="primary">▶ Preview</button><button id="sfxStop">Stop</button><button id="sfxRandomize">Random variation</button><button id="sfxExportWav">Export WAV</button><button id="sfxExportJson">Export SFX project</button><label class="sfx-file">Import project<input id="sfxImportJson" type="file" accept=".json,.sfx.json,application/json" hidden></label></div>
  <p id="sfxStatus" style="font-size:10px;color:#a9a0c5;line-height:1.5">Ready · create layers and shape your sound.</p><span id="sfxKeyCount" hidden></span>
