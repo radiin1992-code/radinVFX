@@ -867,6 +867,7 @@ function timelineEventRender(){
 }
 function fireTimelineEvent(event,reverse=false){
  if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return;
+ if(typeof event.action!=='string')return;
  if(reverse&&event.fire_reverse===false)return;
  const target=objects.find(o=>o.id===event.target_id);if(!target)return;
  if(event.action==='play_sfx'){sfxPlayAttached(target.id,event.sfx_id).catch(e=>sfxSetStatus('Timeline SFX failed · '+e.message));return}
