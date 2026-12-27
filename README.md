@@ -191,3 +191,7 @@ Animation JSON export (format version 4) preserves the complete timeline event l
 - Excessive catch-up is capped to protect mobile responsiveness, and the timeline reports when a frame exceeded the safe catch-up budget.
 
 Animation JSON import restores versioned timeline events, playback speed, and loop mode as well as object/character tracks. Imported events are filtered by supported action, stable target ID, finite timestamp, and clip bounds; unrelated declared file formats are rejected before editor state is changed.
+
+
+### Sculpt mirror symmetry
+Direct viewport sculpting supports independent X, Y, and Z mirror axes around the selected object's local origin. Enable one or more axes in the Sculpt panel; each brush sample is mirrored across the selected planes, and mirrored grab displacement and brush orientation are reflected consistently. Symmetry preferences are saved with the project. This is brush symmetry for the current mesh origin, not automatic topology welding or a live symmetry modifier.
