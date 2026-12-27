@@ -183,3 +183,9 @@ Timeline events can start or stop continuous emission on a selected ParticleEmit
 
 
 Animation JSON export (format version 4) preserves the complete timeline event list together with playback speed and loop mode. This keeps authored attached-SFX playback, VFX emission start/stop, particle bursts, visibility changes and supported property events alongside keyframe tracks when transferring an animation project.
+
+
+### Timeline playback and VFX/SFX synchronization
+- Timeline event markers can trigger attached spatial SFX playback/stop, ParticleEmitter start/stop/bursts, visibility changes, and supported object-property changes. Event markers are saved with the project and can optionally fire during reverse playback.
+- Playback traversal is handled by a tested bounded segment engine. Large frame stalls can cross multiple loop or ping-pong boundaries without losing event order; once playback clamps at its end, loop mode wraps through time zero, and ping-pong reverses direction at each endpoint.
+- Excessive catch-up is capped to protect mobile responsiveness, and the timeline reports when a frame exceeded the safe catch-up budget.
