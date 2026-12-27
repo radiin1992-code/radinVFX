@@ -65,6 +65,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.deepEqual(faceMoved.indices.slice(3),sharedMesh.indices.slice(3),"moving one triangle leaves every neighbouring triangle index untouched");
  assert.deepEqual(faceMoved.positions.slice(0,12),sharedMesh.positions,"moving one triangle isolates its vertices instead of deforming neighbours");
  assert.equal(faceMoved.uvs.length,faceMoved.vertexCount*2,"isolated triangle keeps valid UV coordinates");
+ const faceMovedAgain=M.transformFace(faceMoved,0,{translation:[0,0,1]});assert.equal(faceMovedAgain.vertexCount,faceMoved.vertexCount,"re-editing an isolated triangle does not duplicate its vertices again");
  const faceVertices=M.setFaceVertices(sharedMesh,0,[[0,0,1],[1,0,1],[1,1,1]]);
  assert.deepEqual(faceVertices.positions.slice(0,12),sharedMesh.positions,"direct triangle corner editing does not move adjacent faces");
  assert.equal(faceVertices.positions[12+2],1,"direct triangle corner editing writes real mesh coordinates");
