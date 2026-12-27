@@ -46,7 +46,7 @@ export function paintWeights(positions, rig, brush) {
     const t=Math.max(0,1-distance/radius),falloff=t*t*(3-2*t),amount=strength*falloff;
     if(amount<=0) continue;
     let target=get(source[i],boneId),desired=target;
-    if(mode==='replace') desired=Number.isFinite(brush.weight)?clamp01(brush.weight):1;
+    if(mode==='replace'){const requested=Number.isFinite(brush.weight)?clamp01(brush.weight):1;desired=target+(requested-target)*amount;}
     else if(mode==='add') desired=clamp01(target+(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
     else if(mode==='subtract') desired=clamp01(target-(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
     else {
