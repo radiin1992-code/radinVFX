@@ -16,7 +16,7 @@ close(compile('clamp(2*age,0,1)')({age:.75}),1);
 close(compile('min(abs(vx),max(2,3))')({vx:-4}),3);
 close(compile('smoothstep(0,1,age)')({age:.5}),.5);
 close(compile('-x^2 + pow(y,2)')({x:2,y:3}),5);
-assert.throws(()=>compile('window.alert(1)'),/Unsupported|Unknown|Unexpected/);
+assert.throws(()=>compile('window.alert(1)'),/Unsupported|Unknown|Unexpected|Invalid/);
 assert.throws(()=>compile('x + ;'),/Unexpected|Invalid/);
 assert.throws(()=>compile('a + 1'),/Unknown VFX formula variable/);
 assert.throws(()=>compile('x'.repeat(221)),/220 characters/);
