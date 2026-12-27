@@ -74,7 +74,7 @@ The mesh inspector's sculpt controls now expose brush center XYZ, radius, streng
 
 The mesh inspector can create a seven-bone parented humanoid starter rig, calculate normalized automatic vertex weights, edit an individual vertex's bone influence, apply local quaternion bone poses, and reset to stored rest positions. The rigging engine validates bone IDs and parent cycles, caps influences at four per vertex, and applies linear-blend skinning without changing vertex count or UV indexing. The two-bone IK solver returns a reachable elbow/knee joint and clamps targets outside the chain's length range.
 
-The MCP exposes `modeling_rig_create`, `modeling_rig_get`, `modeling_rig_set_weights`, `modeling_rig_skin`, and `modeling_rig_ik_solve`. The current weight editor is per-vertex numeric painting; a viewport brush-based heatmap and full inverse-kinematics pose binding to arbitrary animation tracks remain future work.
+The MCP exposes `modeling_rig_create`, `modeling_rig_get`, `modeling_rig_set_weights`, `modeling_rig_paint_weights`, `modeling_rig_skin`, and `modeling_rig_ik_solve`. `modeling_rig_paint_weights` applies a real 3D radial brush to mesh vertices with smooth falloff and replace/add/subtract/smooth modes; smoothing uses explicit vertex adjacency. Every stroke re-normalizes weights and enforces the four-influence cap. The in-app weight editor remains per-vertex numeric for now: viewport raycast painting, a live bone-color heatmap, and full inverse-kinematics pose binding to arbitrary animation tracks remain future work.
 
 ## Procedural PBR material graph
 
