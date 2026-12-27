@@ -129,7 +129,7 @@ export function blockifyMeshData(mesh:MeshData,resolution=16):MeshData{
  if(mesh.blockified)return mesh;
  const src=mesh.positions,idx=mesh.indices;if(src.length<9||idx.length<3||src.length%3||idx.length%3)throw Error("Cannot blockify invalid mesh geometry");
  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<src.length;i+=3)for(let k=0;k<3;k++){const v=src[i+k];if(!Number.isFinite(v))throw Error("Mesh contains non-finite vertices");min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v)}
- const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2],1e-5),res=clamp(Math.round(finite(resolution,16)),8,22),pitch=span/res,cells=new Set<string>(),key=(x:number,y:number,z:number)=>x+","+y+","+z,cellOf=(v:number,k:number)=>clamp(Math.floor((v-min[k])/pitch),0,res-1);
+ const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2],1e-5),res=clamp(Math.round(finite(resolution,16)),8,18),pitch=span/res,cells=new Set<string>(),key=(x:number,y:number,z:number)=>x+","+y+","+z,cellOf=(v:number,k:number)=>clamp(Math.floor((v-min[k])/pitch),0,res-1);
  for(let t=0;t<idx.length;t+=3){const a=idx[t]*3,b=idx[t+1]*3,c=idx[t+2]*3;if(a<0||b<0||c<0||a+2>=src.length||b+2>=src.length||c+2>=src.length)continue;const A=[src[a],src[a+1],src[a+2]],B=[src[b],src[b+1],src[b+2]],C=[src[c],src[c+1],src[c+2]],edge=(u:number[],v:number[])=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]),steps=clamp(Math.ceil(Math.max(edge(A,B),edge(B,C),edge(C,A))/pitch*1.8),1,32);for(let i=0;i<=steps&&cells.size<10000;i++)for(let j=0;j<=steps-i&&cells.size<10000;j++){const u=i/steps,v=j/steps,w=1-u-v,x=A[0]*w+B[0]*u+C[0]*v,y=A[1]*w+B[1]*u+C[1]*v,z=A[2]*w+B[2]*u+C[2]*v;cells.add(key(cellOf(x,0),cellOf(y,1),cellOf(z,2)))}if(cells.size>=10000)break}
  if(!cells.size)cells.add(key(Math.floor(res/2),Math.floor(res/2),Math.floor(res/2)));
  const positions:number[]=[],indices:number[]=[],face=(q:number[][])=>{const base=positions.length/3;for(const p of q)positions.push(...p);indices.push(base,base+1,base+2,base,base+2,base+3)},has=(x:number,y:number,z:number)=>cells.has(key(x,y,z)),dirs:number[][]=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];let studs=0;
@@ -170,7 +170,7 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  case "Brick":data=finish([-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);break;
  default:data=sphere(detail);break;
  }
- const modified=modifiers.length?deform(data,modifiers):data;return blockifyMeshData(modified,Math.min(22,Math.max(10,detail)));
+ const modified=modifiers.length?deform(data,modifiers):data;return blockifyMeshData(modified,Math.min(18,Math.max(10,detail)));
 }
 export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  const report=validateMeshData(input);if(!report.valid)throw Error('Cannot deform invalid mesh data: '+JSON.stringify({invalidVertices:report.invalidVertices,invalidIndices:report.invalidIndices}));
