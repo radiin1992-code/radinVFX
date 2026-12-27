@@ -1831,11 +1831,12 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
    <label>Volume<input id="sfxAttachVolume" type="range" min="0" max="2" step=".01" value="1"></label>
    <label>Near distance<input id="sfxAttachMin" type="number" min=".1" max="1000" step=".1" value="2"></label>
    <label>Max distance<input id="sfxAttachMax" type="number" min=".2" max="10000" step="1" value="80"></label>
+   <label>Rolloff<input id="sfxAttachRolloff" type="range" min="0" max="10" step=".1" value="1"></label>
    <label class="sfx-check"><input id="sfxAttachSpatial" type="checkbox" checked> 3D spatial audio</label>
    <label class="sfx-check"><input id="sfxAttachLoop" type="checkbox"> Loop</label>
    <label class="sfx-check"><input id="sfxAttachAutoplay" type="checkbox"> Autoplay on VFX / scene preview</label>
   </div>
-  <div class="sfx-actions"><button id="sfxAttachButton" class="primary">＋ Attach to object</button><button id="sfxPlayAttached">▶ Play attached</button><button id="sfxStopAttached">■ Stop attached</button></div>
+  <div class="sfx-actions"><button id="sfxAttachSelected" class="primary">＋ Attach to selected Blender / VFX object</button><button id="sfxAttachButton">Attach to chosen object</button><button id="sfxPlayAttached">▶ Play attached</button><button id="sfxStopAttached">■ Stop attached</button></div>
   <h3>ACTIVE ATTACHMENTS</h3><div id="sfxAttachmentList" class="sfx-key-list"></div>
  </section>
  <h3>Selected layer</h3>
