@@ -78,7 +78,7 @@ The MCP exposes `modeling_rig_create`, `modeling_rig_get`, `modeling_rig_set_wei
 
 ## Procedural PBR material graph
 
-The mesh inspector includes an editable material node graph with RGB, Value, Multiply, Mix, Principled, and Material Output nodes. RGB and scalar nodes can be connected to the Principled base color, roughness, and metalness inputs; the Principled output is evaluated before the Three.js viewport material is created. The graph is stored in each object's project properties.
+The mesh inspector includes an editable material node graph with RGB, Value, Multiply, Mix, Checker Texture, Noise Texture, Wave Texture, Voronoi Texture, Principled, and Material Output nodes. Procedural textures expose two colors, scale, and deterministic seed controls, and bake into 128×128 RGBA texture data; the evaluated DataTexture is applied to the live Three.js PBR material map. Texture nodes can be linked to Principled base color; RGB/scalar/math nodes feed base color, roughness, and metalness. The graph configuration is stored in each object's project properties, while generated pixel buffers are deterministically rebuilt from those settings.
 
 The graph evaluator validates node IDs, supported node types, missing links, output connectivity, and cycles. It clamps physical surface values to safe ranges. MCP tools `modeling_material_graph_set` and `modeling_material_graph_get` validate, assign, and retrieve the same graph structure. This is a compact procedural PBR graph foundation; it is not yet a full Blender shader editor (no arbitrary GLSL node compilation, texture sampling nodes, UV texture painting, or full node-group system).
 
