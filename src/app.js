@@ -873,7 +873,7 @@ function fireTimelineEvent(event,reverse=false){
  if(event.action==='play_sfx'){sfxPlayAttached(target.id,event.sfx_id).catch(e=>sfxSetStatus('Timeline SFX failed · '+e.message));return}
  if(event.action==='stop_sfx'){sfxStopAttached(target.id,event.sfx_id);return}
  if(event.action==='set_sfx_gain'){sfxSetAttachedGain(target.id,event.sfx_id,reverse?(event.reverse_value??1):event.value,event.fade_duration);return}
- if(event.action==='start_vfx'||event.action==='stop_vfx'){if(target.className!=='ParticleEmitter')return;target.properties=target.properties||{};target.properties.emissionEnabled=event.action==='start_vfx';const system=particleSystems.get(target.id);if(system){system.acc=0;if(event.action==='stop_vfx')system.burstQueue=null}return}
+ if(event.action==='start_vfx'||event.action==='stop_vfx'){if(target.className!=='ParticleEmitter')return;target.properties=target.properties||{};target.properties.emissionEnabled=event.action==='start_vfx';const system=particleSystems.get(target.id);if(system){system.acc=0;if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}}return}
  if(event.action==='burst_vfx'){const sys=particleSystems.get(target.id);if(!sys)return;for(let i=0;i<clamp(Math.floor(event.count||100),1,5000);i++)spawn(sys);return}
  if(event.action==='set_visibility'){target.visible=!!event.value;const visual=visuals.get(target.id);if(visual)visual.visible=target.visible;return}
  if(event.action==='set_property'){
