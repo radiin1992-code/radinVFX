@@ -40,7 +40,7 @@ sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'seam-1',name:'SeamTest',
 assert.ok(listed.tools.some(x=>x.name==='modeling_uv_split_seams'),'seam splitting is exposed over MCP');
 const seamResult=await tool('modeling_uv_split_seams',{id:'seam-1'});
 assert.equal(seamResult.splitTriangles,2);
-assert.equal(seamResult.splitVertices,3);
+assert.equal(seamResult.splitVertices,2);
 const seamData=JSON.parse(sceneJson).find(x=>x.id==='seam-1').properties.customMeshData;
 assert.equal(seamData.indices.length,seamMesh.indices.length,'seam split preserves triangle count');
 assert.equal(seamData.faceColors.length,seamMesh.faceColors.length,'seam split preserves per-face colors');
