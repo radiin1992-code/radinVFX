@@ -506,6 +506,7 @@ const faceRow=document.createElement('div');faceRow.className='field';const face
  rigButton('Create Humanoid Rig',createRig);
  rigButton('Recalculate Auto Weights',()=>{const d=rigMeshData(),rig=props.rigData;if(!rig)throw Error('Create a rig first');rig.weights=autoWeights(d.positions,rig.bones);validateRig(rig,d.positions.length/3);rig.restPositions=rig.restPositions||d.positions.slice();captureHistory();props.rigData=rig;rigStatus.textContent='Auto weights ✓ · '+rig.weights.length+' vertices'});
  rigPanel.append(rigButtonRow);
+ rigButton('Key Bone Pose at Current Time',()=>{if(!props.rigData)throw Error('Create a rig first');addKeyframe();persistLocalProject();rigStatus.textContent='Bone pose key saved · '+currentTime.toFixed(2)+'s'});
  const boneSelect=document.createElement('select');const refreshBones=()=>{boneSelect.replaceChildren();(props.rigData?.bones||[]).forEach(b=>{const op=document.createElement('option');op.value=b.id;op.textContent=b.name||b.id;boneSelect.append(op)})};refreshBones();
  const boneWrap=document.createElement('div');boneWrap.className='field';const boneLabel=document.createElement('label');boneLabel.textContent='Selected bone';boneLabel.append(boneSelect);boneWrap.append(boneLabel);rigPanel.append(boneWrap);
 
