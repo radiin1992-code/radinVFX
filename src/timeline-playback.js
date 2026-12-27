@@ -24,7 +24,7 @@ export function advanceTimelinePlayback(time,step,duration,mode='once',direction
    cursor=next;remaining-=move;
    if(distance-move<=EPSILON)travel*=-1;
   }
-  if(remaining>EPSILON){const phase=((cursor+(travel>0?remaining:-remaining))%(length*2)+length*2)%(length*2);cursor=phase<=length?phase:length*2-phase;travel=phase<length?1:-1;dropped=true}
+  if(remaining>EPSILON){const phaseStart=travel>0?cursor:length*2-cursor,phase=((phaseStart+remaining)%(length*2)+length*2)%(length*2);cursor=phase<=length?phase:length*2-phase;travel=phase<length?1:-1;dropped=true}
  }else{
   travel=1;const next=Math.min(length,cursor+remaining);
   if(next>cursor)segments.push({from:cursor,to:next,reverse:false});
