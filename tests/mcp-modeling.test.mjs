@@ -85,12 +85,12 @@ assert.equal(current.materialPreset,'Standard');assert.equal(current.clearcoat,.
 
 sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'rig-1',name:'RigMesh',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(mesh)}}]);
 const bones=[{id:'root',name:'Root',position:[0,0,0],rotation:[0,0,0,1]},{id:'child',name:'Child',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}];
-const rigCreated=await tool('modeling_rig_create',{id:'rig-1',bones});
+assert.ok(listed.tools.some(x=>x.name==='modeling_rig_paint_weights'),'radial bone weight painting is exposed over MCP');\nconst rigCreated=await tool('modeling_rig_create',{id:'rig-1',bones});
 assert.equal(rigCreated.valid,true);assert.equal(rigCreated.bones,2);assert.equal(rigCreated.weightedVertices,4);
 const rigWeights=[[{boneId:'root',weight:1}],[{boneId:'child',weight:1}],[{boneId:'child',weight:1}],[{boneId:'root',weight:1}]];
 const rigSet=await tool('modeling_rig_set_weights',{id:'rig-1',weights:rigWeights});
 assert.equal(rigSet.vertices,4);
-const rigSkin=await tool('modeling_rig_skin',{id:'rig-1',pose:{child:{rotation:[0,0,Math.sin(Math.PI/4),Math.cos(Math.PI/4)]}}});
+const painted=await tool('modeling_rig_paint_weights',{id:'rig-1',bone_id:'child',center:[0,0,0],radius:2,strength:.8,weight:.9,mode:'replace'});\nassert.equal(painted.boneId,'child');assert.ok(painted.affected>0);assert.ok(painted.maxInfluences<=4);\nconst rigSkin=await tool('modeling_rig_skin',{id:'rig-1',pose:{child:{rotation:[0,0,Math.sin(Math.PI/4),Math.cos(Math.PI/4)]}}});
 assert.equal(rigSkin.skinned,true);assert.equal(rigSkin.vertices,4);
 const rigGet=await tool('modeling_rig_get',{id:'rig-1'});
 assert.equal(rigGet.rig.bones.length,2);assert.ok(rigGet.pose.child);
