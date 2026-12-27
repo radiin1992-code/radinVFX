@@ -942,3 +942,70 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
     overflow-y:auto !important;
   }
 }
+
+
+/* RADINVFX MOBILE NAV + LEFT RAIL CORRECTION
+   Keep the bottom Animate/Model navigation fully inside the viewport.
+   Restore the viewport quick-tool rail to the left; do not alter the top toolbar. */
+@media (max-width:1100px), (max-height:760px) and (pointer:coarse) {
+  #rvViewportRail, .rv-viewport-rail {
+    left:7px !important;
+    right:auto !important;
+  }
+  #radinMobileNav {
+    position:fixed !important;
+    left:0 !important;
+    right:0 !important;
+    bottom:0 !important;
+    width:100% !important;
+    max-width:100vw !important;
+    box-sizing:border-box !important;
+    display:grid !important;
+    grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+    gap:3px !important;
+    padding-left:max(6px,env(safe-area-inset-left)) !important;
+    padding-right:max(6px,env(safe-area-inset-right)) !important;
+    overflow:hidden !important;
+    direction:ltr !important;
+    transform:none !important;
+  }
+  #radinMobileNav > button:not(#mobVersions) {
+    display:flex !important;
+    width:100% !important;
+    min-width:0 !important;
+    max-width:none !important;
+    flex:none !important;
+    margin:0 !important;
+    box-sizing:border-box !important;
+    align-items:center !important;
+    justify-content:center !important;
+    overflow:hidden !important;
+    white-space:nowrap !important;
+  }
+  #radinMobileNav #mobVersions { display:none !important; }
+  #radinMobileNav > button span {
+    display:block !important;
+    max-width:100% !important;
+    overflow:hidden !important;
+    text-overflow:clip !important;
+    white-space:nowrap !important;
+  }
+}
+/* Restore the original single-row viewport toolbar; the bottom nav is a separate control group. */
+@media (orientation:landscape) and (max-height:760px) {
+  .view .toolbar {
+    left:8px !important;
+    right:8px !important;
+    width:auto !important;
+    max-width:none !important;
+    transform:none !important;
+    flex-flow:row nowrap !important;
+    justify-content:flex-start !important;
+    height:43px !important;
+    max-height:43px !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+}
