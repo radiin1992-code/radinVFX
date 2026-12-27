@@ -7,7 +7,7 @@ const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:
 assert.equal(init.status,200);
 async function call(method,params={}){const r=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:'Bearer '+'s'.repeat(48),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});const b=await r.json();assert.ok(!b.error,b.error?.message);return b.result}
 const names=(await call('tools/list')).tools.map(x=>x.name);
-for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
+for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav','sfx_preview','sfx_stop','sfx_add_keyframe','sfx_remove_keyframe','sfx_export_roblox_luau'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
 const created=JSON.parse((await call('tools/call',{name:'sfx_generate',arguments:{name:'Void Gate',description:'An original layered portal impact with a descending metallic sweep and low sub hit.',duration:2.4,sample_rate:44100,master_gain:.82,effects:{reverb:.28,delay:.12,distortion:.08},layers:[{name:'Sub impact',type:'sub',waveform:'sine',frequency:92,end_frequency:34,duration:.65,attack:.002,decay:.18,sustain:.04,release:.3,gain:.9},{name:'Metal sweep',type:'sweep',waveform:'sawtooth',frequency:1600,end_frequency:180,duration:1.6,offset:.08,attack:.01,decay:.5,sustain:.2,release:.5,gain:.35,pan:-.18,reverb_send:.5},{name:'Air burst',type:'noise',waveform:'noise-pink',frequency:0,duration:.55,offset:.02,attack:.01,decay:.2,sustain:.08,release:.2,gain:.3,highpass:900,pan:.2,delay_send:.2}]}})).content[0].text);
 assert.equal(created.layer_count,3);
 const id=created.id;
@@ -17,6 +17,9 @@ const layer=JSON.parse((await call('tools/call',{name:'sfx_add_layer',arguments:
 assert.equal(layer.layer.type,'oscillator');
 const updated=JSON.parse((await call('tools/call',{name:'sfx_update_layer',arguments:{id,layer_id:layer.layer.id,patch:{frequency:660,pan:.6,delay_send:.25}}})).content[0].text);
 assert.equal(updated.layer.frequency,660);
+const key=JSON.parse((await call('tools/call',{name:'sfx_add_keyframe',arguments:{id,layer_id:layer.layer.id,time:.4,values:{frequency:880,gain:.3,pan:-.5}}})).content[0].text);assert.equal(key.keyframe_count,1);
+const keyRemoved=JSON.parse((await call('tools/call',{name:'sfx_remove_keyframe',arguments:{id,layer_id:layer.layer.id,keyframe_id:key.keyframe.id}})).content[0].text);assert.equal(keyRemoved.removed,true);
+
 const duplicate=JSON.parse((await call('tools/call',{name:'sfx_duplicate_layer',arguments:{id,layer_id:layer.layer.id}})).content[0].text);
 assert.notEqual(duplicate.layer.id,layer.layer.id);
 const validation=JSON.parse((await call('tools/call',{name:'sfx_validate',arguments:{id}})).content[0].text);
@@ -34,6 +37,12 @@ assert.ok(rendered.byte_length>44);
 assert.equal(Buffer.from(rendered.base64,'base64').subarray(0,4).toString(),'RIFF');
 assert.equal(Buffer.from(rendered.base64,'base64').subarray(8,12).toString(),'WAVE');
 assert.ok(rendered.duration<=1.25 && rendered.frames>0);
+assert.ok(rendered.byte_length>44);
+assert.equal(Buffer.from(rendered.wav_base64,'base64').subarray(0,4).toString(),'RIFF');
+const preview=JSON.parse((await call('tools/call',{name:'sfx_preview',arguments:{id}})).content[0].text);assert.equal(preview.previewQueued,true);
+const stopped=JSON.parse((await call('tools/call',{name:'sfx_stop',arguments:{id}})).content[0].text);assert.equal(stopped.stopQueued,true);
+const luau=JSON.parse((await call('tools/call',{name:'sfx_export_roblox_luau',arguments:{id}})).content[0].text);assert.ok(luau.luau.includes('rbxassetid://<UPLOAD_LAYER_'),'Roblox script marks audio uploads as explicit asset placeholders');
+
 
 await call('tools/call',{name:'sfx_reorder_layers',arguments:{id,layer_ids:design.properties.sfx.layers.map(l=>l.id).reverse().concat([layer.layer.id,duplicate.layer.id])}});
 await call('tools/call',{name:'sfx_remove_layer',arguments:{id,layer_id:duplicate.layer.id}});
