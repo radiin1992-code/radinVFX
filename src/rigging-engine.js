@@ -15,3 +15,52 @@ export function normalizeWeights(weights,boneIds){const allowed=new Set(boneIds)
 export function autoWeights(positions,bones){if(!Array.isArray(positions)||positions.length%3)throw Error('Mesh positions must be XYZ triples');if(!Array.isArray(bones)||!bones.length)throw Error('Create at least one bone first');const worlds=worldTransforms(bones);return Array.from({length:positions.length/3},(_,i)=>{const p=positions.slice(i*3,i*3+3),scores=bones.map(b=>{const bp=worlds.rest(b.id).p,d=Math.hypot(...sub(p,bp));return {boneId:b.id,weight:1/Math.pow(Math.max(.025,d),2)}}).sort((a,b)=>b.weight-a.weight).slice(0,4);return normalizeWeights([scores],bones.map(b=>b.id))[0]})}
 export function skinPositions(positions,rig,pose={}){const count=positions.length/3;validateRig(rig,count);const worlds=worldTransforms(rig.bones,pose),byId=new Map(rig.bones.map(b=>[b.id,b]));const out=new Array(positions.length);for(let i=0;i<count;i++){const p=positions.slice(i*3,i*3+3),weights=rig.weights[i];let result=[0,0,0],total=0;for(const w of weights){if(w.weight<=0)continue;const rest=worlds.rest(w.boneId),posed=worlds.posed(w.boneId),local=inverseTransform(rest,p),deformed=transform(posed,local);result=add(result,deformed.map(v=>v*w.weight));total+=w.weight}if(total<EPS)result=p;else result=result.map(v=>v/total);out.splice(i*3,3,...result)}return out}
 export function solveTwoBoneIK(root,target,upperLength,lowerLength,pole=[0,0,1]){const r=vec(root),t=vec(target),p=vec(pole),a=Math.max(EPS,Number(upperLength)),b=Math.max(EPS,Number(lowerLength)),delta=sub(t,r),distance=Math.hypot(...delta),dir=distance<EPS?[0,1,0]:delta.map(v=>v/distance),d=Math.max(Math.abs(a-b)+EPS,Math.min(a+b-EPS,distance)),along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));let normal=[dir[1]*p[2]-dir[2]*p[1],dir[2]*p[0]-dir[0]*p[2],dir[0]*p[1]-dir[1]*p[0]],nl=Math.hypot(...normal);if(nl<EPS)normal=[1,0,0],nl=1;normal=normal.map(v=>v/nl);const mid=add(add(r,dir.map(v=>v*along)),normal.map(v=>v*height)),end=add(r,dir.map(v=>v*d));return {root:r,joint:mid,end,reachable:distance<=a+b&&distance>=Math.abs(a-b),clamped:Math.abs(d-distance)>1e-6}}
+
+
+/**
+ * Paint one bone's influence over vertices inside a world/local-space brush.
+ * Positions are XYZ triples. Smooth mode uses the supplied vertex adjacency;
+ * all other modes use a deterministic radial falloff and preserve the 4-influence limit.
+ */
+export function paintWeights(positions, rig, brush) {
+  const count=positions.length/3;
+  validateRig(rig,count);
+  if(!Array.isArray(positions)||positions.length%3||!positions.every(Number.isFinite)) throw Error('Mesh positions must be finite XYZ triples');
+  const boneId=String(brush?.boneId||'');
+  if(!rig.bones.some(b=>b.id===boneId)) throw Error('Unknown paint bone');
+  const center=vec(brush?.center);
+  if(!Array.isArray(brush?.center)||brush.center.length!==3||!brush.center.every(Number.isFinite)) throw Error('Brush center must be finite XYZ');
+  const radius=Number(brush.radius),strength=clamp01(Number(brush.strength??1));
+  if(!Number.isFinite(radius)||radius<=0) throw Error('Brush radius must be positive');
+  const mode=brush.mode||'replace';
+  if(!['replace','add','subtract','smooth'].includes(mode)) throw Error('Unsupported weight paint mode');
+  const adjacency=Array.isArray(brush.adjacency)?brush.adjacency:null;
+  if(mode==='smooth'&&(!adjacency||adjacency.length!==count)) throw Error('Smooth mode requires one adjacency list per vertex');
+  const source=rig.weights.map(row=>row.map(w=>({...w})));
+  const next=source.map(row=>row.map(w=>({...w})));
+  const get=(row,id)=>row.find(w=>w.boneId===id)?.weight||0;
+  let affected=0;
+  for(let i=0;i<count;i++){
+    const p=positions.slice(i*3,i*3+3),distance=Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2]);
+    if(distance>radius) continue;
+    const t=Math.max(0,1-distance/radius),falloff=t*t*(3-2*t),amount=strength*falloff;
+    if(amount<=0) continue;
+    let target=get(source[i],boneId),desired=target;
+    if(mode==='replace') desired=Number.isFinite(brush.weight)?clamp01(brush.weight):1;
+    else if(mode==='add') desired=clamp01(target+(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
+    else if(mode==='subtract') desired=clamp01(target-(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
+    else {
+      const neighbors=adjacency[i].filter(j=>Number.isInteger(j)&&j>=0&&j<count&&j!==i);
+      if(!neighbors.length) continue;
+      const average=neighbors.reduce((sum,j)=>sum+get(source[j],boneId),0)/neighbors.length;
+      desired=target+(average-target)*amount;
+    }
+    const row=source[i].filter(w=>w.boneId!==boneId);
+    if(desired>1e-8) row.push({boneId,weight:desired});
+    next[i]=row;
+    affected++;
+  }
+  rig.weights=normalizeWeights(next,rig.bones.map(b=>b.id));
+  return {affected,vertices:count,boneId,mode,maxInfluences:Math.max(0,...rig.weights.map(row=>row.length))};
+}
+const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
