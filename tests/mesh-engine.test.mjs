@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import vm from "node:vm";
 import {execFileSync} from "node:child_process";
 import {pathToFileURL} from "node:url";
 import {resolve} from "node:path";
@@ -14,7 +16,12 @@ try {
   assert.ok(mesh.positions.every(Number.isFinite),type+" positions are finite");
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount),type+" indices are in range");
  }
- const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
+ const browserSource=await readFile(new URL('../src/mesh-engine.js',import.meta.url),'utf8');
+const browserSandbox={window:{},console,Math,Set,Map,Number,Array,Float32Array,Uint32Array,Date};
+vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'});
+const BrowserMesh=browserSandbox.window.RadinMesh;
+for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
+const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
  assert.ok(validReport.vertexCount>0&&validReport.triangleCount>0,"mesh validation reports geometry counts");
  assert.ok(validReport.bounds.min.every(Number.isFinite)&&validReport.bounds.max.every(Number.isFinite),"mesh validation reports finite bounds");
