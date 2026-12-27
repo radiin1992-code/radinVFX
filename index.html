@@ -27038,11 +27038,13 @@ composer.addPass(gradePass);
 var compositorGraph = [{ id: "comp-bloom", type: "BloomComposite", enabled: true }, { id: "comp-vignette", type: "Vignette", enabled: true }, { id: "comp-grade", type: "ColorGrade", enabled: true }];
 var compositorPasses = { BloomComposite: bloomCompositePass, Vignette: vignettePass, ColorGrade: gradePass };
 function rebuildCompositorGraph() {
-  const enabled = compositorGraph.filter((node) => node && node && node.enabled !== false && compositorPasses[node.type]).map((node) => compositorPasses[node.type]);
-  composer.passes.splice(0, composer.passes.length, compositorInputPass, ...enabled);
-  composer.passes.forEach((pass) => {
-    pass.enabled = true;
-  });
+  const enabled = compositorGraph.filter((node) => node && typeof node === "object" && typeof node.type === "string" && node.enabled !== false && compositorPasses[node.type]).map((node) => compositorPasses[node.type]).filter((pass) => pass && typeof pass === "object" && "enabled" in pass);
+  const safeInput = compositorInputPass && typeof compositorInputPass === "object" && "enabled" in compositorInputPass ? compositorInputPass : null;
+  const nextPasses = [safeInput, ...enabled].filter((pass, index, array) => pass && array.indexOf(pass) === index);
+  composer.passes.splice(0, composer.passes.length, ...nextPasses);
+  for (const pass of composer.passes) {
+    if (pass && typeof pass === "object") pass.enabled = true;
+  }
 }
 function sanitizeCompositorGraph(nodes) {
   const safe = Array.isArray(nodes) ? nodes.filter((node) => node && typeof node === "object" && !Array.isArray(node) && typeof node.type === "string").map((node) => ({ ...node, enabled: node.enabled !== false })) : [];
