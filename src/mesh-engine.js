@@ -39,7 +39,13 @@ window.RadinMesh=window.RadinMesh||(()=>{
  function triangulate(data){const d=copyMesh(data);if(d.indices.length%3)throw Error('Mesh index buffer is invalid');return finish(d.positions,d.indices)}
  const types=['Cube','Box','Brick','Sphere','Icosphere','UVSphere','Torus','TorusKnot','Cylinder','Cone','Capsule','Plane','Grid','Circle','Ring','Helix','Gear','Star','Heart','Crystal','Wedge','Pyramid','Octahedron','Prism','Pipe','Dome','Bowl','Vase','Mobius','Terrain','Stairs','Arrow','Diamond'];
 
- function blockifyMeshData(mesh,resolution=16){
+ 
+  function poly(vertices,faces){const p=[],i=[];for(const face of faces){if(face.length<3)continue;const base=p.length/3;for(const id of face)p.push(...vertices[id]);for(let k=1;k<face.length-1;k++)i.push(base,base+k,base+k+1)}return finish(p,i)}
+  function pyramid(detail,octa=false){if(octa)return poly([[0,1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1],[0,-1,0]],[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[5,2,1],[5,3,2],[5,4,3],[5,1,4]]);const n=clamp(Math.round(detail/2),3,32),v=[[0,.5,0]],faces=[];for(let i=0;i<n;i++){const a=i/n*TAU;v.push([Math.cos(a)*.5,-.5,Math.sin(a)*.5])}for(let i=0;i<n;i++)faces.push([0,1+i,1+(i+1)%n]);faces.push(Array.from({length:n},(_,i)=>n-i));return poly(v,faces)}
+  function mobius(detail){const seg=detail*3,width=12,p=[],idx=[];for(let i=0;i<=seg;i++){const u=i/seg*TAU;for(let j=0;j<=width;j++){const v=(j/width-.5)*.55,half=u/2,r=1+v*Math.cos(half);p.push(r*Math.cos(u),v*Math.sin(half),r*Math.sin(u))}}const row=width+1;for(let i=0;i<seg;i++)for(let j=0;j<width;j++){const a=i*row+j;quad(idx,a,a+row,a+row+1,a+1)}return finish(p,idx)}
+  function terrain(detail){const n=Math.max(12,detail*2),p=[],idx=[];for(let z=0;z<=n;z++)for(let x=0;x<=n;x++){const u=x/n*4-2,v=z/n*4-2,h=.11*Math.sin(u*2.7)*Math.cos(v*2.2)+.055*Math.sin(u*6+v*3);p.push(u*.25,h,v*.25)}const row=n+1;for(let z=0;z<n;z++)for(let x=0;x<n;x++){const a=z*row+x;quad(idx,a,a+row,a+row+1,a+1)}return finish(p,idx)}
+  function arrow(detail){return lathe([[0,-.5],[.13,-.5],[.13,.18],[.3,.18],[0,.5]],detail*2)}
+function blockifyMeshData(mesh,resolution=16){
   if(mesh?.blockified===true)return mesh;
   const src=mesh?.positions||[],idx=mesh?.indices||[];
   if(src.length<9||idx.length<3||src.length%3||idx.length%3)throw Error('Cannot blockify invalid mesh geometry');
