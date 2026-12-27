@@ -33,3 +33,14 @@ test('touch strokes update live mesh, use one undo snapshot and persist on compl
 });
 
 test('viewport sculpt exposes persistent X/Y/Z mirror symmetry controls',()=>{assert.match(app,/Sculpt symmetry · object origin/);assert.match(app,/Mirror sculpt '\+axis\.toUpperCase\(\)/);assert.match(app,/viewportSculptSymmetry/);assert.match(app,/symmetry,seed:stroke\.seed/)});
+
+test('viewport sculpt shows a surface-aligned brush radius preview and hides it when inactive',()=>{
+ assert.match(app,/RADINVFX Sculpt Brush Preview/);
+ assert.match(app,/new T\.TorusGeometry\(1,\.018,8,64\)/);
+ assert.match(app,/function updateSculptCursor\(object,hit\)/);
+ assert.match(app,/sculptCursor\.quaternion\.setFromUnitVectors/);
+ assert.match(app,/sculptCursor\.scale\.setScalar\(radius\)/);
+ assert.match(app,/sculptCursor\.visible=false/);
+ assert.match(app,/canvas\.addEventListener\('pointerleave'/);
+ assert.match(app,/worldCenter:hit\.point\.clone\(\),worldNormal/);
+});
