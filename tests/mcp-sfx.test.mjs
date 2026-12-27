@@ -83,7 +83,7 @@ const attachments=JSON.parse((await call('tools/call',{name:'sfx_list_attachment
 const blenderSetup=JSON.parse((await call('tools/call',{name:'sfx_export_blender_setup',arguments:{wav_directory:'//audio/'}})).content[0].text);
 assert.equal(blenderSetup.attachment_count,1);
 assert.ok(blenderSetup.script.includes('bpy.data.speakers.new'));
-assert.ok(blenderSetup.script.includes('speaker_data.use_spatial'));
+assert.ok(blenderSetup.script.includes('speaker_data.distance_reference')&&blenderSetup.script.includes('speaker_data.attenuation')&&blenderSetup.script.includes('speaker_data.cone_angle_outer'));
 assert.ok(blenderSetup.script.includes('speaker_data.distance_max'));
 assert.ok(blenderSetup.script.includes('SFX_FILES'));
 assert.equal(blenderSetup.creates_blend_file,false);
