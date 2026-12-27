@@ -16,7 +16,7 @@ assert.ok(result.studCount > 0);
 assert.equal(scene.length, result.generatedObjectCount);
 assert.ok(scene.every(o => o.properties.internalAssemblyId === result.assemblyId));
 assert.ok(scene.some(o => o.name.includes('Stud_')));
-assert.ok(scene.some(o => o.className === 'MeshPart' && o.properties.proceduralType === 'Sphere'));
+assert.ok(scene.some(o => o.className === 'Part' && o.properties.proceduralType === 'Sphere'));
 assert.ok(scene.every(o => o.properties.anchored === true));
 assert.throws(() => buildAssembly([], { parts: [] }), /At least one/);
 assert.throws(() => buildAssembly([], { parts: [{ size: [0, 1, 1] }] }), /size values/);
