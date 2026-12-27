@@ -20,7 +20,7 @@ const attachmentList=JSON.parse((await call('tools/call',{name:'sfx_list_attachm
 assert.equal(attachmentList.length,1);assert.equal(attachmentList[0].sfx_id,id);
 const playQueued=JSON.parse((await call('tools/call',{name:'sfx_play_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(playQueued.queued,true);
 const stopQueued=JSON.parse((await call('tools/call',{name:'sfx_stop_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(stopQueued.stopped,true);
-const detached=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(detachedLegacy.detached,true);
+const detached=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(detached.detached,true);
 assert.equal(JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:target.id}})).content[0].text).length,0);
 const vfxTarget=JSON.parse((await call('tools/call',{name:'scene_add_object',arguments:{className:'ParticleEmitter',name:'Portal Particles',position:[4,3,-3],properties:{rate:35,enabled:true}}})).content[0].text);
 const vfxAttached=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:vfxTarget.id,spatial:true,autoplay:true,loop:true,volume:.55}})).content[0].text);
