@@ -267,6 +267,20 @@
   <button id="sfxPreview" type="button" class="primary">▶ PREVIEW</button><button id="sfxStop" type="button">■ STOP</button><button id="sfxExportWav" type="button">EXPORT WAV</button><button id="sfxExportJson" type="button">EXPORT JSON</button><button id="sfxImportJsonBtn" type="button">IMPORT JSON</button><input id="sfxImportJson" type="file" accept=".json,application/json" hidden>
  </div>
  <p id="sfxStatus" class="sfx-inline-status">Ready · create a design or let MCP generate one.</p>
+ <div class="sfx-inline-row sfx-layer-heading"><strong>3D SPATIAL ATTACHMENTS</strong><span>FOLLOW OBJECT</span></div>
+ <div class="sfx-inline-grid">
+  <label>Target object<select id="sfxAttachTarget"><option value="">Select model / VFX object</option></select></label>
+  <label>Volume<input id="sfxAttachVolume" type="number" min="0" max="2" step=".01" value="1"></label>
+  <label>Minimum distance<input id="sfxAttachMinDistance" type="number" min=".1" max="1000" step=".1" value="2"></label>
+  <label>Maximum distance<input id="sfxAttachMaxDistance" type="number" min=".2" max="10000" step="1" value="80"></label>
+  <label>Rolloff<input id="sfxAttachRolloff" type="number" min="0" max="10" step=".1" value="1"></label>
+  <label class="sfx-check"><input id="sfxAttachSpatial" type="checkbox" checked> 3D HRTF spatial audio</label>
+  <label class="sfx-check"><input id="sfxAttachLoop" type="checkbox"> Loop playback</label>
+  <label class="sfx-check"><input id="sfxAttachAutoplay" type="checkbox"> Autoplay when project loads</label>
+ </div>
+ <div class="sfx-inline-actions"><button id="sfxAttachButton" type="button" class="primary">ATTACH TO OBJECT</button><button id="sfxPlayAttached" type="button">▶ PLAY ATTACHED</button><button id="sfxStopAttached" type="button">■ STOP ATTACHED</button><button id="sfxDetachButton" type="button" class="sfx-danger">DETACH</button></div>
+ <div id="sfxAttachmentList" class="sfx-inline-key-list"></div>
+
 </section>
 </aside></main>
 <nav class="mobile" id="radinMobileNav" aria-label="radinVFX mobile tools">
