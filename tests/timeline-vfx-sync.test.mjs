@@ -35,3 +35,7 @@ test('starting or stopping VFX clears the fractional emission accumulator',()=>{
 test('stopping a VFX emitter cancels queued future bursts',()=>{
  assert.ok(app.includes("if(event.action==='stop_vfx')system.burstQueue=null"));
 });
+
+test('stopping VFX resets burst identity so a later start can replay configured bursts',()=>{
+ assert.ok(app.includes("if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}"));
+});
