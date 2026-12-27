@@ -59,3 +59,17 @@ test('Blender workspace exposes navigation and a searchable editable modifier st
  assert.match(app,/Copies/);
  assert.match(app,/Spacing/);
 });
+
+test('Blender edit mode provides explicit vertex and face selection with multi-vertex merge',()=>{
+ assert.match(app,/EDIT SELECTION · VERTEX \/ FACE/);
+ assert.match(app,/Vertex Mode/);
+ assert.match(app,/Face Mode/);
+ assert.match(app,/Selected vertex indices · comma separated/);
+ assert.match(app,/Select All Vertices/);
+ assert.match(app,/Clear Selection/);
+ assert.match(app,/Merge Selected Vertices/);
+ assert.match(app,/window\.RadinMesh\.mergeVertices\(editData\(\),ids\)/);
+ assert.match(app,/Pick Vertex in Viewport/);
+ assert.match(app,/meshSelectionMode/);
+ assert.match(app,/parseVertexSelection/);
+});
