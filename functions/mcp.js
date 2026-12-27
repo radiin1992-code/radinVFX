@@ -13,7 +13,7 @@ const tools = [
  {name:'scene_update_object',description:'Update scene object',inputSchema:{type:'object',properties:{id:{type:'string'},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},transparency:{type:'number'},properties:{type:'object'}},required:['id']}},
  {name:'scene_transform',description:'Transform any selected scene object: set world position, rotation, scale, opacity/transparency and visibility. This works for meshes, Parts, emitters, lights, beams, trails and attachments.',inputSchema:{type:'object',properties:{id:{type:'string'},position:{type:'array',items:{type:'number'},minItems:3,maxItems:3},rotation:{type:'array',description:'Euler rotation in degrees',items:{type:'number'},minItems:3,maxItems:3},scale:{type:'array',items:{type:'number'},minItems:3,maxItems:3},opacity:{type:'number',minimum:0,maximum:1},transparency:{type:'number',minimum:0,maximum:1},visible:{type:'boolean'}},required:['id']}},
  {name:'modeling_mesh_stats',description:'Return exact vertex, unique edge, face and triangle counts for an editable mesh, including whether custom geometry is stored locally.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
- {name:'engine_capabilities',description:'List the full editor and MCP capabilities available to this project-scoped connection, including modeling, mesh editing, VFX, animation, lighting, materials, transforms, validation and export.',inputSchema:schemas.obj},
+ {name:'engine_capabilities',description:'List all project-scoped MCP tools, including procedural SFX creation/generation, layered synthesis, automation, WAV rendering, validation and Roblox sound export alongside modeling, mesh editing, VFX, animation, lighting, materials, transforms and scene export.',inputSchema:schemas.obj},
  {name:'sfx_create',description:'Create an original procedural sound-effect design inside the current project. Supply your own authored layers; no fixed template is required. Layers can be oscillator, sweep, noise, impact, sub, ambience, texture or sample. Each layer supports waveform, frequency/pitch, duration/offset, ADSR envelope, gain, stereo pan, filters, detune, LFO and effect sends.',inputSchema:{type:'object',properties:{name:{type:'string'},description:{type:'string'},duration:{type:'number',minimum:.05,maximum:60},sample_rate:{type:'integer',enum:[22050,44100,48000]},master_gain:{type:'number',minimum:0,maximum:2},effects:{type:'object'},layers:{type:'array',maxItems:64,items:{type:'object'}}},required:['name']}},
  {name:'sfx_generate',description:'Build a new original SFX from AI-authored procedural layer specifications. This is a sound-design constructor, not a preset selector. Describe the intended sound and provide any number of oscillator/noise/sweep/impact/sub/ambience/texture/sample layers with independent envelopes, filters, pitch motion, panning and sends.',inputSchema:{type:'object',properties:{name:{type:'string'},description:{type:'string'},duration:{type:'number',minimum:.05,maximum:60},sample_rate:{type:'integer',enum:[22050,44100,48000]},master_gain:{type:'number',minimum:0,maximum:2},effects:{type:'object'},layers:{type:'array',minItems:1,maxItems:64,items:{type:'object'}}},required:['name','description','layers']}},
  {name:'sfx_list',description:'List all procedural sound-effect designs in the current project.',inputSchema:schemas.obj},
@@ -102,16 +102,6 @@ const tools = [
  {name:'vfx_set_enabled',description:'Enable or disable a VFX object by id.',inputSchema:{type:'object',properties:{id:{type:'string'},enabled:{type:'boolean'}},required:['id','enabled']}},
  {name:'vfx_delete',description:'Delete a VFX object by id.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
 
- {name:'sfx_create',description:'Create an original layered procedural sound effect in the current project. Supports sine, triangle, square, sawtooth and noise layers, ADSR envelopes, filters, distortion, reverb, delay, chorus, pan and 3D position. The connected radinVFX app can preview it and export WAV.',inputSchema:{type:'object',properties:{name:{type:'string'},position:{type:'array',items:{type:'number'},minItems:3,maxItems:3},master_volume:{type:'number',minimum:0,maximum:1},loop:{type:'boolean'},spatial:{type:'boolean'},layers:{type:'array',minItems:1,maxItems:64,items:{type:'object',additionalProperties:true}}},required:['name']}},
- {name:'sfx_list',description:'List every procedural sound effect in the current project, including all synthesis layers and settings.',inputSchema:schemas.obj},
- {name:'sfx_update',description:'Edit a sound effect name, 3D position or any master settings. settings accepts masterVolume, loop, spatial, minDistance, maxDistance and rolloffMode.',inputSchema:{type:'object',properties:{id:{type:'string'},name:{type:'string'},position:{type:'array',items:{type:'number'},minItems:3,maxItems:3},settings:{type:'object',additionalProperties:true}},required:['id']}},
- {name:'sfx_add_layer',description:'Add a new independently editable sound synthesis layer to an effect. Layer fields include waveform, frequency, detune, volume, pan, duration, offset, attack, decay, sustain, release, filterType, cutoff, q, distortion, reverb, delay, delayTime and chorus.',inputSchema:{type:'object',properties:{id:{type:'string'},layer:{type:'object',additionalProperties:true}},required:['id','layer']}},
- {name:'sfx_update_layer',description:'Update any synthesis settings on one exact layer by layer_id.',inputSchema:{type:'object',properties:{id:{type:'string'},layer_id:{type:'string'},changes:{type:'object',additionalProperties:true}},required:['id','layer_id','changes']}},
- {name:'sfx_remove_layer',description:'Remove one layer from a sound effect. A sound must retain at least one layer.',inputSchema:{type:'object',properties:{id:{type:'string'},layer_id:{type:'string'}},required:['id','layer_id']}},
- {name:'sfx_preview',description:'Trigger preview playback in the connected radinVFX editor for a sound effect. The app must be open with its MCP link connected and audio playback previously unlocked by a user gesture.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
- {name:'sfx_stop',description:'Stop preview playback of one sound effect in the connected editor.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
- {name:'sfx_validate',description:'Validate all sound effects or one specified effect for layer count, waveform, envelope, filter, effect and spatial parameter ranges.',inputSchema:{type:'object',properties:{id:{type:'string'}}}},
- {name:'sfx_export_spec',description:'Return a complete portable JSON sound-design specification for a sound effect, including every layer and parameter. WAV rendering is performed by the connected editor; Roblox requires the resulting WAV to be uploaded as an audio asset and its asset ID assigned.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
  {name:'vfx_validate',description:'Validate VFX references, emitter ranges, attachment links and scene limits.',inputSchema:schemas.obj},
  {name:'vfx_export_luau',description:'Export scene VFX settings as Roblox Luau creation/runtime code. Review and run the generated script in Roblox Studio.',inputSchema:{type:'object',properties:{model_name:{type:'string'}},}},
 ];
@@ -305,55 +295,6 @@ export async function onRequest({request,env}){
     else {let changed=0;for(const op of a.operations||[]){if(!op||typeof op!=='object')throw Error('Invalid batch operation');if(op.action==='add'){if(layers.length>=64)throw Error('Maximum 64 SFX layers');const layer={id:uid(),name:String(op.layer?.name||'Layer '+(layers.length+1)).slice(0,80),type:op.layer?.type||'oscillator',...op.layer};layers.push(layer);changed++}else if(op.action==='update'){const l=layers.find(x=>x.id===op.layer_id);if(!l)throw Error('Layer not found: '+op.layer_id);Object.assign(l,op.patch||{});changed++}else if(op.action==='remove'){const n=layers.length;d.layers=layers.filter(x=>x.id!==op.layer_id);if(n===d.layers.length)throw Error('Layer not found: '+op.layer_id);changed++}else throw Error('Unsupported batch action: '+op.action)}out={operations:changed,layer_count:d.layers.length};}}
 
 else if(p.name==='scene_list')out=s;
-    else if(p.name==='sfx_list')out=s.filter(o=>o.className==='SoundEffect');
-    else if(p.name==='sfx_create'){
-     if(s.filter(o=>o.className==='SoundEffect').length>=128)throw Error('Project limit is 128 sound effects');
-     const defaults={id:uid(),name:'Main layer',enabled:true,waveform:'sine',frequency:440,detune:0,volume:.8,pan:0,duration:1.2,offset:0,attack:.015,decay:.18,sustain:.55,release:.35,filterType:'lowpass',cutoff:12000,q:.8,distortion:0,reverb:.12,delay:0,delayTime:.24,chorus:0};
-     const layers=Array.isArray(a.layers)&&a.layers.length?a.layers.map((l,i)=>({...defaults,...l,id:l.id||uid(),name:l.name||'Layer '+(i+1)})):[defaults];
-     if(layers.length>64)throw Error('A sound effect can have at most 64 layers');
-     out={id:uid(),className:'SoundEffect',name:a.name,position:a.position||[0,1,0],rotation:[0,0,0],size:[1,1,1],color:'#a78bfa',transparency:0,properties:{masterVolume:a.master_volume??.8,loop:!!a.loop,spatial:a.spatial!==false,minDistance:2,maxDistance:100,rolloffMode:'inverse',layers}};
-     s.push(out);
-    }
-    else if(p.name==='sfx_update'){
-     out=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!out)throw Error('Sound effect not found');
-     if(a.name!==undefined)out.name=String(a.name).slice(0,120);
-     if(a.position!==undefined){if(!Array.isArray(a.position)||a.position.length!==3||!a.position.every(Number.isFinite))throw Error('position must be a finite XYZ vector');out.position=a.position}
-     if(a.settings){const allowed=['masterVolume','loop','spatial','minDistance','maxDistance','rolloffMode'];for(const key of allowed)if(a.settings[key]!==undefined)out.properties[key]=a.settings[key]}
-    }
-    else if(p.name==='sfx_add_layer'){
-     out=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!out)throw Error('Sound effect not found');
-     const layers=out.properties?.layers||(out.properties.layers=[]);if(layers.length>=64)throw Error('A sound effect can have at most 64 layers');
-     const defaults={id:uid(),name:'Layer '+(layers.length+1),enabled:true,waveform:'sine',frequency:440,detune:0,volume:.65,pan:0,duration:1,offset:0,attack:.01,decay:.15,sustain:.6,release:.25,filterType:'off',cutoff:16000,q:.8,distortion:0,reverb:0,delay:0,delayTime:.24,chorus:0};
-     const layer={...defaults,...a.layer,id:uid()};layers.push(layer);out={sound_id:out.id,layer};
-    }
-    else if(p.name==='sfx_update_layer'){
-     const sound=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!sound)throw Error('Sound effect not found');
-     const layer=(sound.properties?.layers||[]).find(x=>x.id===a.layer_id);if(!layer)throw Error('Sound layer not found');
-     Object.assign(layer,a.changes);out={sound_id:sound.id,layer};
-    }
-    else if(p.name==='sfx_remove_layer'){
-     const sound=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!sound)throw Error('Sound effect not found');
-     if((sound.properties?.layers||[]).length<=1)throw Error('A sound effect must retain at least one layer');
-     const before=sound.properties.layers.length;sound.properties.layers=sound.properties.layers.filter(x=>x.id!==a.layer_id);out={removed:before!==sound.properties.layers.length,remaining:sound.properties.layers.length};
-    }
-    else if(p.name==='sfx_preview'){
-     out=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!out)throw Error('Sound effect not found');
-     out.properties={...(out.properties||{}),previewRequestedAt:Date.now(),previewNonce:uid()};out={id:out.id,previewQueued:true,delivery:'connected editor scene sync'};
-    }
-    else if(p.name==='sfx_stop'){
-     out=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!out)throw Error('Sound effect not found');
-     out.properties={...(out.properties||{}),stopRequestedAt:Date.now()};out={id:out.id,stopQueued:true};
-    }
-    else if(p.name==='sfx_validate'){
-     const targets=s.filter(o=>o.className==='SoundEffect'&&(!a.id||o.id===a.id)),results=targets.map(o=>{const p=o.properties||{},layers=p.layers||[],errors=[];if(!layers.length||layers.length>64)errors.push('layers must contain 1..64 entries');for(const [i,l] of layers.entries()){const ranges={frequency:[10,20000],detune:[-2400,2400],volume:[0,1],pan:[-1,1],duration:[.02,60],offset:[0,60],attack:[0,20],decay:[0,20],sustain:[0,1],release:[0,20],cutoff:[20,20000],q:[.1,30],distortion:[0,1000],reverb:[0,1],delay:[0,1],delayTime:[.01,2],chorus:[0,1]};for(const [key,[min,max]] of Object.entries(ranges)){const defaults={frequency:440,detune:0,volume:.8,pan:0,duration:1,offset:0,attack:0,decay:0,sustain:1,release:.1,cutoff:12000,q:.8,distortion:0,reverb:0,delay:0,delayTime:.24,chorus:0},n=Number(l[key]??defaults[key]);if(!Number.isFinite(n)||n<min||n>max)errors.push('layer '+(i+1)+' '+key+' must be '+min+'..'+max)}if(!['sine','triangle','square','sawtooth','noise'].includes(l.waveform||'sine'))errors.push('layer '+(i+1)+' waveform invalid');if(!['off','lowpass','highpass','bandpass','notch'].includes(l.filterType||'off'))errors.push('layer '+(i+1)+' filterType invalid')}
-     if(Number(p.masterVolume??.8)<0||Number(p.masterVolume??.8)>1)errors.push('masterVolume must be 0..1');if(Number(p.maxDistance??100)<Number(p.minDistance??2))errors.push('maxDistance must be >= minDistance');return{id:o.id,name:o.name,valid:errors.length===0,errors,layerCount:layers.length,duration:Math.max(0,...layers.map(l=>(Number(l.offset)||0)+(Number(l.duration)||1)+(Number(l.release)||0)))}});
-     out={valid:results.every(r=>r.valid),count:results.length,results};
-    }
-    else if(p.name==='sfx_export_spec'){
-     const sound=s.find(o=>o.id===a.id&&o.className==='SoundEffect');if(!sound)throw Error('Sound effect not found');
-     out={format:'radinVFX-sfx',version:1,sound:JSON.parse(JSON.stringify(sound)),portable:true,rendering:'Export WAV from the connected radinVFX SFX Studio.',roblox:{supported:true,steps:['Render the sound to WAV in radinVFX.','Upload the WAV as a Roblox audio asset using an authorized Roblox workflow.','Assign the returned rbxassetid URI to a Roblox Sound instance.'],automaticUpload:false}};
-    }
-
     else if(p.name==='scene_add_object'){out={id:uid(),className:a.className,name:a.name||a.className+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.size||[1,1,1],color:a.color||'#9b83e8',properties:a.properties||{}};s.push(out)}
     else if(p.name==='scene_update_object'){out=s.find(x=>x.id===a.id);if(!out)throw Error('Object not found');for(const k of ['name','position','rotation','size','color','transparency'])if(a[k]!==undefined)out[k]=a[k];if(a.properties)out.properties={...(out.properties||{}),...a.properties}}
     else if(p.name==='scene_transform'){out=s.find(x=>x.id===a.id);if(!out)throw Error('Object not found');for(const k of ['position','rotation'])if(a[k]!==undefined){if(!Array.isArray(a[k])||a[k].length!==3||a[k].some(v=>!Number.isFinite(v)))throw Error(k+' must be a finite 3D vector');out[k]=a[k]}if(a.scale!==undefined){if(!Array.isArray(a.scale)||a.scale.length!==3||a.scale.some(v=>!Number.isFinite(v)||Math.abs(v)>10000))throw Error('scale must be a finite 3D vector');out.size=a.scale}if(a.transparency!==undefined||a.opacity!==undefined){const t=a.transparency!==undefined?Number(a.transparency):1-Number(a.opacity);if(!Number.isFinite(t)||t<0||t>1)throw Error('opacity/transparency must be between 0 and 1');out.transparency=t}if(a.visible!==undefined)out.visible=!!a.visible;out={id:out.id,name:out.name,position:out.position,rotation:out.rotation,scale:out.size,opacity:1-(Number(out.transparency)||0),visible:out.visible!==false}}
