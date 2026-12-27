@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 const MAX_SOURCE_PARTS = 300;
-const MAX_GENERATED_STUDS = 2400;
+const MAX_GENERATED_STUDS = 1600;
 const STUD_PITCH = 0.6;
 const STUD_HEIGHT = 0.12;
 const STUD_DIAMETER = 0.18;
@@ -40,6 +40,8 @@ export function buildAssembly(scene, input) {
     throw new Error('An assembly can contain at most ' + MAX_SOURCE_PARTS + ' source parts per build');
   }
 
+  if (scene.length + input.parts.length > 2000) throw new Error('The scene has insufficient capacity for this assembly');
+  const availableStuds = Math.min(MAX_GENERATED_STUDS, 2000 - scene.length - input.parts.length);
   const assemblyId = randomUUID();
   const assemblyName = safeName(input.name, 'GeneratedAsset');
   const created = [];
@@ -88,7 +90,7 @@ export function buildAssembly(scene, input) {
 
     for (let xIndex = 0; xIndex < countX; xIndex++) {
       for (let zIndex = 0; zIndex < countZ; zIndex++) {
-        if (studCount >= MAX_GENERATED_STUDS) break;
+        if (studCount >= availableStuds) break;
         const local = [
           -spanX / 2 + xIndex * STUD_PITCH,
           size[1] / 2 + STUD_HEIGHT / 2,
@@ -129,6 +131,7 @@ export function buildAssembly(scene, input) {
     sourcePartCount: input.parts.length,
     generatedObjectCount: created.length,
     studCount,
+    detailsLimitedBySceneCapacity: studCount < input.parts.reduce((n, p) => n + (p?.studs === false ? 0 : 1), 0),
     objects: created
   };
 }
