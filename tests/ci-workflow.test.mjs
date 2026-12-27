@@ -21,4 +21,10 @@ assert.match(
   'CI must fail when high-severity dependency advisories are present'
 );
 
+
+assert.match(workflow,/group:\s*radinvfx-\$\{\{\s*github\.run_id\s*\}\}/,'each revision gets an isolated CI concurrency group so stalled runs cannot block current validation');
+for (const job of ['smoke','python-engine','rust-core']) {
+  assert.match(workflow,new RegExp(job+':\\s*\\n\\s+timeout-minutes: 15'),job+' must have a bounded runtime');
+}
+
 console.log('CI workflow revision-target and dependency-audit checks passed.');
