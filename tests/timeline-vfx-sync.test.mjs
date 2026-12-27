@@ -16,3 +16,9 @@ test('timeline validates VFX event target and retains bounded burst count',()=>{
  assert.match(app,/Choose a ParticleEmitter for this VFX event/);
  assert.match(app,/clamp\(Number\(document\.querySelector\('#timelineEventCount'\)\?\.value\)\|\|100,1,5000\)/);
 });
+
+test('animation export preserves VFX and SFX timeline events and playback settings',()=>{
+ assert.match(app,/format:'radinVFX-animation',version:4/);
+ assert.match(app,/playbackSpeed:timelineSpeed,loopMode:timelineLoopMode/);
+ assert.match(app,/timelineEvents:JSON\.parse\(JSON\.stringify\(timelineEvents\)\)/);
+});
