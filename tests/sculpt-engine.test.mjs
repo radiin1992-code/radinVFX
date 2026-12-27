@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sculptMeshStroke, vertexNormals, makeAdjacency } from '../src/sculpt-engine.js';
+import { sculptMeshStroke, vertexNormals, makeAdjacency, brushFalloff } from '../src/sculpt-engine.js';
 const mesh={positions:[0,0,0, 1,0,0, 0,1,0, 0,0,1],indices:[0,1,2,0,3,1,0,2,3,1,3,2]};
 test('sculpt validates mesh buffers and ignores vertices outside brush',()=>{
  assert.throws(()=>sculptMeshStroke({positions:[0,0],indices:[]}),/valid indexed/);
@@ -26,4 +26,17 @@ test('flatten, smooth, pinch, twist and deterministic noise are supported',()=>{
 test('normal and adjacency helpers return stable topology data',()=>{
  assert.equal(vertexNormals(mesh.positions,mesh.indices).length,mesh.positions.length);
  const adjacency=makeAdjacency(4,mesh.indices);assert.deepEqual(adjacency[0].sort(),[1,2,3]);
+});
+
+test('brush falloff profiles have deterministic, bounded shapes',()=>{
+ assert.equal(brushFalloff(0,1,'smooth'),1);
+ assert.equal(brushFalloff(.5,1,'linear'),.5);
+ assert.equal(brushFalloff(.5,1,'sharp'),.125);
+ assert.equal(brushFalloff(.5,1,'constant'),1);
+ assert.equal(brushFalloff(1,1,'constant'),0);
+ assert.equal(brushFalloff(-1,1,'smooth'),0);
+ assert.equal(brushFalloff(0,0,'smooth'),0);
+});
+test('sculpt strokes accept linear and sharp falloff without changing mesh topology',()=>{
+ for(const falloff of ['linear','sharp','constant']){const out=sculptMeshStroke(mesh,{center:[0,0,0],radius:2,mode:'inflate',strength:.4,falloff});assert.equal(out.positions.length,mesh.positions.length);assert.ok(out.affectedVertices>0)}
 });
