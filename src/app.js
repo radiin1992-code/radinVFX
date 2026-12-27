@@ -866,7 +866,7 @@ function timelineEventRender(){
  timelineEvents.slice().sort((a,b)=>a.time-b.time).forEach(event=>{const row=document.createElement('div');row.className='sfx-key-row';const label=document.createElement('span');const targetObject=objects.find(o=>o.id===event.target_id);label.textContent=event.time.toFixed(3)+'s · '+event.action+' · '+(targetObject?.name||'Missing target');const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.onclick=()=>{captureHistory();timelineEvents.splice(timelineEvents.indexOf(event),1);timelineEventRender();persistLocalProject()};row.append(label,remove);list.append(row)})
 }
 function fireTimelineEvent(event,reverse=false){
- if(!event||typeof event!=='object'||Array.isArray(event))return;
+ if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return;
  if(reverse&&event.fire_reverse===false)return;
  const target=objects.find(o=>o.id===event.target_id);if(!target)return;
  if(event.action==='play_sfx'){sfxPlayAttached(target.id,event.sfx_id).catch(e=>sfxSetStatus('Timeline SFX failed · '+e.message));return}
