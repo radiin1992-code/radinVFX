@@ -271,7 +271,6 @@ local connection; connection=RunService.Heartbeat:Connect(function(dt)
    local nextTime=math.clamp(elapsed+direction*step,0,duration)
    runEvents(elapsed,nextTime,direction<0); elapsed=nextTime; remaining-=step
    if distance<=step+0.000001 then direction=-direction end
-   if step<=0.000001 and distance<=0.000001 then direction=-direction end
   elseif loopMode=="loop" then
    local distance=duration-elapsed; local step=math.min(remaining,distance)
    local nextTime=math.min(duration,elapsed+step)
