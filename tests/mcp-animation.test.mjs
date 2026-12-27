@@ -87,6 +87,8 @@ assert.ok(exported.luau.includes('RunService.Heartbeat'));
 const playing=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,speed:1.5}})).content[0].text);
 assert.equal(playing.playback.loop_mode,'pingpong');
 assert.ok(playing.luau.includes('loopMode=="pingpong"'));
+const legacyLoopPlaying=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,loop:true}})).content[0].text);
+assert.equal(legacyLoopPlaying.playback.loop_mode,'loop','explicit legacy loop=true overrides the clip default mode');
 assert.equal(playing.playback.playing,true);
 assert.ok(playing.luau.includes('Heartbeat'));
 await call('tools/call',{name:'animation_pause',arguments:{}});
