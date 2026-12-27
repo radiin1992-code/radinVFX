@@ -14,7 +14,7 @@ export function blockifyMeshData(mesh,resolution=16){
   if(src.length<9||idx.length<3||src.length%3||idx.length%3)throw new Error('Cannot blockify invalid mesh geometry');
   const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
   for(let i=0;i<src.length;i+=3)for(let k=0;k<3;k++){const v=Number(src[i+k]);if(!Number.isFinite(v))throw new Error('Mesh contains non-finite vertices');min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v)}
-  const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2],1e-5),res=clamp(Math.round(Number(resolution)||16),8,24),pitch=span/res,cells=new Set(),key=(x,y,z)=>x+','+y+','+z;
+  const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2],1e-5),res=clamp(Math.round(Number(resolution)||16),8,18),pitch=span/res,cells=new Set(),key=(x,y,z)=>x+','+y+','+z;
   const cellOf=(v,k)=>clamp(Math.floor((v-min[k])/pitch),0,res-1);
   for(let t=0;t<idx.length;t+=3){
     const a=idx[t]*3,b=idx[t+1]*3,c=idx[t+2]*3;if(a<0||b<0||c<0||a+2>=src.length||b+2>=src.length||c+2>=src.length)continue;
@@ -76,7 +76,7 @@ export function createMeshData(type='Cube',detail=24){
     case'Heart':{const p=[],i=[];for(let y=0;y<=d;y++){const t=y/d*Math.PI;for(let x=0;x<=seg;x++){const a=x/seg*TAU,r=.32*(1-Math.sin(t));p.push(r*Math.cos(a),.5*Math.cos(t),r*Math.sin(a))}}for(let y=0;y<d;y++)for(let x=0;x<seg;x++){const a=y*(seg+1)+x,b=a+seg+1;i.push(a,b,a+1,b,b+1,a+1)}mesh=finish(p,i);break}
     default:throw new Error('Unsupported mesh type: '+type);
   }
-  return blockifyMeshData(mesh,Math.min(24,Math.max(10,d)));
+  return blockifyMeshData(mesh,Math.min(18,Math.max(10,d)));
 }
 export const MESH_TYPES=['Cube','Box','Brick','Sphere','Icosphere','UVSphere','Torus','Cylinder','Cone','Capsule','Plane','Ring','Helix','Gear','Star','Heart','Wedge','Pyramid','Octahedron','Prism','Pipe','Diamond'];
 export function validateMesh(mesh){const p=mesh?.positions||[],i=mesh?.indices||[],u=mesh?.uvs||[],vertices=p.length/3;if(!Array.isArray(p)||p.length<9||p.length%3||!Array.isArray(i)||i.length<3||i.length%3||p.some(v=>!Number.isFinite(v))||i.some(v=>!Number.isInteger(v)||v<0||v>=vertices))throw new Error('Generated mesh failed geometry validation');if(u.length&&u.length!==vertices*2)throw new Error('Generated mesh UV count does not match vertices');return{vertices,triangles:i.length/3,uvCoordinates:u.length/2}}
