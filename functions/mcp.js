@@ -39,6 +39,7 @@ const tools = [
  {name:'sfx_list_attachments',description:'List sound attachments on one scene object, or all attached sounds in the current project.',inputSchema:{type:'object',properties:{target_id:{type:'string'}}}},
  {name:'sfx_play_attached',description:'Trigger playback of an attached sound in the connected editor. The sound is spatialized at the target object when spatial audio is enabled.',inputSchema:{type:'object',properties:{id:{type:'string'},target_id:{type:'string'}},required:['id','target_id']}},
  {name:'sfx_stop_attached',description:'Stop a currently playing attached sound on a target object.',inputSchema:{type:'object',properties:{id:{type:'string'},target_id:{type:'string'}},required:['id','target_id']}},
+ {name:'sfx_export_blender_setup',description:'Export a runnable Blender Python setup script for every attached SFX in the current project. It creates or reuses target objects, adds spatial Speaker objects, links local WAV files by SFX ID, and applies volume, loop, attenuation and spatial settings. Returns a script with editable local WAV paths; it does not claim to create a .blend file.',inputSchema:{type:'object',properties:{wav_directory:{type:'string',description:'Optional local directory prefix for exported WAV files, e.g. //audio/'}},additionalProperties:false}},
 
 
  {name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
@@ -332,6 +333,56 @@ export async function onRequest({request,env}){
     else if(p.name==='sfx_attach_to_object'){const sound=s.find(x=>x.id===a.id&&x.className==='SoundEffect');if(!sound)throw Error('SFX design not found');const target=s.find(x=>x.id===a.target_id&&x.className!=='SoundEffect');if(!target)throw Error('Target scene object not found');target.properties=target.properties||{};target.properties.audioEmitters=Array.isArray(target.properties.audioEmitters)?target.properties.audioEmitters:[];const old=target.properties.audioEmitters.find(x=>x.sfx_id===sound.id);const min=clamp(Number(a.min_distance??2),.1,1000),max=Math.max(min+.1,clamp(Number(a.max_distance??80),.2,10000));const emitter={id:old?.id||uid(),sfx_id:sound.id,name:sound.name,volume:clamp(Number(a.volume??1),0,2),spatial:a.spatial!==false,loop:!!a.loop,min_distance:min,max_distance:max,rolloff:clamp(Number(a.rolloff??1),0,10),autoplay:!!a.autoplay,playRequestedAt:old?.playRequestedAt||0,stopRequestedAt:old?.stopRequestedAt||0};if(old)Object.assign(old,emitter);else target.properties.audioEmitters.push(emitter);out={attached:true,target_id:target.id,target_name:target.name,emitter};}
     else if(p.name==='sfx_detach_from_object'){const target=s.find(x=>x.id===a.target_id&&x.className!=='SoundEffect');if(!target)throw Error('Target scene object not found');target.properties=target.properties||{};const before=(target.properties.audioEmitters||[]).length;target.properties.audioEmitters=(target.properties.audioEmitters||[]).filter(x=>x.sfx_id!==a.id);if(before===target.properties.audioEmitters.length)throw Error('SFX attachment not found');out={detached:true,target_id:target.id,sfx_id:a.id};}
     else if(p.name==='sfx_list_attachments'){const targets=s.filter(x=>x.className!=='SoundEffect'&&(!a.target_id||x.id===a.target_id));out=targets.flatMap(target=>(target.properties?.audioEmitters||[]).map(emitter=>({target_id:target.id,target_name:target.name,...emitter}))); }
+    else if(p.name==='sfx_export_blender_setup'){const targets=s.filter(x=>x.className!=='SoundEffect'&&(x.properties?.audioEmitters||[]).length);const designs=s.filter(x=>x.className==='SoundEffect');const rows=targets.flatMap(target=>(target.properties.audioEmitters||[]).map(emitter=>({target_id:target.id,target_name:target.name||target.className,target_position:target.position||[0,0,0],target_rotation:target.rotation||[0,0,0],sfx_id:emitter.sfx_id,sfx_name:emitter.name||designs.find(d=>d.id===emitter.sfx_id)?.name||'Sound',volume:emitter.volume??1,spatial:emitter.spatial!==false,loop:!!emitter.loop,min_distance:emitter.min_distance??2,max_distance:emitter.max_distance??80,rolloff:emitter.rolloff??1})));const directory=String(a.wav_directory||'//audio/').replace(/\\\\/g,'/');const payload=JSON.stringify(rows);const script=`# radinVFX -> Blender spatial audio setup
+# Run this script in Blender's Scripting workspace.
+# Export each referenced SFX design as WAV and place it in the folder below.
+import bpy, os, math
+from mathutils import Euler
+
+WAV_DIRECTORY = ${JSON.stringify(directory)}
+ATTACHMENTS = ${payload}
+SFX_FILES = {row["sfx_id"]: os.path.join(WAV_DIRECTORY, row["sfx_id"] + ".wav") for row in ATTACHMENTS}
+created = 0
+warnings = []
+
+def find_or_create_target(row):
+    target = bpy.data.objects.get(row["target_name"])
+    if target is None:
+        target = bpy.data.objects.new(row["target_name"], None)
+        bpy.context.scene.collection.objects.link(target)
+        target.location = row["target_position"]
+        target.rotation_euler = row["target_rotation"]
+        warnings.append("Created empty target: " + row["target_name"])
+    return target
+
+for row in ATTACHMENTS:
+    target = find_or_create_target(row)
+    path = SFX_FILES.get(row["sfx_id"], "")
+    if not path or not os.path.isfile(bpy.path.abspath(path)):
+        warnings.append("Missing WAV for " + row["sfx_name"] + ": " + str(path))
+        continue
+    sound = bpy.data.sounds.load(bpy.path.abspath(path), check_existing=True)
+    data_name = "RadinVFX_" + row["sfx_name"]
+    speaker_data = bpy.data.speakers.new(data_name)
+    speaker_data.sound = sound
+    speaker_data.volume = max(0.0, min(2.0, float(row["volume"])))
+    speaker_data.use_spatial = bool(row["spatial"])
+    speaker_data.distance_reference = max(0.01, float(row["min_distance"]))
+    speaker_data.distance_max = max(speaker_data.distance_reference, float(row["max_distance"]))
+    speaker_data.attenuation = max(0.0, min(10.0, float(row["rolloff"])))
+    speaker_obj = bpy.data.objects.new(data_name, speaker_data)
+    bpy.context.scene.collection.objects.link(speaker_obj)
+    speaker_obj.parent = target
+    speaker_obj.location = (0.0, 0.0, 0.0)
+    speaker_obj["radinvfx_sfx_id"] = row["sfx_id"]
+    speaker_obj["radinvfx_loop"] = bool(row["loop"])
+    speaker_obj["radinvfx_source_target"] = row["target_id"]
+    created += 1
+
+print("radinVFX audio setup: created", created, "speaker(s)")
+for warning in warnings:
+    print("WARNING:", warning)
+`;out={filename:'radinVFX-blender-audio-setup.py',mime_type:'text/x-python',script,attachment_count:rows.length,attachments:rows.map(r=>({target_id:r.target_id,target_name:r.target_name,sfx_id:r.sfx_id,sfx_name:r.sfx_name})),wav_files:designs.map(d=>({sfx_id:d.id,filename:d.id+'.wav',name:d.name})),requires_local_wav_files:true,creates_blend_file:false};}
     else if(p.name==='sfx_play_attached'||p.name==='sfx_stop_attached'){const target=s.find(x=>x.id===a.target_id&&x.className!=='SoundEffect');if(!target)throw Error('Target scene object not found');const emitter=(target.properties?.audioEmitters||[]).find(x=>x.sfx_id===a.id);if(!emitter)throw Error('SFX is not attached to this object');if(p.name==='sfx_play_attached'){emitter.playRequestedAt=Date.now();out={queued:true,target_id:target.id,sfx_id:a.id}}else{emitter.stopRequestedAt=Date.now();out={stopped:true,target_id:target.id,sfx_id:a.id}}}
     else if(p.name==='scene_add_object'){out={id:uid(),className:a.className,name:a.name||a.className+'_'+(s.length+1),position:a.position||[0,1,0],rotation:a.rotation||[0,0,0],size:a.size||[1,1,1],color:a.color||'#9b83e8',properties:a.properties||{}};s.push(out)}
     else if(p.name==='scene_update_object'){out=s.find(x=>x.id===a.id);if(!out)throw Error('Object not found');for(const k of ['name','position','rotation','size','color','transparency'])if(a[k]!==undefined)out[k]=a[k];if(a.properties)out.properties={...(out.properties||{}),...a.properties}}
