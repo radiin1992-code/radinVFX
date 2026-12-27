@@ -35,6 +35,16 @@ assert.equal(uvPage.total,4);
 assert.equal(uvPage.coordinates.length,2);
 assert.equal(uvPage.coordinates[0].vertex,1);
 
+const seamMesh={positions:[1,0,0,0,0,1,-1,0,0,0,0,-1],indices:[0,1,2,0,2,3],uvs:[.98,.5,.02,.5,.04,.5,.96,.5],faceColors:['#112233','#445566'],vertexCount:4,triangleCount:2};
+sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'seam-1',name:'SeamTest',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(seamMesh)}}]);
+assert.ok(listed.tools.some(x=>x.name==='modeling_uv_split_seams'),'seam splitting is exposed over MCP');
+const seamResult=await tool('modeling_uv_split_seams',{id:'seam-1'});
+assert.equal(seamResult.splitTriangles,2);
+assert.equal(seamResult.splitVertices,3);
+const seamData=JSON.parse(sceneJson).find(x=>x.id==='seam-1').properties.customMeshData;
+assert.equal(seamData.indices.length,seamMesh.indices.length,'seam split preserves triangle count');
+assert.equal(seamData.faceColors.length,seamMesh.faceColors.length,'seam split preserves per-face colors');
+for(let f=0;f<seamData.indices.length;f+=3){const us=seamData.indices.slice(f,f+3).map(v=>seamData.uvs[v*2]);assert.ok(Math.max(...us)-Math.min(...us)<=.5+1e-9,'each seam-corrected triangle has continuous U coordinates')}
 let result=await tool('modeling_mesh_edit_edge',{id:'mesh-1',vertex_a:0,vertex_b:2,operation:'split'});
 assert.equal(result.vertices,5);
 assert.equal(result.triangles,4);
