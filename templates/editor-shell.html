@@ -214,6 +214,16 @@
   <label class="sfx-check"><input id="sfxLimiter" type="checkbox" data-sfx-global="limiter"> Peak limiter</label>
  </div>
  <label class="sfx-inline-description">Sound description<textarea id="sfxDesignDescription" rows="2" data-sfx-design="description" maxlength="2000" placeholder="Describe the intended sound..."></textarea></label>
+ <div class="sfx-inline-row sfx-layer-heading"><strong>MASTER EFFECTS</strong><span>Final bus processing after all layers are mixed</span></div>
+ <div class="sfx-inline-grid">
+  <label>Master reverb<input id="sfxFxReverb" type="range" min="0" max="1" step=".01" data-sfx-effect="reverb"></label>
+  <label>Reverb decay · sec<input id="sfxFxReverbDecay" type="number" min=".1" max="10" step=".1" data-sfx-effect="reverb_decay"></label>
+  <label>Master delay<input id="sfxFxDelay" type="range" min="0" max="1" step=".01" data-sfx-effect="delay"></label>
+  <label>Delay time · sec<input id="sfxFxDelayTime" type="number" min=".01" max="2" step=".01" data-sfx-effect="delay_time"></label>
+  <label>Delay feedback<input id="sfxFxDelayFeedback" type="range" min="0" max=".85" step=".01" data-sfx-effect="delay_feedback"></label>
+  <label>Master distortion<input id="sfxFxDistortion" type="range" min="0" max="1" step=".01" data-sfx-effect="distortion"></label>
+  <label>Master compressor<input id="sfxFxCompressor" type="range" min="0" max="1" step=".01" data-sfx-effect="compressor"></label>
+ </div>
  <div class="sfx-inline-row sfx-layer-heading"><strong>SOUND LAYERS</strong><span>64 layers max · independent envelopes, pitch, pan and effects</span></div>
  <div id="sfxLayerList" class="sfx-inline-layer-list"></div>
  <div class="sfx-inline-actions">
@@ -266,6 +276,7 @@
  <div class="sfx-inline-actions">
   <button id="sfxPreview" type="button" class="primary">▶ PREVIEW</button><button id="sfxStop" type="button">■ STOP</button><button id="sfxExportWav" type="button">EXPORT WAV</button><button id="sfxExportJson" type="button">EXPORT JSON</button><button id="sfxImportJsonBtn" type="button">IMPORT JSON</button><input id="sfxImportJson" type="file" accept=".json,application/json" hidden>
  </div>
+ <div class="sfx-wave-preview"><canvas id="sfxWaveform" width="1000" height="120" aria-label="SFX waveform preview"></canvas></div>
  <p id="sfxStatus" class="sfx-inline-status">Ready · create a design or let MCP generate one.</p>
  <div class="sfx-inline-row sfx-layer-heading"><strong>3D SPATIAL ATTACHMENTS</strong><span>FOLLOW OBJECT</span></div>
  <div class="sfx-inline-grid">
