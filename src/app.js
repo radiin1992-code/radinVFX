@@ -969,7 +969,7 @@ setInterval(async()=>{if(!mcpToken||Date.now()-lastAutoCheckpoint<10*60*1000)ret
 
 try{initializeProjectLibrary();hydrateProjectLibraryFromDB()}catch(error){console.error('Project library startup failed',error);const saved=JSON.parse(localStorage.getItem('radinvfx-project')||'null');if(saved?.objects)loadProjectDataIntoEditor(saved);else{rebuild();choose(null)}}if(mcpToken)setTimeout(syncScene,700);
 
-document.querySelector('#sfxWorkspace')?.addEventListener('change',event=>{const input=event.target.closest('[data-sfx-layer],[data-sfx-global]');if(input)sfxUpdateField(input)});
+document.querySelector('#sfxWorkspace')?.addEventListener('change',event=>{const input=event.target.closest('[data-sfx-layer],[data-sfx-global],[data-sfx-design]');if(input)sfxUpdateField(input)});
 document.querySelector('#sfxWorkspace')?.addEventListener('input',event=>{const input=event.target.closest('input[type=range][data-sfx-layer],input[type=range][data-sfx-global]');if(input){const output=document.querySelector('#'+input.id+'Value');if(output)output.textContent=input.value}});
 document.querySelector('#sfxNewDesign')?.addEventListener('click',sfxCreateDesign);
 document.querySelector('#sfxDeleteDesign')?.addEventListener('click',sfxDeleteDesign);
