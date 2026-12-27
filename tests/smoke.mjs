@@ -86,3 +86,13 @@ assert.ok(appController.includes('if(sanitizeEffectComposerPasses(composer))comp
 assert.ok(appController.includes("status.dataset.errorStack=stack") && appController.includes("status.onclick=()=>"), 'viewport render errors expose a copyable stack trace in the viewport');
 
 // Startup stack reporting is verified through the browser-facing source; keep smoke tests focused on bundled editor behavior.
+
+const meshEngineSource=await readFile(new URL('../src/mesh-engine.js',import.meta.url),'utf8');
+assert.ok(meshEngineSource.includes('transformFace')&&meshEngineSource.includes('setFaceVertices')&&meshEngineSource.includes('subdivideFace')&&meshEngineSource.includes('setFaceColor'),'browser mesh engine exposes independent per-triangle transform, corner, subdivision and color editing');
+assert.ok(appController.includes('INDIVIDUAL TRIANGLE EDITOR')&&appController.includes('Move Triangle')&&appController.includes('Rotate Triangle')&&appController.includes('Scale Triangle')&&appController.includes('Apply 3 Corner Positions')&&appController.includes('Color Triangle'),'mesh inspector exposes direct individual triangle controls rather than only global modifiers');
+assert.ok(appController.includes('const perFaceColors=Array.isArray(data.faceColors)')&&appController.includes("vertexColors:Array.isArray(props.customMeshData?.faceColors)"),'viewport renders independent triangle colors using actual mesh vertex-color buffers');
+assert.ok(appController.includes('KEYFRAME VALUE INSPECTOR')&&appController.includes('ANIMATED OBJECT PROPERTIES')&&appController.includes('KEY TIME'),'timeline supports direct editable keyframe times, transforms, colors, transparency and object properties');
+assert.ok(appController.includes('characterClip:JSON.parse(JSON.stringify(characterClip))')&&appController.includes('restoreCharacterClip'),'character animation clips are saved per project and restored with project history');
+assert.ok(['modeling_mesh_set_geometry','modeling_mesh_get_topology','modeling_mesh_edit_triangle','modeling_mesh_edit_vertex'].every(name=>edgeMcp.includes("name:'"+name+"'")),'MCP exposes exact editable mesh geometry, paged topology and vertex/triangle editing');
+assert.ok(['animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip'].every(name=>edgeMcp.includes("name:'"+name+"'")),'MCP exposes full track duplication/removal, batch keyframe editing and clip retiming');
+assert.ok(edgeMcp.includes('const ANIMATABLE_PROPERTIES=new Set')&&edgeMcp.includes('isSafeAnimationValue'),'animation property validation and keyframe payloads are validated consistently');
