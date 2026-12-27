@@ -23,3 +23,7 @@ test('animation export preserves VFX and SFX timeline events and playback settin
  assert.match(app,/playbackSpeed:timelineSpeed,loopMode:timelineLoopMode,eventFormatVersion:1/);
  assert.match(app,/timelineEvents:JSON\.parse\(JSON\.stringify\(timelineEvents\)\)/);
 });
+
+test('timeline event dispatcher safely ignores malformed event records',()=>{
+ assert.match(app,/if\(!event\|\|typeof event!=='object'\)return/);
+});
