@@ -109,7 +109,7 @@ The OAuth authorization server publishes protected-resource and authorization-se
 
 The Worker source is maintained in `cloudflare/worker.js`. The account currently has no Cloudflare-managed DNS zone, so the gateway uses its `workers.dev` address rather than a custom domain.
 
-Available tools: `scene_list`, `scene_add_object`, `scene_update_object`, `scene_remove_object`, `scene_clear`, `scene_add_graph_node`, `scene_remove_graph_node`, `scene_connect_graph_nodes`, `scene_disconnect_graph_nodes`, `scene_validate`, `scene_export_json`, `engine_capabilities`, `scene_bake_particles`, `project_version_list`, `project_version_create`, `project_version_restore`.
+The current MCP surface is grouped into project inspection/validation, scene editing, procedural mesh creation and topology editing (vertex/edge/triangle operations and sculpt), VFX emitters/graphs/attachments, animation clips/tracks/keyframes/events and playback, hair systems, and procedural SFX design/layer editing/rendering/attachment. Use `engine_capabilities` to discover the exact tool names and input schemas supported by the deployed gateway; this avoids relying on a stale hard-coded list when the tool surface evolves. SFX WAV rendering and Luau export are available, but a rendered WAV still needs to be uploaded as a Roblox audio asset before Roblox can play it.
 
 ## Native RBXM through Roblox Studio
 
