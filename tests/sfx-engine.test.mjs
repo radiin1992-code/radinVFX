@@ -31,8 +31,8 @@ assert.ok(effectedMasterRender.left.some((sample,i)=>Math.abs(sample-dryMasterRe
 const spatial=normalizeSfxProject({...p,minDistance:0,maxDistance:10,rolloff:'exponential'});
 assert.equal(spatial.minDistance,.1);assert.equal(spatial.maxDistance,10);assert.equal(spatial.rolloff,'exponential');
 
-const dryMaster=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:{},layers:[createSfxLayer('dry master',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));
-for(const [effect,value] of [['reverb',.8],['delay',.8],['distortion',.8]]){const fx={};fx[effect]=value;if(effect==='delay'){fx.delay_time=.025;fx.delay_feedback=.35}if(effect==='reverb')fx.reverb_decay=3;const wet=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:fx,layers:[createSfxLayer('master fx',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));assert.ok(wet.left.some((sample,i)=>Math.abs(sample-dryMaster.left[i])>.000001),effect+' master effect changes the final bus output')}
+const dryMasterBusRender=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:{},layers:[createSfxLayer('dry master',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));
+for(const [effect,value] of [['reverb',.8],['delay',.8],['distortion',.8]]){const fx={};fx[effect]=value;if(effect==='delay'){fx.delay_time=.025;fx.delay_feedback=.35}if(effect==='reverb')fx.reverb_decay=3;const wet=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:fx,layers:[createSfxLayer('master fx',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));assert.ok(wet.left.some((sample,i)=>Math.abs(sample-dryMasterBusRender.left[i])>.000001),effect+' master effect changes the final bus output')}
 const gainControlled=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:true,masterGain:.2,layers:[createSfxLayer('master gain',{gain:.5,frequency:120,duration:.2,attack:.001,release:.02})]}));
 assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rather than being ignored');
 
