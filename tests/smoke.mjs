@@ -111,7 +111,7 @@ assert.ok(edgeMcp.includes("name:'animation_retime_clip'")&&edgeMcp.includes("na
 
 assert.ok(html.includes('id="charPosX"')&&html.includes('id="charScaleX"')&&appController.includes('function charTransformFromInputs')&&appController.includes("charSample(track,time,'p',base.position)")&&appController.includes("charSample(track,time,'s',base.scale)"),'character rig animation supports joint position, rotation and scale channels');
 assert.ok(appController.includes('MESH TRIANGLE KEYFRAMES')&&appController.includes('face.points[n][k]')&&appController.includes("applyTimeline(currentTime,true);persistLocalProject()"),'triangle keyframe inspector edits and previews each corner and per-face color');
-assert.ok(appController.includes("version:3,duration:timelineDuration")&&appController.includes('characterClip:JSON.parse(JSON.stringify(characterClip))'),'animation export includes both object tracks and character rig clips');
+assert.ok(appController.includes("version:4,duration:timelineDuration")&&appController.includes('characterClip:JSON.parse(JSON.stringify(characterClip))')&&appController.includes('timelineEvents:JSON.parse(JSON.stringify(timelineEvents))')&&appController.includes('eventFormatVersion:1'),'animation export includes object tracks, character rig clips, versioned VFX/SFX events and playback settings');
 assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.includes("property:'meshTriangle'")&&edgeMcp.includes('return result}'),'MCP can create and interpolate exact triangle animation tracks');
 
 const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
