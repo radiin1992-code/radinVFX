@@ -27051,6 +27051,12 @@ function sanitizeCompositorGraph(nodes) {
   compositorGraph.splice(0, compositorGraph.length, ...safe);
   return compositorGraph;
 }
+function sanitizeEffectComposerPasses(effectComposer) {
+  if (!effectComposer || !Array.isArray(effectComposer.passes)) return false;
+  const valid = effectComposer.passes.filter((pass) => pass && typeof pass === "object" && typeof pass.render === "function" && "enabled" in pass);
+  if (valid.length !== effectComposer.passes.length) effectComposer.passes.splice(0, effectComposer.passes.length, ...valid);
+  return effectComposer.passes.length > 0;
+}
 function renderCompositorGraph() {
   sanitizeCompositorGraph(compositorGraph);
   const host = document.querySelector("#compositorGraphNodes");
@@ -33244,17 +33250,18 @@ function loop(now2) {
   try {
     if (!viewportContextLost) {
       if (postProcessingEnabled) {
-        const bloomNode = compositorGraph.some((node) => node && node.type === "BloomComposite" && node.enabled !== false);
-        if (bloomNode) {
+        const bloomNode = compositorGraph.some((node) => node && typeof node === "object" && node.type === "BloomComposite" && node.enabled !== false);
+        if (bloomNode && sanitizeEffectComposerPasses(bloomComposer)) {
           camera.layers.set(1);
           try {
             bloomComposer.render();
           } finally {
             camera.layers.set(0);
           }
-          bloomCompositePass.uniforms.bloomTexture.value = bloomComposer.readBuffer.texture;
+          if (bloomComposer.readBuffer && bloomComposer.readBuffer.texture) bloomCompositePass.uniforms.bloomTexture.value = bloomComposer.readBuffer.texture;
         } else camera.layers.set(0);
-        composer.render();
+        if (sanitizeEffectComposerPasses(composer)) composer.render();
+        else renderer.render(scene, camera);
       } else {
         camera.layers.set(0);
         renderer.render(scene, camera);
