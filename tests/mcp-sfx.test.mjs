@@ -90,7 +90,7 @@ assert.equal(blenderSetup.creates_blend_file,false);
 
 const played=JSON.parse((await call('tools/call',{name:'sfx_play_attached',arguments:{id,target_id:'part-1'}})).content[0].text);assert.equal(played.queued,true);
 const stoppedAttached=JSON.parse((await call('tools/call',{name:'sfx_stop_attached',arguments:{id,target_id:'part-1'}})).content[0].text);assert.equal(stoppedAttached.stopped,true);
-const detached=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:'part-1'}})).content[0].text);assert.equal(detached.detached,true);
+const detachedLegacy=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:'part-1'}})).content[0].text);assert.equal(detached.detached,true);
 
 
 assert.ok(JSON.parse(sceneJson).some(o=>o.id===id&&o.className==='SoundEffect'),'SFX data persists in the shared project scene for app/MCP sync');
