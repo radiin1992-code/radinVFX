@@ -369,7 +369,8 @@ for row in ATTACHMENTS:
     speaker_data.distance_reference = max(0.01, float(row["min_distance"]))
     speaker_data.distance_max = max(speaker_data.distance_reference, float(row["max_distance"])) if row["spatial"] else 1000000.0
     speaker_data.attenuation = max(0.0, min(10.0, float(row["rolloff"]))) if row["spatial"] else 0.0
-    speaker_data.cone_angle_inner = 360.0
+    speaker_data.use_cone = False
+    speaker_data.cone_angle = 360.0
     speaker_data.cone_angle_outer = 360.0
     speaker_data.cone_volume_outer = 1.0
     speaker_obj = bpy.data.objects.new(data_name, speaker_data)
