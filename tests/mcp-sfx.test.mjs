@@ -7,7 +7,7 @@ const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:
 assert.equal(init.status,200);
 async function call(method,params={}){const r=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:'Bearer '+'s'.repeat(48),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});const b=await r.json();assert.ok(!b.error,b.error?.message);return b.result}
 const names=(await call('tools/list')).tools.map(x=>x.name);
-for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
+for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
 const created=JSON.parse((await call('tools/call',{name:'sfx_generate',arguments:{name:'Void Gate',description:'An original layered portal impact with a descending metallic sweep and low sub hit.',duration:2.4,sample_rate:44100,master_gain:.82,effects:{reverb:.28,delay:.12,distortion:.08},layers:[{name:'Sub impact',type:'sub',waveform:'sine',frequency:92,end_frequency:34,duration:.65,attack:.002,decay:.18,sustain:.04,release:.3,gain:.9},{name:'Metal sweep',type:'sweep',waveform:'sawtooth',frequency:1600,end_frequency:180,duration:1.6,offset:.08,attack:.01,decay:.5,sustain:.2,release:.5,gain:.35,pan:-.18,reverb_send:.5},{name:'Air burst',type:'noise',waveform:'noise-pink',frequency:0,duration:.55,offset:.02,attack:.01,decay:.2,sustain:.08,release:.2,gain:.3,highpass:900,pan:.2,delay_send:.2}]}})).content[0].text);
 assert.equal(created.layer_count,3);
 const id=created.id;
@@ -25,6 +25,16 @@ assert.equal(validation.layer_count,5);
 const exported=JSON.parse((await call('tools/call',{name:'sfx_export_data',arguments:{id}})).content[0].text);
 assert.equal(exported.data.format,'radinVFX-sfx');
 assert.equal(exported.data.layers.length,5);
+const rendered=JSON.parse((await call('tools/call',{name:'sfx_render_wav',arguments:{id,max_seconds:1.25}})).content[0].text);
+assert.equal(rendered.rendered,true);
+assert.equal(rendered.mime_type,'audio/wav');
+assert.equal(rendered.channels,2);
+assert.equal(rendered.bits_per_sample,16);
+assert.ok(rendered.byte_length>44);
+assert.equal(Buffer.from(rendered.base64,'base64').subarray(0,4).toString(),'RIFF');
+assert.equal(Buffer.from(rendered.base64,'base64').subarray(8,12).toString(),'WAVE');
+assert.ok(rendered.duration<=1.25 && rendered.frames>0);
+
 await call('tools/call',{name:'sfx_reorder_layers',arguments:{id,layer_ids:design.properties.sfx.layers.map(l=>l.id).reverse().concat([layer.layer.id,duplicate.layer.id])}});
 await call('tools/call',{name:'sfx_remove_layer',arguments:{id,layer_id:duplicate.layer.id}});
 await call('tools/call',{name:'sfx_update',arguments:{id,name:'Void Gate v2',duration:3,master_gain:.7,effects:{reverb:.4}}});
@@ -33,4 +43,4 @@ assert.equal(list.length,1);assert.equal(list[0].name,'Void Gate v2');
 const batch=JSON.parse((await call('tools/call',{name:'sfx_batch_edit',arguments:{id,operations:[{action:'add',layer:{name:'Extra texture',type:'texture',waveform:'noise-white',duration:.2}},{action:'update',layer_id:layer.layer.id,patch:{gain:.2}}]}})).content[0].text);
 assert.equal(batch.operations,2);
 assert.ok(JSON.parse(sceneJson).some(o=>o.id===id&&o.className==='SoundEffect'),'SFX data persists in the shared project scene for app/MCP sync');
-console.log('MCP SFX suite passed: 13 tools, create/generate, layer editing, batch, validation, portable recipe export and project persistence.');
+console.log('MCP SFX suite passed: procedural design, layer editing, batch, validation, portable recipe export, real WAV render and project persistence.');
