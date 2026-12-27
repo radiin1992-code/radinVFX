@@ -42,5 +42,10 @@ const list=JSON.parse((await call('tools/call',{name:'sfx_list'})).content[0].te
 assert.equal(list.length,1);assert.equal(list[0].name,'Void Gate v2');
 const batch=JSON.parse((await call('tools/call',{name:'sfx_batch_edit',arguments:{id,operations:[{action:'add',layer:{name:'Extra texture',type:'texture',waveform:'noise-white',duration:.2}},{action:'update',layer_id:layer.layer.id,patch:{gain:.2}}]}})).content[0].text);
 assert.equal(batch.operations,2);
+const sample=JSON.parse((await call('tools/call',{name:'sfx_add_layer',arguments:{id,layer:{name:'Embedded sample',type:'sample',waveform:'sample',sample_pcm16:'AQIDBA==',sample_name:'tiny.wav',sample_rate:22050,duration:.1}}})).content[0].text);
+assert.equal(sample.layer.sample_pcm16,'AQIDBA==');
+const sampleRoundTrip=JSON.parse((await call('tools/call',{name:'sfx_get',arguments:{id}})).content[0].text);
+assert.ok(sampleRoundTrip.properties.sfx.layers.some(l=>l.sample_pcm16==='AQIDBA=='&&l.sample_name==='tiny.wav'),'MCP preserves imported sample bytes and source name');
+
 assert.ok(JSON.parse(sceneJson).some(o=>o.id===id&&o.className==='SoundEffect'),'SFX data persists in the shared project scene for app/MCP sync');
 console.log('MCP SFX suite passed: procedural design, layer editing, batch, validation, portable recipe export, real WAV render and project persistence.');
