@@ -28,3 +28,21 @@ test('material graph rejects cycles, missing links and invalid outputs',()=>{
  assert.throws(()=>evaluateMaterialGraph(missing),/missing node/i);
  assert.throws(()=>evaluateMaterialGraph({...base,output:'absent'}),/Output node/i);
 });
+
+test('procedural checker, noise, wave and Voronoi nodes bake deterministic RGBA textures',()=>{
+ for(const type of ['CheckerTexture','NoiseTexture','WaveTexture','VoronoiTexture']){
+  const graph=createDefaultMaterialGraph(),texture={id:'proc',type,name:type,inputs:{color1:'#112233',color2:'#eeddcc',scale:6,seed:42}};
+  graph.nodes.splice(1,0,texture);graph.nodes.find(n=>n.id==='shader').inputs.baseColor={node:'proc'};
+  const first=evaluateMaterialGraph(graph),second=evaluateMaterialGraph(graph);
+  assert.equal(first.baseColorTexture.kind,'proceduralTexture');assert.equal(first.baseColorTexture.width,128);assert.equal(first.baseColorTexture.height,128);
+  assert.equal(first.baseColorTexture.data.length,128*128*4);assert.deepEqual(first.baseColorTexture.data,second.baseColorTexture.data);
+  assert.equal(first.baseColor,'#112233');assert.equal(first.baseColorTexture.data[3],255);
+ }
+});
+test('procedural texture settings alter generated pixel data',()=>{
+ const graph=createDefaultMaterialGraph(),node={id:'proc',type:'NoiseTexture',inputs:{color1:'#000000',color2:'#ffffff',scale:3,seed:1}};
+ graph.nodes.splice(1,0,node);graph.nodes.find(n=>n.id==='shader').inputs.baseColor={node:'proc'};
+ const a=evaluateMaterialGraph(graph).baseColorTexture.data;
+ node.inputs.seed=8;const b=evaluateMaterialGraph(graph).baseColorTexture.data;
+ assert.notDeepEqual(a,b);
+});
