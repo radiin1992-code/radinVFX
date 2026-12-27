@@ -127,3 +127,7 @@ assert.ok(appController.includes('function sfxPlayAutoAttachments()')&&appContro
 
 assert.ok(appController.includes('sfxTargetWorldPosition')&&appController.includes('createPanner()')&&appController.includes('setInterval(update,50)')&&appController.includes('audioEmitters'),'attached spatial audio follows moving 3D objects');
 assert.ok(html.includes('id="sfxAttachTarget"')&&html.includes('id="sfxAttachSpatial"')&&html.includes('id="sfxAttachLoop"')&&html.includes('id="sfxAttachmentList"')&&html.includes('id="sfxDetachButton"')&&appController.includes("document.querySelector('#sfxDetachButton')"),'SFX workspace exposes attachment target, spatial, loop, attachment-list and detach controls');
+
+assert.ok(appController.includes('timelineEvents')&&appController.includes('fireTimelineEvents')&&appController.includes('fireTimelineEvent'),'timeline event triggers persist and fire during timeline playback');
+assert.ok(appController.includes('sfxPlayAttached(target.id,event.sfx_id)')&&appController.includes("event.action==='burst_vfx'")&&appController.includes("event.action==='set_visibility'"),'timeline events trigger attached SFX, VFX bursts and visibility changes');
+assert.ok(html.includes('id="timelineEventEditor"')&&html.includes('id="timelineEventAdd"')&&html.includes('id="timelineEventAction"'),'standalone app includes timeline event editor');
