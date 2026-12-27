@@ -7,11 +7,20 @@ const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:
 assert.equal(init.status,200);
 async function call(method,params={}){const r=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:'Bearer '+'s'.repeat(48),'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});const b=await r.json();assert.ok(!b.error,b.error?.message);return b.result}
 const names=(await call('tools/list')).tools.map(x=>x.name);
-for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_delete','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav','sfx_preview','sfx_stop','sfx_add_keyframe','sfx_remove_keyframe','sfx_export_roblox_luau'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
+for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_delete','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav','sfx_preview','sfx_stop','sfx_add_keyframe','sfx_remove_keyframe','sfx_export_roblox_luau','sfx_attach_to_object','sfx_detach_from_object','sfx_list_attachments','sfx_play_attached','sfx_stop_attached'])assert.ok(names.includes(name),'Missing SFX MCP tool '+name);
 const created=JSON.parse((await call('tools/call',{name:'sfx_generate',arguments:{name:'Void Gate',description:'An original layered portal impact with a descending metallic sweep and low sub hit.',duration:2.4,sample_rate:44100,master_gain:.82,effects:{reverb:.28,delay:.12,distortion:.08},layers:[{name:'Sub impact',type:'sub',waveform:'sine',frequency:92,end_frequency:34,duration:.65,attack:.002,decay:.18,sustain:.04,release:.3,gain:.9},{name:'Metal sweep',type:'sweep',waveform:'sawtooth',frequency:1600,end_frequency:180,duration:1.6,offset:.08,attack:.01,decay:.5,sustain:.2,release:.5,gain:.35,pan:-.18,reverb_send:.5,chorus:.45,chorus_rate:1.4,chorus_depth:.7},{name:'Air burst',type:'noise',waveform:'noise-pink',frequency:0,duration:.55,offset:.02,attack:.01,decay:.2,sustain:.08,release:.2,gain:.3,highpass:900,pan:.2,delay_send:.2}]}})).content[0].text);
 assert.equal(created.layer_count,3);
 assert.equal(created.design.master_pan??0,0);assert.equal(created.design.normalize,true);assert.equal(created.design.limiter,true);
 const id=created.id;
+const target=JSON.parse((await call('tools/call',{name:'scene_add_object',arguments:{className:'MeshPart',name:'Portal Core',position:[4,2,-3]}})).content[0].text);
+const attached=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:target.id,volume:.7,spatial:true,loop:true,min_distance:3,max_distance:120,rolloff:1.4}})).content[0].text);
+assert.equal(attached.attached,true);assert.equal(attached.emitter.spatial,true);assert.equal(attached.emitter.loop,true);assert.equal(attached.emitter.max_distance,120);
+const attachmentList=JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:target.id}})).content[0].text);
+assert.equal(attachmentList.length,1);assert.equal(attachmentList[0].sfx_id,id);
+const playQueued=JSON.parse((await call('tools/call',{name:'sfx_play_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(playQueued.queued,true);
+const stopQueued=JSON.parse((await call('tools/call',{name:'sfx_stop_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(stopQueued.stopped,true);
+const detached=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(detached.detached,true);
+assert.equal(JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:target.id}})).content[0].text).length,0);
 let design=JSON.parse((await call('tools/call',{name:'sfx_get',arguments:{id}})).content[0].text);
 assert.equal(design.properties.sfx.layers.length,3);
 const layer=JSON.parse((await call('tools/call',{name:'sfx_add_layer',arguments:{id,layer:{name:'LFO shimmer',type:'oscillator',frequency:440,lfo_rate:6,lfo_depth:25,gain:.12,duration:.8}}})).content[0].text);
