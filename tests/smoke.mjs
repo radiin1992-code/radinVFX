@@ -106,3 +106,7 @@ assert.ok(html.includes('id="charPosX"')&&html.includes('id="charScaleX"')&&appC
 assert.ok(appController.includes('MESH TRIANGLE KEYFRAMES')&&appController.includes('face.points[n][k]')&&appController.includes("applyTimeline(currentTime,true);persistLocalProject()"),'triangle keyframe inspector edits and previews each corner and per-face color');
 assert.ok(appController.includes("version:3,duration:timelineDuration")&&appController.includes('characterClip:JSON.parse(JSON.stringify(characterClip))'),'animation export includes both object tracks and character rig clips');
 assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.includes("property:'meshTriangle'")&&edgeMcp.includes('return result}'),'MCP can create and interpolate exact triangle animation tracks');
+
+const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
+for(const api of ['blockifyMeshData','meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
+assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMesh[name], 'function'"),'Cloudflare Pages build must smoke-test triangle editing APIs');
