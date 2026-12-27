@@ -131,7 +131,7 @@ export function buildAssembly(scene, input) {
     sourcePartCount: input.parts.length,
     generatedObjectCount: created.length,
     studCount,
-    detailsLimitedBySceneCapacity: studCount < input.parts.reduce((n, p) => n + (p?.studs === false ? 0 : 1), 0),
+    detailsLimitedBySceneCapacity: studCount >= availableStuds && availableStuds < MAX_GENERATED_STUDS,
     objects: created
   };
 }
