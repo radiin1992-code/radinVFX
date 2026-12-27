@@ -15,5 +15,10 @@ assert.doesNotMatch(
   /rust-core:[\s\S]*?ref:\s*main/,
   'rust-core must never silently test main for a pull request'
 );
+assert.match(
+  workflow,
+  /npm audit --audit-level=high/,
+  'CI must fail when high-severity dependency advisories are present'
+);
 
-console.log('CI workflow revision-target regression checks passed.');
+console.log('CI workflow revision-target and dependency-audit checks passed.');
