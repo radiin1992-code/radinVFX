@@ -8,6 +8,9 @@ test('Blender workspace exposes direct touch viewport sculpt controls',()=>{
  assert.match(app,/viewportSculptMode/);
  assert.match(app,/viewportSculptStrength/);
  assert.match(app,/viewportSculptRadius/);
+ assert.match(app,/Brush falloff/);
+ assert.match(app,/viewportSculptFalloff/);
+ assert.match(app,/\['smooth','linear','sharp','constant'\]/);
  assert.match(app,/inflate.*smooth.*flatten.*noise.*grab.*pinch.*twist/s);
 });
 test('viewport sculpt raycasts selected editable mesh and converts hit into local coordinates',()=>{
