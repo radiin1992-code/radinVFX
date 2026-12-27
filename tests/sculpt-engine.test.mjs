@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sculptMeshStroke, vertexNormals, makeAdjacency } from '../src/sculpt-engine.js';
+const mesh={positions:[0,0,0, 1,0,0, 0,1,0, 0,0,1],indices:[0,1,2,0,3,1,0,2,3,1,3,2]};
+test('sculpt validates mesh buffers and ignores vertices outside brush',()=>{
+ assert.throws(()=>sculptMeshStroke({positions:[0,0],indices:[]}),/valid indexed/);
+ const out=sculptMeshStroke(mesh,{center:[100,100,100],radius:1,mode:'inflate',strength:.5});
+ assert.equal(out.affectedVertices,0);assert.deepEqual(out.positions,mesh.positions);
+});
+test('inflate moves vertices along calculated normals and reports affected count',()=>{
+ const out=sculptMeshStroke(mesh,{center:[0,0,0],radius:1.5,mode:'inflate',strength:.5});
+ assert.ok(out.affectedVertices>0);assert.notDeepEqual(out.positions,mesh.positions);
+ assert.deepEqual(mesh.positions,[0,0,0,1,0,0,0,1,0,0,0,1]);
+});
+test('grab uses a radial falloff and explicit displacement vector',()=>{
+ const out=sculptMeshStroke(mesh,{center:[0,0,0],radius:2,mode:'grab',strength:1,offset:[0,1,0]});
+ assert.ok(out.positions[1]>0);assert.ok(out.positions[4]>0);assert.ok(out.positions[10]>0);
+});
+test('flatten, smooth, pinch, twist and deterministic noise are supported',()=>{
+ for(const mode of ['flatten','smooth','pinch','twist','noise']){
+  const a=sculptMeshStroke(mesh,{center:[0,0,0],normal:[0,1,0],radius:2,mode,strength:.4,seed:42});
+  assert.equal(a.positions.length,mesh.positions.length);assert.ok(a.affectedVertices>0);
+  if(mode==='noise')assert.deepEqual(a.positions,sculptMeshStroke(mesh,{center:[0,0,0],normal:[0,1,0],radius:2,mode,strength:.4,seed:42}).positions);
+ }
+});
+test('normal and adjacency helpers return stable topology data',()=>{
+ assert.equal(vertexNormals(mesh.positions,mesh.indices).length,mesh.positions.length);
+ const adjacency=makeAdjacency(4,mesh.indices);assert.deepEqual(adjacency[0].sort(),[1,2,3]);
+});
