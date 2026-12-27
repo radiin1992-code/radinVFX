@@ -58,6 +58,10 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## Localized sculpt strokes
+
+The mesh inspector's sculpt controls now expose brush center XYZ, radius, strength, and independent grab displacement XYZ. Inflate, smooth, flatten, noise, grab, pinch, and twist strokes are applied directly to the selected editable mesh buffer; they no longer discard custom mesh geometry and regenerate a procedural primitive. UV coordinates and per-triangle colors are carried forward when topology is unchanged. Each stroke is captured in project history and stored as editable mesh data. This is a parameterized localized brush workflow; direct finger painting against a raycast viewport hit and dynamic remeshing are still future work.
+
 ## Skeletal rigging, skin weights and IK
 
 The mesh inspector can create a seven-bone parented humanoid starter rig, calculate normalized automatic vertex weights, edit an individual vertex's bone influence, apply local quaternion bone poses, and reset to stored rest positions. The rigging engine validates bone IDs and parent cycles, caps influences at four per vertex, and applies linear-blend skinning without changing vertex count or UV indexing. The two-bone IK solver returns a reachable elbow/knee joint and clamps targets outside the chain's length range.
