@@ -16,6 +16,24 @@ async function call(method,params={}){const response=await onRequest({request:ne
 async function tool(name,args={}){const result=await call('tools/call',{name,arguments:args});return JSON.parse(result.content[0].text)}
 const listed=await call('tools/list');
 assert.ok(listed.tools.some(x=>x.name==='modeling_mesh_edit_edge'),'edge editor is exposed over MCP');
+for (const name of ['modeling_uv_generate','modeling_uv_transform','modeling_uv_get']) {
+ assert.ok(listed.tools.some(x=>x.name===name), name+' is exposed over MCP');
+}
+let uvResult=await tool('modeling_uv_generate',{id:'mesh-1',projection:'planar',axis:'z',padding:.02});
+assert.equal(uvResult.uvCount,4);
+current=JSON.parse(sceneJson)[0].properties.customMeshData;
+assert.equal(current.uvs.length,current.positions.length/3*2,'UV projection stores two coordinates per vertex');
+assert.equal(current.indices.length,mesh.indices.length,'UV generation preserves mesh topology');
+const uvBefore=current.uvs.slice();
+uvResult=await tool('modeling_uv_transform',{id:'mesh-1',scale:[.5,.5],rotation:90,offset:[.1,.05]});
+assert.equal(uvResult.uvCount,4);
+current=JSON.parse(sceneJson)[0].properties.customMeshData;
+assert.notDeepEqual(current.uvs,uvBefore,'UV transform changes stored UV coordinates');
+const uvPage=await tool('modeling_uv_get',{id:'mesh-1',offset:1,limit:2});
+assert.equal(uvPage.total,4);
+assert.equal(uvPage.coordinates.length,2);
+assert.equal(uvPage.coordinates[0].vertex,1);
+
 let result=await tool('modeling_mesh_edit_edge',{id:'mesh-1',vertex_a:0,vertex_b:2,operation:'split'});
 assert.equal(result.vertices,5);
 assert.equal(result.triangles,4);
