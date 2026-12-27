@@ -21,6 +21,15 @@ const playQueued=JSON.parse((await call('tools/call',{name:'sfx_play_attached',a
 const stopQueued=JSON.parse((await call('tools/call',{name:'sfx_stop_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(stopQueued.stopped,true);
 const detached=JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(detached.detached,true);
 assert.equal(JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:target.id}})).content[0].text).length,0);
+const vfxTarget=JSON.parse((await call('tools/call',{name:'scene_add_object',arguments:{className:'ParticleEmitter',name:'Portal Particles',position:[4,3,-3],properties:{rate:35,enabled:true}}})).content[0].text);
+const vfxAttached=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:vfxTarget.id,spatial:true,autoplay:true,loop:true,volume:.55}})).content[0].text);
+assert.equal(vfxAttached.attached,true);
+assert.equal(vfxAttached.target_id,vfxTarget.id);
+assert.equal(vfxAttached.emitter.autoplay,true);
+assert.equal(vfxAttached.emitter.loop,true);
+assert.equal(JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{}})).content[0].text).length,1,'sound attaches to VFX emitters as well as Blender meshes');
+assert.equal(JSON.parse((await call('tools/call',{name:'sfx_detach_from_object',arguments:{id,target_id:vfxTarget.id}})).content[0].text).detached,true);
+
 let design=JSON.parse((await call('tools/call',{name:'sfx_get',arguments:{id}})).content[0].text);
 assert.equal(design.properties.sfx.layers.length,3);
 const layer=JSON.parse((await call('tools/call',{name:'sfx_add_layer',arguments:{id,layer:{name:'LFO shimmer',type:'oscillator',frequency:440,lfo_rate:6,lfo_depth:25,gain:.12,duration:.8}}})).content[0].text);
