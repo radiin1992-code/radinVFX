@@ -5,6 +5,7 @@ import { meshToObj, assessMeshPart, getObjectMesh } from './export/roblox/roblox
 import { convertMaterial } from './export/roblox/roblox-material-converter.js';
 import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-converter.js';
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
+import { createStoredZip } from './export/roblox/roblox-package.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
@@ -551,8 +552,12 @@ async function exportRobloxBinary(result,format){
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
   const a=document.createElement('a');a.href=url;a.download=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1500);
-  for(const m of result.meshUploads||[])download(projectExportFilename(currentRobloxProjectName()+' - '+m.name,'obj'),m.obj,'text/plain');
-  alert('Binary '+format.toUpperCase()+' created and decoded by the Roblox serializer. Roblox Studio compatibility is not yet verified. Objects encoded: '+result.supported+'.'+(result.meshUploads?.length?'\nCustom mesh OBJ files also downloaded: '+result.meshUploads.length:'')+(result.skipped.length?'\nSkipped/converted: '+result.skipped.join(', '):'')+(result.warnings.length?'\n\nCompatibility warnings:\n'+result.warnings.join('\n'):''));
+  const modelFile=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');
+  const localMeshFiles=(result.meshUploads||[]).map((mesh,index)=>({name:'assets/'+String(index+1).padStart(3,'0')+'-'+projectExportFilename(mesh.name,'obj'),data:mesh.obj}));
+  const manifest={format:'radinVFX-roblox-local-assets',version:1,modelFile,meshAssets:localMeshFiles.map(file=>file.name),note:'Mesh geometry is included as local OBJ source files. Roblox binary model/place files cannot embed arbitrary custom MeshPart source geometry as a local MeshId; import these OBJ files through the target editor asset importer and assign the resulting local asset references.'};
+  const packageBytes=createStoredZip([{name:modelFile,data:bytes},...localMeshFiles,{name:'manifest.json',data:JSON.stringify(manifest,null,2)}]);
+  download(projectExportFilename(currentRobloxProjectName()+' - Local Assets','zip'),packageBytes,'application/zip');
+  alert('Binary '+format.toUpperCase()+' created and decoded by the Roblox serializer. Roblox Studio compatibility is not yet verified. Objects encoded: '+result.supported+'. Local asset package created with '+localMeshFiles.length+' mesh source file(s).'+(result.skipped.length?'\nSkipped/converted: '+result.skipped.join(', '):'')+(result.warnings.length?'\n\nCompatibility warnings:\n'+result.warnings.join('\n'):''));
  }catch(error){alert(format.toUpperCase()+' export failed: '+error.message)}
  finally{if(inPtr)rustCore.radinvfx_free_bytes(inPtr,input.length);if(outPtr)rustCore.radinvfx_free_bytes(outPtr,outCap)}
 }
