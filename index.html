@@ -1748,35 +1748,18 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   setTimeout(()=>{const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view&&!view.dataset.engineReady){view.classList.add('viewport-boot-failed');if(status&&status.textContent==='3D ENGINE STARTING')status.textContent='3D ENGINE DID NOT START · check module/network error'}} ,12000);
   // MCP copy buttons are owned by src/app.js. A second capture-phase handler
   // here used to swallow those handlers and copy an invalid token-in-URL link.
-  function reportEditorBootError(error,details=''){
-    const message=String(error?.message||error||'Editor startup error');
-    const stack=String(error?.stack||details||message);
-    window.radinEditorBootError=message;
-    window.radinEditorBootStack=stack;
-    const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');
-    if(view)view.classList.add('viewport-boot-failed');
-    if(status){
-      const location=details||'Source location unavailable';
-      status.textContent='3D ENGINE ERROR · '+message+' · '+location;
-      status.title=stack;
-      status.dataset.errorStack=stack;
-      status.style.whiteSpace='pre-wrap';
-      status.style.maxWidth='min(94%,720px)';
-      status.style.overflowWrap='anywhere';
-      status.style.fontSize='11px';
-      status.style.lineHeight='1.5';
-      status.onclick=()=>{
-        const detail=status.dataset.errorStack||status.title;
-        if(navigator.clipboard?.writeText)navigator.clipboard.writeText(detail).catch(()=>{});
-      };
-    }
+  window.addEventListener('error', event => {
+    window.radinEditorBootError=event.message||'Editor startup error';
+    const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view)view.classList.add('viewport-boot-failed');if(status)status.textContent='3D ENGINE ERROR · '+window.radinEditorBootError;
     const lead=$('.lobby-lead');
-    if(lead)lead.textContent='Editor startup warning: '+message+'. Tap the viewport error message to copy technical details.';
-    console.error('radinVFX editor boot error',error);
-  }
-  window.addEventListener('error',event=>reportEditorBootError(event.error||event.message||'Editor startup error',
-    [event.filename,event.lineno?':'+event.lineno:'',event.colno?':'+event.colno:''].join('')));
-  window.addEventListener('unhandledrejection',event=>reportEditorBootError(event.reason||'Editor startup error'));
+    if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
+  });
+  window.addEventListener('unhandledrejection', event => {
+    window.radinEditorBootError=event.reason?.message||String(event.reason||'Editor startup error');
+    const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view)view.classList.add('viewport-boot-failed');if(status)status.textContent='3D ENGINE ERROR · '+window.radinEditorBootError;
+    const lead=$('.lobby-lead');
+    if(lead) lead.textContent='Editor startup warning: '+window.radinEditorBootError+'. You can still open the workspace and use MCP setup.';
+  });
 })();
 
 </script>
@@ -27052,6 +27035,42 @@ var vignettePass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, offse
 composer.addPass(vignettePass);
 var gradePass = new ShaderPass({ uniforms: { tDiffuse: { value: null }, saturation: { value: 1 }, contrast: { value: 1 }, exposure: { value: 1 }, temperature: { value: 0 }, chromatic: { value: 0 }, grain: { value: 0 }, distortion: { value: 0 }, focusBlur: { value: 0 }, focusX: { value: 0.5 }, focusY: { value: 0.5 }, focusRange: { value: 0.22 }, flare: { value: 0 }, flareStretch: { value: 0.65 }, flareGhosts: { value: 0.35 }, lensDirt: { value: 0 }, opticalArtifacts: { value: 0 }, godRays: { value: 0 }, godRaysX: { value: 0.5 }, godRaysY: { value: 0.35 }, godRaysDensity: { value: 0.65 } }, vertexShader: "varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}", fragmentShader: "uniform sampler2D tDiffuse;uniform float saturation;uniform float contrast;uniform float exposure;uniform float temperature;uniform float chromatic;uniform float grain;uniform float distortion;uniform float focusBlur;uniform float focusX;uniform float focusY;uniform float focusRange;uniform float flare;uniform float flareStretch;uniform float flareGhosts;uniform float lensDirt;uniform float opticalArtifacts;uniform float godRays;uniform float godRaysX;uniform float godRaysY;uniform float godRaysDensity;varying vec2 vUv;float hash21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}void main(){vec2 radial=vUv-vec2(.5);float radius2=dot(radial,radial)*4.0;vec2 warped=vec2(.5)+radial*(1.0+clamp(distortion,-.25,.25)*radius2);vec2 shift=radial*clamp(chromatic,0.0,.012);vec2 baseUv=clamp(warped,vec2(0.001),vec2(.999));vec2 focusDelta=vUv-vec2(clamp(focusX,0.0,1.0),clamp(focusY,0.0,1.0));float focusDistance=length(focusDelta);float blurFactor=smoothstep(clamp(focusRange,.05,.8),min(.99,clamp(focusRange,.05,.8)+.42),focusDistance);float blurRadius=clamp(focusBlur,0.0,.08)*blurFactor;vec2 blurStep=vec2(.70710678,.70710678)*blurRadius;vec4 c=texture2D(tDiffuse,baseUv)*.4;c+=texture2D(tDiffuse,clamp(baseUv+blurStep,vec2(.001),vec2(.999)))*.15;c+=texture2D(tDiffuse,clamp(baseUv-blurStep,vec2(.001),vec2(.999)))*.15;c+=texture2D(tDiffuse,clamp(baseUv+vec2(-blurStep.y,blurStep.x),vec2(.001),vec2(.999)))*.15;c+=texture2D(tDiffuse,clamp(baseUv-vec2(-blurStep.y,blurStep.x),vec2(.001),vec2(.999)))*.15;c.r=texture2D(tDiffuse,clamp(baseUv+shift,vec2(.001),vec2(.999))).r;c.b=texture2D(tDiffuse,clamp(baseUv-shift,vec2(.001),vec2(.999))).b;float l=dot(c.rgb,vec3(.2126,.7152,.0722));vec3 graded=mix(vec3(l),c.rgb,clamp(saturation,0.0,2.0));graded=(graded-.5)*clamp(contrast,.5,1.5)+.5;graded*=clamp(exposure,.5,2.0);graded.r+=temperature*.08;graded.b-=temperature*.08;float noise=(hash21(gl_FragCoord.xy)-.5)*clamp(grain,0.0,.15);graded+=noise;float flarePower=clamp(flare,0.0,2.0);if(flarePower>0.001){vec3 streak=vec3(0.0);for(int i=-3;i<=3;i++){float fi=float(i);vec2 suv=clamp(baseUv+vec2(fi*(.0015+clamp(flareStretch,0.0,1.0)*.012),0.0),vec2(.001),vec2(.999));vec3 sampleColor=texture2D(tDiffuse,suv).rgb;float bright=max(dot(sampleColor,vec3(.2126,.7152,.0722))-.62,0.0);streak+=sampleColor*bright*(1.0-abs(fi)*.12);}vec2 ghostA=clamp(vec2(.5)+(baseUv-vec2(.5))*-0.72,vec2(.001),vec2(.999));vec2 ghostB=clamp(vec2(.5)+(baseUv-vec2(.5))*-1.18,vec2(.001),vec2(.999));float ghost1=max(dot(texture2D(tDiffuse,ghostA).rgb,vec3(.2126,.7152,.0722))-.68,0.0);float ghost2=max(dot(texture2D(tDiffuse,ghostB).rgb,vec3(.2126,.7152,.0722))-.68,0.0);vec3 flareColor=streak*vec3(.48,.72,1.0)*.075+vec3(.18,.48,.9)*(ghost1*.22+ghost2*.14)*clamp(flareGhosts,0.0,1.0);graded+=flareColor*flarePower;}float dirtPower=clamp(lensDirt,0.0,1.0);if(dirtPower>0.001){vec2 cellUv=baseUv*vec2(34.0,22.0);vec2 cell=floor(cellUv);vec2 local=fract(cellUv)-.5;float dirtHash=hash21(cell);float radius=mix(.035,.22,hash21(cell+17.3));float spot=1.0-smoothstep(radius*.35,radius,length(local));float dust=(dirtHash>.72?spot*(dirtHash-.72)*3.2:0.0);float smear=pow(max(0.0,1.0-abs(local.y)*9.0),5.0)*step(.91,hash21(cell+8.1))*.12;float highlight=max(dot(texture2D(tDiffuse,baseUv).rgb,vec3(.2126,.7152,.0722))-.55,0.0);graded+=vec3(.78,.86,1.0)*(dust+smear)*highlight*dirtPower*.34;}float artifactPower=clamp(opticalArtifacts,0.0,1.0);if(artifactPower>0.001){float radius=length(radial);float halo=exp(-pow((radius-.42)*42.0,2.0));float inner=exp(-pow((radius-.19)*65.0,2.0));float chroma=exp(-pow((radius-.31)*34.0,2.0));vec3 artifact=vec3(halo*.14+inner*.08,chroma*.12+halo*.08,halo*.2+inner*.16);float sourceLuma=max(dot(texture2D(tDiffuse,baseUv).rgb,vec3(.2126,.7152,.0722))-.35,0.0);graded+=artifact*sourceLuma*artifactPower;}float raysPower=clamp(godRays,0.0,2.0);if(raysPower>0.001){vec2 lightPos=vec2(clamp(godRaysX,0.0,1.0),clamp(godRaysY,0.0,1.0));vec2 rayDelta=(lightPos-baseUv)*clamp(godRaysDensity,0.0,1.0)*.24;vec2 rayUv=baseUv;float illumination=0.0;float decay=1.0;for(int rayStep=0;rayStep<7;rayStep++){rayUv+=rayDelta/7.0;vec3 raySample=texture2D(tDiffuse,clamp(rayUv,vec2(.001),vec2(.999))).rgb;float bright=max(dot(raySample,vec3(.2126,.7152,.0722))-.58,0.0);illumination+=bright*decay;decay*=.82;}float radialFade=1.0-smoothstep(.35,.85,length(baseUv-lightPos));graded+=vec3(1.0,.82,.58)*illumination*(raysPower*.045)*radialFade;}gl_FragColor=vec4(clamp(graded,0.0,1.0),c.a);}" });
 composer.addPass(gradePass);
+function hardenEffectComposer(effectComposer) {
+  if (!effectComposer || !Array.isArray(effectComposer.passes)) return false;
+  const validPass = (pass) => !!pass && typeof pass === "object" && typeof pass.render === "function" && typeof pass.setSize === "function" && "enabled" in pass;
+  effectComposer.passes = effectComposer.passes.filter(validPass);
+  const nativeAddPass = effectComposer.addPass.bind(effectComposer);
+  effectComposer.addPass = (pass) => {
+    if (!validPass(pass)) {
+      console.warn("radinVFX skipped an invalid post-processing pass");
+      return false;
+    }
+    nativeAddPass(pass);
+    effectComposer.passes = effectComposer.passes.filter(validPass);
+    return true;
+  };
+  const nativeInsertPass = effectComposer.insertPass.bind(effectComposer);
+  effectComposer.insertPass = (pass, index) => {
+    if (!validPass(pass)) {
+      console.warn("radinVFX skipped an invalid inserted post-processing pass");
+      return false;
+    }
+    nativeInsertPass(pass, clamp4(Math.trunc(Number(index) || 0), 0, effectComposer.passes.length));
+    effectComposer.passes = effectComposer.passes.filter(validPass);
+    return true;
+  };
+  effectComposer.isLastEnabledPass = function(passIndex) {
+    const passes = Array.isArray(this.passes) ? this.passes : [];
+    for (let i = passIndex + 1; i < passes.length; i++) {
+      const pass = passes[i];
+      if (pass && typeof pass === "object" && pass.enabled !== false) return false;
+    }
+    return true;
+  };
+  return true;
+}
+hardenEffectComposer(composer);
+hardenEffectComposer(bloomComposer);
 var compositorGraph = [{ id: "comp-bloom", type: "BloomComposite", enabled: true }, { id: "comp-vignette", type: "Vignette", enabled: true }, { id: "comp-grade", type: "ColorGrade", enabled: true }];
 var compositorPasses = { BloomComposite: bloomCompositePass, Vignette: vignettePass, ColorGrade: gradePass };
 function rebuildCompositorGraph() {
