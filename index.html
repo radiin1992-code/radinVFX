@@ -29408,7 +29408,7 @@ function makeLightVisual(o) {
 function makeVisual(o) {
   const props = o.properties || {}, makeMaterial = () => {
     const preset = props.materialPreset || "Standard", opacity = 1 - Math.max(0, Math.min(1, Number(o.transparency) || 0)), presetRoughness = { Metal: 0.22, Glass: 0.08, Neon: 0.25, Rubber: 0.88, Ceramic: 0.2, Hologram: 0.15, Clay: 0.92 }, presetMetalness = { Metal: 0.92, Glass: 0.08, Neon: 0.05, Rubber: 0, Ceramic: 0.18, Hologram: 0.25, Clay: 0 }, glass = preset === "Glass", holo = preset === "Hologram";
-    return new MeshPhysicalMaterial({ color: o.color || "#9b83e8", transparent: opacity < 1 || glass || holo, opacity: glass ? Math.min(opacity, 0.42) : holo ? Math.min(opacity, 0.72) : opacity, depthWrite: opacity >= 1 && !glass && !holo && props.depthWrite !== false, side: props.doubleSided ? DoubleSide : FrontSide, roughness: Math.max(0, Math.min(1, Number(props.roughness ?? presetRoughness[preset] ?? 0.48))), metalness: Math.max(0, Math.min(1, Number(props.metalness ?? presetMetalness[preset] ?? 0.1))), wireframe: !!props.wireframe, flatShading: !!props.flatShading, emissive: new Color(props.emissiveColor || (props.bloomMask ? o.color : "#000000")), envMapIntensity: Math.max(0, Math.min(3, Number(props.envMapIntensity ?? 1))), emissiveIntensity: Math.max(0, Math.min(5, Number(props.emissiveIntensity ?? (preset === "Neon" ? 1.5 : props.bloomMask ? 1.25 : 0)))) * Math.max(0, Math.min(5, Number(props.bloomIntensity ?? 1))), clearcoat: Math.max(0, Math.min(1, Number(props.clearcoat ?? (glass || preset === "Ceramic" ? 0.8 : 0)))), clearcoatRoughness: Math.max(0, Math.min(1, Number(props.clearcoatRoughness ?? 0.18))), transmission: glass ? Math.max(0, Math.min(1, Number(props.transmission ?? 0.85))) : 0, ior: Math.max(1, Math.min(2.333, Number(props.ior ?? 1.45))), sheen: Math.max(0, Math.min(1, Number(props.sheen ?? (holo ? 0.8 : 0)))), sheenColor: new Color(props.sheenColor || o.color || "#9b83e8"), sheenRoughness: Math.max(0, Math.min(1, Number(props.sheenRoughness ?? 0.35))) });
+    return new MeshPhysicalMaterial({ color: o.color || "#9b83e8", vertexColors: Array.isArray(props.customMeshData?.faceColors) && props.customMeshData.faceColors.length === props.customMeshData.indices?.length / 3, transparent: opacity < 1 || glass || holo, opacity: glass ? Math.min(opacity, 0.42) : holo ? Math.min(opacity, 0.72) : opacity, depthWrite: opacity >= 1 && !glass && !holo && props.depthWrite !== false, side: props.doubleSided ? DoubleSide : FrontSide, roughness: Math.max(0, Math.min(1, Number(props.roughness ?? presetRoughness[preset] ?? 0.48))), metalness: Math.max(0, Math.min(1, Number(props.metalness ?? presetMetalness[preset] ?? 0.1))), wireframe: !!props.wireframe, flatShading: !!props.flatShading, emissive: new Color(props.emissiveColor || (props.bloomMask ? o.color : "#000000")), envMapIntensity: Math.max(0, Math.min(3, Number(props.envMapIntensity ?? 1))), emissiveIntensity: Math.max(0, Math.min(5, Number(props.emissiveIntensity ?? (preset === "Neon" ? 1.5 : props.bloomMask ? 1.25 : 0)))) * Math.max(0, Math.min(5, Number(props.bloomIntensity ?? 1))), clearcoat: Math.max(0, Math.min(1, Number(props.clearcoat ?? (glass || preset === "Ceramic" ? 0.8 : 0)))), clearcoatRoughness: Math.max(0, Math.min(1, Number(props.clearcoatRoughness ?? 0.18))), transmission: glass ? Math.max(0, Math.min(1, Number(props.transmission ?? 0.85))) : 0, ior: Math.max(1, Math.min(2.333, Number(props.ior ?? 1.45))), sheen: Math.max(0, Math.min(1, Number(props.sheen ?? (holo ? 0.8 : 0)))), sheenColor: new Color(props.sheenColor || o.color || "#9b83e8"), sheenRoughness: Math.max(0, Math.min(1, Number(props.sheenRoughness ?? 0.35))) });
   };
   let m;
   if (o.className === "HairSystem") {
@@ -29486,9 +29486,26 @@ function makeVisual(o) {
       } else {
         window.radinMeshValidation = validation || { valid: true };
         geometry = new BufferGeometry();
-        geometry.setAttribute("position", new Float32BufferAttribute(data.positions, 3));
-        if (Array.isArray(data.uvs) && data.uvs.length === data.positions.length / 3 * 2) geometry.setAttribute("uv", new Float32BufferAttribute(data.uvs, 2));
-        geometry.setIndex(data.indices);
+        const perFaceColors = Array.isArray(data.faceColors) && data.faceColors.length === data.indices.length / 3;
+        if (perFaceColors) {
+          const expandedPositions = [], expandedColors = [], expandedUvs = [];
+          for (let face = 0; face < data.indices.length / 3; face++) {
+            const color2 = new Color(data.faceColors[face] || o.color || "#9b83e8");
+            for (let corner = 0; corner < 3; corner++) {
+              const vertex2 = data.indices[face * 3 + corner], offset = vertex2 * 3;
+              expandedPositions.push(data.positions[offset], data.positions[offset + 1], data.positions[offset + 2]);
+              expandedColors.push(color2.r, color2.g, color2.b);
+              if (data.uvs?.length === data.positions.length / 3 * 2) expandedUvs.push(data.uvs[vertex2 * 2], data.uvs[vertex2 * 2 + 1]);
+            }
+          }
+          geometry.setAttribute("position", new Float32BufferAttribute(expandedPositions, 3));
+          geometry.setAttribute("color", new Float32BufferAttribute(expandedColors, 3));
+          if (expandedUvs.length) geometry.setAttribute("uv", new Float32BufferAttribute(expandedUvs, 2));
+        } else {
+          geometry.setAttribute("position", new Float32BufferAttribute(data.positions, 3));
+          if (Array.isArray(data.uvs) && data.uvs.length === data.positions.length / 3 * 2) geometry.setAttribute("uv", new Float32BufferAttribute(data.uvs, 2));
+          geometry.setIndex(data.indices);
+        }
         geometry.computeVertexNormals();
         geometry.computeBoundingSphere();
       }
@@ -30108,6 +30125,88 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     faceActions.append(btn);
   }
   editBox.append(faceActions);
+  const triangleEditor = document.createElement("section");
+  triangleEditor.style.cssText = "margin:10px 0;padding:9px;border:1px solid #6b8eb7;border-radius:10px;background:#0d1728";
+  const triangleTitle = document.createElement("h4");
+  triangleTitle.textContent = "INDIVIDUAL TRIANGLE EDITOR";
+  triangleTitle.style.cssText = "margin:0 0 7px;color:#c5dcff;font-size:11px;letter-spacing:.7px";
+  triangleEditor.append(triangleTitle);
+  const triangleInfo = document.createElement("p");
+  triangleInfo.style.cssText = "font-size:10px;color:#8cebd0;line-height:1.5";
+  triangleEditor.append(triangleInfo);
+  const vectorEditor = (title2, values) => {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const label = document.createElement("label");
+    label.textContent = title2;
+    const row = document.createElement("div");
+    row.className = "row";
+    const inputs = values.map((value) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = ".01";
+      input.value = String(value);
+      row.append(input);
+      return input;
+    });
+    wrap.append(label, row);
+    triangleEditor.append(wrap);
+    return inputs;
+  };
+  const faceMove = vectorEditor("Triangle translation \xB7 X Y Z", [0, 0, 0]), faceRotate = vectorEditor("Triangle rotation \xB7 degrees", [0, 0, 0]), faceScale = vectorEditor("Triangle scale \xB7 X Y Z", [1, 1, 1]);
+  const trianglePoints = [0, 1, 2].map((n) => vectorEditor("Corner " + (n + 1) + " \xB7 X Y Z", [0, 0, 0]));
+  const faceColorWrap = document.createElement("div");
+  faceColorWrap.className = "field";
+  const faceColorLabel = document.createElement("label");
+  faceColorLabel.textContent = "Selected triangle color";
+  const faceColor = document.createElement("input");
+  faceColor.type = "color";
+  faceColor.value = "#ffffff";
+  faceColorWrap.append(faceColorLabel, faceColor);
+  triangleEditor.append(faceColorWrap);
+  const triangleActionRow = document.createElement("div");
+  triangleActionRow.className = "tools";
+  const triangleAction = (label, fn) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.onclick = () => {
+      try {
+        const idx = clamp5(Math.trunc(Number(faceIndex.value) || 0), 0, Math.max(0, window.RadinMesh.meshStats(editData()).triangles - 1));
+        captureHistory();
+        props.customMeshData = fn(editData(), idx);
+        props.meshSelectedFace = idx;
+        rebuildAfterProperty2(o);
+        persistLocalProject();
+        refreshStats();
+        refreshTriangleEditor();
+      } catch (error) {
+        alert("Triangle edit failed: " + error.message);
+      }
+    };
+    triangleActionRow.append(button);
+    return button;
+  };
+  triangleAction("Move Triangle", (d, i) => window.RadinMesh.transformFace(d, i, { translation: faceMove.map((x) => Number(x.value) || 0) }));
+  triangleAction("Rotate Triangle", (d, i) => window.RadinMesh.transformFace(d, i, { rotation: faceRotate.map((x) => (Number(x.value) || 0) * Math.PI / 180) }));
+  triangleAction("Scale Triangle", (d, i) => window.RadinMesh.transformFace(d, i, { scale: faceScale.map((x) => Number(x.value) || 1) }));
+  triangleAction("Apply 3 Corner Positions", (d, i) => window.RadinMesh.setFaceVertices(d, i, trianglePoints.map((row) => row.map((x) => Number(x.value) || 0))));
+  triangleAction("Split into 4", (d, i) => window.RadinMesh.subdivideFace(d, i));
+  triangleAction("Flip Triangle Normal", (d, i) => window.RadinMesh.flipFace(d, i));
+  triangleAction("Delete Triangle", (d, i) => window.RadinMesh.deleteFace(d, i));
+  triangleAction("Color Triangle", (d, i) => window.RadinMesh.setFaceColor(d, i, faceColor.value));
+  triangleEditor.append(triangleActionRow);
+  function refreshTriangleEditor() {
+    const d = editData(), idx = clamp5(Math.trunc(Number(faceIndex.value) || 0), 0, Math.max(0, window.RadinMesh.meshStats(d).triangles - 1));
+    faceIndex.value = String(idx);
+    const info = window.RadinMesh.getFaceInfo(d, idx);
+    triangleInfo.textContent = "TRIANGLE " + (idx + 1) + " / " + window.RadinMesh.meshStats(d).triangles + " \xB7 AREA " + info.area.toFixed(5) + " \xB7 NORMAL " + info.normal.map((v) => v.toFixed(2)).join(", ");
+    info.points.forEach((point, n) => trianglePoints[n].forEach((input, k) => input.value = Number(point[k]).toFixed(4)));
+    if (info.color) faceColor.value = info.color;
+  }
+  faceIndex.onchange = refreshTriangleEditor;
+  refreshTriangleEditor();
+  editBox.append(triangleEditor);
   const mergeRow = document.createElement("div");
   mergeRow.className = "field";
   const mergeLabel = document.createElement("label");
