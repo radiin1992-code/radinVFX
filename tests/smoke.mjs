@@ -67,3 +67,6 @@ const atmosphereStateIndex=appController.indexOf('let atmosphereEnabled=false,at
 assert.ok(atmosphereStateIndex>=0 && atmosphereStateIndex<appController.indexOf('function projectData()'), 'atmosphere and height-fog state is initialized before project serialization or restore can access it');
 assert.ok(appController.includes('setInterval(()=>{if(!document.hidden){persistLocalProject();updateActiveProjectPreview()}},1000)') && appController.includes("thumb.width=176;thumb.height=99"), 'active project thumbnail and autosave refresh every second');
 assert.ok(appController.includes("localStorage.setItem('radinvfx-mcp-token'") && appController.includes("if(mcpToken&&!forceNew)"), 'existing MCP token is reused rather than regenerated during normal startup or panel reopen');
+
+assert.ok(appController.includes('function sanitizeEffectComposerPasses(effectComposer)') && appController.includes("typeof pass.render==='function'&&'enabled'in pass"), 'post-processing removes undefined or malformed passes before Three.js reads pass.enabled');
+assert.ok(appController.includes('if(sanitizeEffectComposerPasses(composer))composer.render();else renderer.render(scene,camera)'), 'viewport falls back to native WebGL rendering if post-processing graph has no valid passes');
