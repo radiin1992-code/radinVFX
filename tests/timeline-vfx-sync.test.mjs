@@ -46,3 +46,7 @@ test('animation import restores validated timeline events and playback settings'
  assert.ok(app.includes("timelineLoopMode=data.loopMode"));
  assert.ok(app.includes("timelineEventRender()"));
 });
+
+test('animation import rejects unrelated formats before mutating timeline state',()=>{
+ assert.ok(app.includes("if(data.format&&data.format!=='radinVFX-animation')throw Error('Unsupported animation format')"));
+});
