@@ -43,6 +43,9 @@ for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update'
 const created=await call('tools/call',{name:'animation_create',arguments:{name:'VOID Intro',duration:3,fps:60,loop:false}});
 const clip=JSON.parse(created.content[0].text);
 assert.equal(clip.duration,3);
+const pingPongClip=JSON.parse((await call('tools/call',{name:'animation_update',arguments:{clip_id:clip.id,loop_mode:'pingpong'}})).content[0].text);
+assert.equal(pingPongClip.loop_mode,'pingpong');
+assert.equal(pingPongClip.loop,true,'ping-pong clips are looping clips with a distinct direction mode');
 
 const visibilityEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:1,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);
 assert.equal(visibilityEvent.action,'set_visibility');
@@ -77,9 +80,13 @@ const baked=JSON.parse((await call('tools/call',{name:'animation_bake_samples',a
 const retimed=JSON.parse((await call('tools/call',{name:'animation_retime_clip',arguments:{clip_id:clip.id,factor:2,new_duration:6}})).content[0].text);assert.equal(retimed.duration,6);
 const runtimeEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:2,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);assert.equal(runtimeEvent.action,'set_visibility');
 const exported=JSON.parse((await call('tools/call',{name:'animation_export_luau',arguments:{clip_id:clip.id}})).content[0].text);
-assert.ok(exported.luau.includes('fireEvent(event,reverse)')&&exported.luau.includes('runEvents(previous,duration,false)'),'generated Roblox Luau executes timeline event markers');
+assert.ok(exported.luau.includes('fireEvent(event,reverse)')&&exported.luau.includes('runEvents(elapsed,nextTime,direction<0)'),'generated Roblox Luau executes timeline event markers in both directions');
+assert.ok(exported.luau.includes('loopMode=="pingpong"')&&exported.luau.includes('segments<128'),'generated runtime supports bounded ping-pong and multi-boundary playback');
+assert.ok(exported.luau.includes('loopMode=="loop"'),'generated runtime supports repeated loop boundaries');
 assert.ok(exported.luau.includes('RunService.Heartbeat'));
 const playing=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,speed:1.5}})).content[0].text);
+assert.equal(playing.playback.loop_mode,'pingpong');
+assert.ok(playing.luau.includes('loopMode=="pingpong"'));
 assert.equal(playing.playback.playing,true);
 assert.ok(playing.luau.includes('Heartbeat'));
 await call('tools/call',{name:'animation_pause',arguments:{}});
