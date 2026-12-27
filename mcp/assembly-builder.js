@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { createMeshData, MESH_TYPES, validateMesh } from './mesh-generator.js';
 
 const MAX_SOURCE_PARTS = 300;
 const MAX_GENERATED_STUDS = 1600;
@@ -55,14 +56,15 @@ export function buildAssembly(scene, input) {
     const size = finiteVector(spec.size, [1, 1, 1], partName + ' size');
     if (size.some(n => n <= 0 || n > 2048)) throw new Error(partName + ' size values must be greater than 0 and no larger than 2048');
     const shape = spec.shape || 'block';
-    if (!['block', 'sphere', 'cylinder'].includes(shape)) throw new Error(partName + ' has an unsupported shape');
+    const meshType = shape === 'block' ? 'Cube' : shape[0].toUpperCase() + shape.slice(1);
+    if (!['block', 'sphere', 'cylinder', ...MESH_TYPES.map(v => v.toLowerCase())].includes(shape)) throw new Error(partName + ' has an unsupported shape');
     const color = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(spec.color || '')) ? spec.color : '#9b83e8';
     const id = randomUUID();
     const isPrimitiveMesh = shape !== 'block';
     const object = {
       id,
       name: assemblyName + '_' + partName,
-      className: 'Part',
+      className: ['block','sphere','cylinder'].includes(shape) ? 'Part' : 'MeshPart',
       position,
       rotation,
       size,
@@ -74,10 +76,12 @@ export function buildAssembly(scene, input) {
         canTouch: true,
         canQuery: true,
         internalAssemblyId: assemblyId,
-        internalAssemblyRole: 'surface'
+        internalAssemblyRole: 'surface',
+        ...( ['block','sphere','cylinder'].includes(shape) ? {} : { proceduralType: meshType, meshDetail: 24, customMeshData: createMeshData(meshType,24) } )
       }
     };
-    if (isPrimitiveMesh) object.properties.proceduralType = shape === 'sphere' ? 'Sphere' : 'Cylinder';
+    if (shape === 'sphere' || shape === 'cylinder') object.properties.proceduralType = shape === 'sphere' ? 'Sphere' : 'Cylinder';
+    if (object.className === 'MeshPart') validateMesh(object.properties.customMeshData);
     scene.push(object);
     created.push(object);
 
