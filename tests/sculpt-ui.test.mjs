@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+test('Blender workspace exposes direct touch viewport sculpt controls',()=>{
+ assert.match(app,/Enable direct viewport sculpting/);
+ assert.match(app,/viewportSculptToggle\.checked=!!props\.viewportSculptEnabled/);
+ assert.match(app,/viewportSculptMode/);
+ assert.match(app,/viewportSculptStrength/);
+ assert.match(app,/viewportSculptRadius/);
+ assert.match(app,/Inflate.*Smooth.*Flatten.*Noise.*Grab.*Pinch.*Twist/s);
+});
+test('viewport sculpt raycasts selected editable mesh and converts hit into local coordinates',()=>{
+ assert.match(app,/function viewportSculptHit\(event,object\)/);
+ assert.match(app,/ray\.intersectObject\(root,true\)/);
+ assert.match(app,/hit\.object\.worldToLocal\(hit\.point\.clone\(\)\)/);
+ assert.match(app,/getNormalMatrix\(hit\.object\.matrixWorld\)/);
+ assert.match(app,/viewportSculptEnabled/);
+ assert.match(app,/\['SpecialMesh','MeshPart'\]/);
+});
+test('touch strokes update live mesh, use one undo snapshot and persist on completion',()=>{
+ assert.match(app,/captureHistory\(\);viewportSculptStroke=/);
+ assert.match(app,/sculptMeshStroke\(props\.customMeshData/);
+ assert.match(app,/syncMeshVisualGeometry\(object\)/);
+ assert.match(app,/canvas\.addEventListener\('pointermove'/);
+ assert.match(app,/persistLocalProject\(\)/);
+ assert.match(app,/canvas\.addEventListener\('pointercancel'/);
+});
