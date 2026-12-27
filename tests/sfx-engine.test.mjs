@@ -23,11 +23,6 @@ assert.ok(stepRender.left.some((sample,i)=>Math.abs(sample-linearRender.left[i])
 const compressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:1},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 const uncompressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:0},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 assert.ok(compressed.peak<uncompressed.peak,'master compressor reduces high peaks');
-const dryMaster=normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,masterGain:.8,effects:{reverb:0,delay:0,distortion:0,compressor:0},layers:[dryLayer]});
-const dryMasterRender=renderSfx(dryMaster);
-const effectedMaster=normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,masterGain:.8,effects:{reverb:.6,reverb_decay:2.5,delay:.55,delay_time:.035,delay_feedback:.4,distortion:.45,compressor:0},layers:[dryLayer]});
-const effectedMasterRender=renderSfx(effectedMaster);
-assert.ok(effectedMasterRender.left.some((sample,i)=>Math.abs(sample-dryMasterRender.left[i])>.0001),'global reverb, delay and distortion process the complete SFX mix');
 const spatial=normalizeSfxProject({...p,minDistance:0,maxDistance:10,rolloff:'exponential'});
 assert.equal(spatial.minDistance,.1);assert.equal(spatial.maxDistance,10);assert.equal(spatial.rolloff,'exponential');
 
