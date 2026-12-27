@@ -72,3 +72,6 @@ assert.ok(appController.includes('function sanitizeEffectComposerPasses(effectCo
 assert.ok(appController.includes('if(sanitizeEffectComposerPasses(composer))composer.render();else renderer.render(scene,camera)'), 'viewport falls back to native WebGL rendering if post-processing graph has no valid passes');
 
 assert.ok(appController.includes("status.dataset.errorStack=stack") && appController.includes("status.onclick=()=>"), 'viewport render errors expose a copyable stack trace in the viewport');
+
+const shell=await read('index.html');
+assert.ok(shell.includes('function reportEditorBootError') && shell.includes('window.radinEditorBootStack=stack') && shell.includes('status.dataset.errorStack=stack'), 'startup errors preserve a copyable stack trace and source location');
