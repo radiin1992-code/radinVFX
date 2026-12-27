@@ -174,7 +174,7 @@ The Android single-file bundle is generated from the source modules and checked 
 
 ### Direct viewport sculpting
 
-The Blender workspace includes an optional touch-first viewport sculpt mode for editable `SpecialMesh` and `MeshPart` objects. Enable **Direct viewport sculpting**, choose Inflate, Smooth, Flatten, Noise, Grab, Pinch, or Twist, then drag directly across the selected surface. The brush raycasts against the visible mesh, converts hit points and normals into mesh-local coordinates, applies a radial smooth falloff, updates the live geometry, and records one undo snapshot per drag. Sculpted vertex data is persisted with the project. The pure sculpt engine is covered by `tests/sculpt-engine.test.mjs`.
+The Blender workspace includes an optional touch-first viewport sculpt mode for editable `SpecialMesh` and `MeshPart` objects. Enable **Direct viewport sculpting**, choose Inflate, Smooth, Flatten, Noise, Grab, Pinch, or Twist, set Smooth, Linear, Sharp, or Constant brush falloff, then drag directly across the selected surface. The brush raycasts against the visible mesh, converts hit points and normals into mesh-local coordinates, applies a radial smooth falloff, updates the live geometry, and records one undo snapshot per drag. Sculpted vertex data is persisted with the project. The pure sculpt engine is covered by `tests/sculpt-engine.test.mjs`.
 
 
 ### Timeline-driven VFX emission
