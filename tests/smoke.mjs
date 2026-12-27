@@ -69,6 +69,7 @@ assert.ok(appController.includes('setInterval(()=>{if(!document.hidden){persistL
 assert.ok(appController.includes("localStorage.setItem('radinvfx-mcp-token'") && appController.includes("if(mcpToken&&!forceNew)"), 'existing MCP token is reused rather than regenerated during normal startup or panel reopen');
 
 assert.ok(appController.includes('function sanitizeEffectComposerPasses(effectComposer)') && appController.includes("typeof pass.render==='function'&&'enabled'in pass"), 'post-processing removes undefined or malformed passes before Three.js reads pass.enabled');
+assert.ok(appController.includes('function hardenEffectComposer(effectComposer)') && appController.includes("if(pass&&typeof pass==='object'&&pass.enabled!==false)return false"), 'Three.js r160 last-enabled-pass scan safely skips undefined entries');
 assert.ok(appController.includes('if(sanitizeEffectComposerPasses(composer))composer.render();else renderer.render(scene,camera)'), 'viewport falls back to native WebGL rendering if post-processing graph has no valid passes');
 
 assert.ok(appController.includes("status.dataset.errorStack=stack") && appController.includes("status.onclick=()=>"), 'viewport render errors expose a copyable stack trace in the viewport');
