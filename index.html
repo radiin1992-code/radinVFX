@@ -232,7 +232,7 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 }
 
 
-.sfx-studio{margin:12px 0;padding:11px;border:1px solid #47516c;border-radius:12px;background:linear-gradient(150deg,#1a2131,#121824)}.sfx-title{color:#c7b5ff!important;margin:0 0 5px!important}.sfx-subtitle,.sfx-note{font-size:10px;line-height:1.5;color:#aab8cf}.sfx-actions{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.sfx-actions button{font-size:10px;padding:7px}.sfx-list,.sfx-layer-list{display:grid;gap:5px;margin:8px 0}.sfx-list button,.sfx-layer-list button{text-align:left;font-size:10px}.sfx-list button.active,.sfx-layer-list button.active{border-color:#b69cff;background:#332b4b}.sfx-editor{display:grid;gap:6px}.sfx-status{font-size:10px;color:#8ce4c1;min-height:16px;overflow-wrap:anywhere}.sfx-section-label{font-size:9px;letter-spacing:1px;color:#b8a5ef;border-top:1px solid #344057;padding-top:9px;margin-top:8px}.sfx-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.sfx-grid label{display:grid;gap:4px;font-size:9px;color:#b9c5d9;min-width:0}.sfx-grid input,.sfx-grid select{width:100%;min-width:0;max-width:100%;padding:6px;background:#101827;border:1px solid #394963;border-radius:6px;color:#f3f5ff;font-size:11px}.sfx-note{border-top:1px solid #344057;padding-top:8px;margin-top:8px}.sfx-studio button:disabled{opacity:.45}@media(max-width:760px){.sfx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sfx-studio{padding:9px}}</style>
+</style>
 <style data-bundled-from="styles/mobile-shell.css">
 /* radinVFX / MOBILE NATIVE SHELL
    Purpose-built touch layout. Desktop editor DOM and scene engine remain shared. */
@@ -1674,7 +1674,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 </div>
 <header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="cloudTop" title="Open cloud project versions">Cloud</button><button id="mcpTop" class="mcp-header-button" title="Open MCP connection settings">MCP CONNECT</button><button id="save" class="primary">Save</button><button id="importTop">Import</button><button id="export">Roblox Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="sfxLabBtn" title="Open procedural sound design workspace">SFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
+<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
 <button type="button" data-rail-action="toolSelect" class="active" aria-label="Select" title="Select">↖</button>
 <button type="button" data-rail-action="toolMove" aria-label="Move" title="Move">✥</button>
 <button type="button" data-rail-action="toolRotate" aria-label="Rotate" title="Rotate">⟳</button>
@@ -1684,58 +1684,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 <button type="button" data-rail-action="mobObjects" aria-label="Objects" title="Objects">▤</button>
 <button type="button" data-rail-action="mobProps" aria-label="Properties" title="Properties">◉</button>
 </nav><div id="rvViewportStatus" class="rv-viewport-status"><span><i></i> <b id="rvEngineLabel">ENGINE READY</b></span><span id="rvObjectStatus">0 OBJECTS</span><span>RADINVFX · 3D VIEWPORT</span></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
-<aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="sfxStudio" class="sfx-studio">
-<h3 class="sfx-title">SFX STUDIO · PROCEDURAL AUDIO</h3>
-<p class="sfx-subtitle">Create layered sound effects, shape envelopes, filters and spatial audio. Preview and export WAV locally.</p>
-<div class="sfx-actions"><button id="sfxCreate" class="primary">＋ New Sound</button><button id="sfxAddLayer">＋ Layer</button></div>
-<div id="sfxList" class="sfx-list"></div>
-<div id="sfxEditor" class="sfx-editor">
-<div class="sfx-actions"><button id="sfxPreview" class="primary">▶ Preview</button><button id="sfxStop">■ Stop</button><button id="sfxExport">Export WAV</button></div>
-<div id="sfxStatus" class="sfx-status">Create a sound to begin.</div>
-<div class="sfx-section-label">LAYER DESIGN</div><div id="sfxLayerList" class="sfx-layer-list"></div>
-<div class="sfx-grid">
-<label>Waveform<select id="sfxWaveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="sawtooth">Sawtooth</option><option value="noise">Noise</option></select></label>
-<label>Frequency · Hz<input id="sfxFrequency" type="number" min="10" max="20000" step="1"></label>
-<label>Detune · cents<input id="sfxDetune" type="number" min="-2400" max="2400" step="1"></label>
-<label>Layer volume<input id="sfxVolume" type="range" min="0" max="1" step=".01"></label>
-<label>Pan · L/R<input id="sfxPan" type="range" min="-1" max="1" step=".01"></label>
-<label>Duration · sec<input id="sfxDuration" type="number" min=".02" max="60" step=".01"></label>
-<label>Start offset · sec<input id="sfxOffset" type="number" min="0" max="60" step=".01"></label>
-</div>
-<div class="sfx-section-label">AMPLITUDE ENVELOPE · ADSR</div>
-<div class="sfx-grid">
-<label>Attack<input id="sfxAttack" type="number" min="0" max="20" step=".01"></label>
-<label>Decay<input id="sfxDecay" type="number" min="0" max="20" step=".01"></label>
-<label>Sustain<input id="sfxSustain" type="range" min="0" max="1" step=".01"></label>
-<label>Release<input id="sfxRelease" type="number" min="0" max="20" step=".01"></label>
-</div>
-<div class="sfx-section-label">FILTER & TIMBRE</div>
-<div class="sfx-grid">
-<label>Filter<select id="sfxFilter"><option value="off">Off</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="bandpass">Band-pass</option><option value="notch">Notch</option></select></label>
-<label>Cutoff · Hz<input id="sfxCutoff" type="number" min="20" max="20000" step="1"></label>
-<label>Resonance · Q<input id="sfxQ" type="number" min=".1" max="30" step=".1"></label>
-<label>Distortion<input id="sfxDistortion" type="range" min="0" max="1000" step="1"></label>
-<label>Reverb mix<input id="sfxReverb" type="range" min="0" max="1" step=".01"></label>
-<label>Delay mix<input id="sfxDelay" type="range" min="0" max="1" step=".01"></label>
-<label>Delay time<input id="sfxDelayTime" type="number" min=".01" max="2" step=".01"></label>
-<label>Chorus mix<input id="sfxChorus" type="range" min="0" max="1" step=".01"></label>
-</div>
-<div class="sfx-section-label">MASTER & 3D SPATIAL AUDIO</div>
-<div class="sfx-grid">
-<label>Master volume<input id="sfxMaster" type="range" min="0" max="1" step=".01"></label>
-<label>Loop<input id="sfxLoop" type="checkbox"></label>
-<label>3D spatial<input id="sfxSpatial" type="checkbox"></label>
-<label>Min distance<input id="sfxMinDistance" type="number" min=".1" max="1000" step=".1"></label>
-<label>Max distance<input id="sfxMaxDistance" type="number" min="1" max="10000" step="1"></label>
-<label>Rolloff<select id="sfxRolloff"><option value="inverse">Inverse</option><option value="linear">Linear</option><option value="exponential">Exponential</option></select></label>
-<label>Position X<input id="sfxPosX" type="number" step=".1"></label>
-<label>Position Y<input id="sfxPosY" type="number" step=".1"></label>
-<label>Position Z<input id="sfxPosZ" type="number" step=".1"></label>
-</div>
-<div class="sfx-actions"><button id="sfxRemoveLayer" class="btn-danger">Remove Layer</button><button id="sfxDelete" class="btn-danger">Delete Sound</button></div>
-<div class="sfx-note">Roblox note: export the WAV, upload it as an audio asset, then assign its asset ID in Roblox. MCP can build and edit the full sound design, but it cannot upload audio to Roblox on your behalf.</div>
-</div></section>
-<section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
+<aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
 <div class="field"><label for="bloomStrength">Bloom intensity</label><input id="bloomStrength" type="range" min="0" max="3" step=".01" value=".7"></div>
