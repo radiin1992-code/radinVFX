@@ -49,9 +49,11 @@ assert.ok(appController.includes("const saveCurrent=await fetch(api('/api/scene'
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/three') && !html.includes('type="importmap"'), 'standalone HTML bundles Three.js and does not rely on CDN module startup');
 
 assert.ok(appController.includes('compileVfxFormula') && appController.includes("type==='CustomField'") && appController.includes("evalVfxFormula(node,'ax'") && appController.includes("evalVfxFormula(node,'sizeScale'"), 'VFX graph supports user-authored safe mathematical fields for force, scale, alpha and rotation instead of only fixed effect templates');
+assert.ok(['project_get_state','project_validate','project_export_json'].every(name=>edgeMcp.includes("name:'"+name+"'")),'MCP exposes full project-state read, validation and portable JSON export');
+assert.ok(edgeMcp.includes("mcp:tools:assets-project-data-read-write")&&edgeMcp.includes("mcp:tools:project-write"),'MCP advertises project-wide scene, asset-data, modeling, animation, VFX and SFX permissions');
 assert.ok(edgeMcp.includes("name:'scene_transform'") && edgeMcp.includes("name:'modeling_mesh_stats'") && edgeMcp.includes("name:'engine_capabilities'"), 'MCP exposes universal transforms, exact mesh statistics and complete capability discovery');
 assert.ok(edgeMcp.includes("a.type==='CustomField'") && edgeMcp.includes("a.type==='CustomField'?{ax:'0'"), 'MCP can create custom formula VFX graph nodes');
-assert.ok(edgeMcp.includes("permissionModel:'all registered radinVFX editor tools are callable with the mcp:tools scope'"), 'MCP documents full project-scoped tool access without per-tool lockouts');
+assert.ok(edgeMcp.includes("permissionModel:'mcp:tools grants all registered read/write editor operations within the bearer token current project"), 'MCP documents full project-scoped tool access without per-tool lockouts');
 console.log('radinVFX standalone Android HTML and preserved MCP infrastructure smoke tests passed.');
 
 assert.ok(appController.includes('const majorGrid=new T.GridHelper(200,20') && appController.includes('material.depthWrite=false') && appController.includes('majorGrid.visible=visible'), 'viewport renders high-contrast minor and major grids with a working visibility toggle');
