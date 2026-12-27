@@ -199,7 +199,76 @@
  <div class="char-anim-actions"><button id="charExport">Export JSON</button><button id="charImport">Import JSON</button><input id="charImportFile" type="file" accept="application/json,.json" hidden></div>
  <p class="char-anim-note">Build joint poses at exact times, interpolate between keys, and preview the clip on the procedural character or articulated avatar. Press Play in the viewport first.</p>
 </section>
-<h3 id="vfxAdvancedLab">VFX Advanced Lab</h3><div id="vfxQuickTools" class="graphTools"><button id="vfxBurst">＋ Burst 100</button><button id="vfxClearGraph">Clear graph</button><button id="vfxResetParticles">Reset simulation</button><button id="vfxExportPreset">Export preset</button><button id="vfxImportPreset">Import preset</button><input id="vfxImportFile" type="file" accept=".json,application/json" hidden></div><p style="font-size:10px;color:#aaa5bc">Emitter controls include direction, volume, force, drag, lifetime curves, sprite style and flipbook metadata.</p><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><h3>Python processing engine</h3><p id="pythonStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Local Canvas bake engine: ready · no external service required</p><p id="rustStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Rust WASM core: loading…</p><button id="pythonBake" class="primary" style="width:100%;margin-bottom:6px">Bake Flipbook locally</button><button id="pythonCheck" style="width:100%;margin-bottom:8px">Check Local Engine</button><button id="stop" style="width:100%">Stop particle preview</button></aside></main>
+<h3 id="vfxAdvancedLab">VFX Advanced Lab</h3><div id="vfxQuickTools" class="graphTools"><button id="vfxBurst">＋ Burst 100</button><button id="vfxClearGraph">Clear graph</button><button id="vfxResetParticles">Reset simulation</button><button id="vfxExportPreset">Export preset</button><button id="vfxImportPreset">Import preset</button><input id="vfxImportFile" type="file" accept=".json,application/json" hidden></div><p style="font-size:10px;color:#aaa5bc">Emitter controls include direction, volume, force, drag, lifetime curves, sprite style and flipbook metadata.</p><h3>Particle node graph</h3><div id="graphPanel"><p style="font-size:11px;color:#aaa5bc">Select a ParticleEmitter to build its effect graph.</p></div><h3>Preview controls</h3><p style="font-size:11px;color:#aaa5bc">Particle simulation runs while Preview is active. Timeline animates transforms and ParticleEmitter parameters. Light preview is an approximation; verify final lighting in Roblox Studio.</p><h3>Python processing engine</h3><p id="pythonStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Local Canvas bake engine: ready · no external service required</p><p id="rustStatus" style="font-size:11px;color:#aaa5bc;line-height:1.6">Rust WASM core: loading…</p><button id="pythonBake" class="primary" style="width:100%;margin-bottom:6px">Bake Flipbook locally</button><button id="pythonCheck" style="width:100%;margin-bottom:8px">Check Local Engine</button><button id="stop" style="width:100%">Stop particle preview</button>
+<section id="sfxWorkspace" class="sfx-inline-workspace">
+ <div class="sfx-inline-heading"><div><strong>SOUND DESIGN STUDIO</strong><small>PROCEDURAL SFX · MULTI-LAYER DSP · MCP CONTROL</small></div><span id="sfxLayerCount">0 LAYERS</span></div>
+ <div class="sfx-inline-row"><label>Sound design<select id="sfxDesignSelect"></select></label><button id="sfxNewDesign" type="button">＋ NEW</button></div>
+ <div class="sfx-inline-grid sfx-global-grid">
+  <label>Name<input id="sfxDesignName" type="text" data-sfx-global="name" maxlength="100"></label>
+  <label>Duration · sec<input id="sfxDuration" type="number" min=".05" max="12" step=".05" data-sfx-global="duration"></label>
+  <label>Sample rate<select id="sfxSampleRate" data-sfx-global="sampleRate"><option value="22050">22.05 kHz</option><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option></select></label>
+  <label>Master gain<input id="sfxMasterGain" type="range" min="0" max="2" step=".01" data-sfx-global="masterGain"></label>
+  <label>Master pan<input id="sfxMasterPan" type="range" min="-1" max="1" step=".01" data-sfx-global="masterPan"></label>
+  <label class="sfx-check"><input id="sfxNormalize" type="checkbox" data-sfx-global="normalize"> Normalize output</label>
+  <label class="sfx-check"><input id="sfxLimiter" type="checkbox" data-sfx-global="limiter"> Peak limiter</label>
+ </div>
+ <label class="sfx-inline-description">Description<textarea id="sfxDescription" rows="2" data-sfx-global="description" maxlength="2000" placeholder="Describe the sound design..."></textarea></label>
+ <div class="sfx-inline-row sfx-layer-heading"><strong>LAYERS</strong><span>Up to 64 layers · independent envelopes and effects</span></div>
+ <div id="sfxLayerList" class="sfx-inline-layer-list"></div>
+ <div class="sfx-inline-actions">
+  <button id="sfxAddOsc" type="button">＋ OSCILLATOR</button><button id="sfxAddNoise" type="button">＋ NOISE</button><button id="sfxAddSweep" type="button">＋ SWEEP</button><button id="sfxAddImpact" type="button">＋ IMPACT</button><button id="sfxAddSub" type="button">＋ SUB</button><button id="sfxAddAmbience" type="button">＋ AMBIENCE</button><button id="sfxAddTexture" type="button">＋ TEXTURE</button><button id="sfxAddSample" type="button">＋ SAMPLE</button>
+ </div>
+ <div class="sfx-inline-grid">
+  <label>Layer name<input id="sfxLayerName" type="text" data-sfx-layer="name"></label>
+  <label>Layer type<select id="sfxLayerType" data-sfx-layer="type"><option>oscillator</option><option>sweep</option><option>noise</option><option>impact</option><option>sub</option><option>ambience</option><option>texture</option><option>sample</option></select></label>
+  <label>Waveform<select id="sfxWaveform" data-sfx-layer="waveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="sawtooth">Sawtooth</option><option value="pulse">Pulse</option><option value="noise">Noise</option><option value="sample">Sample</option></select></label>
+  <label class="sfx-check"><input id="sfxEnabled" type="checkbox" data-sfx-layer="enabled"> Enabled</label>
+  <label>Frequency · Hz<input id="sfxFrequency" type="number" min="1" max="20000" step="1" data-sfx-layer="frequency"></label>
+  <label>Pitch end · Hz<input id="sfxPitchEnd" type="number" min="1" max="20000" step="1" data-sfx-layer="pitchEnd"></label>
+  <label>Start · sec<input id="sfxStart" type="number" min="0" max="12" step=".01" data-sfx-layer="start"></label>
+  <label>Duration · sec<input id="sfxLayerDuration" type="number" min=".01" max="12" step=".01" data-sfx-layer="duration"></label>
+  <label>Gain<input id="sfxGain" type="range" min="0" max="2" step=".01" data-sfx-layer="gain"></label>
+  <label>Pan L/R<input id="sfxPan" type="range" min="-1" max="1" step=".01" data-sfx-layer="pan"></label>
+  <label>Attack · sec<input id="sfxAttack" type="number" min="0" max="5" step=".001" data-sfx-layer="attack"></label>
+  <label>Decay · sec<input id="sfxDecay" type="number" min="0" max="5" step=".001" data-sfx-layer="decay"></label>
+  <label>Sustain<input id="sfxSustain" type="range" min="0" max="1" step=".01" data-sfx-layer="sustain"></label>
+  <label>Release · sec<input id="sfxRelease" type="number" min="0" max="5" step=".001" data-sfx-layer="release"></label>
+  <label>Detune · cents<input id="sfxDetune" type="number" min="-4800" max="4800" step="1" data-sfx-layer="detune"></label>
+  <label>Pulse width<input id="sfxPulseWidth" type="range" min=".05" max=".95" step=".01" data-sfx-layer="pulseWidth"></label>
+  <label>Low-pass · Hz<input id="sfxLowpass" type="number" min="20" max="22000" step="1" data-sfx-layer="lowpass"></label>
+  <label>High-pass · Hz<input id="sfxHighpass" type="number" min="0" max="20000" step="1" data-sfx-layer="highpass"></label>
+  <label>Drive<input id="sfxDrive" type="range" min="0" max="1" step=".01" data-sfx-layer="drive"></label>
+  <label>Bitcrush<input id="sfxBitcrush" type="range" min="0" max="16" step="1" data-sfx-layer="bitcrush"></label>
+  <label>Frequency modulation<input id="sfxFrequencyMod" type="number" min="0" max="1000" step="1" data-sfx-layer="frequencyMod"></label>
+  <label>Modulation rate · Hz<input id="sfxFrequencyModRate" type="number" min="0" max="100" step=".1" data-sfx-layer="frequencyModRate"></label>
+  <label>Tremolo depth<input id="sfxTremolo" type="range" min="0" max="1" step=".01" data-sfx-layer="tremolo"></label>
+  <label>Tremolo rate · Hz<input id="sfxTremoloRate" type="number" min="0" max="40" step=".1" data-sfx-layer="tremoloRate"></label>
+  <label>Delay mix<input id="sfxDelayMix" type="range" min="0" max="1" step=".01" data-sfx-layer="delayMix"></label>
+  <label>Delay time · sec<input id="sfxDelayTime" type="number" min=".005" max="2" step=".005" data-sfx-layer="delayTime"></label>
+  <label>Delay feedback<input id="sfxDelayFeedback" type="range" min="0" max=".85" step=".01" data-sfx-layer="delayFeedback"></label>
+  <label>Reverb send<input id="sfxReverb" type="range" min="0" max="1" step=".01" data-sfx-layer="reverb"></label>
+  <label>Noise color<select id="sfxNoiseColor" data-sfx-layer="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
+  <label>Playback rate<input id="sfxPlaybackRate" type="number" min=".125" max="4" step=".01" data-sfx-layer="playbackRate"></label>
+  <label class="sfx-check"><input id="sfxReverse" type="checkbox" data-sfx-layer="reverse"> Reverse sample</label>
+ </div>
+ <div class="sfx-inline-row sfx-layer-heading"><strong>AUTOMATION</strong><span id="sfxKeyCount">0 automation keys</span></div>
+ <div class="sfx-inline-grid">
+  <label>Parameter<select id="sfxKeyParameter"><option value="frequency">Frequency</option><option value="pitchEnd">Pitch end</option><option value="gain">Gain</option><option value="pan">Pan</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="detune">Detune</option><option value="frequencyMod">Frequency modulation</option><option value="frequencyModRate">Modulation rate</option><option value="tremolo">Tremolo</option><option value="delayMix">Delay mix</option><option value="reverb">Reverb</option></select></label>
+  <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="12" step=".01" value="0"></label>
+  <label>Key value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
+  <button id="sfxAddKey" type="button">＋ ADD KEY</button>
+ </div>
+ <div id="sfxKeyList" class="sfx-inline-key-list"></div>
+ <div class="sfx-inline-actions">
+  <button id="sfxDuplicate" type="button">DUPLICATE LAYER</button><button id="sfxRemove" type="button" class="sfx-danger">REMOVE LAYER</button><button id="sfxRandomize" type="button">RANDOMIZE LAYER</button><button id="sfxImportSample" type="button">IMPORT AUDIO SAMPLE</button>
+ </div>
+ <div class="sfx-inline-actions">
+  <button id="sfxPreview" type="button" class="primary">▶ PREVIEW</button><button id="sfxStop" type="button">■ STOP</button><button id="sfxExportWav" type="button">EXPORT WAV</button><button id="sfxExportJson" type="button">EXPORT JSON</button><button id="sfxImportJsonBtn" type="button">IMPORT JSON</button>
+  <input id="sfxImportJson" type="file" accept=".json,application/json" hidden><input id="sfxSampleFile" type="file" accept="audio/*" hidden>
+ </div>
+ <p id="sfxStatus" class="sfx-inline-status">Ready · create a design or let MCP generate one.</p>
+</section>
+</aside></main>
 <nav class="mobile" id="radinMobileNav" aria-label="radinVFX mobile tools">
  <button type="button" id="mobMcp" data-action="mcp" aria-label="MCP connection"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="m8.6 10.5 6.7-3M8.6 13.5l6.7 3"/></svg><span>MCP</span></button>
  <button type="button" data-action="objects" aria-label="Scene objects"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5 12 2l8 3.5v13L12 22l-8-3.5z"/><path d="m4 5.5 8 4 8-4M12 9.5V22"/></svg><span>Scene</span></button>
