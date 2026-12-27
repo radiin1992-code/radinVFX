@@ -19,6 +19,7 @@
   document.body.classList.add('mobile-panel-open');active=which;setActive(which);
   if(which==='create')setTimeout(()=>left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
  };
+ window.radinOpenMobilePanel=which=>panel(which==='objects'?'objects':'props');
  const openDock=which=>{
   closeSheets();if(!dock)return;
   document.body.classList.add('mobile-dock-open');
