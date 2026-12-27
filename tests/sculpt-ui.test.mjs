@@ -44,3 +44,18 @@ test('viewport sculpt shows a surface-aligned brush radius preview and hides it 
  assert.match(app,/canvas\.addEventListener\('pointerleave'/);
  assert.match(app,/worldCenter:hit\.point\.clone\(\),worldNormal/);
 });
+
+test('Blender workspace exposes navigation and a searchable editable modifier stack',()=>{
+ assert.match(app,/aria-label','Blender workspace tools/);
+ for(const id of ['modeling-tools','mesh-edit-mode','modifier-library','sculpt-workspace','uv-editor','material-workspace','rigging-workspace'])assert.match(app,new RegExp('id=[\'"]'+id+'[\'"]'));
+ assert.match(app,/Search modifier library/);
+ assert.match(app,/modifierSearch\.oninput/);
+ assert.match(app,/NON-DESTRUCTIVE MODIFIER STACK/);
+ assert.match(app,/Enable modifier/);
+ assert.match(app,/mod\.enabled=enabled\.checked/);
+ assert.match(app,/Strength · /);
+ assert.match(app,/Duplicate modifier/);
+ assert.match(app,/Move modifier up/);
+ assert.match(app,/Copies/);
+ assert.match(app,/Spacing/);
+});
