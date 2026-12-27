@@ -27118,7 +27118,7 @@ function renderCompositorGraph() {
   host.append(output);
   const select = document.querySelector("#compositorAddNode");
   if (select) {
-    for (const option of select.options) option.disabled = compositorGraph.some((node) => node.type === option.value);
+    for (const option of select.options) option.disabled = compositorGraph.some((node) => node && node.type === option.value);
   }
 }
 function addCompositorNode(type) {
@@ -30800,7 +30800,7 @@ function validateScene() {
       if (p.range !== void 0 && Number(p.range) < 0) errors.push(label + ": light range cannot be negative");
       if (p.angle !== void 0 && (Number(p.angle) < 0 || Number(p.angle) > 180)) errors.push(label + ": light angle must be between 0 and 180");
     }
-    if (o.className === "ParticleEmitter" && !safeGraphNodes(o.properties?.graph).some((n) => n.type === "ColorOverLife" || n.type === "SizeOverLife")) {
+    if (o.className === "ParticleEmitter" && !safeGraphNodes(o.properties?.graph).some((n) => n && n.type === "ColorOverLife" || n.type === "SizeOverLife")) {
     }
   }
   return { valid: errors.length === 0, errors, warnings, objects: objects.length, exportable: objects.filter((o) => ["Part", "MeshPart", "SpecialMesh", "ParticleEmitter", "Attachment", "Beam", "Trail", "PointLight", "SpotLight", "SurfaceLight"].includes(o.className)).length };
@@ -33242,7 +33242,7 @@ function loop(now2) {
   try {
     if (!viewportContextLost) {
       if (postProcessingEnabled) {
-        const bloomNode = compositorGraph.some((node) => node.type === "BloomComposite" && node.enabled !== false);
+        const bloomNode = compositorGraph.some((node) => node && node.type === "BloomComposite" && node.enabled !== false);
         if (bloomNode) {
           camera.layers.set(1);
           try {
