@@ -78,7 +78,7 @@ const sample=JSON.parse((await call('tools/call',{name:'sfx_add_layer',arguments
 assert.equal(sample.layer.sample_pcm16,'AQIDBA==');
 const sampleRoundTrip=JSON.parse((await call('tools/call',{name:'sfx_get',arguments:{id}})).content[0].text);
 assert.ok(sampleRoundTrip.properties.sfx.layers.some(l=>l.sample_pcm16==='AQIDBA=='&&l.sample_name==='tiny.wav'),'MCP preserves imported sample bytes and source name');
-const attached=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:'part-1',volume:.7,spatial:true,loop:true,min_distance:3,max_distance:90,rolloff:1.4}})).content[0].text);assert.equal(attached.attached,true);assert.equal(attached.emitter.spatial,true);assert.equal(attached.emitter.loop,true);
+const attachedPart=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:'part-1',volume:.7,spatial:true,loop:true,min_distance:3,max_distance:90,rolloff:1.4}})).content[0].text);assert.equal(attachedPart.attachedPart,true);assert.equal(attachedPart.emitter.spatial,true);assert.equal(attachedPart.emitter.loop,true);
 const attachments=JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:'part-1'}})).content[0].text);assert.equal(attachments.length,1);assert.equal(attachments[0].sfx_id,id);
 const blenderSetup=JSON.parse((await call('tools/call',{name:'sfx_export_blender_setup',arguments:{wav_directory:'//audio/'}})).content[0].text);
 assert.equal(blenderSetup.attachment_count,1);
