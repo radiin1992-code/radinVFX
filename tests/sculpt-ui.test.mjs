@@ -31,3 +31,5 @@ test('touch strokes update live mesh, use one undo snapshot and persist on compl
  assert.match(app,/persistLocalProject\(\)/);
  assert.match(app,/canvas\.addEventListener\('pointercancel'/);
 });
+
+test('viewport sculpt exposes persistent X/Y/Z mirror symmetry controls',()=>{assert.match(app,/Sculpt symmetry · object origin/);assert.match(app,/Mirror sculpt '\+axis\.toUpperCase\(\)/);assert.match(app,/viewportSculptSymmetry/);assert.match(app,/symmetry,seed:stroke\.seed/)});
