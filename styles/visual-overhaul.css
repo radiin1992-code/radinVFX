@@ -909,19 +909,19 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
     width:calc(100% - 92px) !important;
     max-width:calc(100% - 92px) !important;
     transform:translateX(-50%) !important;
-    justify-content:space-between !important;
+    display:flex !important;
+    flex-flow:row wrap !important;
+    justify-content:center !important;
+    align-content:center !important;
     align-items:center !important;
     gap:6px !important;
+    height:auto !important;
+    max-height:104px !important;
     padding:5px 8px !important;
-    overflow-x:auto !important;
-    overflow-y:hidden !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
   }
-  .view .toolbar #blenderLabBtn { margin-left:auto !important; }
-  .view .toolbar #focusSelection { margin-left:auto !important; }
-  .view .toolbar #grid { margin-left:auto !important; }
-  .view .toolbar #triangleToggle { margin-left:auto !important; }
-  .view .toolbar #reset { margin-left:auto !important; }
-  .view .rv-viewport-rail,
+  .view .toolbar button { flex:0 0 auto !important; }
   #rvViewportRail { left:auto !important; right:8px !important; }
 }
 @media (max-width:960px) and (orientation:portrait) {
@@ -931,7 +931,14 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
     width:calc(100% - 14px) !important;
     max-width:calc(100% - 14px) !important;
     transform:translateX(-50%) !important;
+    display:flex !important;
+    flex-flow:row wrap !important;
     justify-content:center !important;
+    align-content:center !important;
     gap:5px !important;
+    height:auto !important;
+    max-height:94px !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
   }
 }
