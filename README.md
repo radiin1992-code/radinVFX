@@ -170,3 +170,8 @@ Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQ
 ## Release verification
 
 The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+
+
+### Direct viewport sculpting
+
+The Blender workspace includes an optional touch-first viewport sculpt mode for editable `SpecialMesh` and `MeshPart` objects. Enable **Direct viewport sculpting**, choose Inflate, Smooth, Flatten, Noise, Grab, Pinch, or Twist, then drag directly across the selected surface. The brush raycasts against the visible mesh, converts hit points and normals into mesh-local coordinates, applies a radial smooth falloff, updates the live geometry, and records one undo snapshot per drag. Sculpted vertex data is persisted with the project. The pure sculpt engine is covered by `tests/sculpt-engine.test.mjs`.
