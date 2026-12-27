@@ -231,3 +231,13 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - Move translates both edge endpoints together; Collapse merges the endpoints through the existing validated vertex-weld operation.
 - Added regression tests for unique edge listing, midpoint creation, incident-face subdivision, endpoint movement, collapse, invalid edge indices, and browser/typed engine parity.
 - Edge selection is currently index-based; a projected viewport edge-picking/highlight overlay remains future work.
+
+
+### Android orientation and touch-panel reliability
+- Mobile navigation now enters a 1.25-second quiet period after orientation changes; pointer and click events during the viewport transition are ignored to prevent Android WebView ghost taps from activating Create or another workspace.
+- Rotation settling closes panels/docks repeatedly across animation frames and delayed viewport resize events, then releases the rotation lock.
+- The mobile dock is made inert while closed and explicitly re-enabled when opened.
+- Panel and dock close controls close on pointerdown as well as click, improving reliability on touch WebViews.
+- The New Project dialog now has a dedicated accessible × close button and Escape-key handling in addition to Cancel and backdrop dismissal.
+- Added CI regression tests for rotation suppression, panel/dock close behavior, dialog close accessibility, and rotation-lock hit testing.
+- Physical Android device rotation testing is still required; CI verifies source contracts and generated standalone HTML, not OEM-specific touch behavior.
