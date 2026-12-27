@@ -22,7 +22,7 @@ vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'})
 const BrowserMesh=browserSandbox.window.RadinMesh;
 const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
-assert.deepEqual(browserTriangle.indices.slice(3),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
+assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
 for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
 const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
