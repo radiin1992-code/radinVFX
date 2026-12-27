@@ -24313,10 +24313,10 @@ function buildPortableGltf(objects2, { sceneName = "radinVFX Scene", meshResolve
     accessors.push(a);
     return index;
   };
-  const matFor = (o) => {
-    const p = o.properties || {}, localTexture = typeof p.textureData === "string" && p.textureData.startsWith("data:image/") ? p.textureData : typeof p.baseColorTexture === "string" && p.baseColorTexture.startsWith("data:image/") ? p.baseColorTexture : null, key2 = [o.color || "#9b83e8", finite(o.transparency, 0), p.material || "", localTexture || ""].join("|");
+  const matFor = (o, useVertexColors = false) => {
+    const p = o.properties || {}, localTexture = typeof p.textureData === "string" && p.textureData.startsWith("data:image/") ? p.textureData : typeof p.baseColorTexture === "string" && p.baseColorTexture.startsWith("data:image/") ? p.baseColorTexture : null, key2 = [o.color || "#9b83e8", finite(o.transparency, 0), p.material || "", localTexture || "", useVertexColors ? "vertex-colors" : "object-color"].join("|");
     if (materialMap.has(key2)) return materialMap.get(key2);
-    const alpha = 1 - Math.max(0, Math.min(1, finite(o.transparency, 0))), m = { name: String(p.material || "Material_" + (materials.length + 1)), pbrMetallicRoughness: { baseColorFactor: [...hexColor(o.color), alpha], metallicFactor: finite(p.metalness, 0), roughnessFactor: Math.max(0.04, Math.min(1, finite(p.roughness, 0.72))) }, doubleSided: p.doubleSided === true };
+    const alpha = 1 - Math.max(0, Math.min(1, finite(o.transparency, 0))), m = { name: String(p.material || "Material_" + (materials.length + 1)), pbrMetallicRoughness: { baseColorFactor: useVertexColors ? [1, 1, 1, alpha] : [...hexColor(o.color), alpha], metallicFactor: finite(p.metalness, 0), roughnessFactor: Math.max(0.04, Math.min(1, finite(p.roughness, 0.72))) }, doubleSided: p.doubleSided === true };
     if (localTexture) {
       const image = images.length;
       images.push({ uri: localTexture });
@@ -24346,9 +24346,26 @@ function buildPortableGltf(objects2, { sceneName = "radinVFX Scene", meshResolve
     }
     const node = { name, translation: (o.position || [0, 0, 0]).map((v) => finite(v)), rotation: quatFromEuler(o.rotation || [0, 0, 0]), scale: (o.size || [1, 1, 1]).map((v, i) => finite(v, 1) * (cls === "SpecialMesh" && Array.isArray(p.scale) ? finite(p.scale[i], 1) : 1)), extras: { sourceId: o.id || null, className: cls, properties: p, transparency: finite(o.transparency, 0), color: o.color || "#9b83e8" } };
     if (mesh) {
-      const vc = validate(mesh, name), n = normals(mesh), uv = Array.isArray(mesh.uvs) && mesh.uvs.length === vc * 2 ? mesh.uvs : null;
-      const pos = mesh.positions.map(Number), ix = mesh.indices;
-      const pView = pushBytes(new Float32Array(pos)), nView = pushBytes(new Float32Array(n)), pMin = [Infinity, Infinity, Infinity], pMax = [-Infinity, -Infinity, -Infinity];
+      const sourceVertexCount = validate(mesh, name), sourceNormals = normals(mesh), sourceUv = Array.isArray(mesh.uvs) && mesh.uvs.length === sourceVertexCount * 2 ? mesh.uvs : null, sourcePositions = mesh.positions.map(Number), sourceIndices = mesh.indices, hasFaceColors = Array.isArray(mesh.faceColors) && mesh.faceColors.length === sourceIndices.length / 3;
+      let pos = sourcePositions, n = sourceNormals, uv = sourceUv, ix = sourceIndices, colorData = null;
+      if (hasFaceColors) {
+        pos = [];
+        n = [];
+        uv = sourceUv ? [] : null;
+        colorData = [];
+        for (let face = 0; face < sourceIndices.length / 3; face++) {
+          const color2 = hexColor(mesh.faceColors[face] || "#ffffff");
+          for (let corner = 0; corner < 3; corner++) {
+            const vertex2 = sourceIndices[face * 3 + corner], offset = vertex2 * 3;
+            pos.push(sourcePositions[offset], sourcePositions[offset + 1], sourcePositions[offset + 2]);
+            n.push(sourceNormals[offset], sourceNormals[offset + 1], sourceNormals[offset + 2]);
+            if (uv) uv.push(sourceUv[vertex2 * 2], sourceUv[vertex2 * 2 + 1]);
+            colorData.push(...color2);
+          }
+        }
+        ix = Array.from({ length: sourceIndices.length }, (_, index) => index);
+      }
+      const vc = pos.length / 3, pView = pushBytes(new Float32Array(pos)), nView = pushBytes(new Float32Array(n)), pMin = [Infinity, Infinity, Infinity], pMax = [-Infinity, -Infinity, -Infinity];
       for (let vi = 0; vi < pos.length; vi += 3) for (let k = 0; k < 3; k++) {
         pMin[k] = Math.min(pMin[k], pos[vi + k]);
         pMax[k] = Math.max(pMax[k], pos[vi + k]);
@@ -24357,6 +24374,10 @@ function buildPortableGltf(objects2, { sceneName = "radinVFX Scene", meshResolve
       if (uv) {
         const uvView = pushBytes(new Float32Array(uv));
         attributes.TEXCOORD_0 = accessor(uvView, 5126, vc, "VEC2");
+      }
+      if (colorData) {
+        const colorView = pushBytes(new Float32Array(colorData));
+        attributes.COLOR_0 = accessor(colorView, 5126, vc, "VEC3");
       }
       const maxIndex = Math.max(...ix);
       let indexView, indexType;
@@ -24369,9 +24390,9 @@ function buildPortableGltf(objects2, { sceneName = "radinVFX Scene", meshResolve
       }
       const indexAccessor = accessor(indexView, indexType, ix.length, "SCALAR");
       const meshIndex = meshes.length;
-      meshes.push({ name, primitives: [{ attributes, indices: indexAccessor, material: matFor(o), mode: 4 }] });
+      meshes.push({ name, primitives: [{ attributes, indices: indexAccessor, material: matFor(o, !!colorData), mode: 4 }] });
       node.mesh = meshIndex;
-      node.extras.meshStats = { vertices: vc, triangles: ix.length / 3, hasUV: !!uv };
+      node.extras.meshStats = { vertices: vc, triangles: ix.length / 3, hasUV: !!uv, hasVertexColors: !!colorData };
     }
     const ni = nodes.length;
     nodes.push(node);
