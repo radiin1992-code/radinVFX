@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {autoWeights,normalizeWeights,skinPositions,solveTwoBoneIK,validateRig,paintWeights} from '../src/rigging-engine.js';
+import {autoWeights,normalizeWeights,skinPositions,solveTwoBoneIK,validateRig,paintWeights,interpolateRigPose} from '../src/rigging-engine.js';
 const bones=[{id:'root',name:'Root',parent:null,position:[0,0,0],rotation:[0,0,0,1]},{id:'child',name:'Child',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}];
 test('auto weights produce normalized four-influence skin weights',()=>{const weights=autoWeights([0,0,0,0,1,0],bones);assert.equal(weights.length,2);for(const row of weights)assert.ok(Math.abs(row.reduce((s,w)=>s+w.weight,0)-1)<1e-9);assert.ok(rowCount(weights)<=4)});
 function rowCount(w){return Math.max(...w.map(x=>x.length))}
@@ -31,7 +31,6 @@ test('weight paint rejects unknown bones, invalid radii and incomplete smoothing
 });
 
 test('rig animation interpolates shortest-path bone rotations and translations',()=>{
- const {interpolateRigPose}=await import('../src/rigging-engine.js');
  const half=interpolateRigPose({arm:{rotation:[0,0,0,1],translation:[0,0,0]}},{arm:{rotation:[0,0,1,0],translation:[2,4,6]}},.5);
  assert.ok(Math.abs(half.arm.rotation[2]-Math.SQRT1_2)<1e-6);
  assert.ok(Math.abs(half.arm.rotation[3]-Math.SQRT1_2)<1e-6);
