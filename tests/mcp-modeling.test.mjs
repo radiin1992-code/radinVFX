@@ -74,6 +74,20 @@ const materialResult=await tool('modeling_set_material',{id:'mesh-1',material:'S
 current=JSON.parse(sceneJson)[0].properties;
 assert.equal(current.materialPreset,'Standard');assert.equal(current.clearcoat,.65);assert.equal(current.transmission,.3);assert.equal(current.ior,1.52);assert.equal(current.sheen,.4);assert.equal(current.sheenColor,'#aabbcc');assert.equal(current.flatShading,true);
 
+sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'rig-1',name:'RigMesh',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(mesh)}}]);
+const bones=[{id:'root',name:'Root',position:[0,0,0],rotation:[0,0,0,1]},{id:'child',name:'Child',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}];
+const rigCreated=await tool('modeling_rig_create',{id:'rig-1',bones});
+assert.equal(rigCreated.valid,true);assert.equal(rigCreated.bones,2);assert.equal(rigCreated.weightedVertices,4);
+const rigWeights=[[{boneId:'root',weight:1}],[{boneId:'child',weight:1}],[{boneId:'child',weight:1}],[{boneId:'root',weight:1}]];
+const rigSet=await tool('modeling_rig_set_weights',{id:'rig-1',weights:rigWeights});
+assert.equal(rigSet.vertices,4);
+const rigSkin=await tool('modeling_rig_skin',{id:'rig-1',pose:{child:{rotation:[0,0,Math.sin(Math.PI/4),Math.cos(Math.PI/4)]}}});
+assert.equal(rigSkin.skinned,true);assert.equal(rigSkin.vertices,4);
+const rigGet=await tool('modeling_rig_get',{id:'rig-1'});
+assert.equal(rigGet.rig.bones.length,2);assert.ok(rigGet.pose.child);
+const ik=await tool('modeling_rig_ik_solve',{root:[0,0,0],target:[1,1,0],upperLength:1,lowerLength:1,pole:[0,0,1]});
+assert.equal(ik.reachable,true);assert.ok(Math.abs(Math.hypot(...ik.joint)-1)<1e-6);
+assert.ok(listed.tools.some(x=>x.name==='modeling_rig_skin'),'skeletal skinning is exposed over MCP');
 const invalid=await onRequest({request:new Request(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'modeling_mesh_edit_edge',arguments:{id:'mesh-1',vertex_a:0,vertex_b:99,operation:'split'}}})}),env});
 const invalidBody=await invalid.json();
 assert.ok(invalidBody.result?.isError||invalidBody.error,'invalid edge selection is reported instead of mutating the mesh');
