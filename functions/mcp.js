@@ -242,14 +242,14 @@ export async function onRequest({request,env}){
 
     else if(p.name==='animation_validate'){const c=findClip(clips,a.clip_id),row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let scene=[];try{scene=JSON.parse(row?.scene_json||'[]')}catch{}out=validateClip(c,scene);changed=false;}
     else if(p.name==='animation_sample'){const c=findClip(clips,a.clip_id);out=sampleClip(c,a.time);changed=false;}
-    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop},'workspace',playback.speed)};}
+    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop},'workspace',playback.speed),warnings:validateClip(c,sceneObjects).warnings};}
     else if(p.name==='animation_pause'){if(!playback.clip_id)throw Error('No active clip');playback.playing=false;playback.paused=true;playback.paused_at=now();out=playback;}
     else if(p.name==='animation_resume'){if(!playback.clip_id)throw Error('No active clip');playback.playing=true;playback.paused=false;playback.resumed_at=now();out=playback;}
     else if(p.name==='animation_seek'){if(!playback.clip_id)throw Error('No active clip');const c=findClip(clips,playback.clip_id);playback.time=clamp(a.time,0,c.duration);playback.seeked_at=now();out={playback,sample:sampleClip(c,playback.time)};}
     else if(p.name==='animation_set_speed'){if(!playback.clip_id)throw Error('No active clip');playback.speed=clamp(a.speed,.05,8);playback.speed_changed_at=now();out=playback;}
     else if(p.name==='animation_stop'){playback={playing:false,stopped_at:now()};out=playback;}
     else if(p.name==='animation_bake_samples'){const c=findClip(clips,a.clip_id),fps=clamp(Math.floor(a.fps||c.fps||30),1,120),steps=Math.min(10000,Math.ceil(c.duration*fps));for(const tr of c.tracks||[]){const baked=[];for(let frame=0;frame<=steps;frame++){const time=Math.min(c.duration,frame/fps),sample=sampleClip({...c,tracks:[tr]},time).values[0];if(sample)baked.push({id:uid(),time,value:sample.value,easing:'linear'})}tr.keyframes=baked;tr.interpolation='linear'}c.fps=fps;out={clip_id:c.id,fps,frames:steps+1,tracks:c.tracks.length,keyframes:c.tracks.reduce((n,t)=>n+t.keyframes.length,0)};}
-    else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace',1)};changed=false;}
+    else if(p.name==='animation_export_luau'){const c=findClip(clips,a.clip_id);out={filename:(c.name||'animation').replace(/[^a-z0-9_-]/gi,'_')+'.server.lua',luau:makeLuau(c,a.model_path||'workspace',1),warnings:validateClip(c,sceneObjects).warnings};changed=false;}
     else throw Error('Unknown animation tool');
     if(changed)await saveAnimations(db,tid,clips,playback);
    }else{
