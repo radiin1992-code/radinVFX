@@ -39,3 +39,5 @@ const detuneBase=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createS
 const detuneUp=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune up',{frequency:440,pitchEnd:440,detune:1200,gain:.5,duration:.2,attack:.001,release:.02})]}));
 assert.ok(detuneUp.left.some((sample,i)=>Math.abs(sample-detuneBase.left[i])>.0001),'detune changes oscillator pitch by cents');
 const spatialOff=normalizeSfxProject({...p,spatialEnabled:false});assert.equal(spatialOff.spatialEnabled,false,'2D stereo preview option is preserved');
+
+const partial=renderSfx({...p,duration:.2},{maxSeconds:.1});assert.equal(partial.duration,.1,'partial WAV render returns the requested first section');assert.equal(partial.frames,2205);
