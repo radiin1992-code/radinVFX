@@ -4734,9 +4734,9 @@ var Box3 = class {
   clone() {
     return new this.constructor().copy(this);
   }
-  copy(box) {
-    this.min.copy(box.min);
-    this.max.copy(box.max);
+  copy(box2) {
+    this.min.copy(box2.min);
+    this.max.copy(box2.max);
     return this;
   }
   makeEmpty() {
@@ -4808,8 +4808,8 @@ var Box3 = class {
   containsPoint(point) {
     return point.x < this.min.x || point.x > this.max.x || point.y < this.min.y || point.y > this.max.y || point.z < this.min.z || point.z > this.max.z ? false : true;
   }
-  containsBox(box) {
-    return this.min.x <= box.min.x && box.max.x <= this.max.x && this.min.y <= box.min.y && box.max.y <= this.max.y && this.min.z <= box.min.z && box.max.z <= this.max.z;
+  containsBox(box2) {
+    return this.min.x <= box2.min.x && box2.max.x <= this.max.x && this.min.y <= box2.min.y && box2.max.y <= this.max.y && this.min.z <= box2.min.z && box2.max.z <= this.max.z;
   }
   getParameter(point, target) {
     return target.set(
@@ -4818,8 +4818,8 @@ var Box3 = class {
       (point.z - this.min.z) / (this.max.z - this.min.z)
     );
   }
-  intersectsBox(box) {
-    return box.max.x < this.min.x || box.min.x > this.max.x || box.max.y < this.min.y || box.min.y > this.max.y || box.max.z < this.min.z || box.min.z > this.max.z ? false : true;
+  intersectsBox(box2) {
+    return box2.max.x < this.min.x || box2.min.x > this.max.x || box2.max.y < this.min.y || box2.min.y > this.max.y || box2.max.z < this.min.z || box2.min.z > this.max.z ? false : true;
   }
   intersectsSphere(sphere) {
     this.clampPoint(sphere.center, _vector$b);
@@ -4917,15 +4917,15 @@ var Box3 = class {
     }
     return target;
   }
-  intersect(box) {
-    this.min.max(box.min);
-    this.max.min(box.max);
+  intersect(box2) {
+    this.min.max(box2.min);
+    this.max.min(box2.max);
     if (this.isEmpty()) this.makeEmpty();
     return this;
   }
-  union(box) {
-    this.min.min(box.min);
-    this.max.max(box.max);
+  union(box2) {
+    this.min.min(box2.min);
+    this.max.max(box2.max);
     return this;
   }
   applyMatrix4(matrix) {
@@ -4946,8 +4946,8 @@ var Box3 = class {
     this.max.add(offset);
     return this;
   }
-  equals(box) {
-    return box.min.equals(this.min) && box.max.equals(this.max);
+  equals(box2) {
+    return box2.min.equals(this.min) && box2.max.equals(this.max);
   }
 };
 var _points = [
@@ -5036,8 +5036,8 @@ var Sphere = class {
     const radiusSum = this.radius + sphere.radius;
     return sphere.center.distanceToSquared(this.center) <= radiusSum * radiusSum;
   }
-  intersectsBox(box) {
-    return box.intersectsSphere(this);
+  intersectsBox(box2) {
+    return box2.intersectsSphere(this);
   }
   intersectsPlane(plane) {
     return Math.abs(plane.distanceToPoint(this.center)) <= this.radius;
@@ -5266,33 +5266,33 @@ var Ray = class {
     }
     return false;
   }
-  intersectBox(box, target) {
+  intersectBox(box2, target) {
     let tmin, tmax, tymin, tymax, tzmin, tzmax;
     const invdirx = 1 / this.direction.x, invdiry = 1 / this.direction.y, invdirz = 1 / this.direction.z;
     const origin = this.origin;
     if (invdirx >= 0) {
-      tmin = (box.min.x - origin.x) * invdirx;
-      tmax = (box.max.x - origin.x) * invdirx;
+      tmin = (box2.min.x - origin.x) * invdirx;
+      tmax = (box2.max.x - origin.x) * invdirx;
     } else {
-      tmin = (box.max.x - origin.x) * invdirx;
-      tmax = (box.min.x - origin.x) * invdirx;
+      tmin = (box2.max.x - origin.x) * invdirx;
+      tmax = (box2.min.x - origin.x) * invdirx;
     }
     if (invdiry >= 0) {
-      tymin = (box.min.y - origin.y) * invdiry;
-      tymax = (box.max.y - origin.y) * invdiry;
+      tymin = (box2.min.y - origin.y) * invdiry;
+      tymax = (box2.max.y - origin.y) * invdiry;
     } else {
-      tymin = (box.max.y - origin.y) * invdiry;
-      tymax = (box.min.y - origin.y) * invdiry;
+      tymin = (box2.max.y - origin.y) * invdiry;
+      tymax = (box2.min.y - origin.y) * invdiry;
     }
     if (tmin > tymax || tymin > tmax) return null;
     if (tymin > tmin || isNaN(tmin)) tmin = tymin;
     if (tymax < tmax || isNaN(tmax)) tmax = tymax;
     if (invdirz >= 0) {
-      tzmin = (box.min.z - origin.z) * invdirz;
-      tzmax = (box.max.z - origin.z) * invdirz;
+      tzmin = (box2.min.z - origin.z) * invdirz;
+      tzmax = (box2.max.z - origin.z) * invdirz;
     } else {
-      tzmin = (box.max.z - origin.z) * invdirz;
-      tzmax = (box.min.z - origin.z) * invdirz;
+      tzmin = (box2.max.z - origin.z) * invdirz;
+      tzmax = (box2.min.z - origin.z) * invdirz;
     }
     if (tmin > tzmax || tzmin > tmax) return null;
     if (tzmin > tmin || tmin !== tmin) tmin = tzmin;
@@ -5300,8 +5300,8 @@ var Ray = class {
     if (tmax < 0) return null;
     return this.at(tmin >= 0 ? tmin : tmax, target);
   }
-  intersectsBox(box) {
-    return this.intersectBox(box, _vector$a) !== null;
+  intersectsBox(box2) {
+    return this.intersectBox(box2, _vector$a) !== null;
   }
   intersectTriangle(a, b, c, backfaceCulling, target) {
     _edge1.subVectors(b, a);
@@ -7009,8 +7009,8 @@ var Triangle = class _Triangle {
   isFrontFacing(direction) {
     return _Triangle.isFrontFacing(this.a, this.b, this.c, direction);
   }
-  intersectsBox(box) {
-    return box.intersectsTriangle(this);
+  intersectsBox(box2) {
+    return box2.intersectsTriangle(this);
   }
   closestPointToPoint(p, target) {
     const a = this.a, b = this.b, c = this.c;
@@ -9661,8 +9661,8 @@ var Plane = class {
     const endSign = this.distanceToPoint(line.end);
     return startSign < 0 && endSign > 0 || endSign < 0 && startSign > 0;
   }
-  intersectsBox(box) {
-    return box.intersectsPlane(this);
+  intersectsBox(box2) {
+    return box2.intersectsPlane(this);
   }
   intersectsSphere(sphere) {
     return sphere.intersectsPlane(this);
@@ -9761,13 +9761,13 @@ var Frustum = class {
     }
     return true;
   }
-  intersectsBox(box) {
+  intersectsBox(box2) {
     const planes = this.planes;
     for (let i = 0; i < 6; i++) {
       const plane = planes[i];
-      _vector$7.x = plane.normal.x > 0 ? box.max.x : box.min.x;
-      _vector$7.y = plane.normal.y > 0 ? box.max.y : box.min.y;
-      _vector$7.z = plane.normal.z > 0 ? box.max.z : box.min.z;
+      _vector$7.x = plane.normal.x > 0 ? box2.max.x : box2.min.x;
+      _vector$7.y = plane.normal.y > 0 ? box2.max.y : box2.min.y;
+      _vector$7.z = plane.normal.z > 0 ? box2.max.z : box2.min.z;
       if (plane.distanceToPoint(_vector$7) < 0) {
         return false;
       }
@@ -14658,7 +14658,7 @@ function WebGLRenderList() {
     if (transmissive.length > 1) transmissive.sort(customTransparentSort || reversePainterSortStable);
     if (transparent.length > 1) transparent.sort(customTransparentSort || reversePainterSortStable);
   }
-  function finish() {
+  function finish2() {
     for (let i = renderItemsIndex, il = renderItems.length; i < il; i++) {
       const renderItem = renderItems[i];
       if (renderItem.id === null) break;
@@ -14676,7 +14676,7 @@ function WebGLRenderList() {
     init,
     push,
     unshift,
-    finish,
+    finish: finish2,
     sort
   };
 }
@@ -23975,6 +23975,262 @@ function createStoredZip(inputFiles) {
   return output;
 }
 
+// mcp/mesh-generator.js
+var TAU = Math.PI * 2;
+var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
+function finish(positions, indices, uvs = []) {
+  return { positions, indices, uvs, vertexCount: positions.length / 3, triangleCount: indices.length / 3 };
+}
+function box() {
+  return finish([-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5], [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
+}
+function uvSphere(d) {
+  const p = [], i = [], uv = [], seg = d * 2;
+  for (let y = 0; y <= d; y++) {
+    const v = y / d;
+    for (let x = 0; x <= seg; x++) {
+      const u = x / seg, a = u * TAU, b = v * Math.PI;
+      p.push(Math.sin(b) * Math.cos(a), Math.cos(b), Math.sin(b) * Math.sin(a));
+      uv.push(u, 1 - v);
+    }
+  }
+  const row = seg + 1;
+  for (let y = 0; y < d; y++) for (let x = 0; x < seg; x++) {
+    const a = y * row + x, b = a + row;
+    i.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  return finish(p, i, uv);
+}
+function lathe(profile, seg) {
+  const p = [], i = [], uv = [];
+  for (let y = 0; y < profile.length; y++) for (let x = 0; x <= seg; x++) {
+    const u = x / seg, a = u * TAU, r = profile[y][0];
+    p.push(Math.cos(a) * r, profile[y][1], Math.sin(a) * r);
+    uv.push(u, y / (profile.length - 1));
+  }
+  const row = seg + 1;
+  for (let y = 0; y < profile.length - 1; y++) for (let x = 0; x < seg; x++) {
+    const a = y * row + x, b = a + row;
+    i.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  return finish(p, i, uv);
+}
+function torus(d, minor = 0.25) {
+  const p = [], i = [], uv = [], row = d + 1;
+  for (let x = 0; x <= d; x++) for (let y = 0; y <= d; y++) {
+    const u = x / d, v = y / d, a = u * TAU, b = v * TAU, r = 1 + minor * Math.cos(b);
+    p.push(r * Math.cos(a), minor * Math.sin(b), r * Math.sin(a));
+    uv.push(u, v);
+  }
+  for (let x = 0; x < d; x++) for (let y = 0; y < d; y++) {
+    const a = x * row + y, b = a + row;
+    i.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  return finish(p, i, uv);
+}
+function prism(sides, d) {
+  const p = [], i = [], uv = [], h = d / 2;
+  for (let y = 0; y < 2; y++) for (let k = 0; k < sides; k++) {
+    const a = k / sides * TAU;
+    p.push(Math.cos(a) * 0.5, y - 0.5, Math.sin(a) * 0.5);
+    uv.push(k / sides, y);
+  }
+  for (let k = 0; k < sides; k++) {
+    const n = (k + 1) % sides;
+    i.push(k, n, sides + k, n, sides + n, sides + k);
+  }
+  const top = p.length / 3;
+  p.push(0, 0.5, 0);
+  uv.push(0.5, 0.5);
+  const bot = p.length / 3;
+  p.push(0, -0.5, 0);
+  uv.push(0.5, 0.5);
+  for (let k = 0; k < sides; k++) {
+    const n = (k + 1) % sides;
+    i.push(top, sides + k, sides + n, bot, n, k);
+  }
+  return finish(p, i, uv);
+}
+function gear(d, teeth = 12) {
+  const profile = [];
+  for (let k = 0; k < teeth * 4; k++) {
+    const a = k / (teeth * 4) * TAU, r = k % 4 < 2 ? 1 : 0.78;
+    profile.push([r, 0.5 * Math.cos(a)]);
+  }
+  return lathe(profile, d * 2);
+}
+function blockifyMeshData(mesh, resolution = 16) {
+  if (mesh?.blockified === true) return mesh;
+  const src = mesh?.positions || [], idx = mesh?.indices || [];
+  if (src.length < 9 || idx.length < 3 || src.length % 3 || idx.length % 3) throw new Error("Cannot blockify invalid mesh geometry");
+  const min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < src.length; i += 3) for (let k = 0; k < 3; k++) {
+    const v = Number(src[i + k]);
+    if (!Number.isFinite(v)) throw new Error("Mesh contains non-finite vertices");
+    min[k] = Math.min(min[k], v);
+    max[k] = Math.max(max[k], v);
+  }
+  const span = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 1e-5), res = clamp4(Math.round(Number(resolution) || 16), 8, 24), pitch = span / res, cells = /* @__PURE__ */ new Set(), key2 = (x, y, z) => x + "," + y + "," + z;
+  const cellOf = (v, k) => clamp4(Math.floor((v - min[k]) / pitch), 0, res - 1);
+  for (let t = 0; t < idx.length; t += 3) {
+    const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    if (a < 0 || b < 0 || c < 0 || a + 2 >= src.length || b + 2 >= src.length || c + 2 >= src.length) continue;
+    const A = [src[a], src[a + 1], src[a + 2]], B = [src[b], src[b + 1], src[b + 2]], C = [src[c], src[c + 1], src[c + 2]];
+    const edge = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]), steps = clamp4(Math.ceil(Math.max(edge(A, B), edge(B, C), edge(C, A)) / pitch * 1.8), 1, 36);
+    for (let i = 0; i <= steps && cells.size < 14e3; i++) for (let j = 0; j <= steps - i && cells.size < 14e3; j++) {
+      const u = i / steps, v = j / steps, w = 1 - u - v, x = A[0] * w + B[0] * u + C[0] * v, y = A[1] * w + B[1] * u + C[1] * v, z = A[2] * w + B[2] * u + C[2] * v;
+      cells.add(key2(cellOf(x, 0), cellOf(y, 1), cellOf(z, 2)));
+    }
+    if (cells.size >= 14e3) break;
+  }
+  if (!cells.size) cells.add(key2(Math.floor(res / 2), Math.floor(res / 2), Math.floor(res / 2)));
+  const positions = [], indices = [], uvs = [];
+  const face = (q) => {
+    const base = positions.length / 3;
+    for (const p of q) positions.push(...p);
+    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
+  const has = (x, y, z) => cells.has(key2(x, y, z)), dirs = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+  let studs = 0;
+  for (const entry of cells) {
+    const [ix, iy, iz] = entry.split(",").map(Number), x0 = min[0] + ix * pitch, x1 = x0 + pitch, y0 = min[1] + iy * pitch, y1 = y0 + pitch, z0 = min[2] + iz * pitch, z1 = z0 + pitch;
+    const faces = [
+      [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]],
+      [[x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [x0, y0, z0]],
+      [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]],
+      [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]],
+      [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]],
+      [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]
+    ];
+    for (let f = 0; f < 6; f++) {
+      const d = dirs[f];
+      if (!has(ix + d[0], iy + d[1], iz + d[2])) face(faces[f]);
+    }
+    if (!has(ix, iy + 1, iz)) {
+      const w = pitch * 0.44, h = pitch * 0.18, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, sx0 = cx - w / 2, sx1 = cx + w / 2, sz0 = cz - w / 2, sz1 = cz + w / 2, sy0 = y1, sy1 = y1 + h;
+      face([[sx1, sy0, sz0], [sx1, sy1, sz0], [sx1, sy1, sz1], [sx1, sy0, sz1]]);
+      face([[sx0, sy0, sz1], [sx0, sy1, sz1], [sx0, sy1, sz0], [sx0, sy0, sz0]]);
+      face([[sx0, sy1, sz1], [sx1, sy1, sz1], [sx1, sy1, sz0], [sx0, sy1, sz0]]);
+      face([[sx0, sy0, sz1], [sx1, sy0, sz1], [sx1, sy1, sz1], [sx0, sy1, sz1]]);
+      face([[sx1, sy0, sz0], [sx0, sy0, sz0], [sx0, sy1, sz0], [sx1, sy1, sz0]]);
+      studs++;
+    }
+  }
+  return { ...finish(positions, indices, uvs), blockified: true, blockCount: cells.size, studCount: studs, blockPitch: pitch };
+}
+function createMeshData(type = "Cube", detail = 24) {
+  const d = clamp4(Math.round(Number(detail) || 24), 6, 64), seg = d * 2;
+  let mesh;
+  switch (type) {
+    case "Cube":
+    case "Box":
+    case "Brick":
+      mesh = box();
+      break;
+    case "Sphere":
+    case "UVSphere":
+    case "Icosphere":
+      mesh = uvSphere(d);
+      break;
+    case "Torus":
+      mesh = torus(d, 0.25);
+      break;
+    case "Ring":
+      mesh = torus(d, 0.07);
+      break;
+    case "Cylinder":
+      mesh = lathe([[0.5, -0.5], [0.5, 0.5]], seg);
+      break;
+    case "Cone":
+      mesh = lathe([[0.5, -0.5], [0.5, 0.25], [1e-3, 0.5]], seg);
+      break;
+    case "Capsule": {
+      const q = [];
+      for (let j = 0; j <= d; j++) {
+        const a = j / d * Math.PI, r = 0.5 * Math.sin(a);
+        q.push([r, -0.5 + 0.5 * (1 - Math.cos(a))]);
+      }
+      mesh = lathe(q, seg);
+      break;
+    }
+    case "Pipe":
+      mesh = lathe([[0.5, -0.5], [0.5, 0.5], [0.32, 0.5], [0.32, -0.5], [0.5, -0.5]], seg);
+      break;
+    case "Pyramid":
+      mesh = prism(4, d);
+      break;
+    case "Prism":
+      mesh = prism(6, d);
+      break;
+    case "Octahedron":
+    case "Diamond":
+      mesh = finish([0, 0.5, 0, 0.5, 0, 0, 0, 0, 0.5, -0.5, 0, 0, 0, 0, -0.5, 0, -0.5, 0], [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 5, 2, 1, 5, 3, 2, 5, 4, 3, 5, 1, 4]);
+      break;
+    case "Wedge":
+      mesh = finish([-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, 0.5], [0, 2, 1, 1, 2, 3, 0, 1, 5, 0, 5, 4, 0, 4, 2, 2, 4, 5, 1, 3, 5, 3, 4, 5]);
+      break;
+    case "Gear":
+      mesh = gear(d);
+      break;
+    case "Star": {
+      const prof = [];
+      for (let k = 0; k < 20; k++) {
+        const a = k / 20 * TAU;
+        prof.push([k % 2 ? 0.42 : 1, 0.5 * Math.cos(a)]);
+      }
+      mesh = lathe(prof, seg);
+      break;
+    }
+    case "Helix": {
+      const p = [], i = [], uv = [], steps = d * 3, rad = 8;
+      for (let x = 0; x <= steps; x++) for (let y = 0; y <= rad; y++) {
+        const t = x / steps * TAU * 3, a = y / rad * TAU, cx = 0.42 * Math.cos(t), cz = 0.42 * Math.sin(t);
+        p.push(cx + 0.09 * Math.cos(a) * Math.cos(t), x / steps - 0.5 + 0.09 * Math.sin(a), cz + 0.09 * Math.cos(a) * Math.sin(t));
+        uv.push(x / steps, y / rad);
+      }
+      for (let x = 0; x < steps; x++) for (let y = 0; y < rad; y++) {
+        const a = x * (rad + 1) + y, b = a + rad + 1;
+        i.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      mesh = finish(p, i, uv);
+      break;
+    }
+    case "Plane": {
+      const p = [], i = [], uv = [];
+      for (let z = 0; z <= d; z++) for (let x = 0; x <= d; x++) {
+        p.push(x / d - 0.5, 0, z / d - 0.5);
+        uv.push(x / d, z / d);
+      }
+      for (let z = 0; z < d; z++) for (let x = 0; x < d; x++) {
+        const a = z * (d + 1) + x, b = a + d + 1;
+        i.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      mesh = finish(p, i, uv);
+      break;
+    }
+    case "Heart": {
+      const p = [], i = [];
+      for (let y = 0; y <= d; y++) {
+        const t = y / d * Math.PI;
+        for (let x = 0; x <= seg; x++) {
+          const a = x / seg * TAU, r = 0.32 * (1 - Math.sin(t));
+          p.push(r * Math.cos(a), 0.5 * Math.cos(t), r * Math.sin(a));
+        }
+      }
+      for (let y = 0; y < d; y++) for (let x = 0; x < seg; x++) {
+        const a = y * (seg + 1) + x, b = a + seg + 1;
+        i.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      mesh = finish(p, i);
+      break;
+    }
+    default:
+      throw new Error("Unsupported mesh type: " + type);
+  }
+  return blockifyMeshData(mesh, Math.min(24, Math.max(10, d)));
+}
+
 // src/export/roblox/portable-gltf.js
 var encoder2 = new TextEncoder();
 var finite = (v, f = 0) => Number.isFinite(Number(v)) ? Number(v) : f;
@@ -23984,7 +24240,6 @@ var hexColor = (value) => {
   const n = parseInt(h, 16);
   return Number.isFinite(n) ? [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255] : [0.6, 0.5, 0.9];
 };
-var cube = () => ({ positions: [-0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5, -0.5, -0.5, 0.5, 0.5, -0.5, 0.5, 0.5, 0.5, 0.5, -0.5, 0.5, 0.5], indices: [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7] });
 function normals(mesh) {
   const p = mesh.positions, ix = mesh.indices, n = new Float64Array(p.length);
   for (let i = 0; i < ix.length; i += 3) {
@@ -24068,7 +24323,7 @@ function buildPortableGltf(objects2, { sceneName = "radinVFX Scene", meshResolve
     if (["Part", "MeshPart", "SpecialMesh"].includes(cls)) {
       mesh = p.customMeshData && p.customMeshData.positions && p.customMeshData.indices ? p.customMeshData : o.meshData || null;
       if (!mesh && meshResolver) mesh = meshResolver(o);
-      if (!mesh && cls === "Part") mesh = cube();
+      if (!mesh && cls === "Part") mesh = createMeshData("Cube", 12);
       if (!mesh && cls === "MeshPart" && p.proceduralType) throw Error(name + ": procedural mesh geometry is missing; refusing a visual placeholder");
       if (!mesh && cls === "MeshPart" && p.meshId) throw Error(name + ": source geometry is referenced by a remote MeshId and is not locally available");
       if (!mesh && cls === "SpecialMesh") throw Error(name + ": SpecialMesh has no local mesh geometry; refusing to export a placeholder");
@@ -27332,7 +27587,7 @@ UnrealBloomPass.BlurDirectionX = new Vector2(1, 0);
 UnrealBloomPass.BlurDirectionY = new Vector2(0, 1);
 
 // src/app.js
-var clamp4 = (value, min, max) => Math.min(max, Math.max(min, value));
+var clamp5 = (value, min, max) => Math.min(max, Math.max(min, value));
 var postEnabledInput = document.querySelector("#postEnabled");
 var postStatus = document.querySelector("#postStatus");
 var atmosphereEnabled = false;
@@ -27632,7 +27887,7 @@ function hardenEffectComposer(effectComposer) {
       console.warn("radinVFX skipped an invalid inserted post-processing pass");
       return false;
     }
-    nativeInsertPass(pass, clamp4(Math.trunc(Number(index) || 0), 0, effectComposer.passes.length));
+    nativeInsertPass(pass, clamp5(Math.trunc(Number(index) || 0), 0, effectComposer.passes.length));
     effectComposer.passes = effectComposer.passes.filter(validPass);
     return true;
   };
@@ -28078,12 +28333,12 @@ function rigRobloxAvatarModel(model) {
   }
   const joints = {};
   for (const key2 of partNames) {
-    const box = partBounds[key2];
-    if (box.isEmpty()) continue;
-    const pivotWorld = box.getCenter(new Vector3());
-    if (key2 === "head") pivotWorld.y = box.min.y;
-    else if (key2.endsWith("Shoulder") || key2.endsWith("Hip")) pivotWorld.y = box.max.y;
-    else if (key2.endsWith("Elbow") || key2.endsWith("Knee")) pivotWorld.y = box.max.y;
+    const box2 = partBounds[key2];
+    if (box2.isEmpty()) continue;
+    const pivotWorld = box2.getCenter(new Vector3());
+    if (key2 === "head") pivotWorld.y = box2.min.y;
+    else if (key2.endsWith("Shoulder") || key2.endsWith("Hip")) pivotWorld.y = box2.max.y;
+    else if (key2.endsWith("Elbow") || key2.endsWith("Knee")) pivotWorld.y = box2.max.y;
     const pivot = new Group();
     pivot.name = "R15_" + key2;
     pivot.position.copy(pivotWorld);
@@ -28376,7 +28631,7 @@ function charStop() {
 }
 function charTick(dt) {
   if (!characterClipPlaying || !player) return;
-  const mode = charEl("charLoopMode")?.value || (characterClip.loop ? "loop" : "once"), speed = clamp4(Number(charEl("charSpeed")?.value) || 1, 0.05, 8), duration = Math.max(0.1, Number(characterClip.duration) || 2), step = Math.max(0, dt) * speed;
+  const mode = charEl("charLoopMode")?.value || (characterClip.loop ? "loop" : "once"), speed = clamp5(Number(charEl("charSpeed")?.value) || 1, 0.05, 8), duration = Math.max(0.1, Number(characterClip.duration) || 2), step = Math.max(0, dt) * speed;
   if (mode === "pingpong") {
     let phase = (characterClipTime + step * characterDirection) % (duration * 2);
     if (phase < 0) phase += duration * 2;
@@ -28640,7 +28895,7 @@ function charReverseClip() {
   charSetStatus("CLIP REVERSED");
 }
 function charBakeKeys() {
-  const fps = clamp4(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps);
+  const fps = clamp5(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps);
   const baked = {};
   for (const joint of CHAR_JOINTS) {
     const source = characterClip.tracks[joint] || [];
@@ -29079,9 +29334,9 @@ function particleVisual(o) {
   geo.setAttribute("aAlpha", new BufferAttribute(alphas, 1));
   geo.setAttribute("aRotation", new BufferAttribute(rotations, 1));
   const blendMode = o.properties?.compositeBlend || "normal", blendConfig = blendMode === "additive" ? { blending: AdditiveBlending } : blendMode === "screen" ? { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcColorFactor, blendEquation: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, blendEquationAlpha: AddEquation } : blendMode === "multiply" ? { blending: CustomBlending, blendSrc: DstColorFactor, blendDst: ZeroFactor, blendEquation: AddEquation, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor, blendEquationAlpha: AddEquation } : { blending: NormalBlending };
-  const mat = new ShaderMaterial({ transparent: true, depthWrite: o.properties?.compositeDepthWrite === true, depthTest: o.properties?.compositeDepthTest !== false, vertexColors: true, ...blendConfig, uniforms: { pixelRatio: { value: Math.min(devicePixelRatio, 2) }, opacity: { value: (1 - Math.max(0, Math.min(1, Number(o.transparency) || 0))) * clamp4(Number(o.properties?.compositeOpacity ?? 1), 0, 1) }, shapeMode: { value: { Circle: 0, Soft: 1, Square: 2, Diamond: 3, Star: 4 }[o.properties?.particleShape] ?? 0 } }, vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aRotation; varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float pixelRatio; void main(){vColor=color; vAlpha=aAlpha; vRotation=aRotation; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=max(1.0,aSize*pixelRatio*(260.0/max(1.0,-mv.z))); gl_Position=projectionMatrix*mv;}", fragmentShader: "varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float opacity; uniform int shapeMode; void main(){vec2 p=gl_PointCoord-vec2(0.5); float c=cos(vRotation),s=sin(vRotation); p=mat2(c,-s,s,c)*p; float d=length(p); float mask=1.0; if(shapeMode==0){if(d>0.5) discard; mask=1.0-smoothstep(0.32,0.5,d);} else if(shapeMode==1){if(d>0.5) discard; mask=exp(-d*d*18.0);} else if(shapeMode==2){if(max(abs(p.x),abs(p.y))>0.5) discard;} else if(shapeMode==3){if(abs(p.x)+abs(p.y)>0.5) discard;} else {float a=atan(p.y,p.x),r=length(p),edge=0.25+0.22*abs(cos(a*2.5)); if(r>edge) discard;} gl_FragColor=vec4(vColor,mask*opacity*vAlpha);}" });
+  const mat = new ShaderMaterial({ transparent: true, depthWrite: o.properties?.compositeDepthWrite === true, depthTest: o.properties?.compositeDepthTest !== false, vertexColors: true, ...blendConfig, uniforms: { pixelRatio: { value: Math.min(devicePixelRatio, 2) }, opacity: { value: (1 - Math.max(0, Math.min(1, Number(o.transparency) || 0))) * clamp5(Number(o.properties?.compositeOpacity ?? 1), 0, 1) }, shapeMode: { value: { Circle: 0, Soft: 1, Square: 2, Diamond: 3, Star: 4 }[o.properties?.particleShape] ?? 0 } }, vertexShader: "attribute float aSize; attribute float aAlpha; attribute float aRotation; varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float pixelRatio; void main(){vColor=color; vAlpha=aAlpha; vRotation=aRotation; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=max(1.0,aSize*pixelRatio*(260.0/max(1.0,-mv.z))); gl_Position=projectionMatrix*mv;}", fragmentShader: "varying vec3 vColor; varying float vAlpha; varying float vRotation; uniform float opacity; uniform int shapeMode; void main(){vec2 p=gl_PointCoord-vec2(0.5); float c=cos(vRotation),s=sin(vRotation); p=mat2(c,-s,s,c)*p; float d=length(p); float mask=1.0; if(shapeMode==0){if(d>0.5) discard; mask=1.0-smoothstep(0.32,0.5,d);} else if(shapeMode==1){if(d>0.5) discard; mask=exp(-d*d*18.0);} else if(shapeMode==2){if(max(abs(p.x),abs(p.y))>0.5) discard;} else if(shapeMode==3){if(abs(p.x)+abs(p.y)>0.5) discard;} else {float a=atan(p.y,p.x),r=length(p),edge=0.25+0.22*abs(cos(a*2.5)); if(r>edge) discard;} gl_FragColor=vec4(vColor,mask*opacity*vAlpha);}" });
   const points = new Points(geo, mat);
-  points.renderOrder = clamp4(Math.round(Number(o.properties?.compositeOrder ?? 0)), -100, 100);
+  points.renderOrder = clamp5(Math.round(Number(o.properties?.compositeOrder ?? 0)), -100, 100);
   group.add(points);
   const particles = Array.from({ length: cap }, () => ({ life: 0, max: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, active: false }));
   particleSystems.set(o.id, { o, group, geo, arr, colors, sizes, alphas, rotations, particles, acc: 0, cap, meshCache: null });
@@ -29338,7 +29593,7 @@ function tickBeamVisuals() {
     ribbon.visible = p.enabled !== false;
     if (!ribbon.visible) continue;
     root.updateMatrixWorld(true);
-    const start = resolveAttachmentWorld(p.attachment0) || root.localToWorld(new Vector3(-0.5, 0, 0)), finish = resolveAttachmentWorld(p.attachment1) || root.localToWorld(new Vector3(0.5, 0, 0)), a = root.worldToLocal(start.clone()), b = root.worldToLocal(finish.clone()), delta = b.clone().sub(a), axis = delta.clone().normalize(), view = p.faceCamera === false ? new Vector3(0, 1, 0) : root.worldToLocal(camera.position.clone()).sub(a.clone().add(b).multiplyScalar(0.5)).normalize(), bend = new Vector3().crossVectors(axis, view).normalize();
+    const start = resolveAttachmentWorld(p.attachment0) || root.localToWorld(new Vector3(-0.5, 0, 0)), finish2 = resolveAttachmentWorld(p.attachment1) || root.localToWorld(new Vector3(0.5, 0, 0)), a = root.worldToLocal(start.clone()), b = root.worldToLocal(finish2.clone()), delta = b.clone().sub(a), axis = delta.clone().normalize(), view = p.faceCamera === false ? new Vector3(0, 1, 0) : root.worldToLocal(camera.position.clone()).sub(a.clone().add(b).multiplyScalar(0.5)).normalize(), bend = new Vector3().crossVectors(axis, view).normalize();
     if (bend.lengthSq() < 1e-6) bend.set(0, 0, 1);
     const c0 = a.clone().addScaledVector(delta, 1 / 3).addScaledVector(bend, Number(p.curveSize0 ?? p.curve0) || 0), c1 = b.clone().addScaledVector(delta, -1 / 3).addScaledVector(bend, Number(p.curveSize1 ?? p.curve1) || 0), curve = new CubicBezierCurve3(a, c0, c1, b), segments = root.userData.beamSegments, positions = ribbon.geometry.getAttribute("position").array, colors = ribbon.geometry.getAttribute("color").array, width0 = Math.max(0, Number(p.width0 ?? p.widthStart ?? 0.35)), width1 = Math.max(0, Number(p.width1 ?? p.widthEnd ?? 0.08)), z = Number(p.zOffset) || 0, colorKeys = Array.isArray(p.colorSequence) && p.colorSequence.length ? p.colorSequence : [p.colorStart || o.color || "#ffffff", p.colorEnd || o.color || "#ffffff"], colorA = new Color(colorKeys[0]), colorB = new Color(colorKeys.at(-1)), trans = Array.isArray(p.transparency) ? p.transparency : [p.transparencyStart ?? 0, p.transparencyEnd ?? 0];
     for (let i = 0; i <= segments; i++) {
@@ -29363,7 +29618,7 @@ function tickBeamVisuals() {
     ribbon.geometry.getAttribute("position").needsUpdate = true;
     ribbon.geometry.getAttribute("color").needsUpdate = true;
     ribbon.geometry.computeBoundingSphere();
-    ribbon.material.opacity = clamp4(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
+    ribbon.material.opacity = clamp5(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
   }
 }
 function tickTrailVisuals(dt) {
@@ -29397,7 +29652,7 @@ function tickTrailVisuals(dt) {
     let indexCount = 0;
     const scale = Array.isArray(p.widthScale) ? p.widthScale : [Number(p.widthStart ?? 1), Number(p.widthEnd ?? 0)], w0 = Number(scale[0] ?? 1), w1 = Number(scale.at(-1) ?? 0), colorKeys = Array.isArray(p.colorSequence) && p.colorSequence.length ? p.colorSequence : [p.colorStart || o.color || "#ffffff", p.colorEnd || o.color || "#ffffff"], colorA = new Color(colorKeys[0]), colorB = new Color(colorKeys.at(-1)), trans = Array.isArray(p.transparency) ? p.transparency : [p.transparencyStart ?? 0, p.transparencyEnd ?? 1];
     for (let i = 0; i < count; i++) {
-      const sample = history[i], age = clamp4(sample.age / life, 0, 1), width = Math.max(0, w0 + (w1 - w0) * age), v = i * 6, ci = i * 18, ct = 1 - age, cr = colorA.r + (colorB.r - colorA.r) * ct, cg = colorA.g + (colorB.g - colorA.g) * ct, cb = colorA.b + (colorB.b - colorA.b) * ct;
+      const sample = history[i], age = clamp5(sample.age / life, 0, 1), width = Math.max(0, w0 + (w1 - w0) * age), v = i * 6, ci = i * 18, ct = 1 - age, cr = colorA.r + (colorB.r - colorA.r) * ct, cg = colorA.g + (colorB.g - colorA.g) * ct, cb = colorA.b + (colorB.b - colorA.b) * ct;
       if (attached && sample.a && sample.b) {
         const left = root.worldToLocal(sample.a.clone()), right = root.worldToLocal(sample.b.clone()), mid = left.clone().add(right).multiplyScalar(0.5), half = right.clone().sub(left).multiplyScalar(0.5 * width);
         positions[v] = mid.x - half.x;
@@ -29439,7 +29694,7 @@ function tickTrailVisuals(dt) {
     indexAttribute.needsUpdate = true;
     geometry.setDrawRange(0, indexCount);
     geometry.computeBoundingSphere();
-    ribbon.material.opacity = clamp4(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
+    ribbon.material.opacity = clamp5(1 - ((Number(trans[0]) || 0) + (Number(trans.at(-1)) || 0)) * 0.5, 0, 1) * 0.86;
   }
 }
 function disposeVisual(root) {
@@ -29538,9 +29793,9 @@ function setTool(mode) {
 function focusObject(o) {
   const v = o && visuals.get(o.id);
   if (!v) return;
-  const box = new Box3().setFromObject(v);
-  const center = box.isEmpty() ? v.position.clone() : box.getCenter(new Vector3());
-  const size = box.isEmpty() ? new Vector3(2, 2, 2) : box.getSize(new Vector3());
+  const box2 = new Box3().setFromObject(v);
+  const center = box2.isEmpty() ? v.position.clone() : box2.getCenter(new Vector3());
+  const size = box2.isEmpty() ? new Vector3(2, 2, 2) : box2.getSize(new Vector3());
   const radius = Math.max(size.x, size.y, size.z, 1);
   controls.target.copy(center);
   const dir = new Vector3(1, 0.75, 1).normalize();
@@ -29699,7 +29954,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     return input;
   });
   vertexIndex.onchange = () => {
-    props.meshSelectedVertex = clamp4(Math.trunc(Number(vertexIndex.value) || 0), 0, Math.max(0, editData().positions.length / 3 - 1));
+    props.meshSelectedVertex = clamp5(Math.trunc(Number(vertexIndex.value) || 0), 0, Math.max(0, editData().positions.length / 3 - 1));
     vertexIndex.value = String(props.meshSelectedVertex);
     coordInputs.forEach((input, k) => input.value = String(editData().positions[props.meshSelectedVertex * 3 + k] ?? 0));
   };
@@ -29939,8 +30194,8 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
     props.proceduralType = type.value;
     delete props.customMeshData;
     props.meshDetail = Number(detail.value);
-    props.arrayCount = clamp4(Math.round(Number(countInput.value) || 3), 2, 8);
-    props.arraySpacing = clamp4(Number(spacingInput.value) || 1.25, 0.05, 20);
+    props.arrayCount = clamp5(Math.round(Number(countInput.value) || 3), 2, 8);
+    props.arraySpacing = clamp5(Number(spacingInput.value) || 1.25, 0.05, 20);
     rebuildAfterProperty2(o);
   };
   actions.append(apply);
@@ -29956,7 +30211,7 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
       props.meshDetail = Number(detail.value);
       props.meshModifiers = props.meshModifiers || [];
       delete props.customMeshData;
-      props.meshModifiers.push({ type: kind, amount: Number(strength.value), count: clamp4(Number(countInput.value) || 3, 2, 8), spacing: Math.max(0.05, Number(spacingInput.value) || 1.25), brush: sculptToggle.checked, radius: clamp4(Number(meshBrushRadius.value) || 1.5, 0.05, 20), center: [0, 0, 0], seed: props.meshModifiers.length + 17 });
+      props.meshModifiers.push({ type: kind, amount: Number(strength.value), count: clamp5(Number(countInput.value) || 3, 2, 8), spacing: Math.max(0.05, Number(spacingInput.value) || 1.25), brush: sculptToggle.checked, radius: clamp5(Number(meshBrushRadius.value) || 1.5, 0.05, 20), center: [0, 0, 0], seed: props.meshModifiers.length + 17 });
       props.arrayCount = Number(countInput.value);
       props.arraySpacing = Number(spacingInput.value);
       props.sculptBrush = sculptToggle.checked;
@@ -30795,7 +31050,7 @@ function choose(id) {
     burstNow.className = "primary";
     burstNow.onclick = () => {
       captureHistory();
-      o.properties.burst = { id: crypto.randomUUID(), count: clamp4(Math.round(Number(o.properties.burstCount) || 100), 1, 1e4), delay: Math.max(0, Number(o.properties.burstDelay) || 0), repeat_count: clamp4(Math.round(Number(o.properties.burstRepeats) || 1), 1, 100), repeat_delay: Math.max(0, Number(o.properties.burstRepeatDelay) || 0.25) };
+      o.properties.burst = { id: crypto.randomUUID(), count: clamp5(Math.round(Number(o.properties.burstCount) || 100), 1, 1e4), delay: Math.max(0, Number(o.properties.burstDelay) || 0), repeat_count: clamp5(Math.round(Number(o.properties.burstRepeats) || 1), 1, 100), repeat_delay: Math.max(0, Number(o.properties.burstRepeatDelay) || 0.25) };
       const system = particleSystems.get(o.id);
       if (system) system.burstId = null;
       setPreview(true);
@@ -31044,11 +31299,11 @@ function renderGraph() {
   output.textContent = graphPendingFrom ? "Choose a node input to connect" : "EMITTER OUTPUT \xB7 connect node ports";
   host.append(output);
   o.properties.graph.filter((node) => node && typeof node === "object").forEach((node, index) => {
-    const box = document.createElement("div");
-    box.className = "graphNode";
+    const box2 = document.createElement("div");
+    box2.className = "graphNode";
     const title = document.createElement("strong");
     title.textContent = index + 1 + ". " + node.type + " NODE";
-    box.append(title);
+    box2.append(title);
     const enabled = document.createElement("label");
     enabled.style.cssText = "float:right;font-size:10px;color:#c5bdd7";
     const toggle = document.createElement("input");
@@ -31060,7 +31315,7 @@ function renderGraph() {
       persistLocalProject();
     };
     enabled.append(toggle);
-    box.append(enabled);
+    box2.append(enabled);
     const fields = node.type === "Force" || node.type === "Gravity" ? ["x", "y", "z"] : node.type === "Spring" ? ["x", "y", "z", "stiffness", "damping"] : node.type === "PlaneCollision" ? ["nx", "ny", "nz", "offset", "restitution", "friction"] : node.type === "SineForce" ? ["x", "y", "z", "strength", "frequency"] : node.type === "VelocityOverLife" ? ["startScale", "endScale"] : node.type === "RotationOverLife" ? ["startDegrees", "endDegrees"] : node.type === "Turbulence" ? ["strength"] : node.type === "VelocityScale" ? ["scale"] : node.type === "Drag" ? ["amount"] : node.type === "Attractor" || node.type === "Repulsor" || node.type === "RadialForce" ? ["x", "y", "z", "strength", "radius"] : node.type === "Tornado" ? ["x", "z", "strength", "radius", "lift"] : node.type === "Dampen" ? ["amount"] : node.type === "SpeedLimit" ? ["maxSpeed"] : node.type === "Vortex" ? ["x", "z", "strength", "radius"] : node.type === "Noise" || node.type === "CurlNoise" ? ["strength", "frequency"] : node.type === "Wind" ? ["x", "y", "z"] : node.type === "Orbit" ? ["x", "z", "strength"] : node.type === "Collision" ? ["restitution", "floorY"] : node.type === "ColorOverLife" ? ["startColor", "endColor"] : node.type === "AlphaOverLife" ? ["startAlpha", "endAlpha"] : ["startSize", "endSize"];
     fields.forEach((k) => {
       const label = document.createElement("label");
@@ -31075,7 +31330,7 @@ function renderGraph() {
         node[k] = input.type === "color" ? input.value : Number(input.value);
       };
       label.append(input);
-      box.append(label);
+      box2.append(label);
     });
     const connectOut = document.createElement("button");
     connectOut.textContent = "Connect out";
@@ -31128,8 +31383,8 @@ function renderGraph() {
       if (graphPendingFrom === id) graphPendingFrom = null;
       renderGraph();
     };
-    box.append(connectOut, connectIn, up, down, remove);
-    host.append(box);
+    box2.append(connectOut, connectIn, up, down, remove);
+    host.append(box2);
   });
   if (o.properties.links.length) {
     const linksBox = document.createElement("div");
@@ -31188,14 +31443,14 @@ function restoreHistorySnapshot(snapshot) {
     objects.splice(0, objects.length, ...data.objects || []);
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks || {});
-    timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
-    timelineSpeed = clamp4(Number(data.playbackSpeed) || 1, 0.05, 8);
+    timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
+    timelineSpeed = clamp5(Number(data.playbackSpeed) || 1, 0.05, 8);
     timelineLoopMode = data.loopMode || "loop";
     document.querySelector("#timelineDuration").value = timelineDuration;
     document.querySelector("#timeScrub").max = String(timelineDuration);
     document.querySelector("#timelineSpeed").value = timelineSpeed;
     document.querySelector("#timelineLoop").value = timelineLoopMode;
-    if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
+    if (data.fps) document.querySelector("#timelineFps").value = String(clamp5(Number(data.fps), 1, 120));
     selected = null;
     currentTime = 0;
     timelineDirection = 1;
@@ -31322,7 +31577,7 @@ function xmlNumberSequenceData(value, start = 0, end = start) {
   if (Array.isArray(value) && value.length >= 2) {
     return value.map((v, i) => {
       const item = typeof v === "object" && v ? Number(v.value ?? v.v) : Number(v), time = typeof v === "object" && v && Number.isFinite(Number(v.time)) ? Number(v.time) : i / (value.length - 1);
-      return clamp4(Number.isFinite(item) ? item : start, -1e4, 1e4) + "|" + clamp4(time, 0, 1);
+      return clamp5(Number.isFinite(item) ? item : start, -1e4, 1e4) + "|" + clamp5(time, 0, 1);
     }).sort((a, b) => Number(a.split("|")[1]) - Number(b.split("|")[1])).map((item) => {
       const [v, t] = item.split("|");
       return t + " " + v + " 0";
@@ -31334,23 +31589,23 @@ function xmlColorSequenceData(value, start = "#ffffff", end = start) {
   if (Array.isArray(value) && value.length >= 2) {
     return value.map((v, i) => {
       const color2 = typeof v === "object" && v ? v.color || v.value || start : v, time = typeof v === "object" && v && Number.isFinite(Number(v.time)) ? Number(v.time) : i / (value.length - 1), rgb = xmlRgb(color2);
-      return { time: clamp4(time, 0, 1), rgb };
+      return { time: clamp5(time, 0, 1), rgb };
     }).sort((a, b) => a.time - b.time).map((item) => item.time + " " + item.rgb[0] / 255 + " " + item.rgb[1] / 255 + " " + item.rgb[2] / 255 + " 0").join(" ");
   }
   return xmlColorSequence(start, end);
 }
 function partXml(o, children = "", host = false, referent = null) {
-  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp4(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o)));
+  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp5(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o)));
   return '<Item class="Part" referent="' + (referent || "RBX_" + crypto.randomUUID().replace(/-/g, "")) + '"><Properties>' + props + "</Properties>" + children + "</Item>";
 }
 function meshPartXml(o, referent, children = "") {
   const p = o.properties || {}, meshId = String(p.meshId || ""), textureId = String(p.textureId || ""), size = o.size || [1, 1, 1], rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, primitive = String(p.proceduralType || ""), primitiveShapes = { Cube: 0, Box: 0, Brick: 0, Sphere: 1, UVSphere: 1, Cylinder: 2 };
   if (!meshId && primitiveShapes[primitive] !== void 0) {
-    return '<Item class="Part" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><token name="Shape">' + primitiveShapes[primitive] + '</token><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + clamp4(Number(o.transparency) || 0, 0, 1) + "</float></Properties>" + children + "</Item>";
+    return '<Item class="Part" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><token name="Shape">' + primitiveShapes[primitive] + '</token><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + clamp5(Number(o.transparency) || 0, 0, 1) + "</float></Properties>" + children + "</Item>";
   }
   if (!/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(meshId)) throw Error((o.name || "MeshPart") + ": this procedural MeshPart shape needs a Roblox mesh asset URI; only Cube/Box/Brick, Sphere/UVSphere and Cylinder have native Part fallbacks");
   if (textureId && !/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(textureId)) throw Error((o.name || "MeshPart") + ": textureId must be a Roblox asset URI");
-  return '<Item class="MeshPart" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><float name="Transparency">' + clamp4(Number(o.transparency) || 0, 0, 1) + '</float><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><Content name="MeshId"><url>' + xmlEsc(meshId) + '</url></Content><Content name="TextureID"><url>' + xmlEsc(textureId) + '</url></Content><token name="RenderFidelity">' + ({ Automatic: 0, Precise: 1, Performance: 2 }[p.renderFidelity] ?? 0) + '</token><token name="CollisionFidelity">' + ({ Default: 0, Hull: 1, Box: 2, PreciseConvexDecomposition: 3 }[p.collisionFidelity] ?? 0) + '</token><bool name="DoubleSided">' + (p.doubleSided === true ? "true" : "false") + "</bool></Properties>" + children + "</Item>";
+  return '<Item class="MeshPart" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><float name="Transparency">' + clamp5(Number(o.transparency) || 0, 0, 1) + '</float><bool name="Anchored">' + (o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (o.properties?.canQuery !== false ? "true" : "false") + '</bool><Content name="MeshId"><url>' + xmlEsc(meshId) + '</url></Content><Content name="TextureID"><url>' + xmlEsc(textureId) + '</url></Content><token name="RenderFidelity">' + ({ Automatic: 0, Precise: 1, Performance: 2 }[p.renderFidelity] ?? 0) + '</token><token name="CollisionFidelity">' + ({ Default: 0, Hull: 1, Box: 2, PreciseConvexDecomposition: 3 }[p.collisionFidelity] ?? 0) + '</token><bool name="DoubleSided">' + (p.doubleSided === true ? "true" : "false") + "</bool></Properties>" + children + "</Item>";
 }
 function specialMeshXml(o, referent) {
   const p = o.properties || {}, meshTypeMap = { Head: 0, Torso: 1, Wedge: 2, Sphere: 3, Cylinder: 4, FileMesh: 5, Brick: 6 }, meshId = String(p.meshId || ""), textureId = String(p.textureId || "");
@@ -31362,7 +31617,7 @@ function attachmentXml(o, referent, position = o.position || [0, 0, 0], rotation
   return '<Item class="Attachment" referent="' + referent + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string>" + xmlCFrame(position, rotation) + "</Properties></Item>";
 }
 function emitterXml(o) {
-  const p = o.properties || {}, nodes = safeGraphNodes(p.graph), colorNode = nodes.find((n) => n && n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n && n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n && n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n && n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp4(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp4(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp4(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp4(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp4(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp4(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp4(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp4(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp4(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
+  const p = o.properties || {}, nodes = safeGraphNodes(p.graph), colorNode = nodes.find((n) => n && n.enabled !== false && n.type === "ColorOverLife"), sizeNode = nodes.find((n) => n && n.enabled !== false && n.type === "SizeOverLife"), alphaNode = nodes.find((n) => n && n.enabled !== false && n.type === "AlphaOverLife"), dragNode = nodes.find((n) => n && n.enabled !== false && n.type === "Drag"), colorProps = colorNode?.properties || colorNode || {}, sizeProps = sizeNode?.properties || sizeNode || {}, alphaProps = alphaNode?.properties || alphaNode || {}, dragProps = dragNode?.properties || dragNode || {}, colorStart = colorProps.startColor || p.colorStart || o.color || "#b69cff", colorEnd = colorProps.endColor || p.colorEnd || o.color || "#b69cff", colorSequence = Array.isArray(colorProps.colorSequence) ? colorProps.colorSequence : Array.isArray(p.colorSequence) ? p.colorSequence : [colorStart, colorEnd], sizeStart = sizeProps.startSize ?? p.sizeStart ?? p.particleSize ?? (Array.isArray(p.size) ? p.size[0] : 0.12), sizeEnd = sizeProps.endSize ?? p.sizeEnd ?? p.particleSize ?? (Array.isArray(p.size) ? p.size.at(-1) : 0.12), life = xmlNumberRange(p.lifetime, 1.6, 1.6), speed = xmlNumberRange(p.speed, 3.5, 3.5), rotationMin = Number(p.rotationMin ?? (Array.isArray(p.rotation) ? p.rotation[0] : 0)) || 0, rotationMax = Number(p.rotationMax ?? (Array.isArray(p.rotation) ? p.rotation.at(-1) : 0)) || 0, rotSpeedMin = Number(p.rotSpeedMin ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed[0] : 0)) || 0, rotSpeedMax = Number(p.rotSpeedMax ?? (Array.isArray(p.rotSpeed) ? p.rotSpeed.at(-1) : 0)) || 0, spread = Array.isArray(p.spread) ? p.spread : [Number(p.spreadAngle ?? 35), Number(p.spreadAngle ?? 35)], acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : [Number(p.acceleration?.[0]) || 0, (Number(p.acceleration?.[1]) || 0) + Number(p.gravity ?? -1.5), Number(p.acceleration?.[2]) || 0], texture = String(p.texture || "rbxasset://textures/particles/sparkles_main.dds"), shapeMap = { Box: 0, Sphere: 1, Cylinder: 2, Disc: 3 }, directionMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, orientationMap = { FacingCamera: 0, FacingCameraWorldUp: 1, VelocityParallel: 2, VelocityPerpendicular: 3 }, inOutMap = { Outward: 0, Inward: 1, InAndOut: 2 }, styleMap = { Volume: 0, Surface: 1 }, flipLayoutMap = { None: 0, Grid2x2: 1, Grid4x4: 2, Grid8x8: 3, Custom: 4 }, flipModeMap = { Loop: 0, OneShot: 1, PingPong: 2, Random: 3 }, rows = clamp5(Math.round(Number(p.flipbookRows) || 1), 1, 64), columns = clamp5(Math.round(Number(p.flipbookColumns) || 1), 1, 64), layout = rows === 1 && columns === 1 ? "None" : rows === 2 && columns === 2 ? "Grid2x2" : rows === 4 && columns === 4 ? "Grid4x4" : rows === 8 && columns === 8 ? "Grid8x8" : "Custom", transparency = Array.isArray(p.transparency) ? p.transparency : alphaProps.transparencySequence ? alphaProps.transparencySequence : alphaProps.alphaSequence ? alphaProps.alphaSequence.map((v) => typeof v === "object" ? { ...v, value: 1 - Number(v.value ?? v.v) } : 1 - Number(v)) : alphaNode ? [1 - Number(alphaProps.startAlpha ?? 1), 1 - Number(alphaProps.endAlpha ?? 0)] : [Number(p.transparencyStart ?? 0), Number(p.transparencyEnd ?? 1)], sizeSequence = Array.isArray(sizeProps.sizeSequence) ? sizeProps.sizeSequence : Array.isArray(p.size) ? p.size : [sizeStart, sizeEnd], squash = Array.isArray(p.squash) ? p.squash : [0, 0], flipRate = xmlNumberRange(p.flipbookFramerate, 12, 12), colorXml = xmlColorSequenceData(colorSequence, colorStart, colorEnd), sizeXml = xmlNumberSequenceData(sizeSequence, sizeStart, sizeEnd), transparencyXml = xmlNumberSequenceData(transparency, 0, 1), squashXml = xmlNumberSequenceData(squash, 0, 0), props = '<string name="Name">' + xmlEsc(o.name) + '</string><bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><float name="Rate">' + Math.max(0, Number(p.rate ?? 35)) + '</float><NumberRange name="Lifetime">' + life[0] + " " + life[1] + '</NumberRange><NumberRange name="Speed">' + speed[0] + " " + speed[1] + '</NumberRange><Vector2 name="SpreadAngle"><X>' + clamp5(Number(spread[0]) || 0, 0, 180) + "</X><Y>" + clamp5(Number(spread[1] ?? spread[0]) || 0, 0, 180) + '</Y></Vector2><NumberRange name="Rotation">' + rotationMin + " " + rotationMax + '</NumberRange><NumberRange name="RotSpeed">' + rotSpeedMin + " " + rotSpeedMax + '</NumberRange><float name="LightEmission">' + clamp5(Number(p.lightEmission) || 0, 0, 1) + '</float><float name="LightInfluence">' + clamp5(Number(p.lightInfluence ?? 1), 0, 1) + '</float><float name="Brightness">' + Math.max(0, Number(p.brightness ?? 1)) + '</float><float name="ZOffset">' + (Number(p.zOffset) || 0) + '</float><float name="Drag">' + Math.max(0, Number(dragProps.amount ?? p.drag) || 0) + "</float>" + xmlVec3("Acceleration", acceleration) + '<bool name="LockedToPart">' + (p.lockedToPart === true ? "true" : "false") + '</bool><float name="VelocityInheritance">' + clamp5(Number(p.velocityInheritance) || 0, 0, 1) + '</float><bool name="WindAffectsDrag">' + (p.windAffectsDrag === true ? "true" : "false") + '</bool><float name="TimeScale">' + clamp5(Number(p.timeScale ?? 1), 0, 1) + '</float><token name="EmissionDirection">' + (directionMap[p.emissionDirection] ?? 1) + '</token><token name="Orientation">' + (orientationMap[p.orientation] ?? 0) + '</token><token name="Shape">' + (shapeMap[p.shape || p.emitterShape] ?? 0) + '</token><token name="ShapeInOut">' + (inOutMap[p.shapeInOut] ?? 0) + '</token><token name="ShapeStyle">' + (styleMap[p.shapeStyle] ?? 0) + '</token><float name="ShapePartial">' + clamp5(Number(p.shapePartial ?? 1), 0, 1) + '</float><ColorSequence name="Color">' + colorXml + '</ColorSequence><NumberSequence name="Size">' + sizeXml + '</NumberSequence><NumberSequence name="Transparency">' + transparencyXml + '</NumberSequence><NumberSequence name="Squash">' + squashXml + '</NumberSequence><token name="FlipbookLayout">' + flipLayoutMap[layout] + '</token><token name="FlipbookMode">' + (flipModeMap[p.flipbookMode] ?? 0) + '</token><NumberRange name="FlipbookFramerate">' + flipRate[0] + " " + flipRate[1] + '</NumberRange><float name="FlipbookSizeX">' + columns + '</float><float name="FlipbookSizeY">' + rows + '</float><bool name="FlipbookStartRandom">' + (p.flipbookStartRandom === true ? "true" : "false") + '</bool><bool name="FlipbookBlendFrames">' + (p.flipbookBlendFrames === true ? "true" : "false") + '</bool><Content name="Texture"><url>' + xmlEsc(texture) + "</url></Content>";
   return '<Item class="ParticleEmitter" referent="RBX_' + crypto.randomUUID().replace(/-/g, "") + '"><Properties>' + props + "</Properties></Item>";
 }
 function beamTrailXml(o, attachmentRefs) {
@@ -32037,10 +32292,10 @@ function loadProjectDataIntoEditor(saved) {
   applyWeatherSettings(saved?.atmosphere || {});
   applyDayCycleSettings(saved?.atmosphere || {});
   applyLightingFxSettings(saved?.atmosphere || {});
-  timelineDuration = clamp4(Number(saved?.duration) || 10, 0.1, 3600);
-  timelineSpeed = clamp4(Number(saved?.playbackSpeed) || 1, 0.05, 8);
+  timelineDuration = clamp5(Number(saved?.duration) || 10, 0.1, 3600);
+  timelineSpeed = clamp5(Number(saved?.playbackSpeed) || 1, 0.05, 8);
   timelineLoopMode = saved?.loopMode || "loop";
-  if (saved?.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(saved.fps), 1, 120));
+  if (saved?.fps) document.querySelector("#timelineFps").value = String(clamp5(Number(saved.fps), 1, 120));
   document.querySelector("#timelineDuration").value = timelineDuration;
   document.querySelector("#timeScrub").max = String(timelineDuration);
   document.querySelector("#timelineSpeed").value = timelineSpeed;
@@ -32189,14 +32444,14 @@ function importFile(file) {
       objects.splice(0, objects.length, ...arr.map((o) => ({ ...o, id: o.id || crypto.randomUUID(), properties: o.properties || {}, position: o.position || [0, 1, 0], rotation: o.rotation || [0, 0, 0], size: o.size || [1, 1, 1] })));
       Object.keys(tracks).forEach((k) => delete tracks[k]);
       Object.assign(tracks, data.tracks || {});
-      timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
-      timelineSpeed = clamp4(Number(data.playbackSpeed) || 1, 0.05, 8);
+      timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
+      timelineSpeed = clamp5(Number(data.playbackSpeed) || 1, 0.05, 8);
       timelineLoopMode = data.loopMode || "loop";
       document.querySelector("#timelineDuration").value = timelineDuration;
       document.querySelector("#timeScrub").max = String(timelineDuration);
       document.querySelector("#timelineSpeed").value = timelineSpeed;
       document.querySelector("#timelineLoop").value = timelineLoopMode;
-      if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
+      if (data.fps) document.querySelector("#timelineFps").value = String(clamp5(Number(data.fps), 1, 120));
       selected = null;
       rebuild();
       choose(null);
@@ -32420,7 +32675,7 @@ function bakeSampleRange(value, fallback, rng) {
 }
 function bakeSequence(values, t, fallbackA = 0, fallbackB = fallbackA) {
   if (!Array.isArray(values) || values.length < 2) return fallbackA + (fallbackB - fallbackA) * t;
-  const points = values.map((entry, i) => ({ time: clamp4(Number(entry?.time ?? i / (values.length - 1)), 0, 1), value: Number(entry?.value ?? entry?.v ?? entry) })).sort((a2, b2) => a2.time - b2.time), time = clamp4(t, 0, 1);
+  const points = values.map((entry, i) => ({ time: clamp5(Number(entry?.time ?? i / (values.length - 1)), 0, 1), value: Number(entry?.value ?? entry?.v ?? entry) })).sort((a2, b2) => a2.time - b2.time), time = clamp5(t, 0, 1);
   let index = points.findIndex((point) => point.time >= time);
   if (index < 0) return Number.isFinite(points.at(-1).value) ? points.at(-1).value : fallbackB;
   if (index === 0) return Number.isFinite(points[0].value) ? points[0].value : fallbackA;
@@ -32429,7 +32684,7 @@ function bakeSequence(values, t, fallbackA = 0, fallbackB = fallbackA) {
 }
 function bakeColorSequence(values, t, start, end) {
   if (!Array.isArray(values) || values.length < 2) return bakeColor(start, end, t);
-  const points = values.map((entry, i) => ({ time: clamp4(Number(entry?.time ?? i / (values.length - 1)), 0, 1), color: entry?.color || entry?.value || entry })).sort((a2, b2) => a2.time - b2.time), time = clamp4(t, 0, 1);
+  const points = values.map((entry, i) => ({ time: clamp5(Number(entry?.time ?? i / (values.length - 1)), 0, 1), color: entry?.color || entry?.value || entry })).sort((a2, b2) => a2.time - b2.time), time = clamp5(t, 0, 1);
   let index = points.findIndex((point) => point.time >= time);
   if (index < 0) return points.at(-1).color;
   if (index === 0) return points[0].color;
@@ -32442,11 +32697,11 @@ function bakeFlipbook(emitter) {
   canvas2.height = rows * cell;
   const ctx = canvas2.getContext("2d", { alpha: true });
   if (!ctx) throw Error("Canvas 2D is unavailable");
-  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp4(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp4(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp4(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp4(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp4(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp4(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp4(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph, p.links), particles = [];
+  const rng = bakeRandom(2026), dt = 1 / fps, lifeDefault = bakeSampleRange(p.lifetime, 1.6, () => 0.5), rate = clamp5(Number(p.rate ?? defaults.rate), 0, 300), maxParticles = clamp5(Math.round(Number(p.maxParticles ?? 500)), 1, 600), spreadX = clamp5(Number(p.spread?.[0] ?? p.spreadAngle ?? 35), 0, 180), spreadY = clamp5(Number(p.spread?.[1] ?? p.spreadAngle ?? 35), 0, 180), baseSpeed = clamp5(Number(p.speed ?? 3.5), 0, 30), gravity = Array.isArray(p.gravityVector) ? 0 : clamp5(Number(p.gravity ?? -1.5), -40, 40), baseSize = clamp5(Number(p.particleSize ?? p.sizeStart ?? 0.12), 5e-3, 2), acceleration = Array.isArray(p.gravityVector) ? p.gravityVector : Array.isArray(p.acceleration) ? p.acceleration : [0, 0, 0], graph = orderedGraph(p.graph, p.links), particles = [];
   let accumulator = 0, serial = 0;
   const spawn2 = () => {
     if (particles.length >= maxParticles) return;
-    const angleX = (rng() * 2 - 1) * spreadX * Math.PI / 180, angleY = (rng() * 2 - 1) * spreadY * Math.PI / 180, speed = bakeSampleRange(p.speed, baseSpeed, rng), shape = p.emitterShape || "Point", radius = clamp4(Number(p.shapeRadius ?? 0.5), 0.01, 100);
+    const angleX = (rng() * 2 - 1) * spreadX * Math.PI / 180, angleY = (rng() * 2 - 1) * spreadY * Math.PI / 180, speed = bakeSampleRange(p.speed, baseSpeed, rng), shape = p.emitterShape || "Point", radius = clamp5(Number(p.shapeRadius ?? 0.5), 0.01, 100);
     let x = 0, y = 0, z = 0;
     if (shape === "Sphere") {
       const sy = rng() * 2 - 1, theta = rng() * Math.PI * 2, r = radius * Math.cbrt(rng()), ring = Math.sqrt(1 - sy * sy);
@@ -32479,17 +32734,17 @@ function bakeFlipbook(emitter) {
     for (let i = 0; i < count; i++) spawn2();
     for (let i = particles.length - 1; i >= 0; i--) {
       const q = particles[i];
-      const step = dt * clamp4(Number(p.timeScale ?? 1), 0, 1);
+      const step = dt * clamp5(Number(p.timeScale ?? 1), 0, 1);
       q.age += step;
       if (q.age >= q.life) {
         particles.splice(i, 1);
         continue;
       }
-      const age = clamp4(q.age / q.life, 0, 1);
+      const age = clamp5(q.age / q.life, 0, 1);
       q.vx += (Number(acceleration[0]) || 0) * step;
       q.vy += (gravity + (Number(acceleration[1]) || 0)) * step;
       q.vz += (Number(acceleration[2]) || 0) * step;
-      const baseDrag = Math.exp(-clamp4(Number(p.drag) || 0, 0, 20) * step);
+      const baseDrag = Math.exp(-clamp5(Number(p.drag) || 0, 0, 20) * step);
       q.vx *= baseDrag;
       q.vy *= baseDrag;
       q.vz *= baseDrag;
@@ -32521,28 +32776,28 @@ function bakeFlipbook(emitter) {
             break;
           }
           case "Drag": {
-            const d = Math.exp(-clamp4(val("amount", 1), 0, 20) * step);
+            const d = Math.exp(-clamp5(val("amount", 1), 0, 20) * step);
             q.vx *= d;
             q.vy *= d;
             q.vz *= d;
             break;
           }
           case "Dampen": {
-            const d = Math.exp(-clamp4(val("amount", 1), 0, 20) * step);
+            const d = Math.exp(-clamp5(val("amount", 1), 0, 20) * step);
             q.vx *= d;
             q.vy *= d;
             q.vz *= d;
             break;
           }
           case "VelocityScale": {
-            const f = Math.pow(clamp4(val("scale", 1), 0, 10), step);
+            const f = Math.pow(clamp5(val("scale", 1), 0, 10), step);
             q.vx *= f;
             q.vy *= f;
             q.vz *= f;
             break;
           }
           case "VelocityOverLife": {
-            const next = clamp4(val("startScale", 1) + (val("endScale", 0) - val("startScale", 1)) * age, 0, 10), previous = q.velocityScale ?? 1;
+            const next = clamp5(val("startScale", 1) + (val("endScale", 0) - val("startScale", 1)) * age, 0, 10), previous = q.velocityScale ?? 1;
             if (previous > 1e-5) {
               const ratio = next / previous;
               q.vx *= ratio;
@@ -32560,7 +32815,7 @@ function bakeFlipbook(emitter) {
             q.rotation = Array.isArray(n.rotationSequence) ? bakeSequence(n.rotationSequence, age, val("startDegrees", 0), val("endDegrees", 360)) : val("startDegrees", 0) + (val("endDegrees", 360) - val("startDegrees", 0)) * age;
             break;
           case "SpeedLimit": {
-            const m = clamp4(val("maxSpeed", 20), 0, 200), l = Math.hypot(q.vx, q.vy, q.vz);
+            const m = clamp5(val("maxSpeed", 20), 0, 200), l = Math.hypot(q.vx, q.vy, q.vz);
             if (l > m && l > 0) {
               q.vx *= m / l;
               q.vy *= m / l;
@@ -32576,7 +32831,7 @@ function bakeFlipbook(emitter) {
           case "Attractor":
           case "Repulsor":
           case "RadialForce": {
-            const dx = val("x", 0) - q.x, dy = val("y", 0) - q.y, dz = val("z", 0) - q.z, dist = Math.hypot(dx, dy, dz), r = clamp4(val("radius", 8), 0.1, 200), sgn = node.type === "Repulsor" ? -1 : 1;
+            const dx = val("x", 0) - q.x, dy = val("y", 0) - q.y, dz = val("z", 0) - q.z, dist = Math.hypot(dx, dy, dz), r = clamp5(val("radius", 8), 0.1, 200), sgn = node.type === "Repulsor" ? -1 : 1;
             if (dist > 1e-5 && dist < r) {
               const a = sgn * val("strength", 5) * (1 - dist / r) * step / dist;
               q.vx += dx * a;
@@ -32588,7 +32843,7 @@ function bakeFlipbook(emitter) {
           case "Vortex":
           case "Tornado":
           case "Orbit": {
-            const dx = q.x - val("x", 0), dz = q.z - val("z", 0), dist = Math.hypot(dx, dz), r = clamp4(val("radius", 8), 0.1, 200), s = val("strength", 1);
+            const dx = q.x - val("x", 0), dz = q.z - val("z", 0), dist = Math.hypot(dx, dz), r = clamp5(val("radius", 8), 0.1, 200), s = val("strength", 1);
             if (dist > 1e-5 && dist < r) {
               const a = s * (1 - dist / r) * step / dist;
               q.vx += -dz * a;
@@ -32598,7 +32853,7 @@ function bakeFlipbook(emitter) {
             break;
           }
           case "Spring": {
-            const k = clamp4(val("stiffness", 8), 0, 100), d = clamp4(val("damping", 1.5), 0, 30);
+            const k = clamp5(val("stiffness", 8), 0, 100), d = clamp5(val("damping", 1.5), 0, 30);
             q.vx += (-q.x * k - q.vx * d) * step;
             q.vy += (-q.y * k - q.vy * d) * step;
             q.vz += (-q.z * k - q.vz * d) * step;
@@ -32620,7 +32875,7 @@ function bakeFlipbook(emitter) {
             q.z -= uz * dist;
             const vn = q.vx * ux + q.vy * uy + q.vz * uz;
             if (vn < 0) {
-              const restitution = clamp4(Number(n.restitution ?? 0.55), 0, 1), friction = 1 - clamp4(Number(n.friction ?? 0.15), 0, 1), tx = q.vx - vn * ux, ty = q.vy - vn * uy, tz = q.vz - vn * uz;
+              const restitution = clamp5(Number(n.restitution ?? 0.55), 0, 1), friction = 1 - clamp5(Number(n.friction ?? 0.15), 0, 1), tx = q.vx - vn * ux, ty = q.vy - vn * uy, tz = q.vz - vn * uz;
               q.vx = tx * friction - vn * restitution * ux;
               q.vy = ty * friction - vn * restitution * uy;
               q.vz = tz * friction - vn * restitution * uz;
@@ -32630,9 +32885,9 @@ function bakeFlipbook(emitter) {
           const floor = Number(n.floorY ?? 0);
           if (q.y < floor) {
             q.y = floor;
-            q.vy = Math.abs(q.vy) * clamp4(Number(n.restitution ?? 0.55), 0, 1);
-            q.vx *= 1 - clamp4(Number(n.friction ?? 0.15), 0, 1);
-            q.vz *= 1 - clamp4(Number(n.friction ?? 0.15), 0, 1);
+            q.vy = Math.abs(q.vy) * clamp5(Number(n.restitution ?? 0.55), 0, 1);
+            q.vx *= 1 - clamp5(Number(n.friction ?? 0.15), 0, 1);
+            q.vz *= 1 - clamp5(Number(n.friction ?? 0.15), 0, 1);
           }
         }
       }
@@ -32642,7 +32897,7 @@ function bakeFlipbook(emitter) {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
     for (const q of particles) {
-      const age = clamp4(q.age / q.life, 0, 1), colorStart = p.colorStart || emitter.color || "#ffffff", colorEnd = p.colorEnd || emitter.color || "#ffffff";
+      const age = clamp5(q.age / q.life, 0, 1), colorStart = p.colorStart || emitter.color || "#ffffff", colorEnd = p.colorEnd || emitter.color || "#ffffff";
       let rgb = bakeColorSequence(p.colorSequence, age, colorStart, colorEnd);
       for (const node of graph) {
         const n = node.properties || node;
@@ -32655,12 +32910,12 @@ function bakeFlipbook(emitter) {
         if (node.enabled !== false && node.type === "SizeOverLife") radius = Math.max(0.5, bakeSequence(n.sizeSequence || [n.startSize ?? baseSize, n.endSize ?? 0.01], age, baseSize, 0.01) * 70);
       }
       const transparencyValues = Array.isArray(p.transparency) ? p.transparency : [p.transparencyStart ?? 0, p.transparencyEnd ?? 1];
-      let alpha = clamp4(1 - bakeSequence(transparencyValues, age, 0, 1), 0, 1);
+      let alpha = clamp5(1 - bakeSequence(transparencyValues, age, 0, 1), 0, 1);
       for (const node of graph) {
         const n = node.properties || node;
         if (node.enabled !== false && node.type === "AlphaOverLife") {
           const alphaValue = Array.isArray(n.alphaSequence) ? bakeSequence(n.alphaSequence, age, 1, 0) : Number(n.startAlpha ?? 1) + (Number(n.endAlpha ?? 0) - Number(n.startAlpha ?? 1)) * age;
-          alpha *= clamp4(alphaValue, 0, 1);
+          alpha *= clamp5(alphaValue, 0, 1);
         }
       }
       if (alpha <= 5e-3) continue;
@@ -32814,7 +33069,7 @@ var curveDragPoint = null;
 var curveSvg = document.querySelector("#curvePreview");
 function moveCurveHandle(event) {
   if (!curveDragPoint || !curveSvg) return;
-  const rect = curveSvg.getBoundingClientRect(), x = clamp4((event.clientX - rect.left) / Math.max(1, rect.width) * 220, 10, 210), y = clamp4((event.clientY - rect.top) / Math.max(1, rect.height) * 120, 0, 120), index = curveDragPoint === "1" ? 0 : 2, other = curveDragPoint === "1" ? 1 : 3, xi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][index]), yi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][other]);
+  const rect = curveSvg.getBoundingClientRect(), x = clamp5((event.clientX - rect.left) / Math.max(1, rect.width) * 220, 10, 210), y = clamp5((event.clientY - rect.top) / Math.max(1, rect.height) * 120, 0, 120), index = curveDragPoint === "1" ? 0 : 2, other = curveDragPoint === "1" ? 1 : 3, xi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][index]), yi = document.querySelector("#" + ["curveX1", "curveY1", "curveX2", "curveY2"][other]);
   xi.value = String(Math.round((x - 10) / 2));
   yi.value = String(Math.round(110 - y));
   curveDraw();
@@ -32914,7 +33169,7 @@ function updateHairAtTime(o, t) {
   }
 }
 function timelineEase(t, e = "linear", bezier = [0.25, 0.1, 0.25, 1]) {
-  t = clamp4(t, 0, 1);
+  t = clamp5(t, 0, 1);
   if (e === "bezier") {
     const [x1, y1, x2, y2] = Array.isArray(bezier) && bezier.length === 4 ? bezier : [0.25, 0.1, 0.25, 1], curve = (u2, a, b) => 3 * (1 - u2) * (1 - u2) * u2 * a + 3 * (1 - u2) * u2 * u2 * b + u2 * u2 * u2;
     let lo = 0, hi = 1, u = t;
@@ -32968,7 +33223,7 @@ function timelineMix(a, b, t) {
 }
 function applyTimeline(t, silent = false) {
   const fps = Number(document.querySelector("#timelineFps")?.value) || 30;
-  currentTime = Math.round(clamp4(t, 0, timelineDuration) * fps) / fps;
+  currentTime = Math.round(clamp5(t, 0, timelineDuration) * fps) / fps;
   for (const o of objects) {
     if (o.className === "HairSystem") {
       updateHairAtTime(o, currentTime);
@@ -33026,7 +33281,7 @@ function applyTimeline(t, silent = false) {
   if (!silent) refreshTimeline();
 }
 function timelineBake() {
-  const fps = clamp4(Number(document.querySelector("#timelineFps")?.value) || 30, 1, 120), steps = Math.min(1e4, Math.ceil(timelineDuration * fps));
+  const fps = clamp5(Number(document.querySelector("#timelineFps")?.value) || 30, 1, 120), steps = Math.min(1e4, Math.ceil(timelineDuration * fps));
   for (const o of objects) {
     if (o.className === "HairSystem") continue;
     const source = (tracks[o.id] || []).slice().sort((a, b) => a.t - b.t);
@@ -33099,9 +33354,9 @@ document.querySelector("#importTimelineFile").onchange = async (e) => {
     captureHistory();
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks);
-    timelineDuration = clamp4(Number(data.duration) || 10, 0.1, 3600);
+    timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
     document.querySelector("#timelineDuration").value = timelineDuration;
-    if (data.fps) document.querySelector("#timelineFps").value = String(clamp4(Number(data.fps), 1, 120));
+    if (data.fps) document.querySelector("#timelineFps").value = String(clamp5(Number(data.fps), 1, 120));
     document.querySelector("#timeScrub").max = String(timelineDuration);
     currentTime = 0;
     applyTimeline(0);
@@ -33123,12 +33378,12 @@ document.querySelector("#addKey").onclick = () => {
   curveLoad(timelineSelectedKey);
 };
 document.querySelector("#timelineDuration").onchange = (e) => {
-  timelineDuration = clamp4(Number(e.target.value) || 10, 0.1, 3600);
+  timelineDuration = clamp5(Number(e.target.value) || 10, 0.1, 3600);
   document.querySelector("#timeScrub").max = String(timelineDuration);
   currentTime = Math.min(currentTime, timelineDuration);
   refreshTimeline();
 };
-document.querySelector("#timelineSpeed").onchange = (e) => timelineSpeed = clamp4(Number(e.target.value) || 1, 0.05, 8);
+document.querySelector("#timelineSpeed").onchange = (e) => timelineSpeed = clamp5(Number(e.target.value) || 1, 0.05, 8);
 document.querySelector("#timelineLoop").onchange = (e) => timelineLoopMode = e.target.value;
 document.querySelector("#timelineAutoKey").onchange = (e) => autoKeyEnabled = e.target.checked;
 document.querySelector("#timeScrub").addEventListener("pointerdown", () => captureHistory());
@@ -33330,7 +33585,7 @@ function tickParticles(dt) {
       sys.geo.setDrawRange(0, 0);
       return;
     }
-    const simDt = dt * clamp4(Number(props.timeScale ?? 1), 0, 8), limit = clamp4(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
+    const simDt = dt * clamp5(Number(props.timeScale ?? 1), 0, 8), limit = clamp5(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
     if (preview && props.enabled !== false) {
       sys.acc += simDt * Math.max(0, Number(props.rate ?? defaults.rate));
       let count = Math.min(30, Math.floor(sys.acc), limit);
@@ -33340,7 +33595,7 @@ function tickParticles(dt) {
     if (preview && props.burst && (props.burst.id || JSON.stringify(props.burst)) !== sys.burstId) {
       const burst = props.burst;
       sys.burstId = burst.id || JSON.stringify(burst);
-      sys.burstQueue = { count: clamp4(Math.round(burst.count || 0), 0, 1e4), delay: Math.max(0, Number(burst.delay) || 0), repeat: clamp4(Math.round(burst.repeat_count || 1), 1, 100), repeatDelay: Math.max(0, Number(burst.repeat_delay) || 0), elapsed: 0, done: 0 };
+      sys.burstQueue = { count: clamp5(Math.round(burst.count || 0), 0, 1e4), delay: Math.max(0, Number(burst.delay) || 0), repeat: clamp5(Math.round(burst.repeat_count || 1), 1, 100), repeatDelay: Math.max(0, Number(burst.repeat_delay) || 0), elapsed: 0, done: 0 };
     }
     if (preview && sys.burstQueue) {
       const q = sys.burstQueue;
@@ -33357,7 +33612,7 @@ function tickParticles(dt) {
     const emitterPos = o.position || [0, 0, 0], previousEmitterPos = sys.lastEmitterPos || emitterPos, emitterDelta = emitterPos.map((v, i) => Number(v) - Number(previousEmitterPos[i] || 0));
     sys.emitterVelocity = dt > 1e-5 ? emitterDelta.map((v) => v / dt) : [0, 0, 0];
     sys.lastEmitterPos = [...emitterPos];
-    const gravity = Number(props.gravity ?? -1.5), gravityVector = Array.isArray(props.gravityVector) ? props.gravityVector : [Number(props.gravityX) || 0, Number(props.gravityY ?? gravity), Number(props.gravityZ) || 0], accel = Array.isArray(props.acceleration) ? props.acceleration : [props.accelerationX || 0, props.accelerationY || 0, props.accelerationZ || 0], drag = Math.max(0, Number(props.drag) || 0), maxParticleSpeed = clamp4(Number(props.maxSpeed ?? 1e3), 0.01, 1e3), physicsAccel = gravityVector.map((v, i) => (Number(v) || 0) + (Number(accel[i]) || 0)), baseColor = new Color(o.color || "#b69cff"), colorStart = new Color(graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife")?.startColor || props.colorStart || (Array.isArray(props.colorSequence) ? props.colorSequence[0] : null) || "#ffffff"), colorEnd = new Color(graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife")?.endColor || props.colorEnd || (Array.isArray(props.colorSequence) ? props.colorSequence.at(-1) : null) || "#ff4d9d"), colorScratch = new Color(), colorNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife"), sizeNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "SizeOverLife");
+    const gravity = Number(props.gravity ?? -1.5), gravityVector = Array.isArray(props.gravityVector) ? props.gravityVector : [Number(props.gravityX) || 0, Number(props.gravityY ?? gravity), Number(props.gravityZ) || 0], accel = Array.isArray(props.acceleration) ? props.acceleration : [props.accelerationX || 0, props.accelerationY || 0, props.accelerationZ || 0], drag = Math.max(0, Number(props.drag) || 0), maxParticleSpeed = clamp5(Number(props.maxSpeed ?? 1e3), 0.01, 1e3), physicsAccel = gravityVector.map((v, i) => (Number(v) || 0) + (Number(accel[i]) || 0)), baseColor = new Color(o.color || "#b69cff"), colorStart = new Color(graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife")?.startColor || props.colorStart || (Array.isArray(props.colorSequence) ? props.colorSequence[0] : null) || "#ffffff"), colorEnd = new Color(graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife")?.endColor || props.colorEnd || (Array.isArray(props.colorSequence) ? props.colorSequence.at(-1) : null) || "#ff4d9d"), colorScratch = new Color(), colorNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "ColorOverLife"), sizeNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "SizeOverLife");
     for (const p of sys.particles) {
       if (!p.active) continue;
       if (props.lockedToPart !== true) {
@@ -33510,7 +33765,7 @@ function tickParticles(dt) {
             p.z -= normal.z * distance;
             const vn = p.vx * normal.x + p.vy * normal.y + p.vz * normal.z;
             if (vn < 0) {
-              const restitution = clamp4(Number(node.restitution ?? 0.55), 0, 1), friction = clamp4(Number(node.friction ?? 0.2), 0, 1);
+              const restitution = clamp5(Number(node.restitution ?? 0.55), 0, 1), friction = clamp5(Number(node.friction ?? 0.2), 0, 1);
               p.vx -= (1 + restitution) * vn * normal.x;
               p.vy -= (1 + restitution) * vn * normal.y;
               p.vz -= (1 + restitution) * vn * normal.z;
@@ -33530,7 +33785,7 @@ function tickParticles(dt) {
         const sizeStart = Number(props.sizeStart ?? (Array.isArray(props.size) ? props.size[0] : size)), sizeEnd = Number(props.sizeEnd ?? (Array.isArray(props.size) ? props.size.at(-1) : size));
         size = sizeStart + (sizeEnd - sizeStart) * t;
       }
-      const alphaNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1)), opacity = clamp4(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1);
+      const alphaNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1)), opacity = clamp5(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1);
       pos[n] = p.x;
       pos[n + 1] = p.y;
       pos[n + 2] = p.z;
@@ -33929,7 +34184,7 @@ var lightingFxStatus = document.querySelector("#lightingFxStatus");
 var dayCycleClock = document.querySelector("#dayCycleClock");
 var dayCycleStatus = document.querySelector("#dayCycleStatus");
 function updateDayCycle() {
-  const hour = (dayCycleTime % 24 + 24) % 24, angle = hour / 24 * Math.PI * 2 - Math.PI / 2, sunY = Math.sin(angle), sunX = Math.cos(angle), day = clamp4((sunY + 0.12) / 0.42, 0, 1);
+  const hour = (dayCycleTime % 24 + 24) % 24, angle = hour / 24 * Math.PI * 2 - Math.PI / 2, sunY = Math.sin(angle), sunX = Math.cos(angle), day = clamp5((sunY + 0.12) / 0.42, 0, 1);
   celestialGroup.visible = dayCycleEnabled;
   weatherGroup.visible = weatherEnabled || dayCycleEnabled;
   if (!dayCycleEnabled) {
@@ -33952,7 +34207,7 @@ function updateDayCycle() {
     moonMesh.position.copy(sunPos).multiplyScalar(-1);
     sunMesh.visible = sunY > -0.12;
     moonMesh.visible = sunY < 0.08;
-    starMat.opacity = clamp4((0.22 - day) * 1.5, 0, 0.8);
+    starMat.opacity = clamp5((0.22 - day) * 1.5, 0, 0.8);
     key.position.copy(sunPos);
     key.color.setRGB(1, 0.72 + 0.25 * day, 0.52 + 0.45 * day);
     shaftGroup.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), sunPos.clone().normalize());
@@ -33971,13 +34226,13 @@ function applyLightingFxSettings(settings = {}) {
   dynamicShadowsEnabled = !!settings.dynamicShadowsEnabled;
   shadowQuality = [512, 1024, 2048].includes(Number(settings.shadowQuality)) ? Number(settings.shadowQuality) : isMobileViewport ? 512 : 1024;
   volumetricEnabled = !!settings.volumetricEnabled;
-  volumetricIntensity = clamp4(Number(settings.volumetricIntensity ?? 0.45), 0, 1.5);
-  ambientFill = clamp4(Number(settings.ambientFill ?? 1), 0, 2);
-  keyLightIntensity = clamp4(Number(settings.keyLightIntensity ?? 2.5), 0, 8);
+  volumetricIntensity = clamp5(Number(settings.volumetricIntensity ?? 0.45), 0, 1.5);
+  ambientFill = clamp5(Number(settings.ambientFill ?? 1), 0, 2);
+  keyLightIntensity = clamp5(Number(settings.keyLightIntensity ?? 2.5), 0, 8);
   key.intensity = keyLightIntensity;
   lightingFxInputs.keyIntensity.value = String(keyLightIntensity);
   reflectionEnabled = settings.reflectionEnabled !== false;
-  reflectionIntensity = clamp4(Number(settings.reflectionIntensity ?? 1), 0, 3);
+  reflectionIntensity = clamp5(Number(settings.reflectionIntensity ?? 1), 0, 3);
   reflectionProbeResolution = [64, 128, 256].includes(Number(settings.reflectionProbeResolution)) ? Number(settings.reflectionProbeResolution) : 64;
   configureReflectionProbe(reflectionProbeResolution);
   scene.environment = reflectionEnabled ? reflectionProbeReady ? reflectionProbeTarget.texture : studioEnvironment : null;
@@ -33987,9 +34242,9 @@ function applyLightingFxSettings(settings = {}) {
   lightingFxInputs.reflectionResolution.value = String(reflectionProbeResolution);
   document.querySelector("#reflectionIntensityValue").textContent = reflectionIntensity.toFixed(2);
   document.querySelector("#reflectionStatus").textContent = reflectionEnabled ? (reflectionProbeReady ? "Live scene probe captured \xB7 " + reflectionProbeResolution + "px \xB7 manual refresh" : "Procedural studio fallback \xB7 live probe not captured") + " \xB7 " + reflectionIntensity.toFixed(2) + "\xD7" : "Environment reflections disabled";
-  shadowSoftness = clamp4(Number(settings.shadowSoftness ?? 4), 1, 12);
-  shadowBias = clamp4(Number(settings.shadowBias ?? -5e-4), -0.01, 0.01);
-  shadowNormalBias = clamp4(Number(settings.shadowNormalBias ?? 0.02), 0, 0.1);
+  shadowSoftness = clamp5(Number(settings.shadowSoftness ?? 4), 1, 12);
+  shadowBias = clamp5(Number(settings.shadowBias ?? -5e-4), -0.01, 0.01);
+  shadowNormalBias = clamp5(Number(settings.shadowNormalBias ?? 0.02), 0, 0.1);
   lightingFxInputs.softness.value = String(shadowSoftness);
   lightingFxInputs.bias.value = String(shadowBias);
   lightingFxInputs.normalBias.value = String(shadowNormalBias);
@@ -34022,9 +34277,9 @@ function applyLightingFxSettings(settings = {}) {
 }
 function applyDayCycleSettings(settings = {}) {
   dayCycleEnabled = !!settings.dayCycleEnabled;
-  dayCycleTime = clamp4(Number(settings.dayCycleTime ?? 12), 0, 24);
-  dayCycleSpeed = clamp4(Number(settings.dayCycleSpeed ?? 2), 0, 60);
-  dayCycleSun = clamp4(Number(settings.dayCycleSun ?? 2.5), 0.1, 4);
+  dayCycleTime = clamp5(Number(settings.dayCycleTime ?? 12), 0, 24);
+  dayCycleSpeed = clamp5(Number(settings.dayCycleSpeed ?? 2), 0, 60);
+  dayCycleSun = clamp5(Number(settings.dayCycleSun ?? 2.5), 0.1, 4);
   dayCycleInputs.enabled.checked = dayCycleEnabled;
   dayCycleInputs.time.value = String(dayCycleTime);
   dayCycleInputs.speed.value = String(dayCycleSpeed);
@@ -34034,10 +34289,10 @@ function applyDayCycleSettings(settings = {}) {
 function applyWeatherSettings(settings = {}) {
   weatherEnabled = !!settings.weatherEnabled;
   weatherMode = ["clear", "cloudy", "rain", "snow", "storm", "sunset"].includes(settings.weatherMode) ? settings.weatherMode : "clear";
-  weatherClouds = clamp4(Number(settings.clouds ?? 0.18), 0, 1);
-  weatherIntensity = clamp4(Number(settings.intensity ?? 0.55), 0, 1);
-  weatherWind = clamp4(Number(settings.weatherWind ?? 0.5), 0, 3);
-  weatherParticleCount = clamp4(Number(settings.particleCount ?? 0.55), 0, 1);
+  weatherClouds = clamp5(Number(settings.clouds ?? 0.18), 0, 1);
+  weatherIntensity = clamp5(Number(settings.intensity ?? 0.55), 0, 1);
+  weatherWind = clamp5(Number(settings.weatherWind ?? 0.5), 0, 3);
+  weatherParticleCount = clamp5(Number(settings.particleCount ?? 0.55), 0, 1);
   weatherInputs.enabled.checked = weatherEnabled;
   weatherInputs.mode.value = weatherMode;
   weatherInputs.clouds.value = String(weatherClouds);
@@ -34047,7 +34302,7 @@ function applyWeatherSettings(settings = {}) {
   weatherGroup.visible = weatherEnabled || dayCycleEnabled;
   const modeIndex = { clear: 0, cloudy: 1, rain: 2, snow: 3, storm: 3, sunset: 5 }[weatherMode];
   skyUniforms.uWeather.value = modeIndex;
-  skyUniforms.uClouds.value = clamp4(weatherClouds + (weatherMode === "cloudy" ? 0.32 : weatherMode === "storm" ? 0.4 : 0), 0, 1);
+  skyUniforms.uClouds.value = clamp5(weatherClouds + (weatherMode === "cloudy" ? 0.32 : weatherMode === "storm" ? 0.4 : 0), 0, 1);
   skyUniforms.uIntensity.value = weatherIntensity;
   rainSystem.points.visible = weatherEnabled && (weatherMode === "rain" || weatherMode === "storm") && weatherParticleCount > 0;
   snowSystem.points.visible = weatherEnabled && weatherMode === "snow" && weatherParticleCount > 0;
@@ -34061,11 +34316,11 @@ function applyWeatherSettings(settings = {}) {
 function applyAtmosphereSettings(settings = {}) {
   settings = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
   heightFogEnabled = !!settings.heightEnabled;
-  heightFogHeight = clamp4(Number(settings.height ?? 2), -10, 80);
-  heightFogThickness = clamp4(Number(settings.thickness ?? 8), 1, 30);
-  heightFogOpacity = clamp4(Number(settings.layerOpacity ?? 0.12), 0, 0.45);
-  heightFogLayers = Math.round(clamp4(Number(settings.layers ?? 4), 1, 6));
-  heightFogWind = clamp4(Number(settings.wind ?? 0.35), 0, 3);
+  heightFogHeight = clamp5(Number(settings.height ?? 2), -10, 80);
+  heightFogThickness = clamp5(Number(settings.thickness ?? 8), 1, 30);
+  heightFogOpacity = clamp5(Number(settings.layerOpacity ?? 0.12), 0, 0.45);
+  heightFogLayers = Math.round(clamp5(Number(settings.layers ?? 4), 1, 6));
+  heightFogWind = clamp5(Number(settings.wind ?? 0.35), 0, 3);
   heightFogInputs.enabled.checked = heightFogEnabled;
   heightFogInputs.height.value = String(heightFogHeight);
   heightFogInputs.thickness.value = String(heightFogThickness);
@@ -34083,8 +34338,8 @@ function applyAtmosphereSettings(settings = {}) {
   heightFogStatus.textContent = heightFogEnabled ? "Layered height fog active \xB7 " + heightFogLayers + " drifting sheets" : "Height fog disabled";
   atmosphereEnabled = !!settings.enabled;
   atmosphereColor = typeof settings.color === "string" ? settings.color : "#a9c5dc";
-  atmosphereDensity = clamp4(Number(settings.density ?? 3e-3), 0, 0.035);
-  atmosphereScatter = clamp4(Number(settings.scatter ?? 0.25), 0, 1);
+  atmosphereDensity = clamp5(Number(settings.density ?? 3e-3), 0, 0.035);
+  atmosphereScatter = clamp5(Number(settings.scatter ?? 0.25), 0, 1);
   atmosphereEnabledInput.checked = atmosphereEnabled;
   atmosphereColorInput.value = atmosphereColor;
   atmosphereDensityInput.value = String(atmosphereDensity);
@@ -34102,31 +34357,31 @@ function applyCompositorSettings(settings = {}) {
   settings = settings && typeof settings === "object" ? settings : {};
   sanitizeCompositorGraph(settings.graph);
   postProcessingEnabled = !!settings.enabled;
-  bloomPass.strength = clamp4(Number(settings.bloomStrength ?? 0.7), 0, 3);
-  bloomPass.radius = clamp4(Number(settings.bloomRadius ?? 0.45), 0, 1);
-  bloomPass.threshold = clamp4(Number(settings.bloomThreshold ?? 0.82), 0, 1);
-  vignettePass.uniforms.darkness.value = clamp4(Number(settings.vignette ?? 0.22), 0, 1);
-  gradePass.uniforms.saturation.value = clamp4(Number(settings.saturation ?? 1), 0, 2);
-  gradePass.uniforms.contrast.value = clamp4(Number(settings.contrast ?? 1), 0.5, 1.5);
-  gradePass.uniforms.exposure.value = clamp4(Number(settings.exposure ?? 1), 0.5, 2);
-  gradePass.uniforms.temperature.value = clamp4(Number(settings.temperature ?? 0), -1, 1);
-  gradePass.uniforms.chromatic.value = clamp4(Number(settings.chromatic ?? 0), 0, 0.012);
-  gradePass.uniforms.grain.value = clamp4(Number(settings.grain ?? 0), 0, 0.15);
-  gradePass.uniforms.distortion.value = clamp4(Number(settings.distortion ?? 0), -0.25, 0.25);
-  gradePass.uniforms.focusBlur.value = clamp4(Number(settings.focusBlur ?? 0), 0, 0.08);
-  gradePass.uniforms.focusX.value = clamp4(Number(settings.focusX ?? 0.5), 0, 1);
-  gradePass.uniforms.focusY.value = clamp4(Number(settings.focusY ?? 0.5), 0, 1);
-  gradePass.uniforms.focusRange.value = clamp4(Number(settings.focusRange ?? 0.22), 0.05, 0.8);
-  gradePass.uniforms.flare.value = clamp4(Number(settings.flare ?? 0), 0, 2);
-  gradePass.uniforms.flareStretch.value = clamp4(Number(settings.flareStretch ?? 0.65), 0, 1);
-  gradePass.uniforms.flareGhosts.value = clamp4(Number(settings.flareGhosts ?? 0.35), 0, 1);
-  gradePass.uniforms.lensDirt.value = clamp4(Number(settings.lensDirt ?? 0), 0, 1);
-  gradePass.uniforms.opticalArtifacts.value = clamp4(Number(settings.opticalArtifacts ?? 0), 0, 1);
-  gradePass.uniforms.godRays.value = clamp4(Number(settings.godRays ?? 0), 0, 2);
-  gradePass.uniforms.godRaysX.value = clamp4(Number(settings.godRaysX ?? 0.5), 0, 1);
-  gradePass.uniforms.godRaysY.value = clamp4(Number(settings.godRaysY ?? 0.35), 0, 1);
-  gradePass.uniforms.godRaysDensity.value = clamp4(Number(settings.godRaysDensity ?? 0.65), 0, 1);
-  postQuality = clamp4(Number(settings.quality ?? 0.75), 0.5, 1);
+  bloomPass.strength = clamp5(Number(settings.bloomStrength ?? 0.7), 0, 3);
+  bloomPass.radius = clamp5(Number(settings.bloomRadius ?? 0.45), 0, 1);
+  bloomPass.threshold = clamp5(Number(settings.bloomThreshold ?? 0.82), 0, 1);
+  vignettePass.uniforms.darkness.value = clamp5(Number(settings.vignette ?? 0.22), 0, 1);
+  gradePass.uniforms.saturation.value = clamp5(Number(settings.saturation ?? 1), 0, 2);
+  gradePass.uniforms.contrast.value = clamp5(Number(settings.contrast ?? 1), 0.5, 1.5);
+  gradePass.uniforms.exposure.value = clamp5(Number(settings.exposure ?? 1), 0.5, 2);
+  gradePass.uniforms.temperature.value = clamp5(Number(settings.temperature ?? 0), -1, 1);
+  gradePass.uniforms.chromatic.value = clamp5(Number(settings.chromatic ?? 0), 0, 0.012);
+  gradePass.uniforms.grain.value = clamp5(Number(settings.grain ?? 0), 0, 0.15);
+  gradePass.uniforms.distortion.value = clamp5(Number(settings.distortion ?? 0), -0.25, 0.25);
+  gradePass.uniforms.focusBlur.value = clamp5(Number(settings.focusBlur ?? 0), 0, 0.08);
+  gradePass.uniforms.focusX.value = clamp5(Number(settings.focusX ?? 0.5), 0, 1);
+  gradePass.uniforms.focusY.value = clamp5(Number(settings.focusY ?? 0.5), 0, 1);
+  gradePass.uniforms.focusRange.value = clamp5(Number(settings.focusRange ?? 0.22), 0.05, 0.8);
+  gradePass.uniforms.flare.value = clamp5(Number(settings.flare ?? 0), 0, 2);
+  gradePass.uniforms.flareStretch.value = clamp5(Number(settings.flareStretch ?? 0.65), 0, 1);
+  gradePass.uniforms.flareGhosts.value = clamp5(Number(settings.flareGhosts ?? 0.35), 0, 1);
+  gradePass.uniforms.lensDirt.value = clamp5(Number(settings.lensDirt ?? 0), 0, 1);
+  gradePass.uniforms.opticalArtifacts.value = clamp5(Number(settings.opticalArtifacts ?? 0), 0, 1);
+  gradePass.uniforms.godRays.value = clamp5(Number(settings.godRays ?? 0), 0, 2);
+  gradePass.uniforms.godRaysX.value = clamp5(Number(settings.godRaysX ?? 0.5), 0, 1);
+  gradePass.uniforms.godRaysY.value = clamp5(Number(settings.godRaysY ?? 0.35), 0, 1);
+  gradePass.uniforms.godRaysDensity.value = clamp5(Number(settings.godRaysDensity ?? 0.65), 0, 1);
+  postQuality = clamp5(Number(settings.quality ?? 0.75), 0.5, 1);
   if (Array.isArray(settings.graph)) {
     const allowed = new Set(Object.keys(compositorPasses));
     compositorGraph.splice(0, compositorGraph.length, ...settings.graph.filter((node) => node && allowed.has(node.type)).slice(0, 3).map((node) => ({ id: String(node.id || "comp-" + crypto.randomUUID()), type: node.type, enabled: node.enabled !== false })));
@@ -34188,7 +34443,7 @@ for (const [id, apply] of [["bloomStrength", (v) => bloomPass.strength = v], ["b
   input.onchange = () => persistLocalProject();
 }
 document.querySelector("#postQuality").onchange = (e) => {
-  postQuality = clamp4(Number(e.target.value), 0.5, 1);
+  postQuality = clamp5(Number(e.target.value), 0.5, 1);
   resize();
   persistLocalProject();
 };
