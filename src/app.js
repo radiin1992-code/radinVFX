@@ -991,46 +991,6 @@ function openSfxStudio(){let panel=document.querySelector('#sfxStudio');if(!pane
 document.querySelector('#sfxLabBtn')?.addEventListener('click',openSfxStudio);
 
 try{initializeProjectLibrary();hydrateProjectLibraryFromDB()}catch(error){console.error('Project library startup failed',error);const saved=JSON.parse(localStorage.getItem('radinvfx-project')||'null');if(saved?.objects)loadProjectDataIntoEditor(saved);else{rebuild();choose(null)}}if(mcpToken)setTimeout(syncScene,700);
-const versionsModal=document.querySelector('#versionsModal');
-const versionsStatus=document.querySelector('#versionsStatus');
-const versionsList=document.querySelector('#versionsList');
-async function versionRequest(path,options={}) {
-  if(!mcpToken) throw new Error('Connect MCP before using cloud version history.');
-  const response=await fetch(api(path),{...options,headers:{Authorization:'Bearer '+mcpToken,'Content-Type':'application/json',...(options.headers||{})},cache:'no-store'});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||('HTTP '+response.status));
-  return data;
-}
-function renderVersions(items) {
-  versionsList.replaceChildren();
-  if(!items.length){const empty=document.createElement('p');empty.className='version-empty';empty.textContent='No cloud checkpoints yet. Create your first checkpoint to protect this project.';versionsList.append(empty);return}
-  for(const item of items){
-    const row=document.createElement('div');row.className='version-row';
-    const meta=document.createElement('div');meta.className='version-meta';
-    const title=document.createElement('strong');title.textContent=item.label||'Project checkpoint';
-    const date=document.createElement('small');date.textContent=new Date(item.createdAt).toLocaleString();
-    meta.append(title,date);
-    const actions=document.createElement('div');actions.className='version-actions';
-    const restore=document.createElement('button');restore.textContent='Restore';restore.className='primary';
-    restore.onclick=async()=>{if(!confirm('Restore this checkpoint? Your current scene will be replaced. A backup of the current scene will be created first.'))return;try{versionsStatus.textContent='Creating safety backup…';await versionRequest('/api/versions',{method:'POST',body:JSON.stringify({project:projectData(),label:'Before restore · '+new Date().toLocaleString()})});versionsStatus.textContent='Restoring checkpoint…';const data=await versionRequest('/api/versions/'+encodeURIComponent(item.id)+'/restore',{method:'POST',body:'{}'});objects.splice(0,objects.length,...(data.project.objects||[]));Object.keys(tracks).forEach(k=>delete tracks[k]);Object.assign(tracks,data.project.tracks||{});selected=null;currentTime=0;rebuild();choose(null);persistLocalProject();lastSyncSnapshot=JSON.stringify(objects);versionsStatus.textContent='Checkpoint restored successfully.';await loadVersions()}catch(e){versionsStatus.textContent='Restore failed: '+e.message}};
-    const remove=document.createElement('button');remove.textContent='Delete';remove.onclick=async()=>{if(!confirm('Delete this checkpoint permanently?'))return;try{await versionRequest('/api/versions/'+encodeURIComponent(item.id),{method:'DELETE'});await loadVersions()}catch(e){versionsStatus.textContent='Delete failed: '+e.message}};
-    actions.append(restore,remove);row.append(meta,actions);versionsList.append(row);
-  }
-}
-async function loadVersions(){versionsStatus.textContent='Loading cloud checkpoints…';try{const data=await versionRequest('/api/versions');renderVersions(data.versions||[]);versionsStatus.textContent=(data.versions||[]).length+' cloud checkpoint(s) · newest 50 are retained.'}catch(e){versionsStatus.textContent=e.message;versionsList.replaceChildren()}}
-async function createCloudVersion(label){const data=await versionRequest('/api/versions',{method:'POST',body:JSON.stringify({project:projectData(),label:label||'Manual checkpoint'})});return data.version}
-const openVersions=()=>{versionsModal.classList.add('open');loadVersions()};document.querySelector('#cloudTop')?.addEventListener('click',openVersions);document.querySelector('#mobVersions')?.addEventListener('click',openVersions);
-document.querySelector('#closeVersions').onclick=()=>versionsModal.classList.remove('open');document.querySelector('#connectVersions').onclick=()=>{versionsModal.classList.remove('open');makeToken()};
-document.querySelector('#refreshVersions').onclick=loadVersions;
-document.querySelector('#createVersion').onclick=async()=>{try{const button=document.querySelector('#createVersion');button.disabled=true;const label=document.querySelector('#versionLabel').value.trim()||'Manual checkpoint';await createCloudVersion(label);document.querySelector('#versionLabel').value='';await loadVersions();versionsStatus.textContent='Checkpoint created and stored in Cloudflare D1.'}catch(e){versionsStatus.textContent='Could not create checkpoint: '+e.message}finally{document.querySelector('#createVersion').disabled=false}};
-document.querySelector('#save').onclick=async()=>{if(!persistLocalProject())return;const button=document.querySelector('#save');button.textContent='Saved ✓';if(mcpToken){try{await createCloudVersion('Manual save · '+new Date().toLocaleString());lastAutoCheckpoint=Date.now();lastAutoCheckpointFingerprint=JSON.stringify(projectData());localStorage.setItem('radinvfx-last-cloud-checkpoint',String(lastAutoCheckpoint));const s=document.querySelector('#autosaveStatus');if(s)s.textContent='Saved locally + cloud checkpoint'}catch(e){const s=document.querySelector('#autosaveStatus');if(s)s.textContent='Saved locally · cloud backup failed'}}setTimeout(()=>button.textContent='Save',1300)};
-let lastAutoCheckpoint=Number(localStorage.getItem('radinvfx-last-cloud-checkpoint')||Date.now());let lastAutoCheckpointFingerprint=JSON.stringify(projectData());
-setInterval(async()=>{if(!mcpToken||Date.now()-lastAutoCheckpoint<10*60*1000)return;const fingerprint=JSON.stringify(projectData());if(fingerprint===lastAutoCheckpointFingerprint){lastAutoCheckpoint=Date.now();return}try{await createCloudVersion('Automatic checkpoint');lastAutoCheckpoint=Date.now();lastAutoCheckpointFingerprint=fingerprint;localStorage.setItem('radinvfx-last-cloud-checkpoint',String(lastAutoCheckpoint))}catch{}},30000);
-
-
-try{initializeProjectLibrary();hydrateProjectLibraryFromDB()}catch(error){console.error('Project library startup failed',error);const saved=JSON.parse(localStorage.getItem('radinvfx-project')||'null');if(saved?.objects)loadProjectDataIntoEditor(saved);else{rebuild();choose(null)}}if(mcpToken)setTimeout(syncScene,700);
-
-
 document.querySelector('#sfxWorkspace')?.addEventListener('change',event=>{const input=event.target.closest('[data-sfx-layer],[data-sfx-global]');if(input)sfxUpdateField(input)});
 document.querySelector('#sfxWorkspace')?.addEventListener('input',event=>{const input=event.target.closest('input[type=range][data-sfx-layer],input[type=range][data-sfx-global]');if(input){const output=document.querySelector('#'+input.id+'Value');if(output)output.textContent=input.value}});
 document.querySelector('#sfxAddOsc')?.addEventListener('click',()=>sfxAddLayer('sine'));
