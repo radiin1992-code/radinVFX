@@ -33515,19 +33515,6 @@ document.querySelector("#closeModal").onclick = () => document.querySelector("#m
 document.querySelector("#modal").onclick = (e) => {
   if (e.target.id === "modal") e.currentTarget.classList.remove("open");
 };
-try {
-  initializeProjectLibrary();
-  hydrateProjectLibraryFromDB();
-} catch (error) {
-  console.error("Project library startup failed", error);
-  const saved = JSON.parse(localStorage.getItem("radinvfx-project") || "null");
-  if (saved?.objects) loadProjectDataIntoEditor(saved);
-  else {
-    rebuild();
-    choose(null);
-  }
-}
-if (mcpToken) setTimeout(syncScene, 700);
 var perfFrames = 0;
 var perfWindowStart = performance.now();
 var perfFps = 0;
@@ -34263,6 +34250,19 @@ setInterval(async () => {
   } catch {
   }
 }, 3e4);
+try {
+  initializeProjectLibrary();
+  hydrateProjectLibraryFromDB();
+} catch (error) {
+  console.error("Project library startup failed", error);
+  const saved = JSON.parse(localStorage.getItem("radinvfx-project") || "null");
+  if (saved?.objects) loadProjectDataIntoEditor(saved);
+  else {
+    rebuild();
+    choose(null);
+  }
+}
+if (mcpToken) setTimeout(syncScene, 700);
 
 </script><!-- MCP combined URL copy enabled; gateway query token support -->
 
