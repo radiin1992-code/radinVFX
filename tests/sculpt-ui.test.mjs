@@ -61,7 +61,7 @@ test('Blender workspace exposes navigation and a searchable editable modifier st
 });
 
 test('Blender edit mode provides explicit vertex and face selection with multi-vertex merge',()=>{
- assert.match(app,/EDIT SELECTION · VERTEX \/ FACE/);
+ assert.match(app,/EDIT SELECTION · VERTEX \/ EDGE \/ FACE/);
  assert.match(app,/Vertex Mode/);
  assert.match(app,/Face Mode/);
  assert.match(app,/Selected vertex indices · comma separated/);
@@ -93,4 +93,16 @@ test('Blender edit mode exposes a functional Edge Mode with topology operations'
  assert.match(app,/window\.RadinMesh\.moveEdge\(editData\(\),Number\(selectedEdgeInput\.value\)/);
  assert.match(app,/window\.RadinMesh\.collapseEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
  assert.match(app,/meshSelectionMode/);
+});
+
+test('Blender Edge Mode exposes real split, move and collapse actions',()=>{
+ assert.match(app,/EDIT SELECTION · VERTEX \/ EDGE \/ FACE/);
+ assert.match(app,/Edge Mode/);
+ assert.match(app,/Selected edge index/);
+ assert.match(app,/Split Selected Edge/);
+ assert.match(app,/Move Selected Edge/);
+ assert.match(app,/Collapse Selected Edge/);
+ assert.match(app,/window\.RadinMesh\.splitEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
+ assert.match(app,/window\.RadinMesh\.moveEdge\(editData\(\),Number\(selectedEdgeInput\.value\)/);
+ assert.match(app,/window\.RadinMesh\.collapseEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
 });
