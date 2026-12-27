@@ -33268,11 +33268,28 @@ function loop(now2) {
       }
     }
   } catch (error) {
-    perfHud.textContent = "VIEWPORT RENDER ERROR \xB7 " + (error?.message || "GPU");
+    const message = String(error?.message || error || "GPU ERROR"), stack = String(error?.stack || message), firstFrame = (stack.split("\n").find((line) => /app\.js|three|wasm|render/i.test(line) && line.trim() !== message) || "Stack unavailable").trim();
+    perfHud.textContent = "VIEWPORT RENDER ERROR \xB7 " + message;
     perfHud.style.color = "#ff8297";
     const root = document.querySelector(".view"), status = document.querySelector("#viewportBootStatus");
     if (root) root.classList.add("viewport-boot-failed");
-    if (status) status.textContent = "3D RENDER FAILED \xB7 " + (error?.message || "GPU ERROR");
+    if (status) {
+      status.textContent = "3D RENDER FAILED\n" + message + "\n" + firstFrame;
+      status.title = stack;
+      status.dataset.errorStack = stack;
+      status.style.whiteSpace = "pre-wrap";
+      status.style.maxWidth = "min(92%,680px)";
+      status.style.overflowWrap = "anywhere";
+      status.style.fontSize = "11px";
+      status.style.lineHeight = "1.5";
+      status.onclick = () => {
+        const detail = status.dataset.errorStack || status.title;
+        if (navigator.clipboard?.writeText) navigator.clipboard.writeText(detail).then(() => {
+          status.dataset.copyLabel = "ERROR DETAILS COPIED";
+        }).catch(() => {
+        });
+      };
+    }
     console.error("radinVFX viewport render failed", error);
   }
 }
