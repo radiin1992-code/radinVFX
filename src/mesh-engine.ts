@@ -1,5 +1,5 @@
 export type MeshModifier={type:string;amount?:number;seed?:number};
-export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];blockified?:boolean;blockCount?:number;studCount?:number;blockPitch?:number};
+export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];uvs?:number[];blockified?:boolean;blockCount?:number;studCount?:number;blockPitch?:number};
 const TAU=Math.PI*2;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const finite=(v:unknown,d:number)=>Number.isFinite(Number(v))?Number(v):d;
@@ -11,6 +11,13 @@ function lathe(profile:[number,number][],segments:number):MeshData{
  return finish(positions,indices);
 }
 function finish(positions:number[],indices:number[]):MeshData{return{positions,indices,vertexCount:positions.length/3,triangleCount:indices.length/3}}
+function finishEdited(source:MeshData,positions=source.positions,indices=source.indices):MeshData{
+ const result=finish(positions,indices);
+ if(source.uvs&&source.uvs.length===positions.length/3*2)result.uvs=[...source.uvs];
+ if(source.faceColors&&source.faceColors.length===indices.length/3)result.faceColors=[...source.faceColors];
+ if(source.blockified){result.blockified=true;result.blockCount=source.blockCount;result.studCount=source.studCount;result.blockPitch=source.blockPitch}
+ return result;
+}
 function icosphere(detail:number):MeshData{
  const t=(1+Math.sqrt(5))/2;
  let vertices:number[][]=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]];
@@ -231,22 +238,22 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
 }
 
 
-export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return{...finish([...data.positions],[...data.indices]),...(Array.isArray(data.faceColors)?{faceColors:[...data.faceColors]}:{})}}
+export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
 export function meshStats(data:MeshData){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
 
-export function moveVertex(data:MeshData,index:number,delta:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]+=finite(delta[k],0);return finish(d.positions,d.indices)}
-export function setVertex(data:MeshData,index:number,position:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]=finite(position[k],0);return finish(d.positions,d.indices)}
+export function moveVertex(data:MeshData,index:number,delta:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]+=finite(delta[k],0);return finishEdited(d)}
+export function setVertex(data:MeshData,index:number,position:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]=finite(position[k],0);return finishEdited(d)}
 function faceAt(data:MeshData,index:number):number[]{const i=Math.trunc(index),start=i*3;if(i<0||start+2>=data.indices.length)throw Error("Face index is out of range");return data.indices.slice(start,start+3)}
-export function extrudeFace(data:MeshData,index:number,distance=.25):MeshData{const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(n:number)=>[p[n*3],p[n*3+1],p[n*3+2]],A=point(f[0]),B=point(f[1]),C=point(f[2]),u=B.map((v,k)=>v-A[k]),v=C.map((x,k)=>x-A[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...normal)||1,off=normal.map(x=>x/len*finite(distance,.25)),base=p.length/3;for(const q of [A,B,C])p.push(q[0]+off[0],q[1]+off[1],q[2]+off[2]);const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);return finish(p,next)}
+export function extrudeFace(data:MeshData,index:number,distance=.25):MeshData{const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(n:number)=>[p[n*3],p[n*3+1],p[n*3+2]],A=point(f[0]),B=point(f[1]),C=point(f[2]),u=B.map((v,k)=>v-A[k]),v=C.map((x,k)=>x-A[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...normal)||1,off=normal.map(x=>x/len*finite(distance,.25)),base=p.length/3;for(const q of [A,B,C])p.push(q[0]+off[0],q[1]+off[1],q[2]+off[2]);const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);return finishEdited(d,p,next)}
 export function insetFace(data:MeshData,index:number,factor=.25):MeshData{const d=copyMesh(data),f=faceAt(d,index),p=d.positions,pts=f.map(n=>[p[n*3],p[n*3+1],p[n*3+2]]),center=[0,1,2].map(k=>(pts[0][k]+pts[1][k]+pts[2][k])/3),t=clamp(finite(factor,.25),.02,.9),base=p.length/3;for(const q of pts)for(let k=0;k<3;k++)p.push(q[k]*(1-t)+center[k]*t);const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);return finish(p,next)}
-export function mergeVertices(data:MeshData,indices:number[]):MeshData{const d=copyMesh(data),ids=[...new Set(indices.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<d.vertexCount))];if(ids.length<2)throw Error("Select at least two valid vertices");const center=[0,1,2].map(k=>ids.reduce((s,n)=>s+d.positions[n*3+k],0)/ids.length),keep=ids[0],removed=new Set(ids.slice(1));for(let k=0;k<3;k++)d.positions[keep*3+k]=center[k];for(let i=0;i<d.indices.length;i++)if(removed.has(d.indices[i]))d.indices[i]=keep;const remap:number[]=[],p:number[]=[];for(let i=0;i<d.positions.length;i+=3){if(removed.has(i/3)){remap.push(-1);continue}remap.push(p.length/3);p.push(...d.positions.slice(i,i+3))}const ix:number[]=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3).map(n=>remap[n]);if(new Set(tri).size===3)ix.push(...tri)}return finish(p,ix)}
+export function mergeVertices(data:MeshData,indices:number[]):MeshData{const d=copyMesh(data),ids=[...new Set(indices.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<d.vertexCount))];if(ids.length<2)throw Error("Select at least two valid vertices");const center=[0,1,2].map(k=>ids.reduce((s,n)=>s+d.positions[n*3+k],0)/ids.length),keep=ids[0],removed=new Set(ids.slice(1));for(let k=0;k<3;k++)d.positions[keep*3+k]=center[k];for(let i=0;i<d.indices.length;i++)if(removed.has(d.indices[i]))d.indices[i]=keep;const remap:number[]=[],p:number[]=[];for(let i=0;i<d.positions.length;i+=3){if(removed.has(i/3)){remap.push(-1);continue}remap.push(p.length/3);p.push(...d.positions.slice(i,i+3))}const ix:number[]=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3).map(n=>remap[n]);if(new Set(tri).size===3)ix.push(...tri)}return finishEdited(d,p,ix)}
 export function dissolveFace(data:MeshData,index:number):MeshData{const d=copyMesh(data),i=Math.trunc(index);faceAt(d,i);d.indices.splice(i*3,3);return finish(d.positions,d.indices)}
 export function triangulate(data:MeshData):MeshData{const d=copyMesh(data);if(d.indices.length%3)throw Error("Mesh index buffer is invalid");return finish(d.positions,d.indices)}
 export function getFaceInfo(data:MeshData,index:number){
  const d=copyMesh(data),face=faceAt(d,index),points=face.map(n=>d.positions.slice(n*3,n*3+3)),ab=points[1].map((v,k)=>v-points[0][k]),ac=points[2].map((v,k)=>v-points[0][k]),cross=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],length=Math.hypot(...cross),normal=cross.map(v=>v/(length||1)),center=[0,1,2].map(k=>(points[0][k]+points[1][k]+points[2][k])/3);
  return{index:Math.trunc(index),vertices:face,points,normal,center,area:length*.5,color:d.faceColors?.[Math.trunc(index)]||null};
 }
-function isolateFace(data:MeshData,index:number){const d=copyMesh(data),f=faceAt(d,index),base=d.positions.length/3;for(const id of f)d.positions.push(...d.positions.slice(id*3,id*3+3));d.indices.splice(index*3,3,base,base+1,base+2);return{d,face:[base,base+1,base+2]}}
+function isolateFace(data:MeshData,index:number){const d=copyMesh(data),f=faceAt(d,index),base=d.positions.length/3;for(const id of f){d.positions.push(...d.positions.slice(id*3,id*3+3));if(d.uvs)d.uvs.push(...d.uvs.slice(id*2,id*2+2))}d.indices.splice(index*3,3,base,base+1,base+2);return{d,face:[base,base+1,base+2]}}
 export function transformFace(data:MeshData,index:number,transform:{translation?:number[];rotation?:number[];scale?:number[];pivot?:number[]}={}):MeshData{
  const {d,face}=isolateFace(data,index),points=face.map(id=>d.positions.slice(id*3,id*3+3)),pivot=Array.isArray(transform.pivot)&&transform.pivot.length===3?transform.pivot.map((v,k)=>finite(v,points.reduce((s,p)=>s+p[k],0)/3)):points[0].map((_,k)=>points.reduce((s,p)=>s+p[k],0)/3),translation=(transform.translation||[0,0,0]).map(v=>finite(v,0)),rotation=(transform.rotation||[0,0,0]).map(v=>finite(v,0)),scale=(transform.scale||[1,1,1]).map(v=>clamp(finite(v,1),-1000,1000)),[rx,ry,rz]=rotation,cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
  for(let n=0;n<3;n++){let [x,y,z]=points[n].map((v,k)=>(v-pivot[k])*scale[k]);let y1=y*cx-z*sx,z1=y*sx+z*cx,x2=x*cy+z1*sy,z2=-x*sy+z1*cy,x3=x2*cz-y1*sz,y3=x2*sz+y1*cz;const result=[x3+pivot[0]+translation[0],y3+pivot[1]+translation[1],z2+pivot[2]+translation[2]];for(let k=0;k<3;k++)d.positions[face[n]*3+k]=result[k]}
@@ -258,7 +265,7 @@ export function setFaceVertices(data:MeshData,index:number,points:number[][]):Me
  return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})};
 }
 export function subdivideFace(data:MeshData,index:number):MeshData{
- const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(id:number)=>p.slice(id*3,id*3+3),mid=(a:number,b:number)=>{const A=point(a),B=point(b),id=p.length/3;p.push((A[0]+B[0])*.5,(A[1]+B[1])*.5,(A[2]+B[2])*.5);return id},[a,b,c]=f,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
+ const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(id:number)=>p.slice(id*3,id*3+3),mid=(a:number,b:number)=>{const A=point(a),B=point(b),id=p.length/3;p.push((A[0]+B[0])*.5,(A[1]+B[1])*.5,(A[2]+B[2])*.5);if(d.uvs){const ia=a*2,ib=b*2;d.uvs.push((d.uvs[ia]+d.uvs[ib])*.5,(d.uvs[ia+1]+d.uvs[ib+1])*.5)}return id},[a,b,c]=f,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
  d.indices.splice(index*3,3,a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);
  if(d.faceColors){const color=d.faceColors[index]||'#ffffff';d.faceColors.splice(index,1,color,color,color,color)}
  return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})};
