@@ -24,7 +24,7 @@ test('animation export preserves VFX and SFX timeline events and playback settin
  assert.match(app,/timelineEvents:JSON\.parse\(JSON\.stringify\(timelineEvents\)\)/);
 });
 test('timeline event dispatcher validates record shape, timestamp and action',()=>{
- assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return"));
+ assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time))||Number(event.time)<0||Number(event.time)>timelineDuration||typeof event.target_id!=='string')return"));
  assert.ok(app.includes("if(typeof event.action!=='string')return;"));
 });
 test('stopping VFX clears fractional emission and queued burst state',()=>{
@@ -33,4 +33,8 @@ test('stopping VFX clears fractional emission and queued burst state',()=>{
 
 test('timeline dispatcher rejects events outside the active clip range',()=>{
  assert.ok(app.includes('Number(event.time)<0||Number(event.time)>timelineDuration'));
+});
+
+test('timeline dispatcher requires a stable target identifier',()=>{
+ assert.ok(app.includes("typeof event.target_id!=='string'"));
 });
