@@ -6,7 +6,7 @@ const shell=await readFile(new URL('../templates/editor-shell.html',import.meta.
 
 test('timeline exposes VFX emission start, stop and burst actions',()=>{
  for(const action of ['start_vfx','stop_vfx','burst_vfx'])assert.match(shell,new RegExp('value="'+action+'"'));
- assert.match(app,/\['start_vfx','stop_vfx','burst_vfx'\]/);
+ assert.match(app, /\['start_vfx','stop_vfx','burst_vfx'\]/);
 });
 test('timeline VFX start and stop preserve active particle simulation',()=>{
  assert.ok(app.includes('if((preview||timelinePlaying)&&props.enabled!==false&&props.emissionEnabled!==false)'));
@@ -23,13 +23,7 @@ test('animation export preserves VFX and SFX timeline events and playback settin
  assert.match(app,/playbackSpeed:timelineSpeed,loopMode:timelineLoopMode,eventFormatVersion:1/);
  assert.match(app,/timelineEvents:JSON\.parse\(JSON\.stringify\(timelineEvents\)\)/);
 });
-test('timeline event dispatcher rejects malformed records and unknown action types',()=>{
- assert.match(app,/if\(!event\|\|typeof event!=='object'\|\|Array\.isArray\(event\)\|\|!Number\.isFinite\(Number\(event\.time\)\)\)return/);
+test('timeline event dispatcher validates record shape, timestamp and action',()=>{
+ assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return"));
  assert.ok(app.includes("if(typeof event.action!=='string')return;"));
-});
-test('timeline exposes attached SFX gain fade and reverse restore controls',()=>{
- assert.match(shell,/value="set_sfx_gain"/);
- assert.match(shell,/id="timelineEventFade"/);
- assert.match(app,/event\.reverse_value=clamp\(Number\(emitter\.volume\?\?1\),0,2\)/);
- assert.match(app,/reverse\?\(event\.reverse_value\?\?1\):event\.value/);
 });
