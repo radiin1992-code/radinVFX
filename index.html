@@ -28562,10 +28562,18 @@ function charTrack() {
   const joint = charEl("charJoint").value;
   return characterClip.tracks[joint] || (characterClip.tracks[joint] = []);
 }
+function charBaseTransform(joint) {
+  var _a;
+  if (!joint) return { position: [0, 0, 0], scale: [1, 1, 1] };
+  joint.userData = joint.userData || {};
+  (_a = joint.userData).radinCharacterBase ?? (_a.radinCharacterBase = { position: joint.position.toArray(), scale: joint.scale.toArray() });
+  return joint.userData.radinCharacterBase;
+}
 function charCurrentJoint() {
   if (!player) return null;
-  const joints = player.robloxRig?.joints || player.parts;
-  return joints[charEl("charJoint").value] || null;
+  const joints = player.robloxRig?.joints || player.parts, joint = joints[charEl("charJoint").value] || null;
+  if (joint) charBaseTransform(joint);
+  return joint;
 }
 function charSetStatus(message) {
   const el = charEl("charAnimStatus");
@@ -28582,7 +28590,7 @@ function charSaveLocal() {
 function restoreCharacterClip(data) {
   const fallback = { name: "My Character Animation", duration: 2, fps: 24, loop: true, loopMode: "loop", tracks: {} };
   if (data && typeof data === "object" && data.tracks && typeof data.tracks === "object") {
-    characterClip = { ...fallback, ...data, tracks: Object.fromEntries(Object.entries(data.tracks).filter(([name, keys]) => CHAR_JOINTS.includes(name) && Array.isArray(keys)).map(([name, keys]) => [name, keys.filter((k) => k && Number.isFinite(Number(k.t)) && Array.isArray(k.r) && k.r.length === 3 && k.r.every(Number.isFinite))])) };
+    characterClip = { ...fallback, ...data, tracks: Object.fromEntries(Object.entries(data.tracks).filter(([name, keys]) => CHAR_JOINTS.includes(name) && Array.isArray(keys)).map(([name, keys]) => [name, keys.filter((k) => k && Number.isFinite(Number(k.t)) && Array.isArray(k.r) && k.r.length === 3 && k.r.every(Number.isFinite) && (!k.p || Array.isArray(k.p) && k.p.length === 3 && k.p.every(Number.isFinite)) && (!k.s || Array.isArray(k.s) && k.s.length === 3 && k.s.every((v) => Number.isFinite(v) && v > 0)))])) };
   } else characterClip = fallback;
   characterClip.duration = clamp5(Number(characterClip.duration) || 2, 0.1, 120);
   characterClip.fps = clamp5(Math.round(Number(characterClip.fps) || 24), 12, 60);
@@ -28621,13 +28629,20 @@ function charSyncUI() {
 }
 function charLoadPose(key2) {
   if (!key2) return;
-  const d = key2.r || [0, 0, 0];
+  const joint = charCurrentJoint(), base = charBaseTransform(joint), d = key2.r || [0, 0, 0], p = key2.p || base.position, s = key2.s || base.scale;
   charEl("charRotX").value = (d[0] * 180 / Math.PI).toFixed(1);
   charEl("charRotY").value = (d[1] * 180 / Math.PI).toFixed(1);
   charEl("charRotZ").value = (d[2] * 180 / Math.PI).toFixed(1);
+  ["X", "Y", "Z"].forEach((axis, i) => {
+    charEl("charPos" + axis).value = Number(p[i]).toFixed(3);
+    charEl("charScale" + axis).value = Number(s[i]).toFixed(3);
+  });
 }
 function charPoseFromInputs() {
   return [Number(charEl("charRotX").value || 0), Number(charEl("charRotY").value || 0), Number(charEl("charRotZ").value || 0)].map((v) => v * Math.PI / 180);
+}
+function charTransformFromInputs() {
+  return { r: charPoseFromInputs(), p: ["X", "Y", "Z"].map((axis) => Number(charEl("charPos" + axis).value) || 0), s: ["X", "Y", "Z"].map((axis) => Math.max(1e-3, Number(charEl("charScale" + axis).value) || 1)) };
 }
 function charApplyPose() {
   const joint = charCurrentJoint();
@@ -28635,8 +28650,10 @@ function charApplyPose() {
     charSetStatus("PRESS PLAY FIRST");
     return false;
   }
-  const r = charPoseFromInputs();
-  joint.rotation.set(...r);
+  const pose = charTransformFromInputs();
+  joint.rotation.set(...pose.r);
+  joint.position.set(...pose.p);
+  joint.scale.set(...pose.s);
   return true;
 }
 function charAddKey() {
@@ -28645,7 +28662,7 @@ function charAddKey() {
     charSetStatus("PRESS PLAY FIRST");
     return;
   }
-  const track = charTrack(), time = Math.min(characterClip.duration, Math.max(0, characterClipTime)), existing = track.find((k) => Math.abs(k.t - time) < 1e-4), key2 = { id: existing?.id || "ck_" + Math.random().toString(36).slice(2, 10), t: time, r: charPoseFromInputs(), ease: charEl("charEase")?.value || "smooth" };
+  const track = charTrack(), time = Math.min(characterClip.duration, Math.max(0, characterClipTime)), existing = track.find((k) => Math.abs(k.t - time) < 1e-4), pose = charTransformFromInputs(), key2 = { id: existing?.id || "ck_" + Math.random().toString(36).slice(2, 10), t: time, r: pose.r, p: pose.p, s: pose.s, ease: charEl("charEase")?.value || "smooth" };
   if (existing) Object.assign(existing, key2);
   else track.push(key2);
   track.sort((a, b) => a.t - b.t);
@@ -28653,22 +28670,26 @@ function charAddKey() {
   charSaveLocal();
   charSyncUI();
 }
-function charSample(track, time) {
+function charSample(track, time, channel = "r", fallback = [0, 0, 0]) {
   if (!track?.length) return null;
-  const keys = track.slice().sort((a2, b2) => a2.t - b2.t);
-  if (time <= keys[0].t) return keys[0].r;
-  if (time >= keys.at(-1).t) return keys.at(-1).r;
+  const keys = track.slice().sort((a2, b2) => a2.t - b2.t), value = (key2) => Array.isArray(key2[channel]) ? key2[channel] : fallback;
+  if (time <= keys[0].t) return [...value(keys[0])];
+  if (time >= keys.at(-1).t) return [...value(keys.at(-1))];
   let i = 0;
   while (i < keys.length - 1 && keys[i + 1].t < time) i++;
-  const a = keys[i], b = keys[i + 1], f = (time - a.t) / Math.max(1e-5, b.t - a.t), eased = timelineEase(f, b.ease || "smooth");
-  return a.r.map((v, n) => v + (b.r[n] - v) * eased);
+  const a = keys[i], b = keys[i + 1], av = value(a), bv = value(b), f = (time - a.t) / Math.max(1e-5, b.t - a.t), eased = timelineEase(f, b.ease || "smooth");
+  return av.map((v, n) => v + (Number(bv[n] ?? v) - v) * eased);
 }
 function charApplyAt(time) {
   if (!player) return;
   const joints = player.robloxRig?.joints || player.parts;
   for (const name of CHAR_JOINTS) {
-    const joint = joints[name], rotation = charSample(characterClip.tracks[name], time);
-    if (joint && rotation) joint.rotation.set(...rotation);
+    const joint = joints[name];
+    if (!joint) continue;
+    const base = charBaseTransform(joint), track = characterClip.tracks[name], rotation = charSample(track, time, "r", [0, 0, 0]), position = charSample(track, time, "p", base.position), scale = charSample(track, time, "s", base.scale);
+    if (rotation) joint.rotation.set(...rotation);
+    if (position) joint.position.set(...position);
+    if (scale) joint.scale.set(...scale);
   }
 }
 function charStop() {
@@ -28926,8 +28947,9 @@ function charMirrorClip() {
   const pairs = [["leftShoulder", "rightShoulder"], ["leftElbow", "rightElbow"], ["leftHip", "rightHip"], ["leftKnee", "rightKnee"], ["leftAnkle", "rightAnkle"], ["leftWrist", "rightWrist"]];
   for (const [left, right] of pairs) {
     const a = characterClip.tracks[left] || [], b = characterClip.tracks[right] || [];
-    characterClip.tracks[left] = b.map((k) => ({ ...JSON.parse(JSON.stringify(k)), id: "ck_" + Math.random().toString(36).slice(2, 10), r: [k.r[0], -k.r[1], -k.r[2]] }));
-    characterClip.tracks[right] = a.map((k) => ({ ...JSON.parse(JSON.stringify(k)), id: "ck_" + Math.random().toString(36).slice(2, 10), r: [k.r[0], -k.r[1], -k.r[2]] }));
+    const mirror = (key2) => ({ ...JSON.parse(JSON.stringify(key2)), id: "ck_" + Math.random().toString(36).slice(2, 10), r: [key2.r[0], -key2.r[1], -key2.r[2]], ...key2.p ? { p: [-key2.p[0], key2.p[1], key2.p[2]] } : {} });
+    characterClip.tracks[left] = b.map(mirror);
+    characterClip.tracks[right] = a.map(mirror);
   }
   charSaveLocal();
   charApplyAt(characterClipTime);
@@ -28944,21 +28966,31 @@ function charReverseClip() {
   charSetStatus("CLIP REVERSED");
 }
 function charBakeKeys() {
-  const fps = clamp5(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps);
-  const baked = {};
-  for (const joint of CHAR_JOINTS) {
-    const source = characterClip.tracks[joint] || [];
+  const fps = clamp5(Number(characterClip.fps) || 24, 12, 60), duration = Math.min(30, characterClip.duration), count = Math.ceil(duration * fps), baked = {};
+  for (const jointName of CHAR_JOINTS) {
+    const source = characterClip.tracks[jointName] || [];
     if (!source.length) continue;
-    baked[joint] = [];
+    const hasPosition = source.some((key2) => Array.isArray(key2.p)), hasScale = source.some((key2) => Array.isArray(key2.s)), joint = player ? (player.robloxRig?.joints || player.parts)[jointName] : null, base = joint ? charBaseTransform(joint) : { position: [0, 0, 0], scale: [1, 1, 1] };
+    baked[jointName] = [];
     for (let frame = 0; frame <= count; frame++) {
-      const t = Math.min(duration, frame / fps), r = charSample(source, t);
-      if (r) baked[joint].push({ id: "b_" + joint + "_" + frame, t: Number(t.toFixed(5)), r: [...r], ease: "linear" });
+      const time = Math.min(duration, frame / fps), rotation = charSample(source, time, "r", [0, 0, 0]);
+      if (!rotation) continue;
+      const key2 = { id: "b_" + jointName + "_" + frame, t: Number(time.toFixed(5)), r: [...rotation], ease: "linear" };
+      if (hasPosition) {
+        const position = charSample(source, time, "p", base.position);
+        if (position) key2.p = [...position];
+      }
+      if (hasScale) {
+        const scale = charSample(source, time, "s", base.scale);
+        if (scale) key2.s = [...scale];
+      }
+      baked[jointName].push(key2);
     }
   }
   characterClip.tracks = { ...characterClip.tracks, ...baked };
   charSaveLocal();
   charSyncUI();
-  charSetStatus("BAKED " + count + " FRAMES \xB7 MAX 30s");
+  charSetStatus("BAKED " + count + " FRAMES \xB7 MAX 30s \xB7 ROTATION / POSITION / SCALE");
 }
 var charPoseClipboard = null;
 function charBindUI() {
@@ -28968,7 +29000,7 @@ function charBindUI() {
       charSetStatus("PRESS PLAY FIRST");
       return;
     }
-    charPoseClipboard = [j.rotation.x, j.rotation.y, j.rotation.z];
+    charPoseClipboard = { r: j.rotation.toArray().slice(0, 3), p: j.position.toArray(), s: j.scale.toArray() };
     charSetStatus("POSE COPIED");
   };
   charEl("charPastePose").onclick = () => {
@@ -28977,10 +29009,10 @@ function charBindUI() {
       charSetStatus("COPY A POSE FIRST");
       return;
     }
-    j.rotation.set(...charPoseClipboard);
-    charEl("charRotX").value = (charPoseClipboard[0] * 180 / Math.PI).toFixed(1);
-    charEl("charRotY").value = (charPoseClipboard[1] * 180 / Math.PI).toFixed(1);
-    charEl("charRotZ").value = (charPoseClipboard[2] * 180 / Math.PI).toFixed(1);
+    j.rotation.set(...charPoseClipboard.r);
+    j.position.set(...charPoseClipboard.p);
+    j.scale.set(...charPoseClipboard.s);
+    charLoadPose(charPoseClipboard);
     charSetStatus("POSE PASTED");
   };
   charEl("charZeroPose").onclick = () => {
@@ -28989,7 +29021,12 @@ function charBindUI() {
       return;
     }
     const joints = player.robloxRig?.joints || player.parts;
-    for (const name of CHAR_JOINTS) if (joints[name]) joints[name].rotation.set(0, 0, 0);
+    for (const name of CHAR_JOINTS) if (joints[name]) {
+      const base = charBaseTransform(joints[name]);
+      joints[name].rotation.set(0, 0, 0);
+      joints[name].position.set(...base.position);
+      joints[name].scale.set(...base.scale);
+    }
     charSetStatus("FULL BODY RESET");
   };
   charEl("charMirrorPose").onclick = charMirrorClip;
@@ -29001,10 +29038,11 @@ function charBindUI() {
       charSetStatus("PRESS PLAY FIRST");
       return;
     }
+    const base = charBaseTransform(j);
     j.rotation.set(0, 0, 0);
-    charEl("charRotX").value = "0";
-    charEl("charRotY").value = "0";
-    charEl("charRotZ").value = "0";
+    j.position.set(...base.position);
+    j.scale.set(...base.scale);
+    charLoadPose({ r: [0, 0, 0], p: base.position, s: base.scale });
     charSetStatus("JOINT RESET");
   };
   charEl("charGenerate").onclick = charGeneratePreset;
@@ -29049,11 +29087,7 @@ function charBindUI() {
       charLoadPose(key2);
     } else {
       const j = charCurrentJoint();
-      if (j) {
-        charEl("charRotX").value = (j.rotation.x * 180 / Math.PI).toFixed(1);
-        charEl("charRotY").value = (j.rotation.y * 180 / Math.PI).toFixed(1);
-        charEl("charRotZ").value = (j.rotation.z * 180 / Math.PI).toFixed(1);
-      }
+      if (j) charLoadPose({ r: [j.rotation.x, j.rotation.y, j.rotation.z], p: j.position.toArray(), s: j.scale.toArray() });
     }
     charSyncUI();
   };
@@ -29097,7 +29131,7 @@ function charBindUI() {
     charSetStatus("CLIP SAVED");
   };
   charEl("charExport").onclick = () => {
-    const blob = new Blob([JSON.stringify({ format: "radinVFX-character-animation", version: 1, ...characterClip }, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob), a = document.createElement("a");
+    const blob = new Blob([JSON.stringify({ format: "radinVFX-character-animation", version: 2, ...characterClip }, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob), a = document.createElement("a");
     a.href = url;
     a.download = (characterClip.name || "character-animation").replace(/[^a-z0-9_-]+/gi, "-") + ".json";
     a.click();
@@ -33315,6 +33349,57 @@ function renderTimelineKeyInspector() {
       host.append(wrap);
     }
   }
+  if (key2.meshFaces && typeof key2.meshFaces === "object") {
+    const meshHeading = document.createElement("strong");
+    meshHeading.textContent = "MESH TRIANGLE KEYFRAMES";
+    meshHeading.style.cssText = "display:block;color:#a8e7f2;font-size:9px;margin:10px 0 5px";
+    host.append(meshHeading);
+    for (const [faceId, face] of Object.entries(key2.meshFaces)) {
+      if (!Array.isArray(face?.points) || face.points.length !== 3) continue;
+      const faceWrap = document.createElement("div");
+      faceWrap.style.cssText = "padding:7px;margin:5px 0;border:1px solid #394f6c;border-radius:8px";
+      const faceTitle = document.createElement("strong");
+      faceTitle.textContent = "TRIANGLE " + (Number(faceId) + 1);
+      faceTitle.style.cssText = "display:block;font-size:9px;color:#c5dcff;margin-bottom:5px";
+      faceWrap.append(faceTitle);
+      face.points.forEach((point, n) => {
+        const label = document.createElement("label");
+        label.textContent = "Corner " + (n + 1) + " \xB7 X Y Z";
+        label.style.cssText = "display:block;font-size:9px;color:#9eabc2";
+        const line = document.createElement("div");
+        line.className = "row";
+        point.forEach((value, k) => {
+          const input = document.createElement("input");
+          input.type = "number";
+          input.step = ".001";
+          input.value = String(value);
+          input.onchange = () => {
+            captureHistory();
+            face.points[n][k] = Number(input.value) || 0;
+            applyTimeline(currentTime, true);
+            persistLocalProject();
+          };
+          line.append(input);
+        });
+        label.append(line);
+        faceWrap.append(label);
+      });
+      const color2 = document.createElement("input");
+      color2.type = "color";
+      color2.value = face.color || "#ffffff";
+      color2.onchange = () => {
+        captureHistory();
+        face.color = color2.value;
+        applyTimeline(currentTime, true);
+        persistLocalProject();
+      };
+      const colorLabel = document.createElement("label");
+      colorLabel.textContent = "Triangle color";
+      colorLabel.append(color2);
+      faceWrap.append(colorLabel);
+      host.append(faceWrap);
+    }
+  }
   const apply = document.createElement("button");
   apply.type = "button";
   apply.textContent = "Apply Keyframe at Playhead";
@@ -33787,7 +33872,7 @@ function timelineReverse() {
   document.querySelector("#timelineStatus").textContent = "CLIP REVERSED \xB7 BEZIER TANGENTS INVERTED";
 }
 function timelineExport() {
-  const payload = { format: "radinVFX-animation", version: 2, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps").value) || 30, tracks };
+  const payload = { format: "radinVFX-animation", version: 3, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps").value) || 30, tracks, characterClip: JSON.parse(JSON.stringify(characterClip)), characterClipTime, characterDirection };
   const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), url = URL.createObjectURL(blob), a = document.createElement("a");
   a.href = url;
   a.download = "radinVFX-animation.json";
@@ -33805,6 +33890,7 @@ document.querySelector("#importTimelineFile").onchange = async (e) => {
     captureHistory();
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks);
+    restoreCharacterClip(data.characterClip ? { ...data.characterClip, time: data.characterClipTime, direction: data.characterDirection } : null);
     timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
     document.querySelector("#timelineDuration").value = timelineDuration;
     if (data.fps) document.querySelector("#timelineFps").value = String(clamp5(Number(data.fps), 1, 120));
