@@ -32,7 +32,7 @@ const gainControlled=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:t
 assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rather than being ignored');
 
 
-const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,60,'SFX design can store long multi-segment sound designs');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer returns one bounded segment from a long SFX design');assert.throws(()=>renderSfx({...p,duration:20}),/limited to 12 seconds/,'direct render requests above the per-file WAV limit are rejected');
+const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,20,'SFX design can store long multi-segment sound designs');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer returns one bounded segment from a long SFX design');const directSegment=renderSfx({...p,duration:20});assert.equal(directSegment.duration,12,'default render is bounded to one 12-second WAV segment');const secondSegment=renderSfx({...p,duration:20},{startSeconds:12,maxSeconds:12});assert.equal(secondSegment.duration,8,'long SFX designs can render their remaining segment');
 console.log('SFX engine tests passed');
 
 const detuneBase=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune base',{frequency:440,pitchEnd:440,gain:.5,duration:.2,attack:.001,release:.02})]}));
