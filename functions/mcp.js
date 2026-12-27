@@ -162,7 +162,7 @@ local RunService = game:GetService("RunService")
 local MODEL = ${modelPath}
 local CLIP = game:GetService("HttpService"):JSONDecode("${payload}")
 local function findTarget(name)
- return MODEL:FindFirstChild(name, true)
+ for _,obj in ipairs(MODEL:GetDescendants()) do if obj.Name==name or obj:GetAttribute('RadinVFX_ObjectId')==name then return obj end end; if MODEL.Name==name or MODEL:GetAttribute('RadinVFX_ObjectId')==name then return MODEL end; return nil
 end
 local function mix(a,b,t,prop)
  if typeof(a)=="number" and typeof(b)=="number" then return a+(b-a)*t end
@@ -210,10 +210,38 @@ local function apply(track,value)
  elseif p=="transparencyStart" and obj:IsA("ParticleEmitter") then obj.Transparency=NumberSequence.new(value)
  elseif p=="enabled" and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Enabled=value end
 end
-local duration=CLIP.duration or 1; local elapsed=0; local speed=${speed}; local looped=${clip.loop?'true':'false'}
+local function fireEvent(event,reverse)
+ if reverse and event.fire_reverse==false then return end
+ local obj=findTarget(event.target); if not obj then return end
+ if event.action=="play_sfx" or event.action=="stop_sfx" then
+  for _,child in ipairs(obj:GetDescendants()) do if child:IsA("Sound") and child:GetAttribute("RadinVFX_SfxId")==event.sfx_id then if event.action=="play_sfx" then child:Play() else child:Stop() end end end
+ elseif event.action=="burst_vfx" then
+  if obj:IsA("ParticleEmitter") then obj:Emit(math.clamp(tonumber(event.count) or 100,1,5000)) else for _,child in ipairs(obj:GetDescendants()) do if child:IsA("ParticleEmitter") then child:Emit(math.clamp(tonumber(event.count) or 100,1,5000)) end end end
+ elseif event.action=="set_visibility" then
+  local visible=event.value==true
+  if obj:IsA("BasePart") then obj.Transparency=visible and 0 or 1 elseif obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") or obj:IsA("Light") then obj.Enabled=visible end
+  for _,child in ipairs(obj:GetDescendants()) do if child:IsA("BasePart") then child.Transparency=visible and 0 or 1 elseif child:IsA("ParticleEmitter") or child:IsA("Beam") or child:IsA("Trail") or child:IsA("Light") then child.Enabled=visible end end
+ elseif event.action=="set_property" then
+  local p,v=event.property,event.value
+  if p=="enabled" and (obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") or obj:IsA("Light")) then obj.Enabled=v
+  elseif p=="transparency" and obj:IsA("BasePart") then obj.Transparency=math.clamp(tonumber(v) or 0,0,1)
+  elseif p=="color" and obj:IsA("BasePart") and type(v)=="string" then obj.Color=color(v)
+  elseif p=="brightness" and obj:IsA("Light") then obj.Brightness=tonumber(v) or obj.Brightness
+  elseif (p=="range") and (obj:IsA("PointLight") or obj:IsA("SpotLight") or obj:IsA("SurfaceLight")) then obj.Range=tonumber(v) or obj.Range
+  elseif p=="rate" and obj:IsA("ParticleEmitter") then obj.Rate=math.max(0,tonumber(v) or obj.Rate)
+  end
+ end
+end
+local function runEvents(fromTime,toTime,reverse)
+ for _,event in ipairs(CLIP.events or {}) do
+  local crossed=reverse and event.time<fromTime and event.time>=toTime or (not reverse and event.time>fromTime and event.time<=toTime)
+  if crossed then fireEvent(event,reverse) end
+ end
+end
+local duration=CLIP.duration or 1; local elapsed=0; local speed=\${speed}; local looped=\${clip.loop?'true':'false'}
 local connection; connection=RunService.Heartbeat:Connect(function(dt)
- elapsed+=dt*speed
- if elapsed>=duration then if looped then elapsed%=duration else elapsed=duration end end
+ local previous=elapsed; local raw=elapsed+dt*speed
+ if raw>=duration then if looped then runEvents(previous,duration,false); elapsed=raw%duration; runEvents(0,elapsed,false) else elapsed=duration; runEvents(previous,elapsed,false) end else elapsed=raw; runEvents(previous,elapsed,false) end
  for _,track in ipairs(CLIP.tracks or {}) do local v=sample(track,elapsed); if v~=nil then apply(track,v) end end
  if elapsed>=duration and not looped then connection:Disconnect() end
 end)
@@ -245,7 +273,7 @@ function validateClip(clip,scene){
   const ks=[...(tr.keyframes||[])].sort((a,b)=>a.time-b.time);
   for(let i=0;i<ks.length;i++){if(ks[i].time<0||ks[i].time>clip.duration)errors.push('Keyframe outside clip duration in '+tr.id);if(i&&ks[i].time===ks[i-1].time)errors.push('Duplicate keyframe time in '+tr.id)}
  }
- for(const tr of clip.tracks||[])if(!ROBLOX_ANIMATION_PROPERTIES.has(tr.property))warnings.push('Track '+tr.id+' ('+tr.property+') is stored and sampled in radinVFX but has no direct native Roblox property mapping in the generated Luau runtime.');if((clip.events||[]).length)warnings.push('This clip contains '+clip.events.length+' event marker(s). Markers are preserved as metadata, but generated Roblox Luau currently does not execute SFX/VFX event actions.');
+ for(const tr of clip.tracks||[])if(!ROBLOX_ANIMATION_PROPERTIES.has(tr.property))warnings.push('Track '+tr.id+' ('+tr.property+') is stored and sampled in radinVFX but has no direct native Roblox property mapping in the generated Luau runtime.');if((clip.events||[]).some(e=>e.action==='play_sfx'||e.action==='stop_sfx'))warnings.push('SFX event markers require Roblox Sound instances tagged with the matching RadinVFX_SfxId attribute and a valid uploaded SoundId.');
  return {valid:errors.length===0,errors,warnings,track_count:clip.tracks?.length||0,keyframe_count:(clip.tracks||[]).reduce((n,t)=>n+(t.keyframes?.length||0),0)};
 }
 
