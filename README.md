@@ -58,6 +58,12 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## Skeletal rigging, skin weights and IK
+
+The mesh inspector can create a seven-bone parented humanoid starter rig, calculate normalized automatic vertex weights, edit an individual vertex's bone influence, apply local quaternion bone poses, and reset to stored rest positions. The rigging engine validates bone IDs and parent cycles, caps influences at four per vertex, and applies linear-blend skinning without changing vertex count or UV indexing. The two-bone IK solver returns a reachable elbow/knee joint and clamps targets outside the chain's length range.
+
+The MCP exposes `modeling_rig_create`, `modeling_rig_get`, `modeling_rig_set_weights`, `modeling_rig_skin`, and `modeling_rig_ik_solve`. The current weight editor is per-vertex numeric painting; a viewport brush-based heatmap and full inverse-kinematics pose binding to arbitrary animation tracks remain future work.
+
 ## Procedural PBR material graph
 
 The mesh inspector includes an editable material node graph with RGB, Value, Multiply, Mix, Principled, and Material Output nodes. RGB and scalar nodes can be connected to the Principled base color, roughness, and metalness inputs; the Principled output is evaluated before the Three.js viewport material is created. The graph is stored in each object's project properties.
