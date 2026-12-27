@@ -97,6 +97,12 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
 
 
 
+ const modifierToggleBase=M.createMeshData("Cube",12);
+ const modifierToggleOff=M.deform(modifierToggleBase,[{type:"subdivide",amount:1,enabled:false}]);
+ assert.deepEqual(modifierToggleOff.positions,modifierToggleBase.positions,"disabled modifier preserves original vertex positions");
+ assert.deepEqual(modifierToggleOff.indices,modifierToggleBase.indices,"disabled modifier preserves original topology");
+ const modifierToggleOn=M.deform(modifierToggleBase,[{type:"subdivide",amount:1,enabled:true}]);
+ assert.equal(modifierToggleOn.triangleCount,modifierToggleBase.triangleCount*4,"enabled modifier continues to evaluate normally");
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
   const changed=M.deform(base,[{type:op,amount:.2,seed:42}]);
