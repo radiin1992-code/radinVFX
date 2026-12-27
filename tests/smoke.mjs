@@ -110,3 +110,10 @@ assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.in
 const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
 for(const api of ['blockifyMeshData','meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
 assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMesh[name], 'function'"),'Cloudflare Pages build must smoke-test triangle editing APIs');
+
+const sfxTools=['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data'];
+for(const name of sfxTools)assert.ok(edgeMcp.includes("name:'"+name+"'"),'MCP exposes SFX tool '+name);
+assert.ok(edgeMcp.includes("className:'SoundEffect'")&&edgeMcp.includes("properties:{sfx:design}"),'MCP stores SFX designs inside shared project scene state');
+assert.ok(appController.includes('function sfxRenderBuffer')&&appController.includes('OfflineAudioContext')&&appController.includes('function sfxEncodeWav'),'SFX editor renders layered audio and exports PCM WAV');
+assert.ok(appController.includes('function sfxPreview')&&appController.includes('function sfxExportJson')&&appController.includes('reverb_send')&&appController.includes('lfo_depth'),'SFX editor supports live preview, portable recipes, effect sends and modulation');
+assert.ok(html.includes('id="sfxLabBtn"')&&html.includes('RADINVFX · SFX LAB'),'standalone app includes the dedicated SFX workspace');
