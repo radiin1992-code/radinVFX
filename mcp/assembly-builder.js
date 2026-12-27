@@ -62,7 +62,7 @@ export function buildAssembly(scene, input) {
     const object = {
       id,
       name: assemblyName + '_' + partName,
-      className: isPrimitiveMesh ? 'MeshPart' : 'Part',
+      className: 'Part',
       position,
       rotation,
       size,
@@ -101,7 +101,7 @@ export function buildAssembly(scene, input) {
         const stud = {
           id: studId,
           name: assemblyName + '_' + partName + '_Stud_' + String(studCount + 1).padStart(4, '0'),
-          className: 'MeshPart',
+          className: 'Part',
           position: [position[0] + offset[0], position[1] + offset[1], position[2] + offset[2]],
           rotation,
           size: [Math.min(STUD_DIAMETER, size[0] * 0.4), STUD_HEIGHT, Math.min(STUD_DIAMETER, size[2] * 0.4)],
