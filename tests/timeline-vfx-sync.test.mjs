@@ -11,7 +11,7 @@ test('timeline exposes VFX emission start, stop and burst actions',()=>{
 test('timeline VFX start and stop preserve active particle simulation',()=>{
  assert.ok(app.includes('if((preview||timelinePlaying)&&props.enabled!==false&&props.emissionEnabled!==false)'));
  assert.ok(app.includes('if((preview||timelinePlaying)&&sys.burstQueue)'));
- assert.ok(app.includes('if(system)system.acc=0'));
+ assert.ok(app.includes('if(system){system.acc=0;if(event.action==='stop_vfx')system.burstQueue=null}'));
  assert.match(app,/if\(props\.enabled===false\)\{sys\.geo\.setDrawRange\(0,0\);return\}/);
 });
 test('timeline validates VFX event target and retains bounded burst count',()=>{
