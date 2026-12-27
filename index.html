@@ -1817,12 +1817,12 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
 <section id="sfxWorkspace" style="margin:12px 0;padding:12px;border:1px solid #554779;border-radius:12px;background:linear-gradient(145deg,#19172a,#101827)">
  <div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><h3 style="margin:0;color:#d4c5ff">SOUND DESIGN · SFX</h3><span id="sfxLayerCount" style="font-size:9px;color:#a9a0c5">1 LAYER · 2.00s</span></div>
  <p style="font-size:10px;color:#aaa5bc;line-height:1.5">Layered procedural sound design. Build original effects from oscillators, noise, envelopes, filters, modulation, delay and reverb. Preview and export real stereo WAV.</p>
- <div class="sfx-actions"><button id="sfxAddOsc" class="primary">＋ Oscillator</button><button id="sfxAddNoise">＋ Noise</button><button id="sfxDuplicate">Duplicate</button><button id="sfxRemove">Remove</button></div>
+ <div class="sfx-actions"><button id="sfxAddOsc" class="primary">＋ Oscillator</button><button id="sfxAddNoise">＋ Noise</button><button data-sfx-add="sweep">＋ Sweep</button><button data-sfx-add="impact">＋ Impact</button><button data-sfx-add="sub">＋ Sub</button><button data-sfx-add="ambience">＋ Ambience</button><button data-sfx-add="texture">＋ Texture</button><label class="sfx-file">Import audio sample<input id="sfxImportSample" type="file" accept="audio/*" hidden></label><button id="sfxDuplicate">Duplicate</button><button id="sfxRemove">Remove</button></div>
  <div id="sfxLayerList" class="sfx-layer-list"></div>
  <h3>Selected layer</h3>
  <div class="sfx-form">
   <label>Name<input data-sfx-layer="name" maxlength="80" value="Main oscillator"></label>
-  <label>Waveform<select data-sfx-layer="waveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option><option value="pulse">Pulse</option><option value="noise">Noise</option></select></label>
+  <label>Waveform<select data-sfx-layer="waveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option><option value="pulse">Pulse</option><option value="noise">Noise</option><option value="sample">Imported sample</option></select></label>
   <label>Frequency Hz<input type="number" data-sfx-layer="frequency" min="1" max="20000" step="1"></label>
   <label>End pitch Hz<input type="number" data-sfx-layer="pitchEnd" min="1" max="20000" step="1"></label>
   <label>Start sec<input type="number" data-sfx-layer="start" min="0" max="12" step=".01"></label>
