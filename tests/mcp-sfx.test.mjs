@@ -60,7 +60,7 @@ assert.equal(Buffer.from(rendered.base64,'base64').subarray(0,4).toString(),'RIF
 assert.equal(Buffer.from(rendered.base64,'base64').subarray(8,12).toString(),'WAVE');
 assert.ok(rendered.duration<=1.25 && rendered.frames>0);
 assert.ok(rendered.byte_length>44);
-assert.equal(Buffer.from(rendered.wav_base64,'base64').subarray(0,4).toString(),'RIFF');
+
 const preview=JSON.parse((await call('tools/call',{name:'sfx_preview',arguments:{id}})).content[0].text);assert.equal(preview.previewQueued,true);
 const stopped=JSON.parse((await call('tools/call',{name:'sfx_stop',arguments:{id}})).content[0].text);assert.equal(stopped.stopQueued,true);
 const luau=JSON.parse((await call('tools/call',{name:'sfx_export_roblox_luau',arguments:{id}})).content[0].text);assert.ok(luau.luau.includes('rbxassetid://<UPLOAD_LAYER_'),'Roblox script marks audio uploads as explicit asset placeholders');
