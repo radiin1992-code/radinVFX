@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,encodeWav} from '../src/sfx-engine.js';
+import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,renderSfxComplete,encodeWav} from '../src/sfx-engine.js';
 const p=createSfxProject('test');p.duration=.2;p.layers=[createSfxLayer('tone',{frequency:440,pitchEnd:880,gain:.5,attack:.01,release:.03})];
 const normalized=normalizeSfxProject(p);assert.equal(normalized.layers.length,1);assert.equal(normalized.layers[0].waveform,'sine');
 const rendered=renderSfx(normalized);assert.equal(rendered.channels,2);assert.equal(rendered.sampleRate,22050);assert.equal(rendered.left.length,4410);assert.ok(rendered.peak>0.01);assert.ok(rendered.left.some(x=>x!==0));
@@ -41,3 +41,5 @@ assert.ok(detuneUp.left.some((sample,i)=>Math.abs(sample-detuneBase.left[i])>.00
 const spatialOff=normalizeSfxProject({...p,spatialEnabled:false});assert.equal(spatialOff.spatialEnabled,false,'2D stereo preview option is preserved');
 
 const partial=renderSfx({...p,duration:.2},{maxSeconds:.1});assert.equal(partial.duration,.1,'partial WAV render returns the requested first section');assert.equal(partial.frames,2205);
+
+const longDesign=normalizeSfxProject({...p,duration:13,layers:[createSfxLayer('long tone',{frequency:440,pitchEnd:440,gain:.1,duration:13,attack:.01,release:.1})]});const full=renderSfxComplete(longDesign);assert.equal(full.duration,13,'renderSfxComplete joins all bounded segments');assert.equal(full.segments,2);assert.equal(full.frames,Math.ceil(13*longDesign.sampleRate));
