@@ -212,3 +212,13 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - Modifier enabled state is persisted in project data and the mesh engines skip disabled entries without changing the source geometry.
 - Regression tests cover disabled/enabled modifier evaluation in both typed and browser mesh engines, plus workspace navigation and stack controls.
 - This is a broader mobile Blender-style tool surface, not a claim of full Blender feature parity.
+
+
+### Blender edit selection and multi-vertex transforms
+- Added explicit Vertex Mode and Face Mode controls in the mesh Edit Mode workspace.
+- Vertex selection supports viewport point picking, comma-separated index sets, compact Select All state for dense meshes, and clearing the selection.
+- Selected vertices can be merged through the existing topology operation.
+- Added a shared multi-vertex transform operation in both typed and browser mesh engines: translation and axis scale are applied around the selected set's centroid, leaving unselected vertices untouched.
+- The edit panel exposes per-axis Move and Scale controls for the active selection.
+- Regression tests cover selected-only movement, untouched unselected vertices, empty-selection rejection, browser-engine parity, and UI controls.
+- Edge selection and a full Blender-style component selection overlay are still separate future work.
