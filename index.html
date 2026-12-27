@@ -28696,7 +28696,18 @@ function charStop() {
   characterClipPlaying = false;
   characterClipTime = 0;
   charEl("charPlay").textContent = "\u25B6 Preview";
-  if (player) animatePlayerRig(player, 1 / 60, "Idle", 0);
+  if (player) {
+    animatePlayerRig(player, 1 / 60, "Idle", 0);
+    const joints = player.robloxRig?.joints || player.parts;
+    for (const name of CHAR_JOINTS) {
+      const joint = joints[name];
+      if (joint) {
+        const base = charBaseTransform(joint);
+        joint.position.set(...base.position);
+        joint.scale.set(...base.scale);
+      }
+    }
+  }
   charSyncUI();
 }
 function charTick(dt) {
