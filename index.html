@@ -1854,6 +1854,11 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label>Chorus rate Hz<input type="range" id="sfxChorusRate" data-sfx-layer="chorusRate" min=".1" max="8" step=".1"><output id="sfxChorusRateValue"></output></label>
   <label>Chorus depth<input type="range" id="sfxChorusDepth" data-sfx-layer="chorusDepth" min="0" max="1" step=".01"><output id="sfxChorusDepthValue"></output></label>
   <label>Reverb mix<input type="range" id="sfxReverb" data-sfx-layer="reverb" min="0" max="1" step=".01"><output id="sfxReverbValue"></output></label>
+  <label>Chorus mix<input type="range" id="sfxChorus" data-sfx-layer="chorus" min="0" max="1" step=".01"><output id="sfxChorusValue"></output></label>
+  <label>Chorus rate Hz<input type="range" id="sfxChorusRate" data-sfx-layer="chorusRate" min=".1" max="8" step=".1"><output id="sfxChorusRateValue"></output></label>
+  <label>Chorus depth<input type="range" id="sfxChorusDepth" data-sfx-layer="chorusDepth" min="0" max="1" step=".01"><output id="sfxChorusDepthValue"></output></label>
+  <label>Playback rate<input type="range" id="sfxPlaybackRate" data-sfx-layer="playbackRate" min=".125" max="4" step=".01"><output id="sfxPlaybackRateValue"></output></label>
+  <label>Noise color<select data-sfx-layer="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
   <label class="sfx-check"><input type="checkbox" data-sfx-layer="reverse"> Reverse attack ramp</label>
   <label class="sfx-check"><input type="checkbox" data-sfx-layer="enabled" checked> Layer enabled</label>
  </div>
@@ -1870,6 +1875,23 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label>Source X<input data-sfx-position="0" type="number" step=".1" value="0"></label>
   <label>Source Y<input data-sfx-position="1" type="number" step=".1" value="0"></label>
   <label>Source Z<input data-sfx-position="2" type="number" step=".1" value="0"></label>
+ </div>
+ <h3>Spatial sound source</h3>
+ <div class="sfx-form">
+  <label class="sfx-check"><input data-sfx-global="spatialEnabled" type="checkbox" checked> Enable 3D HRTF preview</label>
+  <label>Reference distance<input data-sfx-global="minDistance" type="number" min=".1" max="10000" step=".1" value="2"></label>
+  <label>Maximum distance<input data-sfx-global="maxDistance" type="number" min=".2" max="10000" step=".1" value="100"></label>
+  <label>Distance rolloff<select data-sfx-global="rolloff"><option value="inverse">Inverse</option><option value="linear">Linear</option><option value="exponential">Exponential</option></select></label>
+ </div>
+ <h3>Master effects bus</h3>
+ <div class="sfx-form">
+  <label>Global reverb<input data-sfx-effect="reverb" type="range" min="0" max="1" step=".01" value="0"></label>
+  <label>Reverb decay sec<input data-sfx-effect="reverb_decay" type="range" min=".1" max="10" step=".1" value="1.8"></label>
+  <label>Global delay<input data-sfx-effect="delay" type="range" min="0" max="1" step=".01" value="0"></label>
+  <label>Delay time sec<input data-sfx-effect="delay_time" type="range" min=".01" max="2" step=".01" value=".24"></label>
+  <label>Delay feedback<input data-sfx-effect="delay_feedback" type="range" min="0" max=".85" step=".01" value=".25"></label>
+  <label>Global distortion<input data-sfx-effect="distortion" type="range" min="0" max="1" step=".01" value="0"></label>
+  <label>Compressor<input data-sfx-effect="compressor" type="range" min="0" max="1" step=".01" value=".5"></label>
  </div>
  <h3>Master output</h3>
  <div class="sfx-form">
