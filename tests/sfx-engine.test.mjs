@@ -23,6 +23,11 @@ assert.ok(stepRender.left.some((sample,i)=>Math.abs(sample-linearRender.left[i])
 const compressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:1},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 const uncompressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:0},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 assert.ok(compressed.peak<uncompressed.peak,'master compressor reduces high peaks');
+const dryMaster=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:{},layers:[createSfxLayer('dry master',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));
+for(const [effect,value] of [['reverb',.8],['delay',.8],['distortion',.8]]){const fx={};fx[effect]=value;if(effect==='delay'){fx.delay_time=.025;fx.delay_feedback=.35}if(effect==='reverb')fx.reverb_decay=3;const wet=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:false,limiter:false,effects:fx,layers:[createSfxLayer('master fx',{gain:.25,frequency:120,duration:.2,attack:.001,release:.02})]}));assert.ok(wet.left.some((sample,i)=>Math.abs(sample-dryMaster.left[i])>.000001),effect+' master effect changes the final bus output')}
+const gainControlled=renderSfx(normalizeSfxProject({...p,duration:.2,normalize:true,masterGain:.2,layers:[createSfxLayer('master gain',{gain:.5,frequency:120,duration:.2,attack:.001,release:.02})]}));
+assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rather than being ignored');
+
 
 assert.throws(()=>renderSfx({...p,duration:20}),/limited to 12 seconds/);
 console.log('SFX engine tests passed');
