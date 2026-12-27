@@ -160,6 +160,7 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  return modifiers.length?deform(data,modifiers):data;
 }
 export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
+ const report=validateMeshData(input);if(!report.valid)throw Error('Cannot deform invalid mesh data: '+JSON.stringify({invalidVertices:report.invalidVertices,invalidIndices:report.invalidIndices}));
  let p=input.positions.slice(),indices=input.indices.slice();
  for(const m of modifiers){
   const amount=clamp(finite(m.amount,.2),-4,4);
@@ -217,8 +218,8 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
 }
 
 
-export function copyMesh(data:MeshData):MeshData{return finish([...data.positions],[...data.indices])}
-export function meshStats(data:MeshData){const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3}}
+export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finish([...data.positions],[...data.indices])}
+export function meshStats(data:MeshData){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3}}
 export function moveVertex(data:MeshData,index:number,delta:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]+=finite(delta[k],0);return finish(d.positions,d.indices)}
 export function setVertex(data:MeshData,index:number,position:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]=finite(position[k],0);return finish(d.positions,d.indices)}
 function faceAt(data:MeshData,index:number):number[]{const i=Math.trunc(index),start=i*3;if(i<0||start+2>=data.indices.length)throw Error("Face index is out of range");return data.indices.slice(start,start+3)}
