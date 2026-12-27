@@ -26,6 +26,10 @@ assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes indepe
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
 for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
+const browserToggleBase=BrowserMesh.createMeshData("Cube",12);
+const browserToggleOff=BrowserMesh.deform(browserToggleBase,[{type:"subdivide",amount:1,enabled:false}]);
+assert.deepEqual(browserToggleOff.positions,browserToggleBase.positions,"browser engine skips disabled modifiers");
+assert.deepEqual(browserToggleOff.indices,browserToggleBase.indices,"browser engine preserves topology for disabled modifiers");
 const brushInput={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],uvs:[0,0,1,0,0,1],faceColors:['#123456'],vertexCount:3,triangleCount:1};
 const brushGrab=BrowserMesh.deform(brushInput,[{type:'displace',amount:1,radius:2,brush:'grab',center:[0,0,0],offsetX:1,offsetY:0,offsetZ:0}]);
 assert.equal(brushGrab.positions[0],1,'localized grab applies horizontal displacement at brush center');
