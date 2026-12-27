@@ -33842,8 +33842,8 @@ var openVersions = () => {
   versionsModal.classList.add("open");
   loadVersions();
 };
-document.querySelector("#versionsBtn").onclick = openVersions;
-document.querySelector("#mobVersions").onclick = openVersions;
+document.querySelector("#cloudTop")?.addEventListener("click", openVersions);
+document.querySelector("#mobVersions")?.addEventListener("click", openVersions);
 document.querySelector("#closeVersions").onclick = () => versionsModal.classList.remove("open");
 document.querySelector("#connectVersions").onclick = () => {
   versionsModal.classList.remove("open");
