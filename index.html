@@ -1848,8 +1848,8 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label>Detune · cents<input type="number" data-sfx-layer="detune" min="-2400" max="2400" step="1"></label>
   <label>Frequency Hz<input type="number" data-sfx-layer="frequency" min="1" max="20000" step="1"></label>
   <label>End pitch Hz<input type="number" data-sfx-layer="pitchEnd" min="1" max="20000" step="1"></label>
-  <label>Start sec<input type="number" data-sfx-layer="start" min="0" max="12" step=".01"></label>
-  <label>Duration sec<input type="number" data-sfx-layer="duration" min=".01" max="12" step=".01"></label>
+  <label>Start sec<input type="number" data-sfx-layer="start" min="0" max="60" step=".01"></label>
+  <label>Duration sec<input type="number" data-sfx-layer="duration" min=".01" max="60" step=".01"></label>
   <label>Attack sec<input type="number" data-sfx-layer="attack" min="0" max="5" step=".005"></label>
   <label>Decay sec<input type="number" data-sfx-layer="decay" min="0" max="5" step=".005"></label>
   <label>Sustain<input type="number" data-sfx-layer="sustain" min="0" max="1" step=".01"></label>
@@ -1881,7 +1881,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  <h3>Automation · per-layer keyframes</h3>
  <div class="sfx-form">
   <label>Parameter<select id="sfxKeyParameter"><option>frequency</option><option>pitchEnd</option><option>detune</option><option>gain</option><option>pan</option><option>lowpass</option><option>highpass</option><option>drive</option><option>reverb</option><option>delayMix</option><option>tremolo</option><option>chorus</option><option>chorusRate</option><option>chorusDepth</option><option>bitcrush</option><option>frequencyMod</option></select></label>
-  <label>Time sec<input id="sfxKeyTime" type="number" min="0" max="12" step=".01" value="0"></label>
+  <label>Time sec<input id="sfxKeyTime" type="number" min="0" max="60" step=".01" value="0"></label>
   <label>Value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
   <button id="sfxAddKey" class="primary">＋ Add automation key</button>
  </div>
@@ -1911,7 +1911,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  </div>
  <h3>Master output</h3>
  <div class="sfx-form">
-  <label>Project duration<input data-sfx-global="duration" type="number" min=".05" max="12" step=".05" value="2"></label>
+  <label>Project duration<input data-sfx-global="duration" type="number" min=".05" max="60" step=".05" value="2"></label>
   <label>Sample rate<select data-sfx-global="sampleRate"><option value="22050">22.05 kHz</option><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option></select></label>
   <label>Master gain<input data-sfx-global="masterGain" type="range" min="0" max="2" step=".01" value=".8"></label>
   <label>Master pan<input data-sfx-global="masterPan" type="range" min="-1" max="1" step=".01" value="0"></label>
