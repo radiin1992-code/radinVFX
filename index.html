@@ -1662,6 +1662,28 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   }
 }
 
+
+/* WINTER FESTIVE THEME — responsive Christmas accents for the full editor */
+:root{--winter-red:#e44752;--winter-blue:#348fe0;--winter-green:#20a66b;--winter-gold:#e8c66c;--winter-ice:#bfe7ff}
+body:before{content:"❄      ✦          ❄        ✧       ❄";position:fixed;z-index:20;top:56px;left:0;right:0;height:22px;display:flex;justify-content:space-around;align-items:center;color:#bfe7ff;opacity:.38;pointer-events:none;font-size:13px;letter-spacing:clamp(8px,4vw,36px);text-shadow:0 0 12px #328fe0}
+header{background:linear-gradient(90deg,rgba(115,24,39,.32),rgba(17,35,62,.94) 48%,rgba(17,91,62,.30))!important;border-bottom:1px solid rgba(232,198,108,.38)!important}
+header strong b{color:#ef6570!important}header .actions button{border-color:rgba(83,151,207,.55)}
+header .actions #export,header .actions #storageTop{background:linear-gradient(135deg,#a9273b,#d94b54)!important;border-color:#f27d82!important;color:#fff!important;box-shadow:0 3px 14px #b72b3d45}
+header .actions #storageTop{background:linear-gradient(135deg,#125c43,#18865e)!important;border-color:#38b887!important}
+.panel h3{color:#8ec5f2!important}.panel button:hover,.toolbar button:hover{border-color:var(--winter-gold)!important}
+.lobby{background:radial-gradient(ellipse at 12% 18%,#8d263733,transparent 36%),radial-gradient(ellipse at 88% 20%,#1767a833,transparent 36%),radial-gradient(ellipse at 55% 95%,#14774b30,transparent 42%),#101522!important}
+.lobby .brand-mark{color:#f06b73!important}.lobby .brand-name span{color:#48a9f3!important}.lobby .eyebrow-index{color:#40b780!important}
+.lobby .lobby-project-card{border-color:#315f7a!important}.lobby .lobby-project-badge{color:#7ed9ad!important}
+.rv-season-modal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));background:rgba(3,8,18,.82);backdrop-filter:blur(12px)}
+.rv-season-modal[hidden]{display:none!important}.rv-season-dialog{width:min(520px,100%);max-height:min(88dvh,780px);overflow:auto;border:1px solid rgba(232,198,108,.62);border-radius:20px;padding:clamp(18px,4vw,28px);background:radial-gradient(circle at 0 0,#a92f4430,transparent 38%),radial-gradient(circle at 100% 0,#2879bd2b,transparent 40%),radial-gradient(circle at 50% 100%,#15825425,transparent 45%),linear-gradient(155deg,#192538,#101724 72%);box-shadow:0 24px 80px #000b,0 0 34px #2c83c52b;color:#f6f8ff}
+.rv-season-kicker{font-size:10px;font-weight:900;letter-spacing:2px;color:#e8c66c}.rv-season-dialog h2{margin:10px 0 6px;font-size:clamp(22px,6vw,30px);letter-spacing:1px}.rv-season-copy{margin:0 0 18px;color:#c0ccdc;line-height:1.55;font-size:13px}
+.rv-export-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rv-export-choice{display:grid;justify-items:start;gap:7px;min-height:132px;padding:16px;border-radius:15px;background:#17283b;border:1px solid #3c6485;text-align:left}.rv-export-choice[data-export-format=rbxm]{background:linear-gradient(145deg,#51212e,#17283b 75%);border-color:#a94c59}.rv-export-choice[data-export-format=rbxl]{background:linear-gradient(145deg,#153f34,#17283b 75%);border-color:#398e70}.rv-export-choice.is-selected{outline:2px solid #e8c66c;box-shadow:0 0 0 4px #e8c66c24,0 8px 26px #0005}.rv-export-choice strong{font-size:18px}.rv-export-choice small{font-size:11px;color:#c2d4e5}.rv-file-icon{font-size:28px;color:#8dcaff}.rv-season-note{margin-top:16px;padding:12px;border-radius:12px;background:#102d2b;border:1px solid #27765d;color:#b8f1d2;font-size:12px;line-height:1.5}.rv-season-actions{display:flex;justify-content:space-between;gap:10px;margin-top:20px}.rv-season-actions button{min-height:44px;flex:1}.rv-season-confirm{background:linear-gradient(135deg,#a82b40,#166b50)!important;border:1px solid #d5bd71!important;color:white!important;font-weight:850!important}
+.rv-storage-dialog{width:min(620px,100%)}.rv-storage-usage{padding:10px 12px;margin:0 0 12px;border-radius:10px;background:#102b42;color:#9dd3ff;border:1px solid #285f8b;font-size:11px;font-weight:800;letter-spacing:.7px}.rv-storage-list{display:grid;gap:9px;max-height:48dvh;overflow:auto}.rv-storage-empty{padding:24px 14px;text-align:center;border:1px dashed #52718d;border-radius:13px;color:#c4d6e8;font-size:13px;line-height:1.6}.rv-storage-file{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px;border:1px solid #35536d;border-radius:13px;background:linear-gradient(100deg,#45212c55,#17314a88,#17463355)}.rv-storage-file-icon{font-size:24px;color:#8ecbff}.rv-storage-file-info{min-width:0;display:grid;gap:4px}.rv-storage-file-info strong{overflow-wrap:anywhere;font-size:12px}.rv-storage-file-info small{color:#aec2d5;font-size:10px}.rv-storage-file-actions{display:flex;gap:5px}.rv-storage-file-actions button{padding:7px 8px;font-size:10px;background:#155a43;border-color:#369d72}.rv-storage-file-actions .rv-storage-delete{background:#762c3b;border-color:#bd5966}
+@media(max-width:600px){.rv-season-dialog{border-radius:17px;padding:17px}.rv-export-choice{min-height:116px;padding:13px}.rv-storage-file{grid-template-columns:28px minmax(0,1fr);}.rv-storage-file-actions{grid-column:2;justify-content:flex-end}.rv-season-actions{position:sticky;bottom:-17px;padding:12px 0 0;background:linear-gradient(transparent,#121d2b 25%)}header .actions #storageTop{display:inline-flex!important}}
+@media(max-width:380px){.rv-season-dialog h2{font-size:21px}.rv-export-choice-grid{gap:8px}.rv-storage-file-actions button{font-size:9px;padding:7px 6px}}
+
+@media(max-width:760px){header{gap:5px!important;padding-inline:7px!important}header>strong{flex:0 0 auto;max-width:118px;overflow:hidden;text-overflow:ellipsis;font-size:10px}header>strong small{display:none!important}header .actions{flex:1 1 auto;min-width:0;max-width:calc(100vw - 130px);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start;padding:2px 0}header .actions::-webkit-scrollbar{display:none}header .actions button{flex:0 0 auto!important;font-size:9px!important;padding:7px 6px!important;min-height:32px}}
+
 </style>
 
 </head><body>
@@ -1719,8 +1741,8 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   </section>
   <div class="lobby-bottom"><span>RADIN LABS <b>×</b> RADINVFX</span><span class="lobby-bottom-center"><i></i> BUILT FOR CREATORS · OPTIMIZED FOR MOBILE</span><span>VFX WORKSPACE <b> / </b> 0.3</span></div>
 </div>
-<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="cloudTop" title="Open cloud project versions">Cloud</button><button id="mcpTop" class="mcp-header-button" title="Open MCP connection settings">MCP CONNECT</button><button id="save" class="primary">Save</button><button id="importTop">Import</button><button id="export">Roblox Export</button></div></header>
-<main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="json" style="width:100%;margin-bottom:6px">Export JSON project</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
+<header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="cloudTop" title="Open cloud project versions">Cloud</button><button id="mcpTop" class="mcp-header-button" title="Open MCP connection settings">MCP CONNECT</button><button id="save" class="primary">Save</button><button id="importTop">Import</button><button id="storageTop" class="storage-top-button">Storage</button><button id="export" class="primary">Export</button></div></header>
+<main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="storageSide" style="width:100%;margin-bottom:6px">Open Storage</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
 <section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="sfxLabBtn" title="Open procedural SFX sound design studio">RADINVFX · SFX LAB</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
 <button type="button" data-rail-action="toolSelect" class="active" aria-label="Select" title="Select">↖</button>
 <button type="button" data-rail-action="toolMove" aria-label="Move" title="Move">✥</button>
@@ -32706,9 +32728,6 @@ function download(name, data, mime) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1500);
 }
-function exportJSON() {
-  download("radinVFX-project.json", JSON.stringify(projectData(), null, 2), "application/json");
-}
 function xmlRgb(hex) {
   const h = String(hex || "#ffffff").replace("#", "");
   const v = h.length === 3 ? h.split("").map((x) => x + x).join("") : h;
@@ -33005,13 +33024,6 @@ function currentRobloxProjectName() {
     return label || "My Project";
   }
 }
-function exportRBXMX() {
-  const result2 = buildRBXMX();
-  if (!result2) return;
-  const base = currentRobloxProjectName();
-  download(projectExportFilename(base, "rbxmx"), result2.xml, "application/xml");
-  alert("RBXMX XML debug export created for " + result2.supported + " supported object(s)." + (result2.skipped.length ? " Skipped unsupported: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\\n\\nCompatibility warnings:\\n" + result2.warnings.join("\\n") : ""));
-}
 function buildRBXLXML() {
   const result2 = buildRBXMX();
   if (!result2) return;
@@ -33044,6 +33056,144 @@ function exportPortableAssets() {
   }
 }
 document.querySelector("#portableAssets")?.addEventListener("click", exportPortableAssets);
+async function saveExportRecordToDB(record) {
+  const db = await openProjectDatabase();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("exports", "readwrite");
+    tx.objectStore("exports").put(record);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("Storage save failed"));
+    tx.onabort = () => reject(tx.error || new Error("Storage save aborted"));
+  });
+  db.close();
+}
+async function readExportRecordsFromDB() {
+  const db = await openProjectDatabase();
+  const records = await new Promise((resolve, reject) => {
+    const tx = db.transaction("exports", "readonly"), req = tx.objectStore("exports").getAll();
+    req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+    req.onerror = () => reject(req.error || new Error("Storage read failed"));
+  });
+  db.close();
+  return records.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+}
+async function deleteExportRecordFromDB(id) {
+  const db = await openProjectDatabase();
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction("exports", "readwrite");
+    tx.objectStore("exports").delete(id);
+    tx.oncomplete = resolve;
+    tx.onerror = () => reject(tx.error || new Error("Storage delete failed"));
+  });
+  db.close();
+}
+var exportModal = document.querySelector("#exportModal");
+var storageModal = document.querySelector("#storageModal");
+var selectedExportFormat = "rbxm";
+function openExportModal(format = "rbxm") {
+  selectedExportFormat = format;
+  document.querySelectorAll("[data-export-format]").forEach((b) => b.classList.toggle("is-selected", b.dataset.exportFormat === format));
+  if (exportModal) exportModal.hidden = false;
+}
+function closeExportModal() {
+  if (exportModal) exportModal.hidden = true;
+}
+function closeStorageModal() {
+  if (storageModal) storageModal.hidden = true;
+}
+async function renderStorageRecords() {
+  const host = document.querySelector("#storageFileList"), usage = document.querySelector("#storageUsage");
+  if (!host) return;
+  host.replaceChildren();
+  try {
+    const records = await readExportRecordsFromDB();
+    const total = records.reduce((n, r) => n + (Number(r.size) || 0), 0);
+    if (usage) usage.textContent = records.length + " FILES \xB7 " + (total / 1024 / 1024).toFixed(2) + " MB \xB7 SAVED ON THIS DEVICE";
+    if (!records.length) {
+      const empty = document.createElement("div");
+      empty.className = "rv-storage-empty";
+      empty.textContent = "\u{1F384} No exports saved yet. Your next RBXM or RBXL export will appear here.";
+      host.append(empty);
+      return;
+    }
+    for (const record of records) {
+      const card = document.createElement("article");
+      card.className = "rv-storage-file";
+      const icon = document.createElement("span");
+      icon.className = "rv-storage-file-icon";
+      icon.textContent = record.format === "rbxm" ? "\u25A3" : "\u25A4";
+      const info = document.createElement("div");
+      info.className = "rv-storage-file-info";
+      const name = document.createElement("strong");
+      name.textContent = record.name;
+      const meta = document.createElement("small");
+      meta.textContent = record.format.toUpperCase() + " \xB7 " + (record.size / 1024).toFixed(1) + " KB \xB7 " + new Date(record.createdAt).toLocaleString();
+      info.append(name, meta);
+      const actions = document.createElement("div");
+      actions.className = "rv-storage-file-actions";
+      const save = document.createElement("button");
+      save.type = "button";
+      save.textContent = "DOWNLOAD";
+      save.addEventListener("click", () => {
+        const url = URL.createObjectURL(record.blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = record.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 2e3);
+      });
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "rv-storage-delete";
+      remove.textContent = "DELETE";
+      remove.addEventListener("click", async () => {
+        if (!confirm("Delete " + record.name + " from this app storage?")) return;
+        await deleteExportRecordFromDB(record.id);
+        await renderStorageRecords();
+      });
+      actions.append(save, remove);
+      card.append(icon, info, actions);
+      host.append(card);
+    }
+  } catch (error) {
+    if (usage) usage.textContent = "STORAGE ERROR";
+    const msg = document.createElement("div");
+    msg.className = "rv-storage-empty";
+    msg.textContent = "Could not open local storage: " + (error?.message || String(error));
+    host.append(msg);
+  }
+}
+async function openStorageModal() {
+  if (storageModal) storageModal.hidden = false;
+  await renderStorageRecords();
+}
+document.querySelector("#export")?.addEventListener("click", () => openExportModal("rbxm"));
+document.querySelector("#storageTop")?.addEventListener("click", openStorageModal);
+document.querySelector("#storageSide")?.addEventListener("click", openStorageModal);
+document.querySelector("#cancelExport")?.addEventListener("click", closeExportModal);
+document.querySelector("#closeStorage")?.addEventListener("click", closeStorageModal);
+document.querySelector("#storageExportNew")?.addEventListener("click", () => {
+  closeStorageModal();
+  openExportModal("rbxm");
+});
+document.querySelectorAll("[data-export-format]").forEach((button) => button.addEventListener("click", () => openExportModal(button.dataset.exportFormat)));
+document.querySelector("#confirmExport")?.addEventListener("click", async () => {
+  const button = document.querySelector("#confirmExport");
+  button.disabled = true;
+  button.textContent = "BUILDING & SAVING\u2026";
+  try {
+    const result2 = selectedExportFormat === "rbxl" ? buildRBXLXML() : buildRBXMX();
+    if (result2) await exportRobloxBinary(result2, selectedExportFormat);
+  } catch (error) {
+    alert("Export failed: " + (error?.message || String(error)));
+  } finally {
+    button.disabled = false;
+    button.textContent = "CONFIRM & SAVE";
+  }
+});
+for (const modal of [exportModal, storageModal]) modal?.addEventListener("click", (event) => {
+  if (event.target === modal) modal.hidden = true;
+});
 async function exportRobloxBinary(result2, format) {
   const isPlace = format === "rbxl", exportFn = isPlace ? rustCore?.radinvfx_rbxl_export : rustCore?.radinvfx_rbxm_export;
   if (!rustCoreReady || !exportFn || !rustCore?.radinvfx_alloc_bytes || !rustCore?.radinvfx_free_bytes) {
@@ -33074,18 +33224,15 @@ async function exportRobloxBinary(result2, format) {
     if (written <= 0) throw Error("Roblox binary serializer rejected the file (code " + written + ")");
     if ((result2.meshUploads || []).length || (result2.skipped || []).length) throw Error("Direct " + format.toUpperCase() + " export blocked: " + (result2.meshUploads || []).length + " custom mesh asset(s) and " + (result2.skipped || []).length + " unsupported item(s) cannot be represented with valid Roblox references. Use Export Portable Assets for complete local geometry; no incomplete binary file was downloaded.");
     const bytes = new Uint8Array(rustCore.memory.buffer, outPtr, written).slice();
-    const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = projectExportFilename(currentRobloxProjectName(), isPlace ? "rbxl" : "rbxm");
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
     const modelFile = projectExportFilename(currentRobloxProjectName(), isPlace ? "rbxl" : "rbxm");
-    const localMeshFiles = (result2.meshUploads || []).map((mesh, index) => ({ name: "assets/" + String(index + 1).padStart(3, "0") + "-" + projectExportFilename(mesh.name, "obj"), data: mesh.obj }));
-    const manifest = { format: "radinVFX-roblox-local-assets", version: 1, modelFile, meshAssets: localMeshFiles.map((file) => file.name), note: "Mesh geometry is included as local OBJ source files. Roblox binary model/place files cannot embed arbitrary custom MeshPart source geometry as a local MeshId; import these OBJ files through the target editor asset importer and assign the resulting local asset references." };
-    const packageBytes = createStoredZip([{ name: modelFile, data: bytes }, ...localMeshFiles, { name: "manifest.json", data: JSON.stringify(manifest, null, 2) }]);
-    download(projectExportFilename(currentRobloxProjectName() + " - Local Assets", "zip"), packageBytes, "application/zip");
-    alert("Binary " + format.toUpperCase() + " created and decoded by the Roblox serializer. Roblox Studio compatibility is not yet verified. Objects encoded: " + result2.supported + ". Local asset package created with " + localMeshFiles.length + " mesh source file(s)." + (result2.skipped.length ? "\nSkipped/converted: " + result2.skipped.join(", ") : "") + (result2.warnings.length ? "\n\nCompatibility warnings:\n" + result2.warnings.join("\n") : ""));
+    const blob = new Blob([bytes], { type: "application/octet-stream" });
+    const record = { id: crypto.randomUUID(), name: modelFile, format, blob, size: bytes.byteLength, createdAt: Date.now(), projectId: activeProjectId || "", projectName: currentRobloxProjectName(), serializer: "radinvfx-rust-wasm" };
+    await saveExportRecordToDB(record);
+    closeExportModal();
+    await openStorageModal();
+    const status = document.querySelector("#autosaveStatus");
+    if (status) status.textContent = "Export saved to Storage \xB7 " + modelFile;
+    if (result2.warnings?.length) alert("Saved " + modelFile + " to Storage. Compatibility notes:\\n" + result2.warnings.join("\\n"));
   } catch (error) {
     alert(format.toUpperCase() + " export failed: " + error.message);
   } finally {
@@ -33093,17 +33240,6 @@ async function exportRobloxBinary(result2, format) {
     if (outPtr) rustCore.radinvfx_free_bytes(outPtr, outCap);
   }
 }
-async function exportRBXM() {
-  const result2 = buildRBXMX();
-  if (result2) await exportRobloxBinary(result2, "rbxm");
-}
-async function exportRBXL() {
-  const result2 = buildRBXLXML();
-  if (result2) await exportRobloxBinary(result2, "rbxl");
-}
-document.querySelector("#rbxm")?.addEventListener("click", exportRBXM);
-document.querySelector("#rbxl")?.addEventListener("click", exportRBXL);
-document.querySelector("#rbxmx")?.addEventListener("click", exportRBXMX);
 var newProjectModal = document.querySelector("#newProjectModal");
 var newProjectName = document.querySelector("#newProjectName");
 var newProjectWarning = document.querySelector("#newProjectWarning");
@@ -33178,7 +33314,7 @@ newProjectModal.addEventListener("click", (event) => {
   if (event.target === newProjectModal) closeNewProject();
 });
 var PROJECT_DB_NAME = "radinvfx-project-library";
-var PROJECT_DB_VERSION = 1;
+var PROJECT_DB_VERSION = 2;
 function openProjectDatabase() {
   return new Promise((resolve, reject) => {
     if (!("indexedDB" in window)) {
@@ -33189,6 +33325,7 @@ function openProjectDatabase() {
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects", { keyPath: "id" });
+      if (!db.objectStoreNames.contains("exports")) db.createObjectStore("exports", { keyPath: "id" });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error || new Error("IndexedDB open failed"));
@@ -33598,21 +33735,6 @@ try {
   });
 } catch {
 }
-document.querySelector("#export").onclick = async () => {
-  const choice = window.prompt("ROBLOX BINARY EXPORT\\n\\nType RBXM for a model file or RBXL for a place file.", "RBXM");
-  if (choice === null) return;
-  const format = choice.trim().toLowerCase();
-  if (format === "rbxm") {
-    await exportRBXM();
-    return;
-  }
-  if (format === "rbxl") {
-    await exportRBXL();
-    return;
-  }
-  alert("Choose RBXM or RBXL. JSON project export is available separately in Project files.");
-};
-document.querySelector("#json").onclick = exportJSON;
 function importFile(file) {
   if (!file) return;
   const reader = new FileReader();
@@ -37415,4 +37537,7 @@ header .actions button{min-width:42px!important;min-height:24px!important;paddin
 @media(min-width:961px){.rv-quickbar{left:12px;right:auto;max-width:min(780px,calc(100% - 24px));top:12px}}
 
 </style>
+
+<div id="exportModal" class="rv-season-modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" hidden><div class="rv-season-dialog"><div class="rv-season-kicker">❄ WINTER WORKSHOP · FILE EXPORT ❄</div><h2 id="exportModalTitle">EXPORT TO ROBLOX</h2><p class="rv-season-copy">Choose your Roblox file type. After confirmation, the file is saved in this app's Storage.</p><div class="rv-export-choice-grid"><button type="button" class="rv-export-choice is-selected" data-export-format="rbxm"><span class="rv-file-icon">▣</span><strong>RBXM</strong><small>Model file · .rbxm</small></button><button type="button" class="rv-export-choice" data-export-format="rbxl"><span class="rv-file-icon">▤</span><strong>RBXL</strong><small>Place file · .rbxl</small></button></div><div class="rv-season-note">🎄 Saved locally in this app · You can download it from Storage whenever you need.</div><div class="rv-season-actions"><button type="button" id="cancelExport">CANCEL</button><button type="button" id="confirmExport" class="rv-season-confirm">CONFIRM & SAVE</button></div></div></div>
+<div id="storageModal" class="rv-season-modal" role="dialog" aria-modal="true" aria-labelledby="storageModalTitle" hidden><div class="rv-season-dialog rv-storage-dialog"><div class="rv-season-kicker">🎁 YOUR DEVICE LIBRARY</div><h2 id="storageModalTitle">STORAGE</h2><p class="rv-season-copy">Roblox exports saved inside radinVFX on this device.</p><div id="storageUsage" class="rv-storage-usage">LOCAL STORAGE · LOADING</div><div id="storageFileList" class="rv-storage-list"></div><div class="rv-season-actions"><button type="button" id="closeStorage">CLOSE</button><button type="button" id="storageExportNew" class="rv-season-confirm">＋ NEW EXPORT</button></div></div></div>
 </body></html>
