@@ -1912,8 +1912,8 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label class="sfx-check"><input id="sfxEnabled" type="checkbox" data-sfx-layer="enabled"> Enabled</label>
   <label>Frequency · Hz<input id="sfxFrequency" type="number" min="1" max="20000" step="1" data-sfx-layer="frequency"></label>
   <label>Pitch end · Hz<input id="sfxPitchEnd" type="number" min="1" max="20000" step="1" data-sfx-layer="pitchEnd"></label>
-  <label>Start · sec<input id="sfxStart" type="number" min="0" max="12" step=".01" data-sfx-layer="start"></label>
-  <label>Duration · sec<input id="sfxLayerDuration" type="number" min=".01" max="12" step=".01" data-sfx-layer="duration"></label>
+  <label>Start · sec<input id="sfxStart" type="number" min="0" max="60" step=".01" data-sfx-layer="start"></label>
+  <label>Duration · sec<input id="sfxLayerDuration" type="number" min=".01" max="60" step=".01" data-sfx-layer="duration"></label>
   <label>Gain<input id="sfxGain" type="range" min="0" max="2" step=".01" data-sfx-layer="gain"></label>
   <label>Pan L/R<input id="sfxPan" type="range" min="-1" max="1" step=".01" data-sfx-layer="pan"></label>
   <label>Attack · sec<input id="sfxAttack" type="number" min="0" max="5" step=".001" data-sfx-layer="attack"></label>
@@ -1941,7 +1941,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  <div class="sfx-inline-row sfx-layer-heading"><strong>AUTOMATION</strong><span id="sfxKeyCount">0 automation keys</span></div>
  <div class="sfx-inline-grid">
   <label>Parameter<select id="sfxKeyParameter"><option value="frequency">Frequency</option><option value="pitchEnd">Pitch end</option><option value="gain">Gain</option><option value="pan">Pan</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="detune">Detune</option><option value="frequencyMod">Frequency modulation</option><option value="frequencyModRate">Modulation rate</option><option value="tremolo">Tremolo</option><option value="delayMix">Delay mix</option><option value="reverb">Reverb</option></select></label>
-  <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="12" step=".01" value="0"></label>
+  <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="60" step=".01" value="0"></label>
   <label>Key value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
   <button id="sfxAddKey" type="button">＋ ADD KEY</button>
  </div>
