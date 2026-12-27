@@ -58,6 +58,10 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## UV islands and atlas packing
+
+The UV workspace detects connected islands from shared triangle edges, reports per-island triangle and vertex membership, and packs islands into the 0–1 tile using a deterministic uniform-scale shelf packer with configurable padding. The packer preserves vertex order, triangle indices, and per-face colors. The MCP provides paged island inspection through `modeling_uv_islands` and applies atlas layouts through `modeling_uv_pack`. Island packing is currently axis-aligned; automatic island rotation, seam painting, and interactive per-island dragging are not yet implemented.
+
 ## Localized sculpt strokes
 
 The mesh inspector's sculpt controls now expose brush center XYZ, radius, strength, and independent grab displacement XYZ. Inflate, smooth, flatten, noise, grab, pinch, and twist strokes are applied directly to the selected editable mesh buffer; they no longer discard custom mesh geometry and regenerate a procedural primitive. UV coordinates and per-triangle colors are carried forward when topology is unchanged. Each stroke is captured in project history and stored as editable mesh data. This is a parameterized localized brush workflow; direct finger painting against a raycast viewport hit and dynamic remeshing are still future work.
