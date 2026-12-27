@@ -7,16 +7,7 @@
  const closePanels=()=>{left.classList.remove('mobile-open');right.classList.remove('mobile-open');document.body.classList.remove('mobile-panel-open')};
  const openPanel=(panel)=>{const was=panel.classList.contains('mobile-open');closePanels();if(!was){panel.classList.add('mobile-open');document.body.classList.add('mobile-panel-open');panel.scrollTop=0;addPanelClose(panel)}};
  function addPanelClose(panel){if(panel.querySelector('.rv-panel-close'))return;const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.textContent='Close ×';b.addEventListener('click',closePanels);panel.prepend(b)}
- nav.addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(!b)return;const action=b.dataset.action;
-  if(action==='objects'){openPanel(left);left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'})}
-  else if(action==='create'){openPanel(left);left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'})}
-  else if(action==='props'){openPanel(right)}
-  else if(action==='vfx'){$('#vfxLabBtn')?.click();closePanels()}
-  else if(action==='model'){$('#blenderLabBtn')?.click();closePanels()}
-  else if(action==='animate'){$('#animationLabBtn')?.click();closePanels()}
-  else if(action==='mcp'){$('#mcp')?.click()}
-  else if(action==='versions'){$('#versionsBtn')?.click()}
- });
+ // Mobile navigation is controlled only by src/mobile-shell.js. This file owns quick actions, not panel navigation.
  document.addEventListener('click',e=>{if(e.target.closest('.mobile-panel-open')||e.target.closest('.rv-panel-close'))return;if(document.body.classList.contains('mobile-panel-open')&&!e.target.closest('.panel'))closePanels()});
  const bar=document.createElement('div');bar.className='rv-quickbar';bar.setAttribute('aria-label','Selected object quick actions');
  const title=document.createElement('span');title.className='rv-quickbar-title';title.textContent='Selected';
