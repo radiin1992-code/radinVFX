@@ -1581,6 +1581,40 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   }
 }
 
+
+/* RADINVFX: prioritize Focus / Snap / Animation so they stay immediately visible
+   on narrow mobile viewports without moving the bottom navigation or quick rail. */
+.view .toolbar #focusSelection,
+.view .toolbar #snapToggle,
+.view .toolbar #animationLabBtn {
+  display:inline-flex !important;
+  flex:0 0 auto !important;
+  visibility:visible !important;
+  position:relative !important;
+  order:-3 !important;
+}
+.view .toolbar #focusSelection { order:-3 !important; }
+.view .toolbar #snapToggle { order:-2 !important; }
+.view .toolbar #animationLabBtn { order:-1 !important; }
+@media (max-width:1100px), (max-height:760px) and (pointer:coarse) {
+  .view .toolbar {
+    flex-flow:row nowrap !important;
+    align-items:center !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+    scroll-padding-inline:8px !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+  .view .toolbar #focusSelection,
+  .view .toolbar #snapToggle,
+  .view .toolbar #animationLabBtn {
+    min-width:max-content !important;
+    max-width:none !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+  }
+}
+
 </style>
 
 </head><body>
