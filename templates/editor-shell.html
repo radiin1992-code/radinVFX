@@ -182,6 +182,21 @@
  <div id="channelCurveStatus" class="status">Each channel keeps its own easing handles between keyframes.</div>
 </section>
 <label class="char-loop"><input id="timelineAutoKey" type="checkbox"> Auto-key after gizmo edits</label><div id="timelineStatus" style="font-size:10px;color:#9eabc2;margin:5px 0">TIMELINE READY</div>
+<section id="timelineEventEditor" class="timeline-event-editor" aria-label="Timeline Event Editor">
+ <div class="timeline-event-heading"><strong>ANIMATION EVENTS</strong><small>TRIGGER SOUND · VFX · OBJECT ACTIONS AT PLAYHEAD TIME</small></div>
+ <div class="timeline-event-grid">
+  <label>Event time · sec<input id="timelineEventTime" type="number" min="0" max="3600" step=".01" value="0"></label>
+  <label>Target object<select id="timelineEventTarget"></select></label>
+  <label>Action<select id="timelineEventAction"><option value="play_sfx">Play attached SFX</option><option value="stop_sfx">Stop attached SFX</option><option value="burst_vfx">Burst VFX</option><option value="set_visibility">Set visibility</option><option value="set_property">Set property</option></select></label>
+  <label>SFX design<select id="timelineEventSfx"></select></label>
+  <label>VFX burst count<input id="timelineEventCount" type="number" min="1" max="5000" value="100"></label>
+  <label>Property<select id="timelineEventProperty"><option value="enabled">Enabled</option><option value="transparency">Transparency</option><option value="brightness">Brightness</option><option value="rate">Rate</option></select></label>
+  <label>Value<input id="timelineEventValue" type="text" value="true"></label>
+  <label class="sfx-check"><input id="timelineEventReverse" type="checkbox" checked> Fire when reversing</label>
+ </div>
+ <button id="timelineEventAdd" type="button" class="primary">＋ ADD TIMELINE EVENT</button>
+ <div id="timelineEventList" class="sfx-inline-key-list">No timeline events yet.</div>
+</section>
 <div class="field"><label>ANIMATION KEYPOINTS · TRANSFORM / COLOR / TRANSPARENCY</label></div><div id="keyList" class="keyList">Select an object to animate.</div><div class="tools"><button id="timelineDuplicateKey">Duplicate selected key</button><button id="timelineSelectFirst">Select first key</button></div></div>
 <h3>Character Animation Editor</h3>
 <section id="characterAnimator" class="char-anim">
