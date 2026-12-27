@@ -6,6 +6,7 @@ import { convertMaterial } from './export/roblox/roblox-material-converter.js';
 import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-converter.js';
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
+import { buildPortableGltf } from './export/roblox/portable-gltf.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
@@ -530,6 +531,7 @@ function buildRBXLXML(){
  if(parsed.querySelector('parsererror')||!parsed.querySelector('Item[class="Workspace"]')){alert('RBXL export cancelled: generated place XML is invalid.');return}
  return {...result,xml};
 }
+function exportPortableAssets(){try{const built=buildPortableGltf(objects,{sceneName:currentRobloxProjectName(),meshResolver:o=>getObjectMesh(o,window.RadinMesh)});const project={format:'radinVFX-project',version:1,name:currentRobloxProjectName(),objects};const manifest={format:'radinVFX-portable-assets',version:1,sceneFile:'scene.gltf',projectFile:'radinVFX-project.json',geometry:built.stats,geometryIsEmbedded:true,externalAssetDependencies:[],notes:['scene.gltf embeds all generated mesh vertex/index buffers and UV coordinates as a local data URI.','project JSON retains editor-specific properties and non-renderable effect metadata.','Roblox MeshPart IDs are not fabricated; this package is for compatible 3D importers and keeps all source geometry local.']};const files=[{name:'scene.gltf',data:JSON.stringify(built.gltf)},{name:'radinVFX-project.json',data:JSON.stringify(project,null,2)},{name:'manifest.json',data:JSON.stringify(manifest,null,2)}];const zip=createStoredZip(files);download(projectExportFilename(currentRobloxProjectName()+' - Portable Assets','zip'),zip,'application/zip');alert('Portable package created. '+built.stats.meshes+' mesh(es), '+built.stats.vertices+' vertices and '+built.stats.triangles+' triangles. Geometry is embedded locally in scene.gltf; no radinVFX server or temporary asset URL is required.');}catch(error){alert('Portable export failed: '+(error?.message||String(error)))}}document.querySelector('#portableAssets')?.addEventListener('click',exportPortableAssets);
 async function exportRobloxBinary(result,format){
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
@@ -548,6 +550,7 @@ async function exportRobloxBinary(result,format){
    written=exportFn(inPtr,input.length,outPtr,outCap);
   }
   if(written<=0)throw Error('Roblox binary serializer rejected the file (code '+written+')');
+  if((result.meshUploads||[]).length|| (result.skipped||[]).length)throw Error('Direct '+format.toUpperCase()+' export blocked: '+(result.meshUploads||[]).length+' custom mesh asset(s) and '+(result.skipped||[]).length+' unsupported item(s) cannot be represented with valid Roblox references. Use Export Portable Assets for complete local geometry; no incomplete binary file was downloaded.');
   const bytes=new Uint8Array(rustCore.memory.buffer,outPtr,written).slice();
   const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
   const a=document.createElement('a');a.href=url;a.download=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');a.click();
