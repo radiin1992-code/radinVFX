@@ -13,5 +13,5 @@ test('Blender mesh workspace includes a real editable UV editor', () => {
   assert.match(app, /Normalize 0–1/);
   assert.match(app, /d\.uvs=uv/);
   assert.match(app, /persistLocalProject\(\)/);
-  assert.match(app, /Clear UV Map/);
+  assert.match(app, /Clear UV Map/);\n  assert.match(app, /Clearcoat/);\n  assert.match(app, /Transmission/);\n  assert.match(app, /Index of refraction/);\n  assert.match(app, /Fabric sheen/);
 });
