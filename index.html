@@ -1826,6 +1826,7 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
  <div class="sfx-form">
   <label>Name<input data-sfx-layer="name" maxlength="80" value="Main oscillator"></label>
   <label>Waveform<select data-sfx-layer="waveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="sawtooth">Sawtooth</option><option value="square">Square</option><option value="pulse">Pulse</option><option value="noise">Noise</option><option value="sample">Imported sample</option></select></label>
+  <label>Noise color<select data-sfx-layer="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
   <label>Frequency Hz<input type="number" data-sfx-layer="frequency" min="1" max="20000" step="1"></label>
   <label>End pitch Hz<input type="number" data-sfx-layer="pitchEnd" min="1" max="20000" step="1"></label>
   <label>Start sec<input type="number" data-sfx-layer="start" min="0" max="12" step=".01"></label>
@@ -1848,18 +1849,27 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   <label>Delay mix<input type="range" id="sfxDelayMix" data-sfx-layer="delayMix" min="0" max="1" step=".01"><output id="sfxDelayMixValue"></output></label>
   <label>Delay time sec<input type="range" id="sfxDelayTime" data-sfx-layer="delayTime" min=".005" max="1" step=".005"><output id="sfxDelayTimeValue"></output></label>
   <label>Delay feedback<input type="range" id="sfxDelayFeedback" data-sfx-layer="delayFeedback" min="0" max=".85" step=".01"><output id="sfxDelayFeedbackValue"></output></label>
+  <label>Chorus mix<input type="range" id="sfxChorus" data-sfx-layer="chorus" min="0" max="1" step=".01"><output id="sfxChorusValue"></output></label>
+  <label>Chorus rate Hz<input type="range" id="sfxChorusRate" data-sfx-layer="chorusRate" min=".1" max="8" step=".1"><output id="sfxChorusRateValue"></output></label>
+  <label>Chorus depth<input type="range" id="sfxChorusDepth" data-sfx-layer="chorusDepth" min="0" max="1" step=".01"><output id="sfxChorusDepthValue"></output></label>
   <label>Reverb mix<input type="range" id="sfxReverb" data-sfx-layer="reverb" min="0" max="1" step=".01"><output id="sfxReverbValue"></output></label>
   <label class="sfx-check"><input type="checkbox" data-sfx-layer="reverse"> Reverse attack ramp</label>
   <label class="sfx-check"><input type="checkbox" data-sfx-layer="enabled" checked> Layer enabled</label>
  </div>
  <h3>Automation · per-layer keyframes</h3>
  <div class="sfx-form">
-  <label>Parameter<select id="sfxKeyParameter"><option>frequency</option><option>pitchEnd</option><option>gain</option><option>pan</option><option>lowpass</option><option>highpass</option><option>drive</option><option>reverb</option><option>delayMix</option><option>tremolo</option></select></label>
+  <label>Parameter<select id="sfxKeyParameter"><option>frequency</option><option>pitchEnd</option><option>gain</option><option>pan</option><option>lowpass</option><option>highpass</option><option>drive</option><option>reverb</option><option>delayMix</option><option>tremolo</option><option>chorus</option><option>chorusRate</option><option>chorusDepth</option><option>bitcrush</option><option>frequencyMod</option></select></label>
   <label>Time sec<input id="sfxKeyTime" type="number" min="0" max="12" step=".01" value="0"></label>
   <label>Value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
   <button id="sfxAddKey" class="primary">＋ Add automation key</button>
  </div>
  <div id="sfxKeyList" class="sfx-key-list"></div>
+ <h3>3D sound source position</h3>
+ <div class="sfx-form">
+  <label>Source X<input data-sfx-position="0" type="number" step=".1" value="0"></label>
+  <label>Source Y<input data-sfx-position="1" type="number" step=".1" value="0"></label>
+  <label>Source Z<input data-sfx-position="2" type="number" step=".1" value="0"></label>
+ </div>
  <h3>Master output</h3>
  <div class="sfx-form">
   <label>Project duration<input data-sfx-global="duration" type="number" min=".05" max="12" step=".05" value="2"></label>
