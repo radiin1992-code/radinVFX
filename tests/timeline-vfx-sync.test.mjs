@@ -30,3 +30,7 @@ test('timeline event dispatcher validates record shape, timestamp and action',()
 test('stopping VFX clears fractional emission and queued burst state',()=>{
  assert.ok(app.includes("if(system){system.acc=0;if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}}"));
 });
+
+test('timeline dispatcher rejects events outside the active clip range',()=>{
+ assert.ok(app.includes('Number(event.time)<0||Number(event.time)>timelineDuration'));
+});
