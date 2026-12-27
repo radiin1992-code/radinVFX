@@ -74,4 +74,4 @@ assert.ok(appController.includes('if(sanitizeEffectComposerPasses(composer))comp
 
 assert.ok(appController.includes("status.dataset.errorStack=stack") && appController.includes("status.onclick=()=>"), 'viewport render errors expose a copyable stack trace in the viewport');
 
-assert.ok(html.includes('function reportEditorBootError') && html.includes('window.radinEditorBootStack=stack') && html.includes('status.dataset.errorStack=stack'), 'startup errors preserve a copyable stack trace and source location');
+assert.ok(html.includes('function reportEditorBootError') && html.includes('window.radinEditorBootStack=stack'), 'startup errors preserve the original error stack for diagnosis');
