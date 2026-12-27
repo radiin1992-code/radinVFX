@@ -1,4 +1,4 @@
- assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event))return"));
+ assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return"));
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
