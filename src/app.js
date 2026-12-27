@@ -700,7 +700,7 @@ function compileVfxFormula(source){
   if(/^\d/.test(token)||/^\.\d/.test(token))return node('number',Number(token));
   if(/^[A-Za-z_]/.test(token)){const name=token.toLowerCase();if(peek()==='('){if(!functions.has(name))throw Error('Unsupported VFX formula function: '+name);take();const args=[];if(peek()!==')'){do{args.push(expression());if(peek()!==',')break;take()}while(true)}if(take()!==')')throw Error('Missing function closing parenthesis');return node('call',name,...args)}if(!['x','y','z','vx','vy','vz','t','life','age','pi','e'].includes(name))throw Error('Unknown VFX formula variable: '+name);return node('variable',name)}
   throw Error('Unexpected VFX formula token: '+token)};
- const unary=()=>{if(peek()==='+'||peek()==='-'){const op=take();return node('unary',op,unary())}return primary()};
+ const unary=()=>{if(peek()==='+'||peek()==='-'){const op=take();return node('unary',op,unary())}return power()};
  const power=()=>{let left=primary();if(peek()==='^'){take();left=node('binary','^',left,unary())}return left};
  const term=()=>{let left=unary();while(['*','/','%'].includes(peek())){const op=take();left=node('binary',op,left,unary())}return left};
  const expression=()=>{let left=term();while(peek()==='+'||peek()==='-'){const op=take();left=node('binary',op,left,term())}return left};
