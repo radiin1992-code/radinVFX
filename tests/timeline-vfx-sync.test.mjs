@@ -11,7 +11,7 @@ test('timeline exposes VFX emission start, stop and burst actions',()=>{
 test('timeline VFX start and stop preserve active particle simulation',()=>{
  assert.ok(app.includes('if((preview||timelinePlaying)&&props.enabled!==false&&props.emissionEnabled!==false)'));
  assert.ok(app.includes('if((preview||timelinePlaying)&&sys.burstQueue)'));
- assert.match(app,/if\\(system\\)\\{system\\.acc=0;if\\(event\\.action==='stop_vfx'\\)system\\.burstQueue=null\\}/);
+ assert.ok(app.includes("if(system){system.acc=0;if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}}"));
  assert.match(app,/if\(props\.enabled===false\)\{sys\.geo\.setDrawRange\(0,0\);return\}/);
 });
 test('timeline validates VFX event target and retains bounded burst count',()=>{
@@ -27,15 +27,6 @@ test('timeline event dispatcher validates record shape, timestamp and action',()
  assert.ok(app.includes("if(!event||typeof event!=='object'||Array.isArray(event)||!Number.isFinite(Number(event.time)))return"));
  assert.ok(app.includes("if(typeof event.action!=='string')return;"));
 });
-
-test('starting or stopping VFX clears the fractional emission accumulator',()=>{
- assert.ok(app.includes("system.acc=0;"));
-});
-
-test('stopping a VFX emitter cancels queued future bursts',()=>{
- assert.ok(app.includes("if(event.action==='stop_vfx')system.burstQueue=null"));
-});
-
-test('stopping VFX resets burst identity so a later start can replay configured bursts',()=>{
- assert.ok(app.includes("if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}"));
+test('stopping VFX clears fractional emission and queued burst state',()=>{
+ assert.ok(app.includes("if(system){system.acc=0;if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}}"));
 });
