@@ -60,5 +60,10 @@ try {
  const deterministic=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  const repeat=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  assert.deepEqual(deterministic.positions,repeat.positions,"seeded mesh noise is deterministic");
+
+ const malformed={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,99],vertexCount:3,triangleCount:1};
+ assert.throws(()=>M.deform(malformed,[{type:"noise",amount:.2}]),/invalid mesh data/,"modifier engine rejects malformed indices before touching geometry");
+ assert.throws(()=>M.copyMesh(malformed),/invalid mesh data/,"mesh copy rejects malformed buffers");
+ assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
  console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
