@@ -76,7 +76,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          # Test the PR's actual Rust/WASM sources instead of silently testing main.
+          # On push events, github.sha is the commit that triggered this run.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
