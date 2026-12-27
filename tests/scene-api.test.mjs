@@ -14,7 +14,8 @@ const env = {
         bind(...values) {
           return {
             async first() {
-              if (sql.includes("SELECT a.token_id")) {
+              if (sql.includes("mcp_access_tokens")) return null;
+              if (sql.includes("project_tokens")) {
                 return values[0] === digest ? { token_id: "scene-test-project" } : null;
               }
               if (sql.includes("SELECT scene_json")) {
