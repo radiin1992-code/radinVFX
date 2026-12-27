@@ -35,6 +35,15 @@ assert.equal(uvPage.total,4);
 assert.equal(uvPage.coordinates.length,2);
 assert.equal(uvPage.coordinates[0].vertex,1);
 
+const islandMesh={positions:[0,0,0,1,0,0,1,1,0,0,1,0,3,0,0,4,0,0,4,1,0,3,1,0],indices:[0,1,2,0,2,3,4,5,6,4,6,7],uvs:[0,0,1,0,1,1,0,1,0,0,1,0,1,1,0,1],vertexCount:8,triangleCount:4};
+sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'island-1',name:'IslandTest',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(islandMesh)}}]);
+const islandReport=await tool('modeling_uv_islands',{id:'island-1'});
+assert.equal(islandReport.islandCount,2);
+const packed=await tool('modeling_uv_pack',{id:'island-1',padding:.02});
+assert.equal(packed.islandCount,2);assert.equal(packed.placements.length,2);
+const packedData=JSON.parse(sceneJson).find(x=>x.id==='island-1').properties.customMeshData;
+assert.equal(packedData.uvs.length,islandMesh.uvs.length);
+assert.ok(packedData.uvs.every(v=>v>=0&&v<=1));
 const seamMesh={positions:[1,0,0,0,0,1,-1,0,0,0,0,-1],indices:[0,1,2,0,2,3],uvs:[.98,.5,.02,.5,.04,.5,.96,.5],faceColors:['#112233','#445566'],vertexCount:4,triangleCount:2};
 sceneJson=JSON.stringify([...JSON.parse(sceneJson),{id:'seam-1',name:'SeamTest',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:structuredClone(seamMesh)}}]);
 assert.ok(listed.tools.some(x=>x.name==='modeling_uv_split_seams'),'seam splitting is exposed over MCP');
