@@ -7,7 +7,9 @@ test('Blender workspace exposes direct touch viewport sculpt controls',()=>{
  assert.match(app,/viewportSculptToggle\.checked=!!props\.viewportSculptEnabled/);
  assert.match(app,/viewportSculptMode/);
  assert.match(app,/viewportSculptStrength/);
+ assert.match(app,/viewportSculptStrength\?\?props\.sculptStrength\?\?\.25/);
  assert.match(app,/viewportSculptRadius/);
+ assert.match(app,/viewportSculptRadius\?\?props\.sculptRadius\?\?\.5/);
  assert.match(app,/Brush falloff/);
  assert.match(app,/viewportSculptFalloff/);
  assert.match(app,/\['smooth','linear','sharp','constant'\]/);
