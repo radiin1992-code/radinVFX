@@ -1,6 +1,7 @@
 import { json, auth } from './_shared/radin-auth.js';
 import { evaluateMaterialGraph } from '../src/material-graph.js';
 import { autoWeights, normalizeWeights, skinPositions, solveTwoBoneIK, validateRig } from '../src/rigging-engine.js';
+import { findUVIslands, packUVIslands } from '../src/uv-engine.js';
 import { normalizeSfxProject, renderSfx, encodeWav } from '../src/sfx-engine.js';
 
 const schemas = {
@@ -21,6 +22,8 @@ const tools = [
  {name:'modeling_uv_generate',description:'Generate real per-vertex UV coordinates for an editable mesh using planar, box, spherical or cylindrical projection. Existing topology and face colors are preserved.',inputSchema:{type:'object',properties:{id:{type:'string'},projection:{type:'string',enum:['planar','box','spherical','cylindrical']},axis:{type:'string',enum:['x','y','z']},padding:{type:'number',minimum:0,maximum:0.25}},required:['id','projection']}},
  {name:'modeling_uv_transform',description:'Transform existing UV coordinates with 2D scale, rotation in degrees and offset without changing mesh topology.',inputSchema:{type:'object',properties:{id:{type:'string'},scale:{type:'array',minItems:2,maxItems:2,items:{type:'number'}},rotation:{type:'number'},offset:{type:'array',minItems:2,maxItems:2,items:{type:'number'}},normalize:{type:'boolean'}},required:['id']}},
  {name:'modeling_uv_get',description:'Read exact UV coordinates in pages for an editable mesh, including the corresponding vertex index.',inputSchema:{type:'object',properties:{id:{type:'string'},offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:2000}},required:['id']}},
+ {name:'modeling_uv_islands',description:'Detect connected UV islands by shared mesh edges and return a paged island summary.',inputSchema:{type:'object',properties:{id:{type:'string'},offset:{type:'integer',minimum:0},limit:{type:'integer',minimum:1,maximum:100}},required:['id']}},
+ {name:'modeling_uv_pack',description:'Pack connected UV islands into the 0–1 UV tile with uniform scale and configurable padding. Preserves mesh topology and per-face colors.',inputSchema:{type:'object',properties:{id:{type:'string'},padding:{type:'number',minimum:0,maximum:.1}},required:['id']}},
  {name:'modeling_uv_split_seams',description:'Split cylindrical or spherical wrap seams by duplicating only seam-side vertices and shifting their U coordinate by one tile. Preserves face colors and valid mesh topology.',inputSchema:{type:'object',properties:{id:{type:'string'},threshold:{type:'number',minimum:0.1,maximum:0.9}},required:['id']}},
 
  {name:'engine_capabilities',description:'List all project-scoped MCP tools, including procedural SFX creation/generation, layered synthesis, automation, WAV rendering, validation and Roblox sound export alongside modeling, mesh editing, VFX, animation, lighting, materials, transforms and scene export.',inputSchema:schemas.obj},
@@ -529,6 +532,12 @@ else if(p.name==='modeling_mesh_stats'){const o=s.find(x=>x.id===a.id);if(!o||![
      const d=o.properties?.customMeshData||o.meshData;if(!d?.positions||!Array.isArray(d.uvs)||d.uvs.length!==d.positions.length/3*2)throw Error('Valid UV coordinates are not available. Generate UVs first.');
      const total=d.positions.length/3,offset=clamp(Math.floor(a.offset||0),0,total),limit=clamp(Math.floor(a.limit||500),1,2000),coordinates=[];for(let i=offset;i<Math.min(total,offset+limit);i++)coordinates.push({vertex:i,uv:d.uvs.slice(i*2,i*2+2)});
      out={id:o.id,total,offset,limit:coordinates.length,coordinates};
+    }
+    else if(p.name==='modeling_uv_islands'){
+     const o=s.find(x=>x.id===a.id);if(!o)throw Error('Model object not found');const d=o.properties?.customMeshData||o.meshData;if(!d)throw Error('Editable mesh not found');const r=findUVIslands(d),offset=Math.max(0,Number(a.offset)||0),limit=Math.max(1,Math.min(100,Number(a.limit)||50));out={id:o.id,islandCount:r.islandCount,triangleCount:r.triangleCount,vertexCount:r.vertexCount,offset,limit,islands:r.islands.slice(offset,offset+limit)};
+    }
+    else if(p.name==='modeling_uv_pack'){
+     const o=s.find(x=>x.id===a.id);if(!o)throw Error('Model object not found');const d=o.properties?.customMeshData||o.meshData;if(!d)throw Error('Editable mesh not found');const r=packUVIslands(d,{padding:a.padding??.01});d.uvs=r.uvs;o.properties=o.properties||{};o.properties.customMeshData=d;o.properties.uvPack={islandCount:r.islandCount,scale:r.scale,padding:r.padding,placements:r.placements};o.mesh_revision=(o.mesh_revision||0)+1;out={id:o.id,islandCount:r.islandCount,scale:r.scale,padding:r.padding,placements:r.placements,mesh_revision:o.mesh_revision};
     }
     else if(p.name==='modeling_uv_split_seams'){
      const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
