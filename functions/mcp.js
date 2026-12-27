@@ -58,10 +58,10 @@ const tools = [
  {name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
  {name:'scene_clear',description:'Clear scene',inputSchema:schemas.obj},
  {name:'scene_validate',description:'Validate scene',inputSchema:schemas.obj},
- {name:'animation_create',description:'Create a timeline clip with duration, FPS and loop settings.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},priority:{type:'number'}},required:['name','duration']}},
+ {name:'animation_create',description:'Create a timeline clip with duration, FPS and once, loop or ping-pong playback mode.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},loop_mode:{type:'string',enum:['once','loop','pingpong']},priority:{type:'number'}},required:['name','duration']}},
  {name:'animation_list',description:'List animation clips and their tracks/keyframes.',inputSchema:schemas.obj},
  {name:'animation_get',description:'Get one complete animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
- {name:'animation_update',description:'Update clip name, duration, FPS or loop.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},priority:{type:'number'}},required:['clip_id']}},
+ {name:'animation_update',description:'Update clip name, duration, FPS or loop.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},loop_mode:{type:'string',enum:['once','loop','pingpong']},priority:{type:'number'}},required:['clip_id']}},
  {name:'animation_delete',description:'Delete an animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
  {name:'animation_add_track',description:'Add a property track targeting a scene object by exact name or id. Supported properties: position, rotation, size, transparency, color, enabled, brightness, range, angle, rate, speed, drag, gravity, gravityVector, gravityX/Y/Z, acceleration, accelerationX/Y/Z, timeScale, velocityInheritance, emissionDirection, orientation, shape, shapeInOut, shapeStyle, emitterShape, shapeRadius, spreadAngle, particleShape, maxParticles, maxSpeed, flipbookRows/Columns/Framerate, sizeStart/End, transparencyStart/End, colorStart/End, lightEmission, lightInfluence, rotationMin/Max, rotSpeedMin/Max, zOffset, lockedToPart, burst, meshSourceId.',inputSchema:schemas.track},
  {name:'animation_add_keyframe',description:'Add a keyframe to a track. Values may be numbers, booleans, hex colors or numeric arrays.',inputSchema:schemas.key},
@@ -80,7 +80,7 @@ const tools = [
 
  {name:'animation_validate',description:'Validate clip timing, track targets and keyframes.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
  {name:'animation_sample',description:'Evaluate an animation clip at a specific time and return interpolated property values for preview/runtime.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},time:{type:'number'}},required:['clip_id','time']}},
- {name:'animation_play',description:'Start playback state and return the clip plus generated Roblox Luau runtime. Execute the returned Luau in Roblox to play the animation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},loop:{type:'boolean'},speed:{type:'number'}},required:['clip_id']}},
+ {name:'animation_play',description:'Start playback state and return the clip plus generated Roblox Luau runtime. Execute the returned Luau in Roblox to play the animation.',inputSchema:{type:'object',properties:{clip_id:{type:'string'},loop:{type:'boolean'},loop_mode:{type:'string',enum:['once','loop','pingpong']},speed:{type:'number'}},required:['clip_id']}},
  {name:'animation_pause',description:'Pause the active animation clip state.',inputSchema:schemas.obj},
  {name:'animation_resume',description:'Resume the paused animation clip state.',inputSchema:schemas.obj},
  {name:'animation_seek',description:'Set the playhead time in seconds.',inputSchema:{type:'object',properties:{time:{type:'number'}},required:['time']}},
@@ -259,12 +259,30 @@ local function runEvents(fromTime,toTime,reverse)
   if crossed then fireEvent(event,reverse) end
  end
 end
-local duration=CLIP.duration or 1; local elapsed=0; local speed=\${speed}; local looped=\${clip.loop?'true':'false'}
+local duration=CLIP.duration or 1; local elapsed=0; local speed=\${speed}; local loopMode=CLIP.loop_mode or (CLIP.loop and "loop" or "once"); local direction=1
+for _,event in ipairs(CLIP.events or {}) do if math.abs(tonumber(event.time) or -1)<0.000001 then fireEvent(event,false) end end
 local connection; connection=RunService.Heartbeat:Connect(function(dt)
- local previous=elapsed; local raw=elapsed+dt*speed
- if raw>=duration then if looped then runEvents(previous,duration,false); elapsed=raw%duration; runEvents(0,elapsed,false) else elapsed=duration; runEvents(previous,elapsed,false) end else elapsed=raw; runEvents(previous,elapsed,false) end
+ local remaining=math.min(math.max(0,dt)*speed,duration*128); local segments=0
+ while remaining>0.000001 and segments<128 do
+  segments+=1
+  if loopMode=="pingpong" then
+   local distance=direction>0 and (duration-elapsed) or elapsed
+   local step=math.min(remaining,distance)
+   local nextTime=math.clamp(elapsed+direction*step,0,duration)
+   runEvents(elapsed,nextTime,direction<0); elapsed=nextTime; remaining-=step
+   if distance<=step+0.000001 then direction=-direction end
+   if step<=0.000001 and distance<=0.000001 then direction=-direction end
+  elseif loopMode=="loop" then
+   local distance=duration-elapsed; local step=math.min(remaining,distance)
+   local nextTime=math.min(duration,elapsed+step)
+   runEvents(elapsed,nextTime,false); elapsed=nextTime; remaining-=step
+   if elapsed>=duration-0.000001 then elapsed=0; for _,event in ipairs(CLIP.events or {}) do if math.abs((tonumber(event.time) or -1))<0.000001 then fireEvent(event,false) end end end
+  else
+   local nextTime=math.min(duration,elapsed+remaining);runEvents(elapsed,nextTime,false);remaining=0;elapsed=nextTime
+  end
+ end
  for _,track in ipairs(CLIP.tracks or {}) do local v=sample(track,elapsed); if v~=nil then apply(track,v) end end
- if elapsed>=duration and not looped then connection:Disconnect() end
+ if elapsed>=duration-0.000001 and loopMode=="once" then connection:Disconnect() end
 end)
 `;
 }
@@ -329,10 +347,10 @@ export async function onRequest({request,env}){
     const state=await loadAnimations(db,tid);const clips=state.clips;let playback=state.playback;const animationSceneRow=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let sceneObjects=[];try{sceneObjects=JSON.parse(animationSceneRow?.scene_json||'[]')}catch{}let changed=!['animation_list','animation_get','animation_list_events','animation_validate','animation_sample','animation_export_luau'].includes(p.name);
     if(p.name==='animation_create'){
      if(!(a.duration>0&&a.duration<=3600))throw Error('duration must be 0..3600 seconds');
-     out={id:uid(),name:a.name,duration:a.duration,fps:a.fps||60,loop:!!a.loop,priority:a.priority||1,tracks:[],events:[],created_at:now()};clips.push(out);
+     const mode=a.loop_mode||((a.loop)?'loop':'once');if(!['once','loop','pingpong'].includes(mode))throw Error('loop_mode must be once, loop or pingpong');out={id:uid(),name:a.name,duration:a.duration,fps:a.fps||60,loop:mode!=='once',loop_mode:mode,priority:a.priority||1,tracks:[],events:[],created_at:now()};clips.push(out);
     }else if(p.name==='animation_list')out=clips;
     else if(p.name==='animation_get')out=findClip(clips,a.clip_id);
-    else if(p.name==='animation_update'){out=findClip(clips,a.clip_id);for(const k of ['name','duration','fps','loop','priority'])if(a[k]!==undefined)out[k]=a[k];}
+    else if(p.name==='animation_update'){out=findClip(clips,a.clip_id);for(const k of ['name','duration','fps','loop','priority'])if(a[k]!==undefined)out[k]=a[k];if(a.loop_mode!==undefined){if(!['once','loop','pingpong'].includes(a.loop_mode))throw Error('loop_mode must be once, loop or pingpong');out.loop_mode=a.loop_mode;out.loop=a.loop_mode!=='once'}else if(a.loop!==undefined)out.loop_mode=a.loop?'loop':'once';}
     else if(p.name==='animation_delete'){const n=clips.length;const next=clips.filter(c=>c.id!==a.clip_id);if(next.length===n)throw Error('Animation clip not found');clips.splice(0,clips.length,...next);if(playback.clip_id===a.clip_id)Object.keys(playback).forEach(k=>delete playback[k]);out={deleted:true,clip_id:a.clip_id};}
     else if(p.name==='animation_add_event'){const c=findClip(clips,a.clip_id);const actions=new Set(['play_sfx','stop_sfx','burst_vfx','set_visibility','set_property']);if(!actions.has(a.action))throw Error('Unsupported animation event action');if(!Number.isFinite(a.time)||a.time<0||a.time>c.duration)throw Error('Event time must be inside clip duration');const target=sceneObjects.find(o=>o.id===a.target||o.name===a.target);if(!target)throw Error('Animation event target not found: '+a.target);if(['play_sfx','stop_sfx'].includes(a.action)&&a.sfx_id&&!sceneObjects.some(o=>o.id===a.sfx_id&&o.className==='SoundEffect'))throw Error('Animation event SFX design not found');if(a.action==='burst_vfx'&&target.className!=='ParticleEmitter')throw Error('Burst event target must be a ParticleEmitter');if(a.action==='set_property'&&(!a.property||!['enabled','brightness','range','angle','rate','speed','transparency','color','sizeStart','sizeEnd','lightEmission','maxParticles'].includes(a.property)))throw Error('Unsupported animation event property');if(a.action==='burst_vfx'&&a.count!==undefined&&(!Number.isInteger(a.count)||a.count<1||a.count>5000))throw Error('Burst count must be 1..5000');out={id:uid(),time:a.time,action:a.action,target:target.id,...(a.sfx_id?{sfx_id:a.sfx_id}:{}),...(a.property?{property:a.property}:{}),...(a.value!==undefined?{value:a.value}:{}),...(a.count!==undefined?{count:a.count}:{}),fire_reverse:a.fire_reverse!==false};c.events=Array.isArray(c.events)?c.events:[];c.events.push(out);c.events.sort((x,y)=>x.time-y.time);}
     else if(p.name==='animation_list_events'){const c=findClip(clips,a.clip_id);out=(c.events||[]).slice().sort((x,y)=>x.time-y.time);changed=false;}
@@ -350,7 +368,7 @@ export async function onRequest({request,env}){
 
     else if(p.name==='animation_validate'){const c=findClip(clips,a.clip_id),row=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let scene=[];try{scene=JSON.parse(row?.scene_json||'[]')}catch{}out=validateClip(c,scene);changed=false;}
     else if(p.name==='animation_sample'){const c=findClip(clips,a.clip_id);out=sampleClip(c,a.time);changed=false;}
-    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id);playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:a.loop===undefined?c.loop:!!a.loop};out={playback,clip:c,luau:makeLuau({...c,loop:playback.loop},'workspace',playback.speed),warnings:validateClip(c,sceneObjects).warnings};}
+    else if(p.name==='animation_play'){const c=findClip(clips,a.clip_id),mode=a.loop_mode||((a.loop===undefined)?(c.loop_mode||(c.loop?'loop':'once')):(a.loop?'loop':'once'));if(!['once','loop','pingpong'].includes(mode))throw Error('loop_mode must be once, loop or pingpong');playback={clip_id:c.id,playing:true,started_at:now(),speed:clamp(a.speed||1,.05,8),loop:mode!=='once',loop_mode:mode};out={playback,clip:c,luau:makeLuau({...c,loop:mode!=='once',loop_mode:mode},'workspace',playback.speed),warnings:validateClip(c,sceneObjects).warnings};}
     else if(p.name==='animation_pause'){if(!playback.clip_id)throw Error('No active clip');playback.playing=false;playback.paused=true;playback.paused_at=now();out=playback;}
     else if(p.name==='animation_resume'){if(!playback.clip_id)throw Error('No active clip');playback.playing=true;playback.paused=false;playback.resumed_at=now();out=playback;}
     else if(p.name==='animation_seek'){if(!playback.clip_id)throw Error('No active clip');const c=findClip(clips,playback.clip_id);playback.time=clamp(a.time,0,c.duration);playback.seeked_at=now();out={playback,sample:sampleClip(c,playback.time)};}
