@@ -202,3 +202,13 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - The preview raycasts the same visible geometry used by sculpt strokes, aligns its plane to the hit surface normal, and scales to the configured brush radius in world space.
 - The cursor hides when the pointer leaves the viewport, the selected object changes, sculpting is disabled, or the pointer is no longer over the mesh. It does not participate in mesh geometry, exports, or project data.
 - UI regression tests cover cursor creation, surface alignment, radius scaling, and visibility lifecycle. Device-level touch verification remains pending.
+
+
+### Expanded Blender workspace and modifier controls
+- Added a sticky, touch-scrollable workspace shelf that jumps directly to Modeling, Edit Mode, Modifiers, Sculpt, UV, Shading, and Rigging sections in the selected mesh inspector.
+- The modifier library now has a live search field across the full mesh modifier catalog.
+- Modifier stack entries now have independent enable/disable toggles, editable strength, duplicate, reorder, and remove actions.
+- Array and radial-array modifiers expose editable copy count and spacing in the stack.
+- Modifier enabled state is persisted in project data and the mesh engines skip disabled entries without changing the source geometry.
+- Regression tests cover disabled/enabled modifier evaluation in both typed and browser mesh engines, plus workspace navigation and stack controls.
+- This is a broader mobile Blender-style tool surface, not a claim of full Blender feature parity.
