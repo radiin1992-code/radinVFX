@@ -5,7 +5,7 @@
   const modal = $('#modal');
   const setStatus = (msg) => { const el=$('#mcpStatus'); if(el) el.textContent=msg; };
   const showModal = () => { if(modal) modal.classList.add('open'); };
-  const hideLobby = () => { if(lobby) lobby.classList.add('hidden'); };
+  const hideLobby = () => { if(lobby) lobby.classList.add('hidden'); window.radinCloseMobilePanels?.(); document.body.classList.remove('mobile-panel-open','mobile-dock-open'); };
   const setMcpVisual = (active) => {
     const card=document.querySelector('.mcp-card'), label=card?.querySelector('.card-live');
     if(card) card.classList.toggle('mcp-active',!!active);
