@@ -39,10 +39,20 @@ async function call(method,params={}) {
 }
 const list=await call('tools/list');
 const names=list.tools.map(t=>t.name);
-for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','animation_create','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_add_triangle_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
+for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','animation_create','animation_add_event','animation_update_event','animation_remove_event','animation_list_events','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_add_triangle_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
 const created=await call('tools/call',{name:'animation_create',arguments:{name:'VOID Intro',duration:3,fps:60,loop:false}});
 const clip=JSON.parse(created.content[0].text);
 assert.equal(clip.duration,3);
+
+const visibilityEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:1,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);
+assert.equal(visibilityEvent.action,'set_visibility');
+const listedEvents=JSON.parse((await call('tools/call',{name:'animation_list_events',arguments:{clip_id:clip.id}})).content[0].text);
+assert.equal(listedEvents.length,1);
+const updatedEvent=JSON.parse((await call('tools/call',{name:'animation_update_event',arguments:{clip_id:clip.id,event_id:visibilityEvent.id,patch:{time:1.5,value:true}}})).content[0].text);
+assert.equal(updatedEvent.time,1.5);
+const removedEvent=JSON.parse((await call('tools/call',{name:'animation_remove_event',arguments:{clip_id:clip.id,event_id:visibilityEvent.id}})).content[0].text);
+assert.equal(removedEvent.removed,true);
+
 const trackResult=await call('tools/call',{name:'animation_add_track',arguments:{clip_id:clip.id,target:'VOID_CORE',property:'size'}});
 const track=JSON.parse(trackResult.content[0].text);
 await call('tools/call',{name:'animation_add_keyframe',arguments:{clip_id:clip.id,track_id:track.id,time:0,value:[0.2,0.2,0.2]}});
