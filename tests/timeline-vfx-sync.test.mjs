@@ -27,3 +27,7 @@ test('animation export preserves VFX and SFX timeline events and playback settin
 test('timeline event dispatcher safely ignores malformed event records',()=>{
  assert.match(app,/if\(!event\|\|typeof event!=='object'\)return/);
 });
+
+test('timeline dispatcher requires a string action before resolving a target',()=>{
+ assert.ok(app.includes("if(typeof event.action!=='string')return;"));
+});
