@@ -1989,11 +1989,11 @@ window.RadinMesh=window.RadinMesh||(()=>{
 
  function copyMesh(data){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...(data.positions||[])].map(Number),[...(data.indices||[])].map(Number))}
  function meshStats(data){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const v=data.positions.length/3,edges=new Set();for(let i=0;i<data.indices.length;i+=3){const t=data.indices.slice(i,i+3);for(const [x,y] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]])edges.add(x<y?x+':'+y:y+':'+x)}return{vertices:v,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
- function moveVertex(data,index,delta){const d=copyMesh(data),i=Math.trunc(Number(index));if(i<0||i>=d.positions.length/3)throw Error('Vertex index is out of range');for(let k=0;k<3;k++)d.positions[i*3+k]+=Number(delta[k])||0;return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
- function setVertex(data,index,position){const d=copyMesh(data),i=Math.trunc(Number(index));if(i<0||i>=d.positions.length/3)throw Error('Vertex index is out of range');for(let k=0;k<3;k++)d.positions[i*3+k]=Number(position[k])||0;return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
+ function moveVertex(data,index,delta){const d=copyMesh(data),i=Math.trunc(Number(index));if(i<0||i>=d.positions.length/3)throw Error('Vertex index is out of range');for(let k=0;k<3;k++)d.positions[i*3+k]+=Number(delta[k])||0;return finishEdited(d)}
+ function setVertex(data,index,position){const d=copyMesh(data),i=Math.trunc(Number(index));if(i<0||i>=d.positions.length/3)throw Error('Vertex index is out of range');for(let k=0;k<3;k++)d.positions[i*3+k]=Number(position[k])||0;return finishEdited(d)}
  function faceAt(data,index){const i=Math.trunc(Number(index)),start=i*3;if(i<0||start+2>=data.indices.length)throw Error('Face index is out of range');return data.indices.slice(start,start+3)}
- function extrudeFace(data,index,distance=.25){const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=n=>[p[n*3],p[n*3+1],p[n*3+2]],A=point(f[0]),B=point(f[1]),C=point(f[2]),u=B.map((v,k)=>v-A[k]),v=C.map((x,k)=>x-A[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...normal)||1,off=normal.map(x=>x/len*(Number(distance)||0)),base=p.length/3;for(const q of [A,B,C])p.push(q[0]+off[0],q[1]+off[1],q[2]+off[2]);const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);const colors=d.faceColors?[...d.faceColors.slice(0,index),...d.faceColors.slice(index+1),d.faceColors[index],d.faceColors[index],d.faceColors[index],d.faceColors[index],d.faceColors[index],d.faceColors[index]]:null;return{...finish(p,next),...(colors?{faceColors:colors}:{})}}
- function insetFace(data,index,factor=.25){const d=copyMesh(data),f=faceAt(d,index),p=d.positions,pts=f.map(n=>[p[n*3],p[n*3+1],p[n*3+2]]),center=[0,1,2].map(k=>(pts[0][k]+pts[1][k]+pts[2][k])/3),t=clamp(Number(factor)||.25,.02,.9),base=p.length/3;for(const q of pts)for(let k=0;k<3;k++)p.push(q[k]*(1-t)+center[k]*t);const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);const colors=d.faceColors?[...d.faceColors.slice(0,index),...d.faceColors.slice(index+1),...Array(7).fill(d.faceColors[index])]:null;return{...finish(p,next),...(colors?{faceColors:colors}:{})}}
+ function extrudeFace(data,index,distance=.25){const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=n=>[p[n*3],p[n*3+1],p[n*3+2]],A=point(f[0]),B=point(f[1]),C=point(f[2]),u=B.map((v,k)=>v-A[k]),v=C.map((x,k)=>x-A[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...normal)||1,off=normal.map(x=>x/len*(Number(distance)||0)),base=p.length/3;for(let n=0;n<3;n++){const q=[A,B,C][n];p.push(q[0]+off[0],q[1]+off[1],q[2]+off[2]);if(d.uvs)d.uvs.push(...d.uvs.slice(f[n]*2,f[n]*2+2))}const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);const colors=d.faceColors?[...d.faceColors.slice(0,index),...d.faceColors.slice(index+1),...Array(7).fill(d.faceColors[index]||'#ffffff')]:undefined;return finishEdited({...d,faceColors:colors},p,next)}
+ function insetFace(data,index,factor=.25){const d=copyMesh(data),f=faceAt(d,index),p=d.positions,pts=f.map(n=>[p[n*3],p[n*3+1],p[n*3+2]]),center=[0,1,2].map(k=>(pts[0][k]+pts[1][k]+pts[2][k])/3),t=clamp(Number(factor)||.25,.02,.9),base=p.length/3;for(let n=0;n<3;n++){const q=pts[n];for(let k=0;k<3;k++)p.push(q[k]*(1-t)+center[k]*t);if(d.uvs)d.uvs.push(...d.uvs.slice(f[n]*2,f[n]*2+2))}const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);const colors=d.faceColors?[...d.faceColors.slice(0,index),...d.faceColors.slice(index+1),...Array(7).fill(d.faceColors[index]||'#ffffff')]:undefined;return finishEdited({...d,faceColors:colors},p,next)}
  function mergeVertices(data,indices){const d=copyMesh(data),ids=[...new Set(indices.map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<d.positions.length/3))];if(ids.length<2)throw Error('Select at least two valid vertices');const center=[0,1,2].map(k=>ids.reduce((s,n)=>s+d.positions[n*3+k],0)/ids.length),keep=ids[0];for(let k=0;k<3;k++)d.positions[keep*3+k]=center[k];const set=new Set(ids.slice(1));for(let i=0;i<d.indices.length;i++)if(set.has(d.indices[i]))d.indices[i]=keep;const remap=[],p=[];for(let i=0;i<d.positions.length;i+=3){if(set.has(i/3)){remap.push(-1);continue}remap.push(p.length/3);p.push(...d.positions.slice(i,i+3))}const ix=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3).map(n=>remap[n]);if(new Set(tri).size===3)ix.push(...tri)}return{...finish(p,ix),...(d.faceColors?{faceColors:d.faceColors}:{})}}
  function dissolveFace(data,index){const d=copyMesh(data),i=Math.trunc(Number(index));faceAt(d,i);d.indices.splice(i*3,3);d.faceColors?.splice(i,1);return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
  function triangulate(data){const d=copyMesh(data);if(d.indices.length%3)throw Error('Mesh index buffer is invalid');return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
@@ -2004,7 +2004,7 @@ window.RadinMesh=window.RadinMesh||(()=>{
  function subdivideFace(data,index){const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=id=>p.slice(id*3,id*3+3),mid=(a,b)=>{const A=point(a),B=point(b),id=p.length/3;p.push((A[0]+B[0])*.5,(A[1]+B[1])*.5,(A[2]+B[2])*.5);if(d.uvs){const ia=a*2,ib=b*2;d.uvs.push((d.uvs[ia]+d.uvs[ib])*.5,(d.uvs[ia+1]+d.uvs[ib+1])*.5)}return id},[a,b,c]=f,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);d.indices.splice(index*3,3,a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);if(d.faceColors){const color=d.faceColors[index]||'#ffffff';d.faceColors.splice(index,1,color,color,color,color)}return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
  function flipFace(data,index){const d=copyMesh(data),start=Math.trunc(index)*3;faceAt(d,index);[d.indices[start+1],d.indices[start+2]]=[d.indices[start+2],d.indices[start+1]];return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
  function deleteFace(data,index){const d=copyMesh(data);faceAt(d,index);d.indices.splice(index*3,3);d.faceColors?.splice(index,1);return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
- function setFaceColor(data,index,color){const d=copyMesh(data);faceAt(d,index);if(!/^#[0-9a-f]{6}$/i.test(String(color)))throw Error('Triangle color must be a six-digit hex color');d.faceColors??=Array(d.indices.length/3).fill('#ffffff');d.faceColors[index]=color.toLowerCase();return{...finish(d.positions,d.indices),faceColors:d.faceColors}}
+ function setFaceColor(data,index,color){const d=copyMesh(data);faceAt(d,index);if(!/^#[0-9a-f]{6}$/i.test(String(color)))throw Error('Triangle color must be a six-digit hex color');d.faceColors??=Array(d.indices.length/3).fill('#ffffff');d.faceColors[index]=color.toLowerCase();return finishEdited(d)}
  const types=['Cube','Box','Brick','Sphere','Icosphere','UVSphere','Torus','TorusKnot','Cylinder','Cone','Capsule','Plane','Grid','Circle','Ring','Helix','Gear','Star','Heart','Crystal','Wedge','Pyramid','Octahedron','Prism','Pipe','Dome','Bowl','Vase','Mobius','Terrain','Stairs','Arrow','Diamond'];
 
  
@@ -28558,6 +28558,18 @@ function charSaveLocal() {
     charSetStatus("SAVE FAILED");
   }
 }
+function restoreCharacterClip(data) {
+  const fallback = { name: "My Character Animation", duration: 2, fps: 24, loop: true, loopMode: "loop", tracks: {} };
+  if (data && typeof data === "object" && data.tracks && typeof data.tracks === "object") {
+    characterClip = { ...fallback, ...data, tracks: Object.fromEntries(Object.entries(data.tracks).filter(([name, keys]) => CHAR_JOINTS.includes(name) && Array.isArray(keys)).map(([name, keys]) => [name, keys.filter((k) => k && Number.isFinite(Number(k.t)) && Array.isArray(k.r) && k.r.length === 3 && k.r.every(Number.isFinite))])) };
+  } else characterClip = fallback;
+  characterClip.duration = clamp5(Number(characterClip.duration) || 2, 0.1, 120);
+  characterClip.fps = clamp5(Math.round(Number(characterClip.fps) || 24), 12, 60);
+  characterClipTime = clamp5(Number(data?.time) || 0, 0, characterClip.duration);
+  characterDirection = Number(data?.direction) < 0 ? -1 : 1;
+  charSaveLocal();
+  charSyncUI();
+}
 function charSyncUI() {
   if (!charEl("charClipName")) return;
   charEl("charClipName").value = characterClip.name;
@@ -31541,7 +31553,7 @@ function rebuildAfterProperty(o) {
 }
 document.querySelectorAll("[data-add]").forEach((b) => b.onclick = () => add(b.dataset.add));
 function projectData() {
-  return { format: "radinVFX", version: 5, createdWith: "radinVFX Studio", viewport: { triangles: triangleOverlayEnabled }, autoKeyEnabled, objects, tracks, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps")?.value) || 30, playbackSpeed: timelineSpeed, loopMode: timelineLoopMode, atmosphere: { enabled: atmosphereEnabled, color: atmosphereColor, density: atmosphereDensity, scatter: atmosphereScatter, heightEnabled: heightFogEnabled, height: heightFogHeight, thickness: heightFogThickness, layerOpacity: heightFogOpacity, layers: heightFogLayers, wind: heightFogWind, weatherEnabled, weatherMode, clouds: weatherClouds, intensity: weatherIntensity, weatherWind, particleCount: weatherParticleCount, dayCycleEnabled, dayCycleTime, dayCycleSpeed, dayCycleSun, ambientFill, keyLightIntensity, reflectionEnabled, reflectionIntensity, reflectionProbeResolution, shadowSoftness, shadowBias, shadowNormalBias, dynamicShadowsEnabled, shadowQuality, volumetricEnabled, volumetricIntensity }, compositor: { enabled: postProcessingEnabled, graph: compositorGraph, bloomStrength: bloomPass.strength, bloomRadius: bloomPass.radius, bloomThreshold: bloomPass.threshold, vignette: vignettePass.uniforms.darkness.value, saturation: gradePass.uniforms.saturation.value, contrast: gradePass.uniforms.contrast.value, exposure: gradePass.uniforms.exposure.value, temperature: gradePass.uniforms.temperature.value, chromatic: gradePass.uniforms.chromatic.value, grain: gradePass.uniforms.grain.value, distortion: gradePass.uniforms.distortion.value, focusBlur: gradePass.uniforms.focusBlur.value, focusX: gradePass.uniforms.focusX.value, focusY: gradePass.uniforms.focusY.value, focusRange: gradePass.uniforms.focusRange.value, flare: gradePass.uniforms.flare.value, flareStretch: gradePass.uniforms.flareStretch.value, flareGhosts: gradePass.uniforms.flareGhosts.value, lensDirt: gradePass.uniforms.lensDirt.value, opticalArtifacts: gradePass.uniforms.opticalArtifacts.value, godRays: gradePass.uniforms.godRays.value, godRaysX: gradePass.uniforms.godRaysX.value, godRaysY: gradePass.uniforms.godRaysY.value, godRaysDensity: gradePass.uniforms.godRaysDensity.value, quality: postQuality } };
+  return { format: "radinVFX", version: 5, createdWith: "radinVFX Studio", viewport: { triangles: triangleOverlayEnabled }, autoKeyEnabled, objects, tracks, characterClip: JSON.parse(JSON.stringify(characterClip)), characterClipTime, characterDirection, duration: timelineDuration, fps: Number(document.querySelector("#timelineFps")?.value) || 30, playbackSpeed: timelineSpeed, loopMode: timelineLoopMode, atmosphere: { enabled: atmosphereEnabled, color: atmosphereColor, density: atmosphereDensity, scatter: atmosphereScatter, heightEnabled: heightFogEnabled, height: heightFogHeight, thickness: heightFogThickness, layerOpacity: heightFogOpacity, layers: heightFogLayers, wind: heightFogWind, weatherEnabled, weatherMode, clouds: weatherClouds, intensity: weatherIntensity, weatherWind, particleCount: weatherParticleCount, dayCycleEnabled, dayCycleTime, dayCycleSpeed, dayCycleSun, ambientFill, keyLightIntensity, reflectionEnabled, reflectionIntensity, reflectionProbeResolution, shadowSoftness, shadowBias, shadowNormalBias, dynamicShadowsEnabled, shadowQuality, volumetricEnabled, volumetricIntensity }, compositor: { enabled: postProcessingEnabled, graph: compositorGraph, bloomStrength: bloomPass.strength, bloomRadius: bloomPass.radius, bloomThreshold: bloomPass.threshold, vignette: vignettePass.uniforms.darkness.value, saturation: gradePass.uniforms.saturation.value, contrast: gradePass.uniforms.contrast.value, exposure: gradePass.uniforms.exposure.value, temperature: gradePass.uniforms.temperature.value, chromatic: gradePass.uniforms.chromatic.value, grain: gradePass.uniforms.grain.value, distortion: gradePass.uniforms.distortion.value, focusBlur: gradePass.uniforms.focusBlur.value, focusX: gradePass.uniforms.focusX.value, focusY: gradePass.uniforms.focusY.value, focusRange: gradePass.uniforms.focusRange.value, flare: gradePass.uniforms.flare.value, flareStretch: gradePass.uniforms.flareStretch.value, flareGhosts: gradePass.uniforms.flareGhosts.value, lensDirt: gradePass.uniforms.lensDirt.value, opticalArtifacts: gradePass.uniforms.opticalArtifacts.value, godRays: gradePass.uniforms.godRays.value, godRaysX: gradePass.uniforms.godRaysX.value, godRaysY: gradePass.uniforms.godRaysY.value, godRaysDensity: gradePass.uniforms.godRaysDensity.value, quality: postQuality } };
 }
 function captureHistory() {
   if (historyRestoring) return;
@@ -31565,6 +31577,7 @@ function restoreHistorySnapshot(snapshot) {
     objects.splice(0, objects.length, ...data.objects || []);
     Object.keys(tracks).forEach((k) => delete tracks[k]);
     Object.assign(tracks, data.tracks || {});
+    restoreCharacterClip(data.characterClip ? { ...data.characterClip, time: data.characterClipTime, direction: data.characterDirection } : null);
     timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
     timelineSpeed = clamp5(Number(data.playbackSpeed) || 1, 0.05, 8);
     timelineLoopMode = data.loopMode || "loop";
@@ -32397,6 +32410,7 @@ function loadProjectDataIntoEditor(saved) {
   saved = saved && typeof saved === "object" ? saved : {};
   saved.objects = Array.isArray(saved.objects) ? saved.objects.filter((o) => o && typeof o === "object" && !Array.isArray(o)).map((o) => ({ ...o, properties: o.properties && typeof o.properties === "object" && !Array.isArray(o.properties) ? o.properties : {}, position: Array.isArray(o.position) ? o.position : [0, 1, 0], rotation: Array.isArray(o.rotation) ? o.rotation : [0, 0, 0], size: Array.isArray(o.size) ? o.size : [1, 1, 1] })) : [];
   saved.tracks = saved.tracks && typeof saved.tracks === "object" ? saved.tracks : {};
+  restoreCharacterClip(saved.characterClip ? { ...saved.characterClip, time: saved.characterClipTime, direction: saved.characterDirection } : null);
   saved.compositor = saved.compositor && typeof saved.compositor === "object" ? saved.compositor : {};
   saved.atmosphere = saved.atmosphere && typeof saved.atmosphere === "object" ? saved.atmosphere : {};
   triangleOverlayEnabled = !!saved?.viewport?.triangles;
@@ -32566,6 +32580,7 @@ function importFile(file) {
       objects.splice(0, objects.length, ...arr.map((o) => ({ ...o, id: o.id || crypto.randomUUID(), properties: o.properties || {}, position: o.position || [0, 1, 0], rotation: o.rotation || [0, 0, 0], size: o.size || [1, 1, 1] })));
       Object.keys(tracks).forEach((k) => delete tracks[k]);
       Object.assign(tracks, data.tracks || {});
+      restoreCharacterClip(data.characterClip ? { ...data.characterClip, time: data.characterClipTime, direction: data.characterDirection } : null);
       timelineDuration = clamp5(Number(data.duration) || 10, 0.1, 3600);
       timelineSpeed = clamp5(Number(data.playbackSpeed) || 1, 0.05, 8);
       timelineLoopMode = data.loopMode || "loop";
@@ -33112,6 +33127,177 @@ async function bakeWithPython() {
 document.querySelector("#pythonBake").onclick = bakeWithPython;
 document.querySelector("#pythonCheck").onclick = checkPythonEngine;
 checkPythonEngine();
+function renderTimelineKeyInspector() {
+  const list = document.querySelector("#keyList");
+  if (!list) return;
+  let host = document.querySelector("#timelineKeyInspector");
+  if (!host) {
+    host = document.createElement("section");
+    host.id = "timelineKeyInspector";
+    host.style.cssText = "margin:9px 0;padding:9px;border:1px solid #52698b;border-radius:10px;background:#0d1728";
+    list.insertAdjacentElement("afterend", host);
+  }
+  host.replaceChildren();
+  const track = tracks[selected] || [], key2 = timelineSelectedKey && track.includes(timelineSelectedKey) ? timelineSelectedKey : null;
+  const heading = document.createElement("strong");
+  heading.textContent = "KEYFRAME VALUE INSPECTOR";
+  heading.style.cssText = "display:block;color:#c5dcff;font-size:10px;letter-spacing:.7px;margin-bottom:7px";
+  host.append(heading);
+  if (!key2) {
+    const hint = document.createElement("small");
+    hint.textContent = "Select a keyframe chip to edit its exact time, transforms, color, transparency and animated properties.";
+    hint.style.cssText = "color:#9eabc2;font-size:10px";
+    host.append(hint);
+    return;
+  }
+  const row = (label, values, apply2, step = ".01") => {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const title = document.createElement("label");
+    title.textContent = label;
+    const line = document.createElement("div");
+    line.className = "row";
+    values.forEach((value, index) => {
+      const input = document.createElement("input");
+      input.type = "number";
+      input.step = step;
+      input.value = String(Number(value) || 0);
+      input.onchange = () => {
+        captureHistory();
+        apply2(index, Number(input.value) || 0);
+        if (label === "KEY TIME") currentTime = key2.t;
+        applyTimeline(currentTime, true);
+        persistLocalProject();
+        refreshTimeline();
+      };
+      line.append(input);
+    });
+    wrap.append(title, line);
+    host.append(wrap);
+  };
+  row("KEY TIME", [key2.t], (_, v) => {
+    key2.t = clamp5(v, 0, timelineDuration);
+    track.sort((a, b) => a.t - b.t);
+    timelineSelectedKey = key2;
+  });
+  for (const [prop, label] of [["position", "POSITION"], ["rotation", "ROTATION \xB7 RADIANS"], ["size", "SCALE"]]) if (Array.isArray(key2[prop]) && key2[prop].length === 3) row(label, key2[prop], (index, value) => {
+    key2[prop][index] = value;
+  });
+  if (key2.transparency !== void 0) row("TRANSPARENCY \xB7 0\u20131", [key2.transparency], (_, v) => key2.transparency = clamp5(v, 0, 1));
+  if (key2.color) {
+    const wrap = document.createElement("div");
+    wrap.className = "field";
+    const label = document.createElement("label");
+    label.textContent = "OBJECT COLOR";
+    const input = document.createElement("input");
+    input.type = "color";
+    input.value = /^#[0-9a-f]{6}$/i.test(key2.color) ? key2.color : "#ffffff";
+    input.onchange = () => {
+      captureHistory();
+      key2.color = input.value;
+      applyTimeline(currentTime, true);
+      persistLocalProject();
+    };
+    wrap.append(label, input);
+    host.append(wrap);
+  }
+  const easingWrap = document.createElement("div");
+  easingWrap.className = "field";
+  const easingLabel = document.createElement("label");
+  easingLabel.textContent = "KEYFRAME EASING";
+  const easing = document.createElement("select");
+  ["linear", "smooth", "step", "in", "out", "in_out", "sine", "quad", "cubic", "back", "bounce", "expo", "circ", "quart", "quint", "quint_in_out", "sine_in_out", "elastic", "bezier"].forEach((v) => {
+    const option = document.createElement("option");
+    option.value = v;
+    option.textContent = v.toUpperCase().replaceAll("_", " ");
+    easing.append(option);
+  });
+  easing.value = key2.easing || "linear";
+  easing.onchange = () => {
+    captureHistory();
+    key2.easing = easing.value;
+    curveLoad(key2);
+    persistLocalProject();
+    refreshTimeline();
+  };
+  easingWrap.append(easingLabel, easing);
+  host.append(easingWrap);
+  const props = key2.properties && typeof key2.properties === "object" ? key2.properties : null;
+  if (props) {
+    const sub = document.createElement("strong");
+    sub.textContent = "ANIMATED OBJECT PROPERTIES";
+    sub.style.cssText = "display:block;color:#a8e7f2;font-size:9px;margin:9px 0 5px";
+    host.append(sub);
+    for (const [prop, value] of Object.entries(props)) {
+      const wrap = document.createElement("div");
+      wrap.className = "field";
+      const label = document.createElement("label");
+      label.textContent = prop;
+      wrap.append(label);
+      let input;
+      if (typeof value === "boolean") {
+        input = document.createElement("input");
+        input.type = "checkbox";
+        input.checked = value;
+        input.onchange = () => {
+          captureHistory();
+          props[prop] = input.checked;
+          applyTimeline(currentTime, true);
+          persistLocalProject();
+        };
+      } else if (typeof value === "number") {
+        input = document.createElement("input");
+        input.type = "number";
+        input.step = "any";
+        input.value = String(value);
+        input.onchange = () => {
+          captureHistory();
+          props[prop] = Number(input.value);
+          applyTimeline(currentTime, true);
+          persistLocalProject();
+        };
+      } else if (typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value)) {
+        input = document.createElement("input");
+        input.type = "color";
+        input.value = value;
+        input.onchange = () => {
+          captureHistory();
+          props[prop] = input.value;
+          applyTimeline(currentTime, true);
+          persistLocalProject();
+        };
+      } else {
+        input = document.createElement("textarea");
+        input.rows = 2;
+        input.value = JSON.stringify(value);
+        input.style.cssText = "width:100%;font-size:10px";
+        input.onchange = () => {
+          try {
+            const parsed = JSON.parse(input.value);
+            captureHistory();
+            props[prop] = parsed;
+            applyTimeline(currentTime, true);
+            persistLocalProject();
+          } catch (error) {
+            alert("Invalid JSON for " + prop + ": " + error.message);
+            input.value = JSON.stringify(props[prop]);
+          }
+        };
+      }
+      wrap.append(input);
+      host.append(wrap);
+    }
+  }
+  const apply = document.createElement("button");
+  apply.type = "button";
+  apply.textContent = "Apply Keyframe at Playhead";
+  apply.onclick = () => {
+    currentTime = key2.t;
+    applyTimeline(currentTime);
+    persistLocalProject();
+  };
+  host.append(apply);
+}
 function refreshTimeline() {
   const list = document.querySelector("#keyList");
   if (!list) return;
@@ -33119,6 +33305,8 @@ function refreshTimeline() {
   list.replaceChildren();
   if (!o) {
     list.textContent = "Select an object to animate.";
+    timelineSelectedKey = null;
+    renderTimelineKeyInspector();
     return;
   }
   const keys = (tracks[o.id] || []).slice().sort((a, b) => a.t - b.t);
@@ -33133,12 +33321,14 @@ function refreshTimeline() {
       currentTime = key2.t;
       curveLoad(key2);
       applyTimeline(currentTime);
+      refreshTimeline();
     };
     list.append(chip);
   });
   document.querySelector("#timeLabel").textContent = currentTime.toFixed(2) + "s";
   document.querySelector("#timeScrub").max = String(timelineDuration);
   document.querySelector("#timeScrub").value = currentTime;
+  renderTimelineKeyInspector();
 }
 function curveValues() {
   return ["curveX1", "curveY1", "curveX2", "curveY2"].map((id) => Number(document.querySelector("#" + id)?.value ?? 0) / 100);
