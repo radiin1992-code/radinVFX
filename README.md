@@ -175,3 +175,8 @@ The Android single-file bundle is generated from the source modules and checked 
 ### Direct viewport sculpting
 
 The Blender workspace includes an optional touch-first viewport sculpt mode for editable `SpecialMesh` and `MeshPart` objects. Enable **Direct viewport sculpting**, choose Inflate, Smooth, Flatten, Noise, Grab, Pinch, or Twist, then drag directly across the selected surface. The brush raycasts against the visible mesh, converts hit points and normals into mesh-local coordinates, applies a radial smooth falloff, updates the live geometry, and records one undo snapshot per drag. Sculpted vertex data is persisted with the project. The pure sculpt engine is covered by `tests/sculpt-engine.test.mjs`.
+
+
+### Timeline-driven VFX emission
+
+Timeline events can start or stop continuous emission on a selected ParticleEmitter without disabling the particle system itself. Stopping emission leaves already spawned particles alive to finish their lifetime; starting emission resets the emitter accumulator for a clean restart. Existing bounded burst events remain available alongside attached SFX playback and visibility/property events. VFX start/stop events validate their target type and are saved with the project.
