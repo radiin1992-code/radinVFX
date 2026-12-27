@@ -1756,8 +1756,8 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
     const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');
     if(view)view.classList.add('viewport-boot-failed');
     if(status){
-      const location=details||stack.split('\\n').find(line=>/https?:|app\\.js|three/i.test(line))||'Source location unavailable';
-      status.textContent='3D ENGINE ERROR · '+message+'\\n'+location;
+      const location=details||'Source location unavailable';
+      status.textContent='3D ENGINE ERROR · '+message+' · '+location;
       status.title=stack;
       status.dataset.errorStack=stack;
       status.style.whiteSpace='pre-wrap';
