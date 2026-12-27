@@ -34,3 +34,8 @@ assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rat
 
 const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,12,'SFX design duration is capped for safe mobile rendering');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer produces the full capped SFX duration');assert.throws(()=>renderSfx({...p,duration:20}),/limited to 12 seconds/,'direct render requests above the mobile safety cap are rejected');
 console.log('SFX engine tests passed');
+
+const detuneBase=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune base',{frequency:440,pitchEnd:440,gain:.5,duration:.2,attack:.001,release:.02})]}));
+const detuneUp=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune up',{frequency:440,pitchEnd:440,detune:1200,gain:.5,duration:.2,attack:.001,release:.02})]}));
+assert.ok(detuneUp.left.some((sample,i)=>Math.abs(sample-detuneBase.left[i])>.0001),'detune changes oscillator pitch by cents');
+const spatialOff=normalizeSfxProject({...p,spatialEnabled:false});assert.equal(spatialOff.spatialEnabled,false,'2D stereo preview option is preserved');
