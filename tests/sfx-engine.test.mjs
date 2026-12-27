@@ -11,6 +11,15 @@ const dryRender=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[dryLayer
 const chorusLayer={...dryLayer,chorus:.85,chorusRate:1.7,chorusDepth:.9};
 const chorusRender=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[chorusLayer]}));
 assert.ok(chorusRender.left.some((sample,i)=>Math.abs(sample-dryRender.left[i])>.00001),'chorus modulation changes the rendered waveform');
+const automatedLayer={...dryLayer,keyframes:[{time:0,values:{frequency:180,gain:.15,pan:-.8,lowpass:900,highpass:20,drive:0,bitcrush:0,tremolo:0,delayMix:0,reverb:0,chorus:0,pulseWidth:.5}},{time:.2,values:{frequency:1800,gain:.9,pan:.8,lowpass:12000,highpass:700,drive:.8,bitcrush:8,tremolo:.85,tremoloRate:18,delayMix:.7,delayFeedback:.7,reverb:.8,chorus:.9,chorusRate:5,chorusDepth:.9,pulseWidth:.12}}]};
+const automatedRender=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[automatedLayer]}));
+assert.ok(automatedRender.left.some((sample,i)=>Math.abs(sample-dryRender.left[i])>.0001),'automation drives pitch, filters, gain, pan, distortion, bitcrush, tremolo and effect sends during the render');
+const stepLayer={...dryLayer,keyframes:[{time:0,values:{frequency:220}},{time:.2,easing:'step',values:{frequency:1600}}]};
+const stepRender=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[stepLayer]}));
+const linearLayer={...dryLayer,keyframes:[{time:0,values:{frequency:220}},{time:.2,easing:'linear',values:{frequency:1600}}]};
+const linearRender=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[linearLayer]}));
+assert.ok(stepRender.left.some((sample,i)=>Math.abs(sample-linearRender.left[i])>.0001),'automation supports distinct step and linear interpolation modes');
+
 const compressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:1},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 const uncompressed=renderSfx(normalizeSfxProject({...p,duration:.2,masterGain:2,normalize:false,limiter:false,effects:{compressor:0},layers:[createSfxLayer('hot',{gain:2,frequency:80,duration:.2,attack:.001,release:.02})]}));
 assert.ok(compressed.peak<uncompressed.peak,'master compressor reduces high peaks');
