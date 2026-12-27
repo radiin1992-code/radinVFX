@@ -64,3 +64,12 @@ export function paintWeights(positions, rig, brush) {
   return {affected,vertices:count,boneId,mode,maxInfluences:Math.max(0,...rig.weights.map(row=>row.length))};
 }
 const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+
+/** Interpolate two bone-pose snapshots using linear translation and shortest-path quaternion slerp. */
+export function interpolateRigPose(from={},to={},amount=0){
+ const t=Math.max(0,Math.min(1,Number.isFinite(Number(amount))?Number(amount):0)),out={},ids=new Set([...Object.keys(from||{}),...Object.keys(to||{})]);
+ const identity=[0,0,0,1],normalize=q=>{const values=Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)?q:identity,n=Math.hypot(...values)||1;return values.map(v=>v/n)};
+ const slerp=(left,right)=>{let a=normalize(left),b=normalize(right),dot=a.reduce((sum,v,i)=>sum+v*b[i],0);if(dot<0){b=b.map(v=>-v);dot=-dot}if(dot>.9995)return normalize(a.map((v,i)=>v+(b[i]-v)*t));const theta=Math.acos(Math.max(-1,Math.min(1,dot))),sin=Math.sin(theta);if(Math.abs(sin)<1e-8)return a;const wa=Math.sin((1-t)*theta)/sin,wb=Math.sin(t*theta)/sin;return normalize(a.map((v,i)=>v*wa+b[i]*wb))};
+ for(const id of ids){const a=from?.[id]||{},b=to?.[id]||a,translationA=vec(a.translation),translationB=vec(b.translation),translation=translationA.map((v,i)=>v+(translationB[i]-v)*t);out[id]={rotation:slerp(a.rotation||identity,b.rotation||identity),...(a.translation!==undefined||b.translation!==undefined?{translation}:{})}}
+ return out;
+}
