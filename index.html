@@ -31284,7 +31284,7 @@ function renderGraph() {
   o.properties.links = Array.isArray(o.properties.links) ? o.properties.links.filter((link) => link && typeof link === "object" && o.properties.graph.some((node) => node.id === link.from) && o.properties.graph.some((node) => node.id === link.to)) : [];
   const tools = document.createElement("div");
   tools.className = "graphTools";
-  [["Force", "\uFF0B Force"], ["Gravity", "\uFF0B Gravity"], ["Spring", "\uFF0B Spring Constraint"], ["PlaneCollision", "\uFF0B Plane Collision"], ["SineForce", "\uFF0B Oscillating Force"], ["VelocityOverLife", "\uFF0B Velocity over life"], ["RotationOverLife", "\uFF0B Rotation over life"], ["Turbulence", "\uFF0B Turbulence"], ["VelocityScale", "\uFF0B Speed"], ["Drag", "\uFF0B Drag"], ["Attractor", "\uFF0B Attractor"], ["Repulsor", "\uFF0B Repulsor"], ["RadialForce", "\uFF0B Radial Force"], ["Vortex", "\uFF0B Vortex"], ["Tornado", "\uFF0B Tornado"], ["Dampen", "\uFF0B Dampen"], ["SpeedLimit", "\uFF0B Speed Limit"], ["Noise", "\uFF0B Noise"], ["CurlNoise", "\uFF0B Curl noise"], ["Wind", "\uFF0B Wind"], ["Orbit", "\uFF0B Orbit"], ["Collision", "\uFF0B Ground bounce"], ["ColorOverLife", "\uFF0B Color over life"], ["SizeOverLife", "\uFF0B Size over life"], ["AlphaOverLife", "\uFF0B Alpha over life"]].forEach(([type, label]) => {
+  [["CustomField", "\uFF0B Custom Field"], ["Force", "\uFF0B Force"], ["Gravity", "\uFF0B Gravity"], ["Spring", "\uFF0B Spring Constraint"], ["PlaneCollision", "\uFF0B Plane Collision"], ["SineForce", "\uFF0B Oscillating Force"], ["VelocityOverLife", "\uFF0B Velocity over life"], ["RotationOverLife", "\uFF0B Rotation over life"], ["Turbulence", "\uFF0B Turbulence"], ["VelocityScale", "\uFF0B Speed"], ["Drag", "\uFF0B Drag"], ["Attractor", "\uFF0B Attractor"], ["Repulsor", "\uFF0B Repulsor"], ["RadialForce", "\uFF0B Radial Force"], ["Vortex", "\uFF0B Vortex"], ["Tornado", "\uFF0B Tornado"], ["Dampen", "\uFF0B Dampen"], ["SpeedLimit", "\uFF0B Speed Limit"], ["Noise", "\uFF0B Noise"], ["CurlNoise", "\uFF0B Curl noise"], ["Wind", "\uFF0B Wind"], ["Orbit", "\uFF0B Orbit"], ["Collision", "\uFF0B Ground bounce"], ["ColorOverLife", "\uFF0B Color over life"], ["SizeOverLife", "\uFF0B Size over life"], ["AlphaOverLife", "\uFF0B Alpha over life"]].forEach(([type, label]) => {
     const b = document.createElement("button");
     b.textContent = label;
     b.onclick = () => {
@@ -31293,7 +31293,7 @@ function renderGraph() {
         return;
       }
       captureHistory();
-      const defaults2 = type === "Force" || type === "Gravity" ? { x: 0, y: -1.5, z: 0 } : type === "Spring" ? { x: 0, y: 2, z: 0, stiffness: 12, damping: 2 } : type === "PlaneCollision" ? { nx: 0, ny: 1, nz: 0, offset: 0, restitution: 0.55, friction: 0.2 } : type === "SineForce" ? { x: 1, y: 0, z: 0, strength: 2, frequency: 1 } : type === "VelocityOverLife" ? { startScale: 1, endScale: 0 } : type === "RotationOverLife" ? { startDegrees: 0, endDegrees: 360 } : type === "Turbulence" ? { strength: 1.2 } : type === "VelocityScale" ? { scale: 1.25 } : type === "Drag" ? { amount: 1.2 } : type === "Attractor" || type === "Repulsor" || type === "RadialForce" ? { x: 0, y: 2, z: 0, strength: 5, radius: 8 } : type === "Tornado" ? { x: 0, z: 0, strength: 3, radius: 8, lift: 1 } : type === "Dampen" ? { amount: 0.8 } : type === "SpeedLimit" ? { maxSpeed: 8 } : type === "Vortex" ? { x: 0, z: 0, strength: 3, radius: 8 } : type === "Noise" || type === "CurlNoise" ? { strength: 1, frequency: 1 } : type === "Wind" ? { x: 1, y: 0, z: 0 } : type === "Orbit" ? { x: 0, z: 0, strength: 1 } : type === "Collision" ? { restitution: 0.55, floorY: 0 } : type === "ColorOverLife" ? { startColor: "#fff2a6", endColor: "#ff4d9d" } : type === "AlphaOverLife" ? { startAlpha: 0, endAlpha: 1 } : { startSize: 0.18, endSize: 0.02 };
+      const defaults2 = type === "CustomField" ? { ax: "0", ay: "0", az: "0", sizeScale: "1", alpha: "1", rotation: "0" } : type === "Force" || type === "Gravity" ? { x: 0, y: -1.5, z: 0 } : type === "Spring" ? { x: 0, y: 2, z: 0, stiffness: 12, damping: 2 } : type === "PlaneCollision" ? { nx: 0, ny: 1, nz: 0, offset: 0, restitution: 0.55, friction: 0.2 } : type === "SineForce" ? { x: 1, y: 0, z: 0, strength: 2, frequency: 1 } : type === "VelocityOverLife" ? { startScale: 1, endScale: 0 } : type === "RotationOverLife" ? { startDegrees: 0, endDegrees: 360 } : type === "Turbulence" ? { strength: 1.2 } : type === "VelocityScale" ? { scale: 1.25 } : type === "Drag" ? { amount: 1.2 } : type === "Attractor" || type === "Repulsor" || type === "RadialForce" ? { x: 0, y: 2, z: 0, strength: 5, radius: 8 } : type === "Tornado" ? { x: 0, z: 0, strength: 3, radius: 8, lift: 1 } : type === "Dampen" ? { amount: 0.8 } : type === "SpeedLimit" ? { maxSpeed: 8 } : type === "Vortex" ? { x: 0, z: 0, strength: 3, radius: 8 } : type === "Noise" || type === "CurlNoise" ? { strength: 1, frequency: 1 } : type === "Wind" ? { x: 1, y: 0, z: 0 } : type === "Orbit" ? { x: 0, z: 0, strength: 1 } : type === "Collision" ? { restitution: 0.55, floorY: 0 } : type === "ColorOverLife" ? { startColor: "#fff2a6", endColor: "#ff4d9d" } : type === "AlphaOverLife" ? { startAlpha: 0, endAlpha: 1 } : { startSize: 0.18, endSize: 0.02 };
       o.properties.graph.push({ id: crypto.randomUUID(), type, enabled: true, ...defaults2 });
       if (o.properties.graph.length > 1 && o.properties.links.length === o.properties.graph.length - 2) o.properties.links.push({ from: o.properties.graph[o.properties.graph.length - 2].id, to: o.properties.graph[o.properties.graph.length - 1].id });
       renderGraph();
@@ -31311,6 +31311,12 @@ function renderGraph() {
     const title = document.createElement("strong");
     title.textContent = index + 1 + ". " + node.type + " NODE";
     box2.append(title);
+    if (node.type === "CustomField") {
+      const hint = document.createElement("small");
+      hint.textContent = "Formula variables: x y z vx vy vz t life age \xB7 functions: sin cos tan abs sqrt min max pow exp log floor ceil fract clamp smoothstep \xB7 operators: + - * / % ^";
+      hint.style.cssText = "display:block;color:#9eb0ca;font-size:9px;line-height:1.5;margin:6px 0";
+      box2.append(hint);
+    }
     const enabled = document.createElement("label");
     enabled.style.cssText = "float:right;font-size:10px;color:#c5bdd7";
     const toggle = document.createElement("input");
@@ -31323,18 +31329,19 @@ function renderGraph() {
     };
     enabled.append(toggle);
     box2.append(enabled);
-    const fields = node.type === "Force" || node.type === "Gravity" ? ["x", "y", "z"] : node.type === "Spring" ? ["x", "y", "z", "stiffness", "damping"] : node.type === "PlaneCollision" ? ["nx", "ny", "nz", "offset", "restitution", "friction"] : node.type === "SineForce" ? ["x", "y", "z", "strength", "frequency"] : node.type === "VelocityOverLife" ? ["startScale", "endScale"] : node.type === "RotationOverLife" ? ["startDegrees", "endDegrees"] : node.type === "Turbulence" ? ["strength"] : node.type === "VelocityScale" ? ["scale"] : node.type === "Drag" ? ["amount"] : node.type === "Attractor" || node.type === "Repulsor" || node.type === "RadialForce" ? ["x", "y", "z", "strength", "radius"] : node.type === "Tornado" ? ["x", "z", "strength", "radius", "lift"] : node.type === "Dampen" ? ["amount"] : node.type === "SpeedLimit" ? ["maxSpeed"] : node.type === "Vortex" ? ["x", "z", "strength", "radius"] : node.type === "Noise" || node.type === "CurlNoise" ? ["strength", "frequency"] : node.type === "Wind" ? ["x", "y", "z"] : node.type === "Orbit" ? ["x", "z", "strength"] : node.type === "Collision" ? ["restitution", "floorY"] : node.type === "ColorOverLife" ? ["startColor", "endColor"] : node.type === "AlphaOverLife" ? ["startAlpha", "endAlpha"] : ["startSize", "endSize"];
+    const fields = node.type === "CustomField" ? ["ax", "ay", "az", "sizeScale", "alpha", "rotation"] : node.type === "Force" || node.type === "Gravity" ? ["x", "y", "z"] : node.type === "Spring" ? ["x", "y", "z", "stiffness", "damping"] : node.type === "PlaneCollision" ? ["nx", "ny", "nz", "offset", "restitution", "friction"] : node.type === "SineForce" ? ["x", "y", "z", "strength", "frequency"] : node.type === "VelocityOverLife" ? ["startScale", "endScale"] : node.type === "RotationOverLife" ? ["startDegrees", "endDegrees"] : node.type === "Turbulence" ? ["strength"] : node.type === "VelocityScale" ? ["scale"] : node.type === "Drag" ? ["amount"] : node.type === "Attractor" || node.type === "Repulsor" || node.type === "RadialForce" ? ["x", "y", "z", "strength", "radius"] : node.type === "Tornado" ? ["x", "z", "strength", "radius", "lift"] : node.type === "Dampen" ? ["amount"] : node.type === "SpeedLimit" ? ["maxSpeed"] : node.type === "Vortex" ? ["x", "z", "strength", "radius"] : node.type === "Noise" || node.type === "CurlNoise" ? ["strength", "frequency"] : node.type === "Wind" ? ["x", "y", "z"] : node.type === "Orbit" ? ["x", "z", "strength"] : node.type === "Collision" ? ["restitution", "floorY"] : node.type === "ColorOverLife" ? ["startColor", "endColor"] : node.type === "AlphaOverLife" ? ["startAlpha", "endAlpha"] : ["startSize", "endSize"];
     fields.forEach((k) => {
       const label = document.createElement("label");
       label.style.cssText = "display:block;color:#aaa5bc;font-size:10px;margin-top:6px";
       label.textContent = k.toUpperCase();
       const input = document.createElement("input");
-      input.type = k.toLowerCase().includes("color") ? "color" : "number";
+      input.type = k.toLowerCase().includes("color") ? "color" : node.type === "CustomField" ? "text" : "number";
       input.step = ".1";
-      input.value = node[k] ?? (input.type === "color" ? "#ffffff" : 0);
+      input.value = node[k] ?? (input.type === "color" ? "#ffffff" : node.type === "CustomField" ? k === "sizeScale" || k === "alpha" ? "1" : "0" : 0);
       input.onchange = () => {
         captureHistory();
-        node[k] = input.type === "color" ? input.value : Number(input.value);
+        node[k] = input.type === "color" || input.type === "text" ? input.value : Number(input.value);
+        persistLocalProject();
       };
       label.append(input);
       box2.append(label);
@@ -33583,6 +33590,156 @@ function rustIntegrateBatch(active, dt, acceleration, drag, maxSpeed) {
     rustCore.radinvfx_free(ptr, length);
   }
 }
+var vfxFormulaCache = /* @__PURE__ */ new WeakMap();
+function compileVfxFormula(source) {
+  const text = String(source ?? "0").trim();
+  if (!text || text.length > 220) throw Error("VFX formula must contain 1..220 characters");
+  const tokens = [], re = /\s*(?:(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?|[A-Za-z_][A-Za-z0-9_]*|[()+\-*/%^,])/iy;
+  let offset = 0;
+  while (offset < text.length) {
+    re.lastIndex = offset;
+    const match = re.exec(text);
+    if (!match) throw Error("Invalid character in VFX formula near " + text.slice(offset, offset + 12));
+    tokens.push(match[0].trim());
+    offset = re.lastIndex;
+  }
+  let at = 0, nodes = 0;
+  const take = () => tokens[at++], peek = () => tokens[at], node = (type, ...args) => {
+    if (++nodes > 128) throw Error("VFX formula is too complex");
+    return { type, args };
+  };
+  const functions = /* @__PURE__ */ new Set(["sin", "cos", "tan", "abs", "sqrt", "min", "max", "pow", "exp", "log", "floor", "ceil", "fract", "clamp", "smoothstep"]);
+  const primary = () => {
+    const token = take();
+    if (token === void 0) throw Error("Unexpected end of VFX formula");
+    if (token === "(") {
+      const v = expression();
+      if (take() !== ")") throw Error("Missing closing parenthesis");
+      return v;
+    }
+    if (/^\d/.test(token) || /^\.\d/.test(token)) return node("number", Number(token));
+    if (/^[A-Za-z_]/.test(token)) {
+      const name = token.toLowerCase();
+      if (peek() === "(") {
+        if (!functions.has(name)) throw Error("Unsupported VFX formula function: " + name);
+        take();
+        const args = [];
+        if (peek() !== ")") {
+          do {
+            args.push(expression());
+            if (peek() !== ",") break;
+            take();
+          } while (true);
+        }
+        if (take() !== ")") throw Error("Missing function closing parenthesis");
+        return node("call", name, ...args);
+      }
+      if (!["x", "y", "z", "vx", "vy", "vz", "t", "life", "age", "pi", "e"].includes(name)) throw Error("Unknown VFX formula variable: " + name);
+      return node("variable", name);
+    }
+    throw Error("Unexpected VFX formula token: " + token);
+  };
+  const unary = () => {
+    if (peek() === "+" || peek() === "-") {
+      const op = take();
+      return node("unary", op, unary());
+    }
+    return power();
+  };
+  const power = () => {
+    let left = primary();
+    if (peek() === "^") {
+      take();
+      left = node("binary", "^", left, unary());
+    }
+    return left;
+  };
+  const term = () => {
+    let left = unary();
+    while (["*", "/", "%"].includes(peek())) {
+      const op = take();
+      left = node("binary", op, left, unary());
+    }
+    return left;
+  };
+  const expression = () => {
+    let left = term();
+    while (peek() === "+" || peek() === "-") {
+      const op = take();
+      left = node("binary", op, left, term());
+    }
+    return left;
+  };
+  const ast = expression();
+  if (at !== tokens.length) throw Error("Unexpected token in VFX formula: " + tokens[at]);
+  const run = (n, e) => {
+    if (n.type === "number") return n.args[0];
+    if (n.type === "variable") return Number(e[n.args[0]] ?? (n.args[0] === "pi" ? Math.PI : n.args[0] === "e" ? Math.E : 0));
+    if (n.type === "unary") {
+      const v2 = run(n.args[1], e);
+      return n.args[0] === "-" ? -v2 : v2;
+    }
+    if (n.type === "binary") {
+      const a2 = run(n.args[1], e), b2 = run(n.args[2], e);
+      return n.args[0] === "+" ? a2 + b2 : n.args[0] === "-" ? a2 - b2 : n.args[0] === "*" ? a2 * b2 : n.args[0] === "/" ? a2 / (Math.abs(b2) < 1e-12 ? 1e-12 : b2) : n.args[0] === "%" ? a2 % (Math.abs(b2) < 1e-12 ? 1e-12 : b2) : Math.pow(a2, b2);
+    }
+    const name = n.args[0], v = n.args.slice(1).map((x) => run(x, e)), a = v[0] ?? 0, b = v[1] ?? 0, c = v[2] ?? 0;
+    switch (name) {
+      case "sin":
+        return Math.sin(a);
+      case "cos":
+        return Math.cos(a);
+      case "tan":
+        return Math.tan(a);
+      case "abs":
+        return Math.abs(a);
+      case "sqrt":
+        return Math.sqrt(Math.max(0, a));
+      case "min":
+        return Math.min(...v);
+      case "max":
+        return Math.max(...v);
+      case "pow":
+        return Math.pow(a, b);
+      case "exp":
+        return Math.exp(Math.max(-40, Math.min(40, a)));
+      case "log":
+        return Math.log(Math.max(1e-12, a));
+      case "floor":
+        return Math.floor(a);
+      case "ceil":
+        return Math.ceil(a);
+      case "fract":
+        return a - Math.floor(a);
+      case "clamp":
+        return Math.max(b, Math.min(c, a));
+      case "smoothstep": {
+        const t = Math.max(0, Math.min(1, (c - a) / (b - a || 1)));
+        return t * t * (3 - 2 * t);
+      }
+      default:
+        return 0;
+    }
+  };
+  return (env) => {
+    const value = run(ast, env);
+    return Number.isFinite(value) ? Math.max(-1e5, Math.min(1e5, value)) : 0;
+  };
+}
+function evalVfxFormula(node, key2, env, fallback = 0) {
+  const source = String(node[key2] ?? fallback);
+  let cached = vfxFormulaCache.get(node);
+  if (!cached || cached.source !== source) {
+    try {
+      cached = { source, run: compileVfxFormula(source), error: null };
+    } catch (error) {
+      cached = { source, run: () => Number(fallback) || 0, error: String(error.message || error) };
+      console.warn("Invalid custom VFX formula", key2, cached.error);
+    }
+    vfxFormulaCache.set(node, cached);
+  }
+  return cached.run(env);
+}
 function tickParticles(dt) {
   particleSystems.forEach((sys) => {
     if (!sys || !sys.o || typeof sys.o !== "object") return;
@@ -33592,7 +33749,9 @@ function tickParticles(dt) {
       sys.geo.setDrawRange(0, 0);
       return;
     }
-    const simDt = dt * clamp5(Number(props.timeScale ?? 1), 0, 8), limit = clamp5(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
+    const simDt = dt * clamp5(Number(props.timeScale ?? 1), 0, 8);
+    sys.elapsed = (Number(sys.elapsed) || 0) + simDt;
+    const limit = clamp5(Math.round(Number(props.maxParticles ?? sys.cap)), 1, sys.cap);
     if (preview && props.enabled !== false) {
       sys.acc += simDt * Math.max(0, Number(props.rate ?? defaults.rate));
       let count = Math.min(30, Math.floor(sys.acc), limit);
@@ -33725,6 +33884,11 @@ function tickParticles(dt) {
           p.vx += (node.x || 0) * simDt;
           p.vy += (node.y || 0) * simDt;
           p.vz += (node.z || 0) * simDt;
+        } else if (node.type === "CustomField") {
+          const env = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, t: sys.elapsed || 0, life: p.life, age: p.life / Math.max(1e-4, p.max), pi: Math.PI, e: Math.E };
+          p.vx += evalVfxFormula(node, "ax", env, 0) * simDt;
+          p.vy += evalVfxFormula(node, "ay", env, 0) * simDt;
+          p.vz += evalVfxFormula(node, "az", env, 0) * simDt;
         } else if (node.type === "Orbit") {
           const dx = p.x - (node.x || 0), dz = p.z - (node.z || 0), strength = (node.strength || 1) * simDt;
           p.vx += -dz * strength;
@@ -33792,7 +33956,19 @@ function tickParticles(dt) {
         const sizeStart = Number(props.sizeStart ?? (Array.isArray(props.size) ? props.size[0] : size)), sizeEnd = Number(props.sizeEnd ?? (Array.isArray(props.size) ? props.size.at(-1) : size));
         size = sizeStart + (sizeEnd - sizeStart) * t;
       }
-      const alphaNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1)), opacity = clamp5(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1);
+      const alphaNode = graph.find((n2) => n2 && n2.enabled !== false && n2.type === "AlphaOverLife"), alphaStart = Number(alphaNode?.startAlpha ?? props.transparencyStart ?? (Array.isArray(props.transparency) ? props.transparency[0] : 0)), alphaEnd = Number(alphaNode?.endAlpha ?? props.transparencyEnd ?? (Array.isArray(props.transparency) ? props.transparency.at(-1) : 1));
+      let opacity = clamp5(1 - (alphaStart + (alphaEnd - alphaStart) * t), 0, 1), customSizeScale = 1, customAlphaScale = 1, customRotation = 0;
+      for (const node of graph) {
+        if (node && node.enabled !== false && node.type === "CustomField") {
+          const env = { x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, t: sys.elapsed || 0, life: p.life, age: t, pi: Math.PI, e: Math.E };
+          customSizeScale *= clamp5(evalVfxFormula(node, "sizeScale", env, 1), 0, 100);
+          customAlphaScale *= clamp5(evalVfxFormula(node, "alpha", env, 1), 0, 1);
+          customRotation += evalVfxFormula(node, "rotation", env, 0);
+        }
+      }
+      size *= customSizeScale;
+      opacity *= customAlphaScale;
+      p.rotation = (p.rotation || 0) + customRotation * simDt;
       pos[n] = p.x;
       pos[n + 1] = p.y;
       pos[n + 2] = p.z;
