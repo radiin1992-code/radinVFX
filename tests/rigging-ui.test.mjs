@@ -24,4 +24,8 @@ test('mesh workspace exposes rig creation, per-vertex and radial weights, pose a
  assert.match(app,/RadinMesh\.deform\(source,\[modifier\]\)/);
  assert.match(app,/props\.customMeshData=result/);
  assert.match(app,/skinPositions\(rest,rig,pose\)/);
+ assert.match(app,/interpolateRigPose/);
+ assert.match(app,/rigPose:JSON\.parse\(JSON\.stringify\(o\.properties\.rigPose/);
+ assert.match(app,/if\(a\.rigPose\|\|b\.rigPose\)/);
+ assert.match(app,/key\.rigPose=interpolateRigPose/);
 });
