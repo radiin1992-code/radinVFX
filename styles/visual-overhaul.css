@@ -898,3 +898,40 @@ body h1,body h2,body h3,body h4,.rv-project-dialog h2,.rv-project-kicker{font-fa
   body > header > .actions #mcpTop { min-width:94px !important; padding:4px 6px !important; }
   body > header > .actions #cloudTop { min-width:48px !important; }
 }
+
+
+/* RADINVFX FINAL VIEWPORT TOOL DISTRIBUTION
+   Keep viewport controls grouped across the canvas instead of piling up at its left edge. */
+@media (orientation:landscape) and (max-height:760px) {
+  .view .toolbar {
+    left:50% !important;
+    right:auto !important;
+    width:calc(100% - 92px) !important;
+    max-width:calc(100% - 92px) !important;
+    transform:translateX(-50%) !important;
+    justify-content:space-between !important;
+    align-items:center !important;
+    gap:6px !important;
+    padding:5px 8px !important;
+    overflow-x:auto !important;
+    overflow-y:hidden !important;
+  }
+  .view .toolbar #blenderLabBtn { margin-left:auto !important; }
+  .view .toolbar #focusSelection { margin-left:auto !important; }
+  .view .toolbar #grid { margin-left:auto !important; }
+  .view .toolbar #triangleToggle { margin-left:auto !important; }
+  .view .toolbar #reset { margin-left:auto !important; }
+  .view .rv-viewport-rail,
+  #rvViewportRail { left:auto !important; right:8px !important; }
+}
+@media (max-width:960px) and (orientation:portrait) {
+  .view .toolbar {
+    left:50% !important;
+    right:auto !important;
+    width:calc(100% - 14px) !important;
+    max-width:calc(100% - 14px) !important;
+    transform:translateX(-50%) !important;
+    justify-content:center !important;
+    gap:5px !important;
+  }
+}
