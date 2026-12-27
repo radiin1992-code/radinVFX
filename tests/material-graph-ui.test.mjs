@@ -9,4 +9,10 @@ test('material node graph is connected to live mesh rendering and editor',()=>{
  assert.match(app,/Compile & Apply Material Graph/);
  assert.match(app,/graphSelect\(node,key,types\)/);
  assert.match(app,/rebuildAfterProperty\(o\)/);
+ assert.match(app,/CheckerTexture/);
+ assert.match(app,/NoiseTexture/);
+ assert.match(app,/WaveTexture/);
+ assert.match(app,/VoronoiTexture/);
+ assert.match(app,/new T\.DataTexture/);
+ assert.match(app,/baseColorTexture/);
 });
