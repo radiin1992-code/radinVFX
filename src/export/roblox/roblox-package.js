@@ -19,7 +19,7 @@ function asBytes(value) {
   return encoder.encode(String(value ?? ''));
 }
 function safePath(value) {
-  const path = String(value || '').replaceAll('\\\\', '/').replace(/^\\/+/, '');
+  const path = String(value || '').split(String.fromCharCode(92)).join('/').replace(/^\\/+/, '');
   const rawSegments = path.split('/');
   if (rawSegments.some(segment => segment === '..')) throw new Error('ZIP entry needs a safe relative path');
   const segments = rawSegments.filter(segment => segment && segment !== '.');
