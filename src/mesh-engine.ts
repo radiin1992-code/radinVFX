@@ -268,9 +268,9 @@ export function subdivideFace(data:MeshData,index:number):MeshData{
  const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(id:number)=>p.slice(id*3,id*3+3),mid=(a:number,b:number)=>{const A=point(a),B=point(b),id=p.length/3;p.push((A[0]+B[0])*.5,(A[1]+B[1])*.5,(A[2]+B[2])*.5);if(d.uvs){const ia=a*2,ib=b*2;d.uvs.push((d.uvs[ia]+d.uvs[ib])*.5,(d.uvs[ia+1]+d.uvs[ib+1])*.5)}return id},[a,b,c]=f,ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);
  d.indices.splice(index*3,3,a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca);
  if(d.faceColors){const color=d.faceColors[index]||'#ffffff';d.faceColors.splice(index,1,color,color,color,color)}
- return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})};
+ return finishEdited(d);
 }
-export function flipFace(data:MeshData,index:number):MeshData{const d=copyMesh(data),start=Math.trunc(index)*3;faceAt(d,index);[d.indices[start+1],d.indices[start+2]]=[d.indices[start+2],d.indices[start+1]];return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
+export function flipFace(data:MeshData,index:number):MeshData{const d=copyMesh(data),start=Math.trunc(index)*3;faceAt(d,index);[d.indices[start+1],d.indices[start+2]]=[d.indices[start+2],d.indices[start+1]];return finishEdited(d)}
 export function deleteFace(data:MeshData,index:number):MeshData{const d=copyMesh(data);faceAt(d,index);d.indices.splice(index*3,3);d.faceColors?.splice(index,1);return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
 export function setFaceColor(data:MeshData,index:number,color:string):MeshData{const d=copyMesh(data);faceAt(d,index);if(!/^#[0-9a-f]{6}$/i.test(String(color)))throw Error('Triangle color must be a six-digit hex color');d.faceColors??=Array(d.indices.length/3).fill('#ffffff');d.faceColors[index]=color.toLowerCase();return finishEdited(d)}
 
