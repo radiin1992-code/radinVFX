@@ -15,6 +15,7 @@ assert.equal(init.status,200);
 async function call(method,params={}){const response=await onRequest({request:new Request(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});const body=await response.json();assert.equal(response.status,200);assert.ok(!body.error,body.error?.message);return body.result}
 async function tool(name,args={}){const result=await call('tools/call',{name,arguments:args});return JSON.parse(result.content[0].text)}
 const listed=await call('tools/list');
+let current;
 assert.ok(listed.tools.some(x=>x.name==='modeling_mesh_edit_edge'),'edge editor is exposed over MCP');
 for (const name of ['modeling_uv_generate','modeling_uv_transform','modeling_uv_get']) {
  assert.ok(listed.tools.some(x=>x.name===name), name+' is exposed over MCP');
@@ -37,7 +38,7 @@ assert.equal(uvPage.coordinates[0].vertex,1);
 let result=await tool('modeling_mesh_edit_edge',{id:'mesh-1',vertex_a:0,vertex_b:2,operation:'split'});
 assert.equal(result.vertices,5);
 assert.equal(result.triangles,4);
-let current=JSON.parse(sceneJson)[0].properties.customMeshData;
+current=JSON.parse(sceneJson)[0].properties.customMeshData;
 assert.equal(current.uvs.length,current.positions.length/3*2,'split preserves valid UVs');
 assert.equal(current.faceColors.length,current.indices.length/3,'split preserves face colors per generated triangle');
 result=await tool('modeling_mesh_edit_edge',{id:'mesh-1',vertex_a:0,vertex_b:4,operation:'move',delta:[0,0,1]});
