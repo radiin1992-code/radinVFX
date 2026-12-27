@@ -73,3 +73,11 @@ test('Blender edit mode provides explicit vertex and face selection with multi-v
  assert.match(app,/meshSelectionMode/);
  assert.match(app,/parseVertexSelection/);
 });
+
+test('Blender edit selection transforms only the selected vertex set',()=>{
+ assert.match(app,/TRANSFORM SELECTED VERTICES/);
+ assert.match(app,/Move \+\['X','Y','Z'\]\[k\]/);
+ assert.match(app,/Scale \+\['X','Y','Z'\]\[k\]/);
+ assert.match(app,/Apply Move \+ Scale to Selection/);
+ assert.match(app,/window\.RadinMesh\.transformVertices\(editData\(\),ids/);
+});
