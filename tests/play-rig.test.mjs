@@ -15,7 +15,7 @@ for (const feature of [
   'function makePlayer()', 'function rigRobloxAvatarModel(model)',
   'function animatePlayerRig(p,dt,state,speed)', "state==='Walk'", "state==='Run'",
   "state==='Jump'", "state==='Fall'", "state==='Land'", 'function charAddKey()',
-  'function charSample(track,time)', 'radinvfx_rbxm_export', 'radinvfx_rbxl_export'
+  'function charSample(track,time,channel=', 'radinvfx_rbxm_export', 'radinvfx_rbxl_export'
 ]) assert.ok(sourceApp.includes(feature), 'missing editor source feature: ' + feature);
 
 for (const feature of ['id="sprintBtn"', 'id="characterAnimator"', 'id="lobby"',
