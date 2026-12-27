@@ -38,3 +38,11 @@ test('timeline dispatcher rejects events outside the active clip range',()=>{
 test('timeline dispatcher requires a stable target identifier',()=>{
  assert.ok(app.includes("typeof event.target_id!=='string'"));
 });
+
+test('animation import restores validated timeline events and playback settings',()=>{
+ assert.ok(app.includes("allowedEventActions.has(event.action)"));
+ assert.ok(app.includes("timelineEvents.splice(0,timelineEvents.length,...importedEvents)"));
+ assert.ok(app.includes("timelineSpeed=clamp(Number(data.playbackSpeed),.05,8)"));
+ assert.ok(app.includes("timelineLoopMode=data.loopMode"));
+ assert.ok(app.includes("timelineEventRender()"));
+});
