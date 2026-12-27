@@ -56,11 +56,10 @@ export function buildAssembly(scene, input) {
     const size = finiteVector(spec.size, [1, 1, 1], partName + ' size');
     if (size.some(n => n <= 0 || n > 2048)) throw new Error(partName + ' size values must be greater than 0 and no larger than 2048');
     const shape = spec.shape || 'block';
-    const meshType = shape === 'block' ? 'Cube' : shape[0].toUpperCase() + shape.slice(1);
+    const meshType = shape === 'block' ? 'Cube' : (MESH_TYPES.find(v => v.toLowerCase() === shape) || shape[0].toUpperCase() + shape.slice(1));
     if (!['block', 'sphere', 'cylinder', ...MESH_TYPES.map(v => v.toLowerCase())].includes(shape)) throw new Error(partName + ' has an unsupported shape');
     const color = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(spec.color || '')) ? spec.color : '#9b83e8';
     const id = randomUUID();
-    const isPrimitiveMesh = shape !== 'block';
     const object = {
       id,
       name: assemblyName + '_' + partName,
