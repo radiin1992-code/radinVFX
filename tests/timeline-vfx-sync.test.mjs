@@ -28,7 +28,7 @@ test('timeline event dispatcher validates record shape, timestamp and action',()
  assert.ok(app.includes("if(typeof event.action!=='string')return;"));
 });
 test('stopping VFX clears queued bursts and restarting permits the configured burst again',()=>{
- assert.ok(app.includes("if(system){system.acc=0;if(event.action==='stop_vfx'){system.burstQueue=null;system.burstId=null}}"));
+ assert.ok(app.includes("if(system){system.acc=0;if(event.action==='stop_vfx')system.burstQueue=null;else if(event.action==='start_vfx')system.burstId=null}"));
 });
 
 test('timeline dispatcher rejects events outside the active clip range',()=>{
