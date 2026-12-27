@@ -20,6 +20,7 @@ try {
 const browserSandbox={window:{},console,Math,Set,Map,Number,Array,Float32Array,Uint32Array,Date};
 vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'});
 const BrowserMesh=browserSandbox.window.RadinMesh;
+const browserBlockifiedColor=BrowserMesh.blockifyMeshData({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],faceColors:['#ff0000','#00ff00']},8);assert.equal(browserBlockifiedColor.faceColors.length,browserBlockifiedColor.triangleCount,'browser blockification retains face colors');
 const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
@@ -77,6 +78,11 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const faceColored=M.setFaceColor(sharedMesh,1,"#12abef");
  assert.deepEqual(faceColored.faceColors,["#ffffff","#12abef"],"individual triangles retain separate editable colors");
  assert.throws(()=>M.setFaceVertices(sharedMesh,0,[[0,0,0],[1,0,0]]),/exactly three/,"triangle editor rejects incomplete corner data");
+ const blockifiedColored=M.blockifyMeshData({...sharedMesh,faceColors:['#ff0000','#00ff00']},8);
+ assert.equal(blockifiedColored.faceColors.length,blockifiedColored.triangleCount,"blockification maps source face colors onto every generated triangle");
+ assert.ok(blockifiedColored.faceColors.every(color=>color==='#ff0000'||color==='#00ff00'),"blockified faces retain their source triangle color");
+ assert.equal(blockifiedColored.uvs.length,blockifiedColored.vertexCount*2,"blockified colored meshes keep valid UVs");
+
  const coloredExtrude=M.extrudeFace(faceColored,0,.2);
  assert.equal(coloredExtrude.faceColors.length,coloredExtrude.triangleCount,"triangle extrusion carries face colors to every generated triangle");
  assert.equal(coloredExtrude.uvs.length,coloredExtrude.vertexCount*2,"triangle extrusion preserves valid UVs");
