@@ -33879,6 +33879,7 @@ function applyWeatherSettings(settings = {}) {
   updateDayCycle();
 }
 function applyAtmosphereSettings(settings = {}) {
+  settings = settings && typeof settings === "object" && !Array.isArray(settings) ? settings : {};
   heightFogEnabled = !!settings.heightEnabled;
   heightFogHeight = clamp4(Number(settings.height ?? 2), -10, 80);
   heightFogThickness = clamp4(Number(settings.thickness ?? 8), 1, 30);
