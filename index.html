@@ -34751,8 +34751,8 @@ if (mcpToken) setTimeout(syncScene, 700);
  if(mcpTop)mcpTop.addEventListener('click',()=>$('#mcp')?.click());
  if(cloudTop)cloudTop.addEventListener('click',()=>$('#versionsBtn')?.click());
  if(!nav||!view||!left||!right)return;
- const closePanels=()=>{left.classList.remove('mobile-open');right.classList.remove('mobile-open');document.body.classList.remove('mobile-panel-open')};
- const openPanel=(panel)=>{const was=panel.classList.contains('mobile-open');closePanels();if(!was){panel.classList.add('mobile-open');document.body.classList.add('mobile-panel-open');panel.scrollTop=0;addPanelClose(panel)}};
+ const closePanels=()=>{if(typeof window.radinCloseMobilePanels==='function'){window.radinCloseMobilePanels();return}left.classList.remove('mobile-open');right.classList.remove('mobile-open');document.body.classList.remove('mobile-panel-open','mobile-dock-open')};
+ const openPanel=(panel)=>{const was=panel.classList.contains('mobile-open');if(was){closePanels();return}if(typeof window.radinOpenMobilePanel==='function'){window.radinOpenMobilePanel(panel===left?'objects':'props');return}closePanels();panel.classList.add('mobile-open');panel.setAttribute('aria-hidden','false');document.body.classList.add('mobile-panel-open');panel.scrollTop=0;addPanelClose(panel)};
  function addPanelClose(panel){if(panel.querySelector('.rv-panel-close'))return;const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.textContent='Close ×';b.addEventListener('click',closePanels);panel.prepend(b)}
  // Mobile navigation is controlled only by src/mobile-shell.js. This file owns quick actions, not panel navigation.
  document.addEventListener('click',e=>{if(e.target.closest('.mobile-panel-open')||e.target.closest('.rv-panel-close'))return;if(document.body.classList.contains('mobile-panel-open')&&!e.target.closest('.panel'))closePanels()});
@@ -35021,6 +35021,7 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
   document.body.classList.add('mobile-panel-open');active=which;setActive(which);
   if(which==='create')setTimeout(()=>left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
  };
+ window.radinOpenMobilePanel=which=>panel(which==='objects'?'objects':'props');
  const openDock=which=>{
   closeSheets();if(!dock)return;
   document.body.classList.add('mobile-dock-open');
