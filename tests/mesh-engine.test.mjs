@@ -20,6 +20,10 @@ try {
 const browserSandbox={window:{},console,Math,Set,Map,Number,Array,Float32Array,Uint32Array,Date};
 vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'});
 const BrowserMesh=browserSandbox.window.RadinMesh;
+const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
+assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
+assert.deepEqual(browserTriangle.indices.slice(3),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
+assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
 for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
 const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
@@ -51,6 +55,29 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const triangulated=M.triangulate(editBase);
  assert.deepEqual(triangulated.indices,editBase.indices,"triangulation preserves an already triangular index buffer");
  assert.throws(()=>M.moveVertex(editBase,editBase.vertexCount+999,[0,0,0]),/out of range/,"invalid vertex selection is rejected");
+ const sharedMesh={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
+ const faceInfo=M.getFaceInfo(sharedMesh,0);
+ assert.equal(faceInfo.area,.5,"triangle editor reports exact face area");
+ assert.deepEqual(faceInfo.vertices,[0,1,2],"triangle editor reports its three indexed vertices");
+ const faceMoved=M.transformFace(sharedMesh,0,{translation:[0,0,2]});
+ assert.equal(faceMoved.triangleCount,2,"moving one triangle preserves the mesh face count");
+ assert.deepEqual(faceMoved.indices.slice(3),sharedMesh.indices.slice(3),"moving one triangle leaves every neighbouring triangle index untouched");
+ assert.deepEqual(faceMoved.positions.slice(0,12),sharedMesh.positions,"moving one triangle isolates its vertices instead of deforming neighbours");
+ assert.equal(faceMoved.uvs.length,faceMoved.vertexCount*2,"isolated triangle keeps valid UV coordinates");
+ const faceVertices=M.setFaceVertices(sharedMesh,0,[[0,0,1],[1,0,1],[1,1,1]]);
+ assert.deepEqual(faceVertices.positions.slice(0,12),sharedMesh.positions,"direct triangle corner editing does not move adjacent faces");
+ assert.equal(faceVertices.positions[12+2],1,"direct triangle corner editing writes real mesh coordinates");
+ const faceSplit=M.subdivideFace(sharedMesh,0);
+ assert.equal(faceSplit.triangleCount,5,"splitting one triangle creates four children without changing its neighbour");
+ assert.equal(faceSplit.uvs.length,faceSplit.vertexCount*2,"triangle subdivision interpolates UVs for all new vertices");
+ const faceFlipped=M.flipFace(sharedMesh,0);
+ assert.deepEqual(faceFlipped.indices.slice(0,3),[0,2,1],"triangle winding can be flipped independently");
+ const faceDeleted=M.deleteFace(sharedMesh,0);
+ assert.equal(faceDeleted.triangleCount,1,"individual triangle deletion removes only the selected triangle");
+ const faceColored=M.setFaceColor(sharedMesh,1,"#12abef");
+ assert.deepEqual(faceColored.faceColors,["#ffffff","#12abef"],"individual triangles retain separate editable colors");
+ assert.throws(()=>M.setFaceVertices(sharedMesh,0,[[0,0,0],[1,0,0]]),/exactly three/,"triangle editor rejects incomplete corner data");
+
 
  const base=M.createMeshData("Sphere",12);
  for(const op of M.MESH_MODIFIERS){
