@@ -10,6 +10,11 @@ test('mesh workspace exposes rig creation, per-vertex and radial weights, pose a
  assert.match(app,/Paint Weight on Vertex/);
  assert.match(app,/3D Radial Weight Brush/);
  assert.match(app,/Apply 3D Weight Brush/);
+ assert.match(app,/Enable Viewport Weight Paint/);
+ assert.match(app,/RadinVFXWeightHeatmap/);
+ assert.match(app,/paintViewportAt/);
+ assert.match(app,/worldToLocal/);
+ assert.match(app,/pointermove/);
  assert.match(app,/paintWeights\(d\.positions,rig,settings\)/);
  assert.match(app,/Apply Bone Pose/);
  assert.match(app,/Reset Rig Pose/);
