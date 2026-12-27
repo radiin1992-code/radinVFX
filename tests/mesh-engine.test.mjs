@@ -77,6 +77,13 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const faceColored=M.setFaceColor(sharedMesh,1,"#12abef");
  assert.deepEqual(faceColored.faceColors,["#ffffff","#12abef"],"individual triangles retain separate editable colors");
  assert.throws(()=>M.setFaceVertices(sharedMesh,0,[[0,0,0],[1,0,0]]),/exactly three/,"triangle editor rejects incomplete corner data");
+ const coloredExtrude=M.extrudeFace(faceColored,0,.2);
+ assert.equal(coloredExtrude.faceColors.length,coloredExtrude.triangleCount,"triangle extrusion carries face colors to every generated triangle");
+ assert.equal(coloredExtrude.uvs.length,coloredExtrude.vertexCount*2,"triangle extrusion preserves valid UVs");
+ const coloredInset=M.insetFace(faceColored,0,.25);
+ assert.equal(coloredInset.faceColors.length,coloredInset.triangleCount,"triangle inset carries face colors to all ring faces");
+ assert.equal(coloredInset.uvs.length,coloredInset.vertexCount*2,"triangle inset preserves valid UVs");
+
 
 
  const base=M.createMeshData("Sphere",12);
