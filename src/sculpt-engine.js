@@ -23,7 +23,7 @@ function sculptMeshStroke(input,options={}){
  const positions=input.positions.map(Number),indices=input.indices;
  if(positions.some(v=>!Number.isFinite(v))||indices.some(v=>!Number.isInteger(v)||v<0||v>=positions.length/3))throw new Error('Sculpt mesh contains invalid vertex or triangle data');
  const center=finite3(options.center),normal=finite3(options.normal,[0,1,0]),normalLength=Math.hypot(...normal)||1,n=normal.map(v=>v/normalLength);
- const radius=clamp(Number(options.radius)||.5,.001,10000),strength=clamp(Number(options.strength)||0,-1,1),mode=['inflate','smooth','flatten','noise','grab','pinch','twist'].includes(options.mode)?options.mode:'inflate';
+ const radius=clamp(Number(options.radius)||.5,.001,10000),strength=clamp(Number(options.strength)||0,-1,1),mode=['inflate','smooth','flatten','noise','grab','pinch','twist'].includes(options.mode)?options.mode:'inflate',falloffMode=['smooth','linear','sharp','constant'].includes(options.falloff)?options.falloff:'smooth';
  const result={...input,positions:positions.slice(),indices:indices.slice()},p=result.positions,count=p.length/3,normals=vertexNormals(positions,indices),adjacency=mode==='smooth'?makeAdjacency(count,indices):null;
  const offset=finite3(options.offset),seed=(Math.trunc(Number(options.seed)||1)>>>0)||1,hash=i=>{let x=(i+seed)>>>0;x=Math.imul(x^(x>>>16),0x7feb352d);x=Math.imul(x^(x>>>15),0x846ca68b);x^=x>>>16;return (x>>>0)/4294967295};
  const before=positions.slice(),smoothTargets=mode==='smooth'?adjacency.map((neighbors,i)=>neighbors.length?[0,1,2].map(k=>neighbors.reduce((sum,id)=>sum+before[id*3+k],0)/neighbors.length):before.slice(i*3,i*3+3)):null;
@@ -31,7 +31,7 @@ function sculptMeshStroke(input,options={}){
  for(let i=0;i<count;i++){
   const j=i*3,dx=before[j]-center[0],dy=before[j+1]-center[1],dz=before[j+2]-center[2],distance=Math.hypot(dx,dy,dz);
   if(distance>=radius)continue;
-  const t=1-distance/radius,falloff=t*t*(3-2*t),amount=strength*falloff;
+  const falloff=brushFalloff(distance,radius,falloffMode),amount=strength*falloff;
   if(Math.abs(amount)<1e-10)continue;
   if(mode==='inflate'){p[j]+=normals[j]*amount;p[j+1]+=normals[j+1]*amount;p[j+2]+=normals[j+2]*amount}
   else if(mode==='smooth'){const target=smoothTargets[i];for(let k=0;k<3;k++)p[j+k]=before[j+k]+(target[k]-before[j+k])*Math.abs(amount)}
@@ -45,4 +45,5 @@ function sculptMeshStroke(input,options={}){
  if(!affected)return {...result,affectedVertices:0};
  return {...result,affectedVertices:affected};
 }
-export { sculptMeshStroke, vertexNormals, makeAdjacency };
+function brushFalloff(distance,radius,mode='smooth'){if(!Number.isFinite(distance)||!Number.isFinite(radius)||radius<=0||distance<0||distance>=radius)return 0;const t=clamp(1-distance/radius,0,1);if(mode==='linear')return t;if(mode==='sharp')return t*t*t;if(mode==='constant')return 1;return t*t*(3-2*t)}
+export { sculptMeshStroke, vertexNormals, makeAdjacency, brushFalloff };
