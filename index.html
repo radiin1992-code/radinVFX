@@ -30208,6 +30208,12 @@ function renderMeshControls(o, p, rebuildAfterProperty2) {
   triangleAction("Delete Triangle", (d, i) => window.RadinMesh.deleteFace(d, i));
   triangleAction("Color Triangle", (d, i) => window.RadinMesh.setFaceColor(d, i, faceColor.value));
   triangleEditor.append(triangleActionRow);
+  const keyTriangle = document.createElement("button");
+  keyTriangle.type = "button";
+  keyTriangle.textContent = "\u25C6 Keyframe This Triangle";
+  keyTriangle.style.cssText = "width:100%;margin-top:7px";
+  keyTriangle.onclick = () => addTriangleKeyframe(o, Math.trunc(Number(faceIndex.value) || 0));
+  triangleEditor.append(keyTriangle);
   function refreshTriangleEditor() {
     const d = editData(), idx = clamp5(Math.trunc(Number(faceIndex.value) || 0), 0, Math.max(0, window.RadinMesh.meshStats(d).triangles - 1));
     faceIndex.value = String(idx);
@@ -33443,11 +33449,45 @@ function addKeyframe() {
   const i = tracks[o.id].findIndex((k) => Math.abs(k.t - currentTime) < 0.025);
   if (i >= 0) {
     key2.channelCurves = tracks[o.id][i].channelCurves || {};
+    key2.meshFaces = tracks[o.id][i].meshFaces || {};
     tracks[o.id][i] = key2;
   } else tracks[o.id].push(key2);
   tracks[o.id].sort((a, b) => a.t - b.t);
   timelineSelectedKey = tracks[o.id].find((k) => Math.abs(k.t - currentTime) < 0.025) || null;
   refreshTimeline();
+}
+function addTriangleKeyframe(o, triangleIndex) {
+  const object = objects.find((item) => item.id === o.id);
+  if (!object || !["MeshPart", "SpecialMesh"].includes(object.className)) return;
+  const props = object.properties || (object.properties = {}), data = props.customMeshData;
+  if (!data) {
+    alert("Create the editable mesh first.");
+    return;
+  }
+  const stats = window.RadinMesh.meshStats(data);
+  if (triangleIndex < 0 || triangleIndex >= stats.triangles) {
+    alert("Triangle index is out of range.");
+    return;
+  }
+  captureHistory();
+  props.meshIsolatedFaces = Array.isArray(props.meshIsolatedFaces) ? props.meshIsolatedFaces : [];
+  if (!props.meshIsolatedFaces.includes(triangleIndex)) {
+    props.customMeshData = window.RadinMesh.transformFace(data, triangleIndex, {});
+    props.meshIsolatedFaces.push(triangleIndex);
+    rebuildAfterProperty(object);
+  }
+  const info = window.RadinMesh.getFaceInfo(props.customMeshData, triangleIndex);
+  if (!info) throw Error("Could not read selected triangle");
+  addKeyframe();
+  const key2 = timelineSelectedKey;
+  if (!key2) return;
+  key2.meshFaces = key2.meshFaces || {};
+  key2.meshFaces[String(triangleIndex)] = { vertexIndices: [...info.vertices], points: info.points.map((point) => [...point]), color: info.color || "#ffffff" };
+  timelineSelectedKey = key2;
+  refreshTimeline();
+  persistLocalProject();
+  const status = document.querySelector("#timelineStatus");
+  if (status) status.textContent = "TRIANGLE " + (triangleIndex + 1) + " KEYED \xB7 " + currentTime.toFixed(2) + "s";
 }
 function updateHairAtTime(o, t) {
   const group = visuals.get(o.id);
@@ -33564,6 +33604,7 @@ function applyTimeline(t, silent = false) {
       o.properties ?? (o.properties = {});
       for (const k of Object.keys(a.properties)) if (b.properties[k] !== void 0) o.properties[k] = channelArray("properties." + k, a.properties[k], b.properties[k]);
     }
+    if (a.meshFaces || b.meshFaces) applyMeshFaceAnimation(o, a, b, channelValue);
     const m = visuals.get(o.id);
     if (m) {
       m.position.set(...o.position);
@@ -33592,6 +33633,76 @@ function applyTimeline(t, silent = false) {
   }
   if (!silent) refreshTimeline();
 }
+function syncMeshVisualGeometry(o) {
+  const data = o.properties?.customMeshData, root = visuals.get(o.id);
+  if (!data?.positions || !data?.indices || !root) return;
+  let mesh = null;
+  root.traverse((node) => {
+    if (!mesh && node.isMesh) mesh = node;
+  });
+  if (!mesh) return;
+  const geometry = mesh.geometry, hasColors = Array.isArray(data.faceColors) && data.faceColors.length === data.indices.length / 3;
+  if (hasColors) {
+    const positions = [], colors = [], uvs = [];
+    for (let face = 0; face < data.indices.length / 3; face++) {
+      const color2 = new Color(data.faceColors[face] || o.color || "#ffffff");
+      for (let corner = 0; corner < 3; corner++) {
+        const id = data.indices[face * 3 + corner], offset = id * 3;
+        positions.push(data.positions[offset], data.positions[offset + 1], data.positions[offset + 2]);
+        colors.push(color2.r, color2.g, color2.b);
+        if (data.uvs?.length === data.positions.length / 3 * 2) uvs.push(data.uvs[id * 2], data.uvs[id * 2 + 1]);
+      }
+    }
+    geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
+    geometry.setIndex(null);
+    if (uvs.length) geometry.setAttribute("uv", new Float32BufferAttribute(uvs, 2));
+    else geometry.deleteAttribute("uv");
+    if (mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((mat) => {
+        mat.vertexColors = true;
+        mat.needsUpdate = true;
+      });
+    }
+  } else {
+    geometry.setAttribute("position", new Float32BufferAttribute(data.positions, 3));
+    geometry.setIndex(data.indices);
+    geometry.deleteAttribute("color");
+    if (data.uvs?.length === data.positions.length / 3 * 2) geometry.setAttribute("uv", new Float32BufferAttribute(data.uvs, 2));
+    else geometry.deleteAttribute("uv");
+    if (mesh.material) {
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((mat) => {
+        mat.vertexColors = false;
+        mat.needsUpdate = true;
+      });
+    }
+  }
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  geometry.attributes.position.needsUpdate = true;
+}
+function applyMeshFaceAnimation(o, a, b, channelValue) {
+  const data = o.properties?.customMeshData;
+  if (!data?.positions || !data?.indices) return;
+  const from = a.meshFaces || {}, to = b.meshFaces || {}, faceIds = /* @__PURE__ */ new Set([...Object.keys(from), ...Object.keys(to)]);
+  let changed = false;
+  for (const id of faceIds) {
+    const index = Math.trunc(Number(id)), left = from[id] || to[id], right = to[id] || left;
+    if (index < 0 || index * 3 + 2 >= data.indices.length) continue;
+    const value = from[id] && to[id] ? channelValue("meshFaces." + id, left, right) : left, points = value?.points;
+    if (!Array.isArray(points) || points.length !== 3) continue;
+    const vertexIds = data.indices.slice(index * 3, index * 3 + 3);
+    for (let n = 0; n < 3; n++) for (let k = 0; k < 3; k++) data.positions[vertexIds[n] * 3 + k] = Number(points[n][k]) || 0;
+    if (value.color) {
+      data.faceColors ?? (data.faceColors = Array(data.indices.length / 3).fill("#ffffff"));
+      data.faceColors[index] = value.color;
+    }
+    changed = true;
+  }
+  if (changed) syncMeshVisualGeometry(o);
+}
 function timelineBake() {
   const fps = clamp5(Number(document.querySelector("#timelineFps")?.value) || 30, 1, 120), steps = Math.min(1e4, Math.ceil(timelineDuration * fps));
   for (const o of objects) {
@@ -33618,6 +33729,13 @@ function timelineBake() {
       if (a.properties && b.properties) {
         key2.properties = {};
         for (const prop of Object.keys(a.properties)) if (b.properties[prop] !== void 0) key2.properties[prop] = arrayValue("properties." + prop, a.properties[prop], b.properties[prop]);
+      }
+      if (a.meshFaces || b.meshFaces) {
+        key2.meshFaces = {};
+        for (const faceId of /* @__PURE__ */ new Set([...Object.keys(a.meshFaces || {}), ...Object.keys(b.meshFaces || {})])) {
+          const left = a.meshFaces?.[faceId] || b.meshFaces[faceId], right = b.meshFaces?.[faceId] || left;
+          key2.meshFaces[faceId] = a.meshFaces?.[faceId] && b.meshFaces?.[faceId] ? value("meshFaces." + faceId, left, right) : left;
+        }
       }
       baked.push(key2);
     }
