@@ -1,4 +1,4 @@
-export type MeshModifier={type:string;amount?:number;seed?:number};
+export type MeshModifier={type:string;amount?:number;seed?:number;enabled?:boolean;count?:number;spacing?:number};
 export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];uvs?:number[];blockified?:boolean;blockCount?:number;studCount?:number;blockPitch?:number};
 const TAU=Math.PI*2;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -183,6 +183,7 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  const report=validateMeshData(input);if(!report.valid)throw Error('Cannot deform invalid mesh data: '+JSON.stringify({invalidVertices:report.invalidVertices,invalidIndices:report.invalidIndices}));
  let p=input.positions.slice(),indices=input.indices.slice();
  for(const m of modifiers){
+  if(m.enabled===false)continue;
   const amount=clamp(finite(m.amount,.2),-4,4);
   if(m.type==="subdivide"){
    if(p.length/3>25000)continue;
