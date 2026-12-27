@@ -55,7 +55,8 @@
         location.reload();
       }
     } else if(button.id==='lobbyMcp') {
-      openMcp();
+      if(typeof window.radinOpenMcp==='function') window.radinOpenMcp();
+      else openMcp();
     }
   }, true);
   setTimeout(()=>{const view=document.querySelector('.view'),status=document.querySelector('#viewportBootStatus');if(view&&!view.dataset.engineReady){view.classList.add('viewport-boot-failed');if(status&&status.textContent==='3D ENGINE STARTING')status.textContent='3D ENGINE DID NOT START · check module/network error'}} ,12000);
