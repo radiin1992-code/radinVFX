@@ -14,8 +14,8 @@ assert.equal(created.design.master_pan??0,0);assert.equal(created.design.normali
 assert.equal(created.design.spatial.min_distance,4);assert.equal(created.design.spatial.max_distance,180);assert.equal(created.design.spatial.rolloff,'linear');assert.deepEqual(JSON.parse(sceneJson).find(o=>o.id===created.id).position,[5,2,-3]);
 const id=created.id;
 const target=JSON.parse((await call('tools/call',{name:'scene_add_object',arguments:{className:'MeshPart',name:'Portal Core',position:[4,2,-3]}})).content[0].text);
-const attached=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:target.id,volume:.7,spatial:true,loop:true,min_distance:3,max_distance:120,rolloff:1.4}})).content[0].text);
-assert.equal(attached.attached,true);assert.equal(attached.emitter.spatial,true);assert.equal(attached.emitter.loop,true);assert.equal(attached.emitter.max_distance,120);
+const attachedPart=JSON.parse((await call('tools/call',{name:'sfx_attach_to_object',arguments:{id,target_id:target.id,volume:.7,spatial:true,loop:true,min_distance:3,max_distance:120,rolloff:1.4}})).content[0].text);
+assert.equal(attachedPart.attached,true);assert.equal(attachedPart.emitter.spatial,true);assert.equal(attachedPart.emitter.loop,true);assert.equal(attached.emitter.max_distance,120);
 const attachmentList=JSON.parse((await call('tools/call',{name:'sfx_list_attachments',arguments:{target_id:target.id}})).content[0].text);
 assert.equal(attachmentList.length,1);assert.equal(attachmentList[0].sfx_id,id);
 const playQueued=JSON.parse((await call('tools/call',{name:'sfx_play_attached',arguments:{id,target_id:target.id}})).content[0].text);assert.equal(playQueued.queued,true);
