@@ -14,7 +14,7 @@ test('loop playback traverses multiple boundaries and fires time-zero markers',(
 test('ping-pong playback emits correctly directed segments over multiple bounces',()=>{
  const result=advanceTimelinePlayback(8,25,10,'pingpong',1);
  assert.equal(result.time,7);assert.equal(result.direction,-1);
- assert.deepEqual(result.segments.map(x=>[x.from,x.to,x.reverse]),[[8,10,false],[10,0,true],[0,10,false],[10,3,true],[3,7,false]]);
+ assert.deepEqual(result.segments.map(x=>[x.from,x.to,x.reverse]),[[8,10,false],[10,0,true],[0,10,false],[10,7,true]]);
 });
 test('reverse ping-pong starts at lower boundary and moves forward after reflection',()=>{
  const result=advanceTimelinePlayback(0,2,10,'pingpong',-1);
