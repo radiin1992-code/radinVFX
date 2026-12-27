@@ -19,6 +19,6 @@ test('timeline validates VFX event target and retains bounded burst count',()=>{
 
 test('animation export preserves VFX and SFX timeline events and playback settings',()=>{
  assert.match(app,/format:'radinVFX-animation',version:4/);
- assert.match(app,/playbackSpeed:timelineSpeed,loopMode:timelineLoopMode/);
+ assert.match(app,/playbackSpeed:timelineSpeed,loopMode:timelineLoopMode,eventFormatVersion:1/);
  assert.match(app,/timelineEvents:JSON\.parse\(JSON\.stringify\(timelineEvents\)\)/);
 });
