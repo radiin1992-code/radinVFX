@@ -75,7 +75,9 @@ const batch=JSON.parse((await call('tools/call',{name:'animation_batch_keyframes
 await call('tools/call',{name:'animation_remove_track',arguments:{clip_id:clip.id,track_id:batchTrack.id}});
 const baked=JSON.parse((await call('tools/call',{name:'animation_bake_samples',arguments:{clip_id:clip.id,fps:10}})).content[0].text);assert.equal(baked.frames,31);assert.equal(baked.fps,10);
 const retimed=JSON.parse((await call('tools/call',{name:'animation_retime_clip',arguments:{clip_id:clip.id,factor:2,new_duration:6}})).content[0].text);assert.equal(retimed.duration,6);
+const runtimeEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:2,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);assert.equal(runtimeEvent.action,'set_visibility');
 const exported=JSON.parse((await call('tools/call',{name:'animation_export_luau',arguments:{clip_id:clip.id}})).content[0].text);
+assert.ok(exported.luau.includes('fireEvent(event,reverse)')&&exported.luau.includes('runEvents(previous,duration,false)'),'generated Roblox Luau executes timeline event markers');
 assert.ok(exported.luau.includes('RunService.Heartbeat'));
 const playing=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,speed:1.5}})).content[0].text);
 assert.equal(playing.playback.playing,true);
