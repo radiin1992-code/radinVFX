@@ -11,5 +11,9 @@ test('mesh workspace exposes rig creation, per-vertex weights, pose and IK contr
  assert.match(app,/Apply Bone Pose/);
  assert.match(app,/Reset Rig Pose/);
  assert.match(app,/Solve IK Target/);
+ assert.match(app,/Brush center · XYZ/);
+ assert.match(app,/Grab displacement · XYZ/);
+ assert.match(app,/RadinMesh\.deform\(source,\[modifier\]\)/);
+ assert.match(app,/props\.customMeshData=result/);
  assert.match(app,/skinPositions\(rest,rig,pose\)/);
 });
