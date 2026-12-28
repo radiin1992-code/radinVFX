@@ -4,7 +4,7 @@ const result=buildBlenderSceneScript({sceneName:'Dragon Lab',fps:24,duration:3,o
 assert.match(result.script,/bpy\.data\.meshes\.new/);
 assert.match(result.script,/keyframe_insert/);
 assert.match(result.script,/RadinVFX_CharacterRig/);
-assert.match(result.script,/radinvfx_rate/);
+assert.match(result.script,/obj\[\"radinvfx_\"\+key\]/);
 assert.equal(result.stats.objects,2);
 assert.equal(result.stats.vfxEmitters,1);
 console.log('Blender scene export script tests passed.');
