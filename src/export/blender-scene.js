@@ -66,31 +66,45 @@ def set_key_easing(obj, data_path, frame, easing):
     value = str(easing or "linear").lower().replace("-","_")
     if not obj or not obj.animation_data or not obj.animation_data.action: return
     action = obj.animation_data.action
-    curves = getattr(action,"fcurves",None)
-    if curves is None: return
-    curve_type = value
-    mode = "AUTO"
-    if value in ("smooth","bezier"): curve_type="BEZIER"
-    elif value == "step": curve_type="CONSTANT"
-    elif value == "in": curve_type="QUAD"; mode="EASE_IN"
-    elif value == "out": curve_type="QUAD"; mode="EASE_OUT"
-    elif value == "in_out": curve_type="QUAD"; mode="EASE_IN_OUT"
-    elif value.endswith("_in_out"):
-        curve_type=value[:-7].upper(); mode="EASE_IN_OUT"
-    elif value.endswith("_in"):
-        curve_type=value[:-3].upper(); mode="EASE_IN"
-    elif value.endswith("_out"):
-        curve_type=value[:-4].upper(); mode="EASE_OUT"
-    elif value not in ("linear","sine","quad","cubic","quart","quint","expo","circ","back","bounce","elastic"):
-        curve_type="LINEAR"
-    else: curve_type=curve_type.upper()
+    curves = []
+    # Blender <= 4.3 exposes Action.fcurves; Blender 4.4+ stores curves in layered channel bags.
+    legacy = getattr(action,"fcurves",None)
+    if legacy is not None:
+        curves.extend(list(legacy))
+    else:
+        slot = getattr(obj.animation_data,"action_slot",None)
+        for layer in getattr(action,"layers",[]):
+            for strip in getattr(layer,"strips",[]):
+                channelbag = None
+                if slot is not None and hasattr(strip,"channelbag"):
+                    try: channelbag = strip.channelbag(slot,ensure=False)
+                    except Exception: channelbag = None
+                if channelbag is not None:
+                    curves.extend(list(getattr(channelbag,"fcurves",[])))
+    if value == "step":
+        interpolation = "CONSTANT"; mode = "AUTO"
+    elif value == "linear":
+        interpolation = "LINEAR"; mode = "AUTO"
+    else:
+        # Blender's native interpolation enum is BEZIER/LINEAR/CONSTANT.
+        # Easing direction is preserved with the keyframe's easing mode.
+        interpolation = "BEZIER"
+        if value in ("in","ease_in"): mode = "EASE_IN"
+        elif value in ("out","ease_out"): mode = "EASE_OUT"
+        elif value in ("in_out","ease_in_out") or value.endswith("_in_out"): mode = "EASE_IN_OUT"
+        elif value.endswith("_in"): mode = "EASE_IN"
+        elif value.endswith("_out"): mode = "EASE_OUT"
+        else: mode = "AUTO"
     for fc in curves:
         if fc.data_path != data_path: continue
         for point in fc.keyframe_points:
             if abs(float(point.co.x)-float(frame)) < .001:
-                point.interpolation = curve_type
+                point.interpolation = interpolation
                 if hasattr(point,"easing"): point.easing = mode
-    for fc in curves: fc.update()
+                if interpolation == "BEZIER" and hasattr(point,"handle_left_type"):
+                    point.handle_left_type = "AUTO_CLAMPED"
+                    point.handle_right_type = "AUTO_CLAMPED"
+        fc.update()
 def create_rig_for_mesh(obj, rig, object_id):
     bones = rig.get("bones") or []
     if not bones: return None
