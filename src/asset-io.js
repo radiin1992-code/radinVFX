@@ -297,7 +297,7 @@ export async function import3DAssetFiles(fileList) {
   const ext = extension(primary.name);
   if (ext === 'zip') return import3DAssetFiles(await extractZipModelFiles(primary));
   if (ext === 'mesh') {
-    const decoded = parseRobloxMesh(await primary.arrayBuffer());
+    const decoded = await parseRobloxMesh(await primary.arrayBuffer());
     const check = validateImportedGeometry(decoded.positions, decoded.indices);
     if (!check.valid) throw new Error('Roblox mesh geometry is invalid: '+check.errors.join(' '));
     const rigData = decoded.rigData ? { bones: decoded.rigData.bones, weights: decoded.rigData.weights.map(row => { const valid=row.filter(item=>Number.isFinite(item.weight)&&item.weight>0),sum=valid.reduce((n,item)=>n+item.weight,0);return sum>1e-8?valid.map(item=>({...item,weight:item.weight/sum})):(decoded.rigData.bones[0]?[{boneId:decoded.rigData.bones[0].id,weight:1}]:[]) }), restPositions: decoded.positions.slice() } : null;
