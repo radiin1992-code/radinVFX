@@ -116,6 +116,7 @@ assert.match(result.script,/len\(shared_mesh\.materials\) == 0/);
 assert.match(result.script,/object_info\.outputs\["Color"\]/);
 assert.match(result.script,/object_info\.outputs\["Alpha"\]/);
 assert.match(result.script,/def set_all_action_interpolation\(obj, interpolation="LINEAR"\):/);
+assert.match(result.script,/try: legacy = getattr\(action,"fcurves",None\)\s+except Exception: legacy = None/);
 assert.match(result.script,/set_all_action_interpolation\(baked_obj,"LINEAR"\)/);
 assert.match(result.script,/baked_material\.surface_render_method = "DITHERED"/);
 assert.match(result.script,/baked_material\.blend_method = "BLEND"/);
