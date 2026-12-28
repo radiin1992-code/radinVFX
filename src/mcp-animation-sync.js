@@ -33,7 +33,7 @@ export function convertMcpClipToTimeline(clip, sceneObjects = []) {
   }
   const tracks = {};
   for (const [target, keys] of byTarget) tracks[target] = [...keys.values()].sort((a, b) => a.t - b.t);
-  const allowed = new Set(["play_sfx", "stop_sfx", "burst_vfx", "set_visibility", "set_property", "start_vfx", "stop_vfx", "set_sfx_gain"]);
+  const allowed = new Set(["play_sfx", "stop_sfx", "burst_vfx", "set_visibility", "set_property"]);
   const timelineEvents = (Array.isArray(clip.events) ? clip.events : []).filter(event => allowed.has(event.action)).map(event => ({
     ...structuredClone(event),
     target_id: resolveTarget(event.target),
