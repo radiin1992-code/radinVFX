@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles } from '../src/asset-io.js';
+import { packGlb } from '../src/export/portable-formats.js';
+
+const valid = validateImportedGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]);
+assert.equal(valid.valid,true);
+assert.equal(validateImportedGeometry([0,0,0],[0,1,2]).valid,false);
+assert.equal(validateImportedGeometry([0,0,0,1,0,0,0,1,0],[0,1,9]).valid,false);
+
+const root = new T.Group();
+const mesh = new T.Mesh(new T.BufferGeometry().setFromPoints([new T.Vector3(0,0,0),new T.Vector3(1,0,0),new T.Vector3(0,1,0)]),new T.MeshStandardMaterial({color:0x33aa77,roughness:.4}));
+mesh.geometry.setIndex([0,1,2]);
+mesh.position.set(2,3,4); root.add(mesh);
+const converted = sceneToRadinObjects(root,{format:'test'});
+assert.equal(converted.objects.length,1);
+assert.deepEqual(converted.objects[0].position,[2+1/3,3+1/3,4]);
+assert.equal(converted.objects[0].properties.customMeshData.indices.length,3);
+assert.equal(converted.objects[0].properties.proceduralType,'ImportedMesh');
+
+const obj = new File(['o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],'triangle.obj',{type:'text/plain'});
+const imported = await import3DAssetFiles([obj]);
+assert.equal(imported.objects.length,1);
+assert.equal(imported.stats.triangles,1);
+
+const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:[]}],nodes:[],buffers:[{byteLength:4,uri:'data:application/octet-stream;base64,AQIDBA=='}],bufferViews:[],accessors:[]};
+const glb=packGlb(gltf);
+assert.equal(new DataView(glb.buffer).getUint32(0,true),0x46546c67);
+assert.equal(new DataView(glb.buffer).getUint32(4,true),2);
+assert.equal(new DataView(glb.buffer).getUint32(8,true),glb.length);
+assert.equal(new DataView(glb.buffer).getUint32(12,true)%4,0);
+console.log('Asset import and portable GLB tests passed.');
