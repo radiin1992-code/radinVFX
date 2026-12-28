@@ -312,5 +312,7 @@ MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and
 ### Full editor appearance and viewport controls
 - The Settings panel now includes three real themes: Atelier, Midnight and High Contrast, plus Comfortable/Compact interface density.
 - Viewport controls include grid/axes visibility, triangulated mesh overlay, transform snapping and background color, alongside render quality, pixel ratio, shadow maps, tone mapping and exposure.
-- Settings are stored locally and synchronized through the authenticated project preferences API. The MCP tools `studio_preferences_get` and `studio_preferences_set` expose the same controls; the open editor applies remote changes on its next preferences poll.
+- Project workflow controls include local autosave intervals (1/2/5/10/15 seconds), undo history capacity (20–200 snapshots), and optional delete confirmation.
+- Desktop workspace controls set the Objects and Properties panel widths; widths are restored from the saved workspace layout on the next launch.
+- Settings are stored locally and synchronized through the authenticated project preferences API. The MCP tools `studio_preferences_get` and `studio_preferences_set` expose appearance, viewport, rendering, autosave, undo, delete confirmation and panel-width preferences; the open editor applies remote changes on its next preferences poll.
 - The standalone Android HTML build bundles the editor styles and scripts; no extra stylesheet or script download is required for these controls.
