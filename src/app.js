@@ -6,7 +6,7 @@ import { advanceTimelinePlayback } from './timeline-playback.js';
 import { autoWeights, normalizeWeights, skinPositions, solveTwoBoneIK, validateRig, paintWeights, interpolateRigPose } from './rigging-engine.js';
 import { findUVIslands, packUVIslands } from './uv-engine.js';
 import { validateRobloxExport } from './export/roblox/roblox-validation.js';
-import { meshToObj, assessMeshPart, getObjectMesh } from './export/roblox/roblox-mesh-converter.js';
+import { assessMeshPart, getObjectMesh } from './export/roblox/roblox-mesh-converter.js';
 import { convertMaterial } from './export/roblox/roblox-material-converter.js';
 import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-converter.js';
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
