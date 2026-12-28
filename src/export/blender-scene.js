@@ -106,6 +106,30 @@ def set_key_easing(obj, data_path, frame, easing):
                     point.handle_left_type = "AUTO_CLAMPED"
                     point.handle_right_type = "AUTO_CLAMPED"
         fc.update()
+def set_all_action_interpolation(obj, interpolation="LINEAR"):
+    # Blender <= 4.3 exposes Action.fcurves; Blender 4.4+ uses layered
+    # actions and channel bags. Particle bake keys must stay linear in both.
+    if not obj or not obj.animation_data or not obj.animation_data.action: return
+    action = obj.animation_data.action
+    curves = []
+    legacy = getattr(action,"fcurves",None)
+    if legacy is not None:
+        try: curves.extend(list(legacy))
+        except Exception: pass
+    if not curves:
+        slot = getattr(obj.animation_data,"action_slot",None)
+        for layer in getattr(action,"layers",[]):
+            for strip in getattr(layer,"strips",[]):
+                channelbag = None
+                if slot is not None and hasattr(strip,"channelbag"):
+                    try: channelbag = strip.channelbag(slot,ensure=False)
+                    except Exception: channelbag = None
+                if channelbag is not None:
+                    curves.extend(list(getattr(channelbag,"fcurves",[])))
+    for curve in curves:
+        for point in curve.keyframe_points:
+            point.interpolation = interpolation
+        curve.update()
 def create_rig_for_mesh(obj, rig, object_id):
     bones = rig.get("bones") or []
     if not bones: return None
@@ -788,9 +812,7 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         else:
             print("RadinVFX particle life bake produced no instances; native rendering preserved for",emitter_obj.name)
         for baked_obj in baked_by_index.values():
-            if baked_obj.animation_data and baked_obj.animation_data.action:
-                for fcurve in getattr(baked_obj.animation_data.action,"fcurves",[]):
-                    for key in fcurve.keyframe_points: key.interpolation = "LINEAR"
+            set_all_action_interpolation(baked_obj,"LINEAR")
     except Exception as exc:
         # Roll back only this emitter's partial bake. Native particle rendering
         # remains enabled because render_type is changed only after a full bake.
