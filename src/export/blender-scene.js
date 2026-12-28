@@ -31,6 +31,15 @@ def make_material(row):
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
         bsdf.inputs["Roughness"].default_value = max(.04,min(1.0,float(props.get("roughness",.72))))
         bsdf.inputs["Metallic"].default_value = max(0.0,min(1.0,float(props.get("metalness",0))))
+        # Preserve the expanded Principled material controls used by the studio.
+        for socket, key, low, high in (("Coat Weight","clearcoat",0.0,1.0),("Transmission Weight","transmission",0.0,1.0),("IOR","ior",1.0,2.5),("Emission Strength","emissiveIntensity",0.0,100.0)):
+            if socket in bsdf.inputs and key in props:
+                bsdf.inputs[socket].default_value = max(low,min(high,float(props.get(key,0))))
+        emission = props.get("emissiveColor", props.get("emissionColor"))
+        if emission and "Emission Color" in bsdf.inputs:
+            bsdf.inputs["Emission Color"].default_value = (*hex_rgb(emission),1.0)
+        elif emission and "Emission" in bsdf.inputs:
+            bsdf.inputs["Emission"].default_value = (*hex_rgb(emission),1.0)
         alpha = max(0.0,min(1.0,1.0-float(row.get("transparency",0))))
         bsdf.inputs["Alpha"].default_value = alpha
         if alpha < .999:
@@ -139,6 +148,36 @@ def make_object(row):
         obj.scale = Vector(row.get("size",[1,1,1]))
     if obj.type == 'MESH':
         obj.data.materials.append(make_material(row))
+        # Translate the editable RadinVFX modifier stack into native Blender modifiers.
+        modifier_types = {
+            "bevel":"BEVEL", "subdivision":"SUBSURF", "subsurf":"SUBSURF",
+            "solidify":"SOLIDIFY", "mirror":"MIRROR", "array":"ARRAY",
+            "decimate":"DECIMATE", "weightednormal":"WEIGHTED_NORMAL",
+            "triangulate":"TRIANGULATE", "smooth":"SMOOTH", "displace":"DISPLACE"
+        }
+        for item in (props.get("modifiers") or []):
+            if not isinstance(item,dict) or item.get("enabled",True) is False: continue
+            kind = str(item.get("type") or item.get("name") or "").lower().replace(" ","").replace("_","")
+            native_type = modifier_types.get(kind)
+            if not native_type: continue
+            try:
+                modifier = obj.modifiers.new(str(item.get("name") or kind.title()),native_type)
+                if native_type == "BEVEL":
+                    modifier.width=max(0.0,min(10.0,float(item.get("width",item.get("amount",.1)))))
+                    modifier.segments=max(1,min(16,int(item.get("segments",3))))
+                elif native_type == "SUBSURF":
+                    modifier.levels=max(0,min(6,int(item.get("levels",item.get("subdivisions",2)))))
+                    modifier.render_levels=max(0,min(6,int(item.get("renderLevels",modifier.levels))))
+                elif native_type == "SOLIDIFY": modifier.thickness=max(-10.0,min(10.0,float(item.get("thickness",.1))))
+                elif native_type == "MIRROR":
+                    axes=item.get("axes",["x"]);modifier.use_axis[0]="x" in axes;modifier.use_axis[1]="y" in axes;modifier.use_axis[2]="z" in axes
+                elif native_type == "ARRAY":
+                    modifier.count=max(1,min(1000,int(item.get("count",2))))
+                    offset=item.get("relativeOffset",[1,0,0]);modifier.relative_offset_displace=tuple(float(v) for v in offset[:3])
+                elif native_type == "DECIMATE": modifier.ratio=max(.01,min(1.0,float(item.get("ratio",.5))))
+                elif native_type == "DISPLACE": modifier.strength=max(-100.0,min(100.0,float(item.get("strength",.1))))
+                elif native_type == "SMOOTH": modifier.factor=max(0.0,min(2.0,float(item.get("factor",.5))))
+            except Exception as exc: print("RadinVFX modifier skipped:",kind,exc)
     props = row.get("properties") or {}
     if obj.type == 'MESH' and isinstance(props.get("rigData"),dict):
         try: create_rig_for_mesh(obj,props["rigData"],row.get("id",""))
