@@ -12,7 +12,7 @@ const listed=await call('tools/list');
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_get'));
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_set'));
 const setSchema=listed.tools.find(t=>t.name==='studio_preferences_set').inputSchema.properties;
-for(const key of ['theme','density','grid','triangles','snap','autosave_interval','undo_history_limit','confirm_delete','left_panel_width','right_panel_width','camera_rotate_speed','camera_zoom_speed','camera_pan_speed','viewport_fps','reduced_motion','left_panel_collapsed','right_panel_collapsed'])assert.ok(setSchema[key],key+' MCP option is exposed');
+for(const key of ['theme','density','grid','triangles','snap','autosave_interval','undo_history_limit','confirm_delete','left_panel_width','right_panel_width','camera_rotate_speed','camera_zoom_speed','camera_pan_speed','viewport_fps','show_performance_hud','reduced_motion','left_panel_collapsed','right_panel_collapsed'])assert.ok(setSchema[key],key+' MCP option is exposed');
 let result=await tool('studio_preferences_get');
 assert.equal(result.preferences.quality,'auto');
 result=await tool('studio_preferences_set',{quality:'high',pixel_ratio:2,shadows:true,tone_mapping:'linear',exposure:1.4,background:'#223344'});
@@ -27,6 +27,6 @@ console.log('radinVFX MCP studio preferences tests passed.');
 
 result=await tool('studio_preferences_set',{autosave_interval:5,undo_history_limit:150,confirm_delete:false,left_panel_width:320,right_panel_width:380});assert.equal(result.preferences.autosaveInterval,5);assert.equal(result.preferences.undoHistoryLimit,150);assert.equal(result.preferences.confirmDelete,false);assert.equal(result.preferences.leftPanelWidth,320);assert.equal(result.preferences.rightPanelWidth,380);
 
-result=await tool('studio_preferences_set',{camera_rotate_speed:1.5,camera_zoom_speed:0.75,camera_pan_speed:2,viewport_fps:45,reduced_motion:true});assert.equal(result.preferences.cameraRotateSpeed,1.5);assert.equal(result.preferences.cameraZoomSpeed,0.75);assert.equal(result.preferences.cameraPanSpeed,2);assert.equal(result.preferences.viewportFps,45);assert.equal(result.preferences.reducedMotion,true);
+result=await tool('studio_preferences_set',{camera_rotate_speed:1.5,camera_zoom_speed:0.75,camera_pan_speed:2,viewport_fps:45,show_performance_hud:true,reduced_motion:true});assert.equal(result.preferences.cameraRotateSpeed,1.5);assert.equal(result.preferences.cameraZoomSpeed,0.75);assert.equal(result.preferences.cameraPanSpeed,2);assert.equal(result.preferences.viewportFps,45);assert.equal(result.preferences.showPerformanceHud,true);assert.equal(result.preferences.reducedMotion,true);
 
 result=await tool('studio_preferences_set',{left_panel_collapsed:true,right_panel_collapsed:false});assert.equal(result.preferences.leftPanelCollapsed,true);assert.equal(result.preferences.rightPanelCollapsed,false);
