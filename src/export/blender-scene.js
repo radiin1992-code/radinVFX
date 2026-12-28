@@ -1,6 +1,6 @@
 const safeJson=value=>JSON.stringify(value,(key,v)=>typeof v==='number'&&!Number.isFinite(v)?0:v);
 export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10,meshResolver=null,timelineEvents=[]}={}){
- const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:(()=>{const p={...(o.properties||{})};delete p.customMeshData;delete p.meshData;return p})(),mesh:(()=>{const raw=o.properties?.customMeshData||meshResolver?.(o);return raw?{positions:Array.from(raw.positions||[]),indices:Array.from(raw.indices||[]),uvs:Array.from(raw.uvs||[]),faceColors:Array.from(raw.faceColors||[])}:null})(),audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,timelineEvents,fps,duration};
+ const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:(()=>{const p={...(o.properties||{})};delete p.customMeshData;delete p.meshData;return p})(),mesh:(()=>{const raw=o.properties?.customMeshData||meshResolver?.(o);return raw?{positions:Array.from(raw.positions||[]),indices:Array.from(raw.indices||[]),uvs:Array.from(raw.uvs||[]),faceColors:Array.from(raw.faceColors||[])}:null})(),audioEmitters:o.audioEmitters||o.properties?.audioEmitters||[]})),tracks,characterClip,timelineEvents,fps,duration};
  const json=safeJson(payload);
  const py=`# radinVFX -> Blender scene bridge
 # Generated scene builder. Run from Blender's Scripting workspace.
@@ -163,7 +163,17 @@ def make_object(row):
         obj.scale = Vector(row.get("size",[1,1,1]))
     props = row.get("properties") or {}
     if obj.type == 'MESH':
-        obj.data.materials.append(make_material(row))
+        material = make_material(row)
+        obj.data.materials.append(material)
+        # Connect imported vertex colors to the Principled shader, not just store an unused attribute.
+        if material.use_nodes and obj.data.color_attributes.get("RadinVFX_Color"):
+            try:
+                bsdf = material.node_tree.nodes.get("Principled BSDF")
+                if bsdf and "Base Color" in bsdf.inputs:
+                    color_node = material.node_tree.nodes.new("ShaderNodeVertexColor")
+                    color_node.layer_name = "RadinVFX_Color"
+                    material.node_tree.links.new(color_node.outputs["Color"],bsdf.inputs["Base Color"])
+            except Exception as exc: print("RadinVFX vertex color shader link warning:",exc)
         # Translate the editable RadinVFX modifier stack into native Blender modifiers.
         modifier_types = {
             "bevel":"BEVEL", "subdivision":"SUBSURF", "subsurf":"SUBSURF",
