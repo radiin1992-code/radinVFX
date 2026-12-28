@@ -352,7 +352,7 @@ def make_object(row):
         # Convert supported force-like graph nodes into editable native Blender effectors.
         force_map = {"GRAVITY":"WIND","RADIAL":"FORCE","REPULSOR":"FORCE","ATTRACTOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","TURBULENCE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","ORBIT":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
         force_rows = list(props.get("forceFields") or props.get("forces") or [])
-        graph_force_types = {"Force":"FORCE","Gravity":"GRAVITY","Turbulence":"TURBULENCE","Attractor":"ATTRACTOR","Repulsor":"REPULSOR","RadialForce":"RADIAL","Vortex":"VORTEX","Tornado":"TORNADO","Noise":"NOISE","CurlNoise":"CURL_NOISE","Wind":"WIND","Orbit":"ORBIT"}
+        graph_force_types = {"Force":"WIND","Gravity":"GRAVITY","Turbulence":"TURBULENCE","Attractor":"ATTRACTOR","Repulsor":"REPULSOR","RadialForce":"RADIAL","Vortex":"VORTEX","Tornado":"TORNADO","Noise":"NOISE","CurlNoise":"CURL_NOISE","Wind":"WIND","Orbit":"ORBIT"}
         for graph_node in graph_nodes:
             if not isinstance(graph_node,dict) or graph_node.get("enabled",True) is False: continue
             graph_type = graph_force_types.get(str(graph_node.get("type","")))
