@@ -17,3 +17,6 @@ const invalidTheme=await onRequest({request:new Request(url,{method:'POST',heade
 const invalid=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{pixelRatio:9}})}),env});
 assert.equal(invalid.status,400);
 console.log('radinVFX authenticated studio preference sync API tests passed.');
+
+const workflow=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{autosaveInterval:5,undoHistoryLimit:150,confirmDelete:false,leftPanelWidth:320,rightPanelWidth:380}})}),env});assert.equal(workflow.status,200);const workflowSaved=await workflow.json();assert.equal(workflowSaved.preferences.autosaveInterval,5);assert.equal(workflowSaved.preferences.undoHistoryLimit,150);assert.equal(workflowSaved.preferences.confirmDelete,false);assert.equal(workflowSaved.preferences.leftPanelWidth,320);assert.equal(workflowSaved.preferences.rightPanelWidth,380);
+const invalidWorkflow=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{autosaveInterval:3}})}),env});assert.equal(invalidWorkflow.status,400);
