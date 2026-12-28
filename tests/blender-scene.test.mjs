@@ -79,7 +79,7 @@ assert.match(result.script,/MAX_RADINVFX_SIZE_BAKE_PARTICLES = 256/);
 assert.match(result.script,/particle_system\.particles/);
 assert.match(result.script,/particle\.birth_time/);
 assert.match(result.script,/age_ratio = max\(0\.0,min\(1\.0,/);
-assert.match(result.script,/particle_scale = start_size\+\(end_size-start_size\)\*age_ratio/);
+assert.match(result.script,/particle_scale = \(start_size\+\(end_size-start_size\)\*age_ratio\)\*random_size_factor/);
 assert.match(result.script,/sampled_particle_size = max\(\.001,float\(getattr\(particle,"size",base_particle_size\)\)\)/);
 assert.match(result.script,/random_size_factor = max\(0\.0,min\(10\.0,sampled_particle_size\/base_particle_size\)\)/);
 assert.match(result.script,/particle_scale = max\(\.001,min\(4\.0,sampled_particle_size\)\)/);
