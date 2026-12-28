@@ -279,3 +279,8 @@ Blender particle life baking is transactional per emitter. Failed partial instan
 ## Mesh cleanup tools (2026-12-28)
 
 The modeling workspace exposes **Clean & Weld Mesh**. It merges coincident vertices while keeping UV-distinct vertices separate, removes zero-area/degenerate and duplicate triangles, compacts unused vertices, and preserves per-face colors and compatible UV data. The mesh engine also exposes area-weighted vertex-normal recalculation for downstream shading tools. Cleanup reports merged vertices and removed faces in the returned mesh metadata. This is a geometry repair pass, not a substitute for manifold repair, automatic hole filling, or voxel remeshing.
+
+
+## Global studio command palette
+
+The editor includes a searchable command palette available from the **Search** control in the top bar or with **Ctrl/⌘ + K**. It indexes core workspace navigation, project save/storage/lobby actions, scene validation, import/export commands, MCP settings, viewport controls, undo/redo, and keyframe insertion. Results are filtered as you type; keyboard navigation, Enter-to-run, and Escape-to-close are supported. Commands are discovered from available controls, so unavailable actions are not shown.
