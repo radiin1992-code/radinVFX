@@ -16,7 +16,7 @@ const xml=`<?xml version="1.0"?>
  </Item>
 </roblox>`;
 const result=importRobloxXml(xml,{filename:'test.rbxmx'});
-assert.equal(result.objects.length,4);
+assert.equal(result.objects.length,5);
 const base=result.objects.find(x=>x.name==='Base');
 assert.equal(base.className,'Part');
 assert.deepEqual(base.position,[10,3,-2]);
