@@ -331,6 +331,20 @@ for row in DATA.get("objects",[]):
         speaker_data=bpy.data.speakers.new("RadinVFX_"+str(emitter.get("name","Sound")))
         speaker=bpy.data.objects.new(speaker_data.name,speaker_data);bpy.context.collection.objects.link(speaker)
         if parent: speaker.parent=parent
+        speaker["radinvfx_generated"] = True
+        speaker.location = Vector(emitter.get("position",[0,0,0]))
+        speaker_data.volume = max(0.0,min(2.0,float(emitter.get("volume",1.0))))
+        speaker_data.pitch = max(.1,min(4.0,float(emitter.get("playbackSpeed",1.0))))
+        if hasattr(speaker_data,"attenuation"):
+            speaker_data.attenuation = max(0.0,min(1000.0,float(emitter.get("rolloff",1.0))))
+        if hasattr(speaker_data,"distance_max"):
+            speaker_data.distance_max = max(.1,min(100000.0,float(emitter.get("maxDistance",100.0))))
+        if hasattr(speaker_data,"distance_reference"):
+            speaker_data.distance_reference = max(.01,min(1000.0,float(emitter.get("referenceDistance",1.0))))
+        if hasattr(speaker_data,"volume_min"):
+            speaker_data.volume_min = max(0.0,min(1.0,float(emitter.get("minDistanceVolume",0.0))))
+        if hasattr(speaker_data,"volume_max"):
+            speaker_data.volume_max = max(0.0,min(1.0,float(emitter.get("maxDistanceVolume",1.0))))
         raw_id=str(emitter.get("sfx_id",""))
         safe_id="".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in raw_id)
         speaker["radinvfx_sfx_id"]=raw_id
