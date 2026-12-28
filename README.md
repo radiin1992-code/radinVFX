@@ -284,3 +284,8 @@ The modeling workspace exposes **Clean & Weld Mesh**. It merges coincident verti
 ## Global studio command palette
 
 The editor includes a searchable command palette available from the **Search** control in the top bar or with **Ctrl/⌘ + K**. It indexes core workspace navigation, project save/storage/lobby actions, scene validation, import/export commands, MCP settings, viewport controls, undo/redo, and keyframe insertion. Results are filtered as you type; keyboard navigation, Enter-to-run, and Escape-to-close are supported. Commands are discovered from available controls, so unavailable actions are not shown.
+
+
+## Studio preferences
+
+A persistent **Settings** panel is available in the editor toolbar. It controls the live Three.js viewport renderer: quality profile, pixel-ratio cap, shadow-map enablement, tone mapping (ACES Filmic / Linear / None), exposure, and viewport background color. Applying preferences updates the active renderer and scene immediately and stores the choices in device-local storage. Reset restores device-aware defaults. Antialiasing is selected at renderer creation and cannot be toggled after startup; changing that option requires a renderer restart and is intentionally not presented as a live setting.
