@@ -12,7 +12,7 @@ import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
 import { buildPortableGltf } from './export/roblox/portable-gltf.js';
-import { import3DAssetFiles } from './asset-io.js';
+import { import3DAssetFiles, extractZipModelFiles } from './asset-io.js';
 import { importRobloxXml } from './roblox-import.js';
 import { buildPortableGlb } from './export/portable-formats.js';
 import { buildObjPackage } from './export/obj-package.js';
@@ -919,9 +919,11 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
  const button=document.querySelector('#import3d'),old=button?.textContent;
  if(button){button.disabled=true;button.textContent='IMPORTING MODEL…'}
  try{
-  const primary=files.find(file=>/\\.(rbxmx|rbxlx|rbxm|rbxl)$/i.test(file.name));
+  const archive=files.find(file=>/\.zip$/i.test(file.name));
+  const importFiles=archive?await extractZipModelFiles(archive):files;
+  const primary=importFiles.find(file=>/\.(rbxmx|rbxlx|rbxm|rbxl)$/i.test(file.name));
   let result;
-  if(primary&&/\\.(rbxm|rbxl)$/i.test(primary.name)){
+  if(primary&&/\.(rbxm|rbxl)$/i.test(primary.name)){
    if(!rustCoreReady||typeof rustCore?.radinvfx_rbxm_import!=='function')throw Error('Binary Roblox import requires the updated Rust WASM core. Import .rbxmx/.rbxlx XML for now.');
    const bytes=new Uint8Array(await primary.arrayBuffer()),input=rustCore.radinvfx_alloc_bytes(bytes.length);
    if(!input)throw Error('Roblox binary file exceeds the WASM memory limit.');
@@ -933,12 +935,12 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
      const length=rustCore.radinvfx_rbxm_import(input,bytes.length,output,capacity);
      if(length<=0)throw Error('Rust Roblox binary decoder failed (code '+length+').');
      const xmlBytes=new Uint8Array(rustCore.memory.buffer,output,length).slice();
-     result=importRobloxXml(new TextDecoder().decode(xmlBytes),{filename:primary.name.replace(/\\.rbxm$/i,'.rbxmx').replace(/\\.rbxl$/i,'.rbxlx')});
+     result=importRobloxXml(new TextDecoder().decode(xmlBytes),{filename:primary.name.replace(/\.rbxm$/i,'.rbxmx').replace(/\.rbxl$/i,'.rbxlx')});
     }finally{rustCore.radinvfx_free_bytes(output,capacity)}
    }finally{rustCore.radinvfx_free_bytes(input,bytes.length)}
   }else if(primary){
    result=importRobloxXml(await primary.text(),{filename:primary.name});
-  }else result=await import3DAssetFiles(files);
+  }else result=await import3DAssetFiles(importFiles);
   captureHistory();
   objects.push(...result.objects);
   if(result.animation){restoreCharacterClip(result.animation);charSyncUI();charSaveLocal();}
