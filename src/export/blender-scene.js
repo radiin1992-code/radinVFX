@@ -317,6 +317,36 @@ def make_object(row):
                 alpha_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "AlphaOverLife" and node.get("enabled",True) is not False),None)
                 if alpha_node:
                     settings["radinvfx_alpha_over_life_json"] = json.dumps(alpha_node,ensure_ascii=False)
+                if color_node or alpha_node:
+                    try:
+                        particle_mat = bpy.data.materials.new((name or "RadinVFX")+" Particle Life")
+                        particle_mat.use_nodes = True
+                        if hasattr(particle_mat,"surface_render_method"): particle_mat.surface_render_method = "DITHERED"
+                        elif hasattr(particle_mat,"blend_method"): particle_mat.blend_method = "BLEND"
+                        nodes = particle_mat.node_tree.nodes
+                        links = particle_mat.node_tree.links
+                        bsdf = nodes.get("Principled BSDF")
+                        info = nodes.new("ShaderNodeParticleInfo")
+                        age_ratio = nodes.new("ShaderNodeMath"); age_ratio.operation = "DIVIDE"
+                        links.new(info.outputs["Age"],age_ratio.inputs[0]); links.new(info.outputs["Lifetime"],age_ratio.inputs[1])
+                        if bsdf and color_node:
+                            ramp = nodes.new("ShaderNodeValToRGB")
+                            ramp.color_ramp.elements[0].color = (*hex_rgb(color_node.get("startColor")),1.0)
+                            ramp.color_ramp.elements[1].color = (*hex_rgb(color_node.get("endColor")),1.0)
+                            links.new(age_ratio.outputs[0],ramp.inputs["Fac"])
+                            links.new(ramp.outputs["Color"],bsdf.inputs["Base Color"])
+                        if bsdf and alpha_node:
+                            alpha = nodes.new("ShaderNodeMath"); alpha.operation = "MULTIPLY_ADD"
+                            start_alpha = max(0.0,min(1.0,float(alpha_node.get("startAlpha",1))))
+                            end_alpha = max(0.0,min(1.0,float(alpha_node.get("endAlpha",0))))
+                            alpha.inputs[1].default_value = end_alpha-start_alpha
+                            alpha.inputs[2].default_value = start_alpha
+                            links.new(age_ratio.outputs[0],alpha.inputs[0])
+                            links.new(alpha.outputs[0],bsdf.inputs["Alpha"])
+                        if hasattr(obj.data,"materials"):
+                            obj.data.materials.append(particle_mat)
+                            if hasattr(settings,"material"): settings.material = len(obj.data.materials)
+                    except Exception as exc: print("RadinVFX particle lifetime material warning:",exc)
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
         # Convert supported force-like graph nodes into editable native Blender effectors.
