@@ -38,6 +38,8 @@ assert.match(result.script,/data.spot_blend/);
 assert.match(result.script,/data.clip_start/);
 assert.match(result.script,/data.clip_end/);
 assert.match(result.script,/data.dof.aperture_fstop/);
+assert.match(result.script,/active_camera_row = next/);
+assert.match(result.script,/scene.camera = created.get/);
 assert.match(result.script,/BEVEL/);
 assert.match(result.script,/SUBSURF/);
 assert.match(result.script,/SOLIDIFY/);
