@@ -305,15 +305,24 @@ def make_object(row):
                     settings.drag_factor = max(0.0,min(1.0,float(props.get("drag",0))))
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
-        # Optional graph force nodes become real Blender force-field objects.
-        for force_row in (props.get("forceFields") or props.get("forces") or []):
+        # Convert supported force-like graph nodes into editable native Blender effectors.
+        force_map = {"GRAVITY":"GRAVITY","RADIAL":"FORCE","REPULSOR":"FORCE","ATTRACTOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","TURBULENCE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","ORBIT":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
+        force_rows = list(props.get("forceFields") or props.get("forces") or [])
+        graph_force_types = {"Force":"FORCE","Gravity":"GRAVITY","Turbulence":"TURBULENCE","Attractor":"ATTRACTOR","Repulsor":"REPULSOR","RadialForce":"RADIAL","Vortex":"VORTEX","Tornado":"TORNADO","Noise":"NOISE","CurlNoise":"CURL_NOISE","Wind":"WIND","Orbit":"ORBIT"}
+        for graph_node in (props.get("graph") or []):
+            if not isinstance(graph_node,dict) or graph_node.get("enabled",True) is False: continue
+            graph_type = graph_force_types.get(str(graph_node.get("type","")))
+            if graph_type:
+                force_rows.append({"type":graph_type,"name":graph_node.get("name"),"strength":graph_node.get("strength",math.sqrt(sum(float(graph_node.get(axis,0))**2 for axis in ("x","y","z")))),"flow":graph_node.get("lift",0),"noise":graph_node.get("frequency",graph_node.get("strength",1)),"seed":graph_node.get("seed",0),"distance":graph_node.get("radius",10),"position":[graph_node.get("x",0),graph_node.get("y",0),graph_node.get("z",0)]})
+        for force_row in force_rows:
             if not isinstance(force_row,dict) or force_row.get("enabled",True) is False: continue
             force_kind = str(force_row.get("type","FORCE")).upper().replace(" ","_")
-            force_map = {"GRAVITY":"FORCE","RADIAL":"FORCE","REPULSOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
             native_force = force_map.get(force_kind)
             if not native_force: continue
             try:
-                bpy.ops.object.effector_add(type=native_force, location=obj.location)
+                force_position = force_row.get("position") or [0,0,0]
+                field_location = obj.location + Vector(force_position)
+                bpy.ops.object.effector_add(type=native_force, location=field_location)
                 field_obj = bpy.context.object
                 field_obj.name = str(force_row.get("name") or (native_force.title()+" · "+name))
                 field_obj["radinvfx_generated"] = True
@@ -324,7 +333,7 @@ def make_object(row):
                 if hasattr(field,"flow"): field.flow = max(-1.0,min(1.0,float(force_row.get("flow",0))))
                 if hasattr(field,"noise"): field.noise = max(0.0,min(10.0,float(force_row.get("noise",1))))
                 if hasattr(field,"seed"): field.seed = int(force_row.get("seed",0))
-                if hasattr(field,"use_max_distance"): field.use_max_distance = bool(force_row.get("useMaxDistance",False))
+                if hasattr(field,"use_max_distance"): field.use_max_distance = bool(force_row.get("useMaxDistance",True))
                 if hasattr(field,"distance_max"): field.distance_max = max(.01,min(100000.0,float(force_row.get("distance",10))))
             except Exception as exc: print("RadinVFX force field skipped:",force_kind,exc)
     if row.get("audioEmitters"):
