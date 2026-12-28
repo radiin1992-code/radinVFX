@@ -13,10 +13,29 @@ export function findUVIslands(mesh){
  const islands=[...groups.values()].map((triangles,index)=>{const vertices=new Set();for(const t of triangles)for(let k=0;k<3;k++)vertices.add(indices[t*3+k]);let minU=Infinity,minV=Infinity,maxU=-Infinity,maxV=-Infinity;for(const v of vertices){const u=uvs[v*2],w=uvs[v*2+1];minU=Math.min(minU,u);maxU=Math.max(maxU,u);minV=Math.min(minV,w);maxV=Math.max(maxV,w)}return{id:index,triangles,vertices:[...vertices],bounds:{minU,minV,maxU,maxV,width:maxU-minU,height:maxV-minV}}});
  return {islandCount:islands.length,triangleCount,vertexCount,islands};
 }
-function shelfPack(items,scale,gap){let x=0,y=0,rowHeight=0;const placements=[];for(const item of items){const w=Math.max(1e-7,item.width*scale)+gap*2,h=Math.max(1e-7,item.height*scale)+gap*2;if(w>1+1e-9||h>1+1e-9)return null;if(x+w>1+1e-9){x=0;y+=rowHeight;rowHeight=0}if(y+h>1+1e-9)return null;placements.push({id:item.id,x,y,width:w,height:h});x+=w;rowHeight=Math.max(rowHeight,h)}return placements}
-export function packUVIslands(mesh,{padding=.01}={}){
- const detected=findUVIslands(mesh),gap=clamp(Number(padding)||0,0,.1),items=detected.islands.map(island=>({id:island.id,width:Math.max(island.bounds.width,1e-5),height:Math.max(island.bounds.height,1e-5),island})).sort((a,b)=>Math.max(b.width,b.height)-Math.max(a.width,a.height));
- let low=0,high=1,best=shelfPack(items,0,gap);if(!best)throw Error('UV islands cannot fit with the requested padding');for(let i=0;i<36;i++){const mid=(low+high)/2,placed=shelfPack(items,mid,gap);if(placed){low=mid;best=placed}else high=mid}
- const byId=new Map(best.map(p=>[p.id,p])),uvs=mesh.uvs.slice();for(const item of items){const place=byId.get(item.id),bounds=item.island.bounds;for(const vertex of item.island.vertices){uvs[vertex*2]=place.x+gap+(mesh.uvs[vertex*2]-bounds.minU)*low;uvs[vertex*2+1]=place.y+gap+(mesh.uvs[vertex*2+1]-bounds.minV)*low}}
- return {uvs,islandCount:detected.islandCount,scale:low,padding:gap,placements:best.map(p=>({id:p.id,x:p.x,y:p.y,width:p.width,height:p.height,triangles:items.find(i=>i.id===p.id).island.triangles.length}))};
+function shelfPack(items,scale,gap,rotate=true){
+ let x=0,y=0,rowHeight=0;const placements=[];
+ for(const item of items){
+  const orientations=[false,...(rotate&&Math.abs(item.width-item.height)>1e-9?[true]:[])],candidates=[];
+  for(const rotated of orientations){
+   const w=Math.max(1e-7,(rotated?item.height:item.width)*scale)+gap*2,h=Math.max(1e-7,(rotated?item.width:item.height)*scale)+gap*2;
+   if(w>1+1e-9||h>1+1e-9)continue;
+   const nextRow=x+w>1+1e-9,nx=nextRow?0:x,ny=nextRow?y+rowHeight:y,nr=nextRow?0:rowHeight;
+   if(ny+h>1+1e-9)continue;
+   const height=ny+Math.max(nr,h),widthRemainder=1-(nx+w);
+   candidates.push({rotated,w,h,x:nx,y:ny,rowHeight:Math.max(nr,h),score:height+widthRemainder*.0001});
+  }
+  if(!candidates.length)return null;
+  candidates.sort((a,b)=>a.score-b.score||Number(a.rotated)-Number(b.rotated));
+  const chosen=candidates[0];placements.push({id:item.id,x:chosen.x,y:chosen.y,width:chosen.w,height:chosen.h,rotated:chosen.rotated});
+  x=chosen.x+chosen.w;y=chosen.y;rowHeight=chosen.rowHeight;
+ }
+ return placements;
+}
+export function packUVIslands(mesh,{padding=.01,rotate=true}={}){
+ const detected=findUVIslands(mesh),gap=clamp(Number(padding)||0,0,.1),allowRotation=rotate!==false,items=detected.islands.map(island=>({id:island.id,width:Math.max(island.bounds.width,1e-5),height:Math.max(island.bounds.height,1e-5),island})).sort((a,b)=>Math.max(b.width,b.height)-Math.max(a.width,a.height));
+ let low=0,high=1,best=shelfPack(items,0,gap,allowRotation);if(!best)throw Error('UV islands cannot fit with the requested padding');for(let i=0;i<36;i++){const mid=(low+high)/2,placed=shelfPack(items,mid,gap,allowRotation);if(placed){low=mid;best=placed}else high=mid}
+ const byId=new Map(best.map(p=>[p.id,p])),uvs=mesh.uvs.slice();
+ for(const item of items){const place=byId.get(item.id),bounds=item.island.bounds;for(const vertex of item.island.vertices){const u=mesh.uvs[vertex*2]-bounds.minU,v=mesh.uvs[vertex*2+1]-bounds.minV;if(place.rotated){uvs[vertex*2]=place.x+gap+v*low;uvs[vertex*2+1]=place.y+gap+(bounds.width-u)*low}else{uvs[vertex*2]=place.x+gap+u*low;uvs[vertex*2+1]=place.y+gap+v*low}}}
+ return {uvs,islandCount:detected.islandCount,scale:low,padding:gap,rotatedCount:best.filter(p=>p.rotated).length,placements:best.map(p=>({id:p.id,x:p.x,y:p.y,width:p.width,height:p.height,rotated:p.rotated,triangles:items.find(i=>i.id===p.id).island.triangles.length}))};
 }
