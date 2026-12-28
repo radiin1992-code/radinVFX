@@ -21,7 +21,7 @@ function normalize(input={}) {
 }
 export function initStudioSettings({renderer,scene,camera,T,apiBase}){
  if(!renderer||!scene||!T||document.getElementById('rvStudioSettings'))return;
- let state=DEFAULTS;try{state=normalize(JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('radinvfx.studioSettings.v1')||'{}'))}catch{}
+ let state=DEFAULTS;try{const saved=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem('radinvfx.studioSettings.v1')||'{}');const layout=JSON.parse(localStorage.getItem('radinvfx-workspace-layout')||'{}');state=normalize({...saved,leftPanelWidth:saved.leftPanelWidth??(parseFloat(layout.left)||260),rightPanelWidth:saved.rightPanelWidth??(parseFloat(layout.right)||300)})}catch{}
  const style=document.createElement('style');style.textContent=`
  #rvStudioSettings{position:fixed;inset:0;z-index:99990;background:#05050bc9;display:none;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(9px)}
  #rvStudioSettings.open{display:flex}#rvSettingsCard{width:min(520px,100%);max-height:90dvh;overflow:auto;background:#171622;color:#f4f0ff;border:1px solid #625477;border-radius:17px;padding:18px;box-shadow:0 24px 80px #000b}
