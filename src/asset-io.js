@@ -60,6 +60,50 @@ function materialInfo(material) {
   return { color, properties };
 }
 
+function importedSkinRig(node, positions, center) {
+  const skeleton = node?.isSkinnedMesh ? node.skeleton : null;
+  const source = node?.geometry;
+  const skinIndex = source?.getAttribute?.('skinIndex');
+  const skinWeight = source?.getAttribute?.('skinWeight');
+  if (!skeleton?.bones?.length || !skinIndex || !skinWeight || skinIndex.count !== positions.length / 3 || skinWeight.count !== skinIndex.count) return null;
+  if (skeleton.bones.length > 256) return { warning: 'The source skeleton has more than 256 bones; skin data was not imported.' };
+  node.updateMatrixWorld(true);
+  const bones = skeleton.bones;
+  const boneIndex = new Map(bones.map((bone, index) => [bone, index]));
+  const bindWorld = bones.map((bone, index) => {
+    const inverse = skeleton.boneInverses?.[index];
+    return inverse?.isMatrix4 ? inverse.clone().invert() : bone.matrixWorld.clone();
+  });
+  const ids = bones.map((bone, index) => 'skin_' + index + '_' + String(bone.name || 'bone').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40));
+  const rigBones = bones.map((bone, index) => {
+    let parent = bone.parent;
+    while (parent && !boneIndex.has(parent)) parent = parent.parent;
+    const parentIndex = parent ? boneIndex.get(parent) : -1;
+    const local = parentIndex >= 0 ? bindWorld[parentIndex].clone().invert().multiply(bindWorld[index]) : bindWorld[index].clone();
+    const p = new T.Vector3(), q = new T.Quaternion(), scale = new T.Vector3();
+    local.decompose(p, q, scale);
+    if (parentIndex < 0) p.sub(new T.Vector3(...center));
+    return {
+      id: ids[index],
+      name: String(bone.name || 'Bone ' + index).slice(0, 80),
+      parent: parentIndex >= 0 ? ids[parentIndex] : null,
+      position: p.toArray(),
+      rotation: [q.x, q.y, q.z, q.w]
+    };
+  });
+  const weights = Array.from({ length: skinIndex.count }, (_, vertex) => {
+    const row = [];
+    for (let lane = 0; lane < Math.min(4, skinIndex.itemSize, skinWeight.itemSize); lane++) {
+      const index = Math.trunc(skinIndex.getComponent(vertex, lane));
+      const weight = Number(skinWeight.getComponent(vertex, lane));
+      if (index >= 0 && index < ids.length && Number.isFinite(weight) && weight > 0) row.push({ boneId: ids[index], weight });
+    }
+    const total = row.reduce((sum, item) => sum + item.weight, 0);
+    return total > 1e-8 ? row.map(item => ({ ...item, weight: item.weight / total })) : [{ boneId: ids[0], weight: 1 }];
+  });
+  return { rigData: { bones: rigBones, weights, restPositions: positions.slice() }, rigPose: {} };
+}
+
 export function sceneToRadinObjects(root, options = {}) {
   if (!root?.traverse || !root?.updateMatrixWorld) throw new Error('The imported file did not produce a 3D scene.');
   root.updateMatrixWorld(true);
@@ -97,12 +141,14 @@ export function sceneToRadinObjects(root, options = {}) {
     const firstMaterial = mats[0];
     const info = materialInfo(firstMaterial);
     const customMeshData = { positions, indices, blockified: true, ...(uvs ? { uvs } : {}), ...(faceColors.length ? { faceColors } : {}) };
+    const importedRig = importedSkinRig(node, positions, center);
+    if (importedRig?.warning) warnings.push((node.name || 'Mesh') + ': ' + importedRig.warning);
     const name = String(node.name || node.parent?.name || 'ImportedMesh').trim().slice(0, 96) || 'ImportedMesh';
     output.push({
       id: globalThis.crypto?.randomUUID?.() || 'import_' + Math.random().toString(36).slice(2),
       name, className: 'MeshPart', position: center.toArray(), rotation: [0, 0, 0], size: [1, 1, 1],
       color: info.color, transparency: Number.isFinite(firstMaterial?.opacity) ? 1 - firstMaterial.opacity : 0,
-      properties: { proceduralType: 'ImportedMesh', customMeshData, ...info.properties, sourceFormat: options.format || '3d', sourceMeshName: node.name || name }
+      properties: { proceduralType: 'ImportedMesh', customMeshData, ...info.properties, ...(importedRig?.rigData ? importedRig : {}), sourceFormat: options.format || '3d', sourceMeshName: node.name || name }
     });
     if (mats.length > 1 && mats.some(m => m?.map)) warnings.push(name + ': multiple material textures were reduced to per-face colors; only the first material texture was retained.');
   });
@@ -230,7 +276,9 @@ export async function import3DAssetFiles(fileList) {
     let skinnedMeshes = 0;
     root?.traverse?.(node => { if (node.isSkinnedMesh) skinnedMeshes++; });
     if (sourceAnimations.length || skinnedMeshes) {
-      result.warnings.push('This asset contains '+sourceAnimations.length+' animation clip(s) and '+skinnedMeshes+' skinned mesh(es). Static mesh geometry is imported, but FBX/glTF skeletal animation retargeting and skin-weight transfer are not yet mapped into the editor rig. Keep the original file for round-trip preservation.');
+      const importedRigs = result.objects.filter(object => object.properties?.rigData).length;
+      if (skinnedMeshes > importedRigs) result.warnings.push('This asset contains '+skinnedMeshes+' skinned mesh(es); '+importedRigs+' mesh rig(s) were imported. One or more source skin layouts could not be represented by the editor rig format.');
+      if (sourceAnimations.length) result.warnings.push('This asset contains '+sourceAnimations.length+' animation clip(s). Mesh skin weights and bind-pose skeletons are imported, but source animation curves are preserved as metadata only and are not retargeted to the character timeline.');
       result.sourceAnimationInfo = sourceAnimations.map(clip => ({ name: clip.name || 'Animation', duration: Number(clip.duration) || 0, tracks: Array.isArray(clip.tracks) ? clip.tracks.length : 0 }));
     }
     if (files.length === 1 && ext === 'gltf') {
