@@ -8,6 +8,16 @@ The distributable editor is the root \`index.html\`. Run \`npm run build:standal
 
 The app is online-first: Three.js modules are loaded from Google's gstatic CDN, while the Rust/WASM particle and Roblox binary serializer is loaded from the Cloudflare gateway's \`/wasm/\` route. The Android WebView therefore needs internet access and WebGL support. The final deliverable remains one HTML file; it is not an offline package containing every remote dependency.
 
+## Copyright and source-code restrictions
+
+Copyright (c) 2026 [Copyright holder]. All rights reserved.
+
+Unless a separate written permission or third-party license says otherwise, the radinVFX source code and project materials are proprietary. You may not copy, publish, redistribute, sublicense, sell, modify, or create derivative works from these materials without prior written permission from the copyright holder.
+
+This notice does not override the licenses of third-party dependencies, fonts, assets, or other components. Their respective license terms continue to apply; see the dependency license notices before redistribution.
+
+**Important:** a license is a legal restriction, not technical copy protection. If this repository is public, people can still view and download its source; the notice does not make public code unreadable or prevent copying at a technical level. To keep the source private, change the GitHub repository visibility to Private and keep credentials, signing keys, and secrets out of the repository. Code shipped to a browser or Android WebView can still be inspected by users, so never put secrets in the client bundle.
+
 ## Run locally
 ```bash
 npm install
