@@ -116,6 +116,7 @@ assert.match(result.script,/len\(shared_mesh\.materials\) == 0/);
 assert.match(result.script,/object_info\.outputs\["Color"\]/);
 assert.match(result.script,/object_info\.outputs\["Alpha"\]/);
 assert.match(result.script,/def set_all_action_interpolation\(obj, interpolation="LINEAR"\):/);
+assert.match(result.script,/try: legacy = getattr\(action,"fcurves",None\)\\s+except Exception: legacy = None/);
 assert.match(result.script,/try: legacy = getattr\(action,"fcurves",None\)\s+except Exception: legacy = None/);
 assert.match(result.script,/set_all_action_interpolation\(baked_obj,"LINEAR"\)/);
 assert.match(result.script,/baked_material\.surface_render_method = "DITHERED"/);
@@ -160,6 +161,7 @@ if(!syntax.error)assert.equal(syntax.status,0,syntax.stderr);
 
 assert.match(result.script,/material_alpha = max\(0\.0,min\(1\.0,1\.0-float\(row\.get\("transparency",0\)\)\)\)/);
 assert.match(result.script,/bsdf\.inputs\["Alpha"\]\.default_value = material_alpha/);
+assert.equal((result.script.match(/bsdf\.inputs\["Alpha"\]\.default_value =/g)||[]).length,1);
 assert.match(result.script,/mat\.surface_render_method = "DITHERED"/);
 assert.match(result.script,/mat\.blend_method = "BLEND"/);
 
