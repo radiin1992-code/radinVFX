@@ -313,7 +313,7 @@ def make_object(row):
             if not isinstance(graph_node,dict) or graph_node.get("enabled",True) is False: continue
             graph_type = graph_force_types.get(str(graph_node.get("type","")))
             if graph_type:
-                force_rows.append({"type":graph_type,"name":graph_node.get("name"),"strength":graph_node.get("strength",math.sqrt(sum(float(graph_node.get(axis,0))**2 for axis in ("x","y","z")))),"flow":graph_node.get("lift",0),"noise":graph_node.get("frequency",graph_node.get("strength",1)),"seed":graph_node.get("seed",0),"distance":graph_node.get("radius",10),"position":[graph_node.get("x",0),graph_node.get("y",0),graph_node.get("z",0)]})
+                force_rows.append({"type":graph_type,"name":graph_node.get("name"),"strength":graph_node.get("strength",math.sqrt(sum(float(graph_node.get(axis,0))**2 for axis in ("x","y","z")))),"flow":graph_node.get("lift",0),"noise":graph_node.get("frequency",graph_node.get("strength",1)),"seed":graph_node.get("seed",0),"distance":graph_node.get("radius",10),"position":[graph_node.get("x",0),graph_node.get("y",0),graph_node.get("z",0)] if graph_type not in ("FORCE","GRAVITY","WIND") else [0,0,0],"direction":[graph_node.get("x",0),graph_node.get("y",-1 if graph_type == "GRAVITY" else 0),graph_node.get("z",0)]})
         for force_row in force_rows:
             if not isinstance(force_row,dict) or force_row.get("enabled",True) is False: continue
             force_kind = str(force_row.get("type","FORCE")).upper().replace(" ","_")
