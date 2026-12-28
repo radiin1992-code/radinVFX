@@ -29,5 +29,5 @@ export async function onRequest({request,env}){
   await db.prepare("INSERT INTO radinvfx_project_preferences(token_id,preferences_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at").bind(tokenId,JSON.stringify(preferences)).run();
   const saved=await db.prepare('SELECT updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tokenId).first();
   return json({ok:true,preferences,updatedAt:saved?.updated_at||new Date().toISOString()});
- }catch(error){return json({error:'Studio preferences request failed',detail:String(error.message||error)},500)}
+ }catch(error){const detail=String(error.message||error),status=/Invalid |must be|Exposure/.test(detail)?400:500;return json({error:'Studio preferences request failed',detail},status)}
 }
