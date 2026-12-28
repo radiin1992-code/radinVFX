@@ -938,6 +938,7 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
   }else result=await import3DAssetFiles(files);
   captureHistory();
   objects.push(...result.objects);
+  if(result.animation){restoreCharacterClip(result.animation);charSyncUI();charSaveLocal();}
   rebuild();
   const last=result.objects.at(-1);
   choose(last?.id||null);
