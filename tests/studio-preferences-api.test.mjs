@@ -23,3 +23,5 @@ const invalidWorkflow=await onRequest({request:new Request(url,{method:'POST',he
 
 const navPrefs=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{cameraRotateSpeed:1.5,cameraZoomSpeed:0.75,cameraPanSpeed:2,reducedMotion:true}})}),env});assert.equal(navPrefs.status,200);const navSaved=await navPrefs.json();assert.equal(navSaved.preferences.cameraRotateSpeed,1.5);assert.equal(navSaved.preferences.cameraZoomSpeed,0.75);assert.equal(navSaved.preferences.cameraPanSpeed,2);assert.equal(navSaved.preferences.reducedMotion,true);
 const invalidNav=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{cameraRotateSpeed:9}})}),env});assert.equal(invalidNav.status,400);
+
+const panelPrefs=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{leftPanelCollapsed:true,rightPanelCollapsed:false}})}),env});assert.equal(panelPrefs.status,200);const panelSaved=await panelPrefs.json();assert.equal(panelSaved.preferences.leftPanelCollapsed,true);assert.equal(panelSaved.preferences.rightPanelCollapsed,false);
