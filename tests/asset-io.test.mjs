@@ -29,6 +29,11 @@ const zipped = new File([zipBytes],'triangle-bundle.zip',{type:'application/zip'
 const zipImported = await import3DAssetFiles([zipped]);
 assert.equal(zipImported.stats.meshes,1);
 assert.equal(zipImported.stats.triangles,1);
+const multiObj = 'o First\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\no Second\\nv 2 0 0\\nv 3 0 0\\nv 2 1 0\\nf 4 5 6\\n';
+const multiZip = new File([createStoredZip([{name:'scene.obj',data:multiObj}])],'multi-scene.zip',{type:'application/zip'});
+const multiImported = await import3DAssetFiles([multiZip]);
+assert.equal(multiImported.stats.meshes,2);
+assert.equal(multiImported.stats.triangles,2);
 
 
 const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:[]}],nodes:[],buffers:[{byteLength:4,uri:'data:application/octet-stream;base64,AQIDBA=='}],bufferViews:[],accessors:[]};
