@@ -3,8 +3,9 @@ import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { parseRobloxMesh } from './roblox-mesh-parser.js';
 
-const SUPPORTED = new Set(['obj','gltf','glb','fbx','zip']);
+const SUPPORTED = new Set(['obj','gltf','glb','fbx','zip','mesh']);
 const MAX_TRIANGLES = 200000;
 const finite = n => Number.isFinite(Number(n)) ? Number(n) : 0;
 const extension = name => String(name || '').split('.').pop().toLowerCase();
@@ -292,9 +293,17 @@ export async function import3DAssetFiles(fileList) {
   const totalBytes = files.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
   if (totalBytes > 200 * 1024 * 1024) throw new Error('The selected import set exceeds the 200 MB mobile safety limit.');
   const primary = files.find(file => SUPPORTED.has(extension(file.name)));
-  if (!primary) throw new Error('Supported model formats: .glb, .gltf, .obj and .fbx.');
+  if (!primary) throw new Error('Supported model formats: .glb, .gltf, .fbx, .obj, Roblox .mesh and ZIP bundles.');
   const ext = extension(primary.name);
   if (ext === 'zip') return import3DAssetFiles(await extractZipModelFiles(primary));
+  if (ext === 'mesh') {
+    const decoded = parseRobloxMesh(await primary.arrayBuffer());
+    const check = validateImportedGeometry(decoded.positions, decoded.indices);
+    if (!check.valid) throw new Error('Roblox mesh geometry is invalid: '+check.errors.join(' '));
+    const rigData = decoded.rigData ? { bones: decoded.rigData.bones, weights: decoded.rigData.weights.map(row => { const valid=row.filter(item=>Number.isFinite(item.weight)&&item.weight>0),sum=valid.reduce((n,item)=>n+item.weight,0);return sum>1e-8?valid.map(item=>({...item,weight:item.weight/sum})):[] }), restPositions: decoded.positions.slice() } : null;
+    const object = { id: globalThis.crypto?.randomUUID?.() || 'roblox_mesh_'+Math.random().toString(36).slice(2), name: primary.name.replace(/\\.mesh$/i,''), className:'MeshPart', position:[0,0,0], rotation:[0,0,0], size:[1,1,1], color:'#ffffff', transparency:0, properties:{proceduralType:'ImportedMesh',customMeshData:{positions:decoded.positions,indices:decoded.indices,blockified:true,...(decoded.uvs?.length?{uvs:decoded.uvs}:{}),...(decoded.faceColors?.length?{faceColors:decoded.faceColors}:{})},sourceFormat:'roblox-mesh',sourceMeshName:primary.name,...(rigData?{rigData}:{})} };
+    return {objects:[object],warnings:decoded.warnings||[],stats:{meshes:1,vertices:decoded.positions.length/3,triangles:decoded.indices.length/3},source:primary.name,format:'mesh',meshVersion:decoded.version};
+  }
   const urls = new Map(), manager = new T.LoadingManager();
   let assetLoadStarted = false, finishAssetLoads;
   const assetLoadsDone = new Promise(resolve => { finishAssetLoads = resolve; });
