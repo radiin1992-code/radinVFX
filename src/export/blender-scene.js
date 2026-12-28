@@ -640,9 +640,10 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                 [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)],[],
                 [(0,2,4),(2,1,4),(1,3,4),(3,0,4),(2,0,5),(1,2,5),(3,1,5),(0,3,5)])
             shared_mesh.update()
+            emitter_materials = getattr(getattr(emitter_obj,"data",None),"materials",[])
             material_index = int(getattr(particle_settings,"material",1))-1
-            if 0 <= material_index < len(emitter_obj.data.materials):
-                shared_mesh.materials.append(emitter_obj.data.materials[material_index])
+            if 0 <= material_index < len(emitter_materials):
+                shared_mesh.materials.append(emitter_materials[material_index])
         baked_by_index = {}
         frame_start = max(1,int(particle_settings.frame_start))
         frame_end = min(scene.frame_end,max(frame_start,int(particle_settings.frame_end)))
