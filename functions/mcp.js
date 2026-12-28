@@ -358,6 +358,7 @@ export async function onRequest({request,env}){
      await db.prepare("INSERT INTO radinvfx_project_preferences(token_id,preferences_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at").bind(tid,JSON.stringify(preferences)).run();
      const saved=await db.prepare('SELECT updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();out={ok:true,preferences,updated_at:saved?.updated_at||new Date().toISOString(),editor_sync:'The connected editor applies this update on its next preferences poll.'};
     }else out={preferences,updated_at:row?.updated_at||null,project_scope:'current-token-project-only'};
+    return json({jsonrpc:'2.0',id:q.id??null,result:{content:[{type:'text',text:JSON.stringify(out,null,2)}]}},200,headers);
    }
    else if(p.name==='project_get_state'||p.name==='project_validate'){
     const row=await db.prepare('SELECT scene_json,updated_at FROM scenes WHERE token_id=?').bind(tid).first();let objects=[];try{objects=JSON.parse(row?.scene_json||'[]')}catch{throw Error('Project scene JSON is corrupt')};const anim=await loadAnimations(db,tid);const sfx=objects.filter(o=>o.className==='SoundEffect');const mesh=objects.filter(o=>o.className==='MeshPart'||o.className==='SpecialMesh');
