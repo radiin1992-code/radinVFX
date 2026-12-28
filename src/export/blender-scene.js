@@ -1,6 +1,6 @@
 const safeJson=value=>JSON.stringify(value,(key,v)=>typeof v==='number'&&!Number.isFinite(v)?0:v);
 export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10,meshResolver=null}={}){
- const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:o.properties||{},mesh:o.properties?.customMeshData||meshResolver?.(o)||null,audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
+ const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:o.properties||{},mesh:(()=>{const raw=o.properties?.customMeshData||meshResolver?.(o);return raw?{positions:Array.from(raw.positions||[]),indices:Array.from(raw.indices||[]),uvs:Array.from(raw.uvs||[]),faceColors:Array.from(raw.faceColors||[])}:null})(),audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
  const json=safeJson(payload);
  const py=`# radinVFX -> Blender scene bridge
 # Generated scene builder. Run from Blender's Scripting workspace.
@@ -51,6 +51,39 @@ def make_material(row):
                 mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
             except Exception as exc: print("RadinVFX texture import warning:", exc)
     return mat
+rigged_armatures = {}
+def create_rig_for_mesh(obj, rig, object_id):
+    bones = rig.get("bones") or []
+    if not bones: return None
+    arm_data = bpy.data.armatures.new((obj.name or "Mesh")+"_RadinRig")
+    arm = bpy.data.objects.new(arm_data.name, arm_data); bpy.context.collection.objects.link(arm)
+    arm["radinvfx_generated"] = True
+    bpy.context.view_layer.objects.active = arm; arm.select_set(True)
+    bpy.ops.object.mode_set(mode='EDIT')
+    edit_by_id = {}; names_by_id = {}
+    for item in bones:
+        bone_id = str(item.get("id","")); bone_name = str(item.get("name") or bone_id)
+        if not bone_id: continue
+        eb = arm_data.edit_bones.new(bone_name)
+        head = Vector(item.get("position",[0,0,0]))
+        eb.head = head; eb.tail = head + Vector((0,.25,0))
+        edit_by_id[bone_id] = eb; names_by_id[bone_id] = bone_name
+    for item in bones:
+        bone_id = str(item.get("id","")); parent_id = str(item.get("parent") or "")
+        if bone_id in edit_by_id and parent_id in edit_by_id: edit_by_id[bone_id].parent = edit_by_id[parent_id]
+    bpy.ops.object.mode_set(mode='OBJECT'); arm.select_set(False)
+    weights = rig.get("weights") or []
+    for bone_id, bone_name in names_by_id.items():
+        group = obj.vertex_groups.new(name=bone_name)
+        for vertex_index, row in enumerate(weights):
+            for influence in row or []:
+                if str(influence.get("boneId")) == bone_id:
+                    weight = max(0.0,min(1.0,float(influence.get("weight",0))))
+                    if weight > 0: group.add([vertex_index],weight,'REPLACE')
+    modifier = obj.modifiers.new("RadinVFX Armature","ARMATURE"); modifier.object = arm
+    obj.parent = arm
+    rigged_armatures[str(object_id)] = arm
+    return arm
 def make_object(row):
     name = str(row.get("name") or row.get("className") or "Object")
     mesh_data = row.get("mesh")
@@ -102,6 +135,9 @@ def make_object(row):
     if obj.type == 'MESH':
         obj.data.materials.append(make_material(row))
     props = row.get("properties") or {}
+    if obj.type == 'MESH' and isinstance(props.get("rigData"),dict):
+        try: create_rig_for_mesh(obj,props["rigData"],row.get("id",""))
+        except Exception as exc: print("RadinVFX rig import warning:",exc)
     # Preserve effect/audio authoring data as inspectable custom properties in Blender.
     for key in ("rate","lifetime","speed","spreadAngle","gravity","drag","maxParticles","texture","flipbookRows","flipbookColumns","orientation","emitterShape","soundId","volume","playbackSpeed","looped","roughness","metalness"):
         if key in props and isinstance(props[key],(str,int,float,bool)): obj["radinvfx_"+key] = props[key]
@@ -144,13 +180,15 @@ for object_id, keys in (DATA.get("tracks") or {}).items():
 clip=DATA.get("characterClip") or {}
 joint_tracks=clip.get("tracks") or {}
 if joint_tracks:
-    arm_data=bpy.data.armatures.new("RadinVFX_CharacterRig")
-    arm=bpy.data.objects.new("RadinVFX Character Rig",arm_data);bpy.context.collection.objects.link(arm);arm["radinvfx_generated"]=True
-    bpy.context.view_layer.objects.active=arm;arm.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
-    bone_map={}
-    for joint,keys in joint_tracks.items():
-        bone=arm_data.edit_bones.new(str(joint));bone.head=(0,0,0);bone.tail=(0,.25,0);bone_map[str(joint)]=bone
-    bpy.ops.object.mode_set(mode='OBJECT');arm.select_set(False)
+    arm=next(iter(rigged_armatures.values()),None)
+    if arm is None:
+        arm_data=bpy.data.armatures.new("RadinVFX_CharacterRig")
+        arm=bpy.data.objects.new("RadinVFX Character Rig",arm_data);bpy.context.collection.objects.link(arm);arm["radinvfx_generated"]=True
+        bpy.context.view_layer.objects.active=arm;arm.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+        for joint,keys in joint_tracks.items():
+            bone=arm_data.edit_bones.new(str(joint));bone.head=(0,0,0);bone.tail=(0,.25,0)
+        bpy.ops.object.mode_set(mode='OBJECT');arm.select_set(False)
+    arm_data=arm.data
     for joint,keys in joint_tracks.items():
         bone=arm_data.bones.get(str(joint))
         if not bone: continue
