@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles } from '../src/asset-io.js';
+import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles, extractZipModelFiles } from '../src/asset-io.js';
 import { packGlb, buildPortableGlb } from '../src/export/portable-formats.js';
 import { createStoredZip } from '../src/export/roblox/roblox-package.js';
 
@@ -34,6 +34,12 @@ const multiZip = new File([createStoredZip([{name:'scene.obj',data:multiObj}])],
 const multiImported = await import3DAssetFiles([multiZip]);
 assert.equal(multiImported.stats.meshes,2);
 assert.equal(multiImported.stats.triangles,2);
+const robloxXml='<roblox version="4"><Item class="Model" referent="RBX_TEST"><Properties><string name="Name">Bundled</string></Properties></Item></roblox>';
+const robloxZip=new File([createStoredZip([{name:'model/model.rbxmx',data:robloxXml},{name:'manifest.json',data:'{}'}])],'roblox-assets.zip',{type:'application/zip'});
+const extracted=await extractZipModelFiles(robloxZip);
+assert.equal(extracted.length,2);
+assert.equal(extracted.find(file=>file.name.endsWith('.rbxmx')).name,'model/model.rbxmx');
+assert.equal(await extracted.find(file=>file.name.endsWith('.rbxmx')).text(),robloxXml);
 
 
 const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:[]}],nodes:[],buffers:[{byteLength:4,uri:'data:application/octet-stream;base64,AQIDBA=='}],bufferViews:[],accessors:[]};
