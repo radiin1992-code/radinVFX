@@ -353,7 +353,14 @@ for row in DATA.get("objects",[]):
         wav=bpy.path.abspath("//audio/"+safe_id+".wav")
         if os.path.isfile(wav): speaker_data.sound=bpy.data.sounds.load(wav,check_existing=True)
         else: print("RadinVFX audio missing; export matching WAV from SFX Lab:",wav)
-# Timeline events become Blender markers and supported keyed state changes.
+# Timeline events become Blender markers, sequencer audio strips, and keyed state changes.
+# Sequencer strips provide actual timeline playback; speaker objects retain spatial authoring metadata.
+audio_strips_by_key = {}
+try:
+    sequence_editor = scene.sequence_editor or scene.sequence_editor_create()
+except Exception as exc:
+    sequence_editor = None
+    print("RadinVFX audio sequencer unavailable:",exc)
 for event in DATA.get("timelineEvents",[]) or []:
     try:
         frame=max(1,int(round(float(event.get("time",0))*scene.render.fps))+1)
@@ -376,11 +383,27 @@ for event in DATA.get("timelineEvents",[]) or []:
             target.keyframe_insert(data_path="hide_viewport",frame=frame,group="RadinVFX Events")
             target.keyframe_insert(data_path="hide_render",frame=frame,group="RadinVFX Events")
         elif action in ("play_sfx","stop_sfx","set_sfx_gain"):
-            speaker_data=speakers_by_key.get(target_id+"::"+str(event.get("sfx_id","")))
+            sfx_id=str(event.get("sfx_id",""))
+            speaker_data=speakers_by_key.get(target_id+"::"+sfx_id)
             if speaker_data:
                 value=float(event.get("value",1.0)) if action=="set_sfx_gain" else (1.0 if action=="play_sfx" else 0.0)
                 speaker_data.volume=max(0.0,min(2.0,value))
                 speaker_data.keyframe_insert(data_path="volume",frame=frame,group="RadinVFX SFX Events")
+            if sequence_editor is not None:
+                strip_key=target_id+"::"+sfx_id
+                strip=audio_strips_by_key.get(strip_key)
+                if action=="play_sfx" and strip is None:
+                    safe_id="".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in sfx_id)
+                    wav=bpy.path.abspath("//audio/"+safe_id+".wav")
+                    if os.path.isfile(wav):
+                        try:
+                            strip=sequence_editor.strips.new_sound("RadinVFX · "+(sfx_id or "SFX"),wav,1,frame)
+                            strip.volume=max(0.0,min(2.0,float(event.get("value",1.0))))
+                            audio_strips_by_key[strip_key]=strip
+                        except Exception as exc: print("RadinVFX sequencer strip skipped:",exc)
+                elif strip is not None:
+                    strip.volume=max(0.0,min(2.0,value))
+                    strip.keyframe_insert(data_path="volume",frame=frame,group="RadinVFX SFX Events")
     except Exception as exc: print("RadinVFX timeline event skipped:",exc)
 scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
