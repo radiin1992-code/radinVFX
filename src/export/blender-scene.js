@@ -24,11 +24,20 @@ def make_material(row):
     props = row.get("properties") or {}
     rgb = hex_rgb(row.get("color"))
     mat = bpy.data.materials.new((row.get("name") or "Material") + "_Radin")
-    mat.diffuse_color = (*rgb, max(0.0, 1.0-float(row.get("transparency",0))))
+    material_alpha = max(0.0,min(1.0,1.0-float(row.get("transparency",0))))
+    mat.diffuse_color = (*rgb, material_alpha)
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+        # Viewport alpha alone does not affect rendered Principled materials.
+        if "Alpha" in bsdf.inputs:
+            bsdf.inputs["Alpha"].default_value = material_alpha
+        if material_alpha < 0.999:
+            if hasattr(mat,"surface_render_method"):
+                mat.surface_render_method = "DITHERED"
+            elif hasattr(mat,"blend_method"):
+                mat.blend_method = "BLEND"
         bsdf.inputs["Roughness"].default_value = max(.04,min(1.0,float(props.get("roughness",.72))))
         bsdf.inputs["Metallic"].default_value = max(0.0,min(1.0,float(props.get("metalness",0))))
         # Preserve the expanded Principled material controls used by the studio.
