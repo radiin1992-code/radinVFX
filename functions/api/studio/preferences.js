@@ -1,6 +1,6 @@
 import { auth, json, readBody } from '../../_shared/radin-auth.js';
 
-const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522',theme:'atelier',density:'comfortable',grid:true,triangles:false,snap:false,autosaveInterval:1,undoHistoryLimit:60,confirmDelete:true,leftPanelWidth:260,rightPanelWidth:300,cameraRotateSpeed:0.75,cameraZoomSpeed:1,cameraPanSpeed:0.75,viewportFps:60,showPerformanceHud:false,reducedMotion:false,leftPanelCollapsed:false,rightPanelCollapsed:false};
+const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522',theme:'atelier',density:'comfortable',grid:true,triangles:false,snap:false,autosaveInterval:1,cloudCheckpointInterval:10,undoHistoryLimit:60,confirmDelete:true,leftPanelWidth:260,rightPanelWidth:300,cameraRotateSpeed:0.75,cameraZoomSpeed:1,cameraPanSpeed:0.75,viewportFps:60,showPerformanceHud:false,reducedMotion:false,leftPanelCollapsed:false,rightPanelCollapsed:false};
 function validate(value){
  const p={...defaults,...value};
  if(!['auto','low','balanced','high'].includes(p.quality))throw Error('Invalid quality profile');
@@ -13,6 +13,7 @@ function validate(value){
  if(!['comfortable','compact'].includes(p.density))throw Error('Invalid interface density');
  for(const key of ['grid','triangles','snap','confirmDelete'])if(typeof p[key]!=='boolean')throw Error(key+' must be boolean');
  if(![1,2,5,10,15].includes(Number(p.autosaveInterval)))throw Error('Invalid autosave interval');
+ if(![5,10,15,30,60].includes(Number(p.cloudCheckpointInterval)))throw Error('Invalid cloud checkpoint interval');
  if(![20,40,60,100,150,200].includes(Number(p.undoHistoryLimit)))throw Error('Invalid undo history capacity');
  if(!Number.isInteger(p.leftPanelWidth)||p.leftPanelWidth<190||p.leftPanelWidth>360)throw Error('Invalid objects panel width');
  if(!Number.isInteger(p.rightPanelWidth)||p.rightPanelWidth<230||p.rightPanelWidth>420)throw Error('Invalid properties panel width');
