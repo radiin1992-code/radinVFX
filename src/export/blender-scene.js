@@ -175,11 +175,28 @@ def make_object(row):
         if kind in ("PointLight","SpotLight","SurfaceLight"):
             data = bpy.data.lights.new(name+"_Light", 'POINT' if kind=="PointLight" else ('SPOT' if kind=="SpotLight" else 'AREA'))
             obj = bpy.data.objects.new(name,data); bpy.context.collection.objects.link(obj)
-            data.energy = max(0.0,float((row.get("properties") or {}).get("brightness",1))*100)
+            light_props = row.get("properties") or {}
+            data.energy = max(0.0,min(100000000.0,float(light_props.get("brightness",1))*100))
             data.color = hex_rgb(row.get("color"))
-            data.cutoff_distance = max(.1,float((row.get("properties") or {}).get("range",8)))
+            data.cutoff_distance = max(.1,min(100000.0,float(light_props.get("range",8))))
+            if kind == "SpotLight":
+                if hasattr(data,"spot_size"): data.spot_size = max(.01,min(math.pi,float(light_props.get("angle",45))*math.pi/180.0))
+                if hasattr(data,"spot_blend"): data.spot_blend = max(0.0,min(1.0,float(light_props.get("spotBlend",.15))))
+            if kind == "SurfaceLight":
+                if hasattr(data,"shape"): data.shape = "DISK"
+                if hasattr(data,"size"): data.size = max(.01,min(10000.0,float(light_props.get("size",1))))
+                if hasattr(data,"size_y"): data.size_y = max(.01,min(10000.0,float(light_props.get("sizeY",1))))
+            if hasattr(data,"use_shadow"): data.use_shadow = bool(light_props.get("shadows",True))
         elif kind == "Camera":
             data=bpy.data.cameras.new(name+"_Camera");obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
+            camera_props = row.get("properties") or {}
+            data.lens = max(1.0,min(500.0,float(camera_props.get("focalLength",50))))
+            data.clip_start = max(.001,min(100.0,float(camera_props.get("nearClip",.1))))
+            data.clip_end = max(data.clip_start+.01,min(1000000.0,float(camera_props.get("farClip",1000))))
+            if hasattr(data,"dof") and camera_props.get("depthOfField"):
+                data.dof.use_dof = True
+                data.dof.focus_distance = max(.01,min(100000.0,float(camera_props.get("focusDistance",10))))
+                data.dof.aperture_fstop = max(.1,min(64.0,float(camera_props.get("fStop",2.8))))
         elif kind == "ParticleEmitter":
             bpy.ops.mesh.primitive_plane_add(size=.12);obj=bpy.context.object;obj.name=name
             obj.display_type='WIRE'
