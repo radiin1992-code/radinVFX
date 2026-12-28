@@ -1126,3 +1126,14 @@ body.rv-density-compact .layout{height:calc(100dvh - 58px)!important}
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Keep the default studio identity professional and non-seasonal. */
+body:before{content:none!important;display:none!important}
+header{background:var(--rv-paper)!important;border-bottom:1px solid var(--rv-line)!important}
+header .actions #export{background:var(--rv-accent)!important;border-color:var(--rv-accent)!important;color:#fff!important}
+header .actions #storageTop{background:var(--rv-teal)!important;border-color:var(--rv-teal)!important;color:#fff!important}
+body[data-rv-theme="midnight"] header .actions #export{background:#087f85!important;border-color:#45d7d2!important}
+body[data-rv-theme="midnight"] header .actions #storageTop{background:#185b4a!important;border-color:#48bd8a!important}
+body[data-rv-theme="contrast"] header .actions #export,
+body[data-rv-theme="contrast"] header .actions #storageTop{background:#005e70!important;border-color:#00ffff!important;color:#fff!important}
