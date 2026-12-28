@@ -115,3 +115,9 @@ test('Sculpt workspace exposes bounded uniform remeshing controls',()=>{
  assert.match(app,/remeshMesh\(source/);
  assert.match(app,/maxTriangles:60000/);
 });
+
+test('modeling workspace exposes mesh cleanup and welding action',()=>{
+ assert.match(app,/Clean & Weld Mesh/);
+ assert.match(app,/cleanupMeshData\(source\)/);
+ assert.match(app,/removedDegenerateFaces/);
+});
