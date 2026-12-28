@@ -980,7 +980,7 @@ document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
 document.querySelector('#snapToggle').onclick=e=>{snapEnabled=!snapEnabled;transform.setTranslationSnap(snapEnabled?1:null);transform.setRotationSnap(snapEnabled?Math.PI/4:null);transform.setScaleSnap(snapEnabled ? 0.1 : null);e.currentTarget.textContent='Snap: '+(snapEnabled?'on':'off')};document.querySelector('#spaceToggle').onclick=e=>{transformSpace=transformSpace==='world'?'local':'world';transform.setSpace(transformSpace);e.currentTarget.textContent='Space: '+(transformSpace==='world'?'World':'Local')};
 document.querySelector('#toolSelect').onclick=()=>setTool('select');document.querySelector('#toolMove').onclick=()=>setTool('translate');document.querySelector('#toolRotate').onclick=()=>setTool('rotate');document.querySelector('#toolScale').onclick=()=>setTool('scale');document.querySelector('#blenderExportPackage')?.addEventListener('click',async()=>{
  try{
-  const result=buildBlenderSceneScript({objects,tracks,characterClip,sceneName:projectTitle(),fps:Number(document.querySelector('#timelineFps')?.value)||30,duration:timelineDuration,meshResolver:o=>getObjectMesh(o,window.RadinMesh)});
+  const result=buildBlenderSceneScript({objects,tracks,characterClip,sceneName:projectTitle(),fps:Number(document.querySelector('#timelineFps')?.value)||30,duration:timelineDuration,meshResolver:o=>getObjectMesh(o,window.RadinMesh),timelineEvents});
   const entries=[{name:'scene.py',data:result.script}],audioManifest=[];
   for(const sound of objects.filter(o=>o.className==='SoundEffect'&&o.properties?.sfx)){
    const rendered=renderSfxComplete(sfxRuntimeFromObject(sound)),wav=encodeWav(rendered),id=String(sound.id||sound.name).replace(/[^a-z0-9_-]/gi,'_');
@@ -996,7 +996,7 @@ document.querySelector('#toolSelect').onclick=()=>setTool('select');document.que
 });
 document.querySelector('#blenderExportScene')?.addEventListener('click',()=>{
  try{
-  const result=buildBlenderSceneScript({objects,tracks,characterClip,sceneName:projectTitle(),fps:Number(document.querySelector('#timelineFps')?.value)||30,duration:timelineDuration,meshResolver:o=>getObjectMesh(o,window.RadinMesh)});
+  const result=buildBlenderSceneScript({objects,tracks,characterClip,sceneName:projectTitle(),fps:Number(document.querySelector('#timelineFps')?.value)||30,duration:timelineDuration,meshResolver:o=>getObjectMesh(o,window.RadinMesh),timelineEvents});
   download(projectExportFilename(projectTitle()+' - Blender Scene','py'),result.script,'text/x-python');
   alert('Blender scene script exported · '+result.stats.objects+' objects · '+result.stats.animatedObjects+' animated tracks · '+result.stats.characterJoints+' character joints · '+result.stats.vfxEmitters+' VFX emitters. Run it in Blender > Scripting. Audio WAVs must be exported separately from SFX Lab.');
  }catch(error){alert('Blender scene export failed: '+(error?.message||String(error)))}
