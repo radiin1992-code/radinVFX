@@ -17,5 +17,5 @@ export function buildRobloxAnimationXml(clip={}){
   }).join('');
   return '<Item class="Keyframe" referent="RBX_KEY_'+index+'"><Properties><string name="Name">Keyframe</string><float name="Time">'+time.toFixed(7)+'</float></Properties>'+poses+'</Item>';
  }).join('');
- return '<?xml version="1.0" encoding="utf-8"?>\n<roblox version="4"><Item class="KeyframeSequence" referent="RBX_ANIMATION"><Properties><string name="Name">'+esc(clip.name||'radinVFX Animation')+'</string><bool name="Loop">'+(clip.loop!==false?'true':'false')+'</bool><float name="Priority">1</float></Properties>'+frames+'</Item></roblox>';
+ return '<?xml version="1.0" encoding="utf-8"?>\n<roblox version="4"><Item class="KeyframeSequence" referent="RBX_ANIMATION"><Properties><string name="Name">'+esc(clip.name||'radinVFX Animation')+'</string><bool name="Loop">'+(clip.loop!==false?'true':'false')+'</bool><token name="Priority">1</token></Properties>'+frames+'</Item></roblox>';
 }
