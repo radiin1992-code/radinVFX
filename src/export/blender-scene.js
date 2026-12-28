@@ -194,12 +194,29 @@ def make_object(row):
                 obj.select_set(True)
                 bpy.ops.object.particle_system_add()
                 settings = obj.particle_systems[-1].settings
-                settings.count = max(1,min(100000,int(props.get("maxParticles",500))))
-                settings.frame_start = 1
-                settings.frame_end = max(2,scene.frame_end)
-                settings.lifetime = max(.1,float(props.get("lifetime",1.6)))
-                settings.normal_factor = float(props.get("speed",3.5))
-                settings.particle_size = max(.001,float(props.get("particleSize",.12)))
+                emission_rate = max(0.0,float(props.get("rate",20)))
+                requested_count = props.get("maxParticles")
+                if requested_count is None: requested_count = emission_rate * max(.1,float(DATA.get("duration",10)))
+                settings.count = max(1,min(100000,int(requested_count)))
+                settings.frame_start = max(1,int(props.get("startFrame",1)))
+                settings.frame_end = max(settings.frame_start+1,min(scene.frame_end,int(props.get("endFrame",scene.frame_end))))
+                settings.lifetime = max(.1,min(10000.0,float(props.get("lifetime",1.6))))
+                settings.normal_factor = max(-1000.0,min(1000.0,float(props.get("speed",3.5))))
+                settings.particle_size = max(.001,min(100.0,float(props.get("particleSize",.12))))
+                if hasattr(settings,"factor_random"):
+                    settings.factor_random = max(0.0,min(1.0,float(props.get("spreadAngle",45))/180.0))
+                if hasattr(settings,"size_random"):
+                    settings.size_random = max(0.0,min(1.0,float(props.get("sizeRandom",0))))
+                if hasattr(settings,"use_rotations"):
+                    settings.use_rotations = bool(props.get("rotateParticles",True))
+                if hasattr(settings,"rotation_mode") and props.get("orientation") in ("velocity","normal","global_x","global_y","global_z"):
+                    settings.rotation_mode = props.get("orientation")
+                if hasattr(settings,"angular_velocity_factor"):
+                    settings.angular_velocity_factor = max(-10.0,min(10.0,float(props.get("angularSpeed",0))))
+                if hasattr(settings,"effector_weights") and hasattr(settings.effector_weights,"gravity"):
+                    settings.effector_weights.gravity = max(0.0,min(10.0,float(props.get("gravity",1))))
+                if hasattr(settings,"drag_factor"):
+                    settings.drag_factor = max(0.0,min(1.0,float(props.get("drag",0))))
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
     if row.get("audioEmitters"):
