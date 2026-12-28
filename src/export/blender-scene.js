@@ -720,7 +720,13 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                         rotation_start = math.radians(max(-3600.0,min(3600.0,float(rotation_node.get("startRotation",0)))))
                         rotation_end = math.radians(max(-3600.0,min(3600.0,float(rotation_node.get("endRotation",360)))))
                         baked_obj.rotation_mode = "XYZ"
-                        base_rotation = particle.rotation.copy() if hasattr(particle.rotation,"copy") else Euler((0.0,0.0,0.0),"XYZ")
+                        source_rotation = getattr(particle,"rotation",None)
+                        if hasattr(source_rotation,"to_euler"):
+                            base_rotation = source_rotation.to_euler("XYZ")
+                        elif hasattr(source_rotation,"copy"):
+                            base_rotation = source_rotation.copy()
+                        else:
+                            base_rotation = Euler((0.0,0.0,0.0),"XYZ")
                         baked_obj.rotation_euler = base_rotation
                         baked_obj.rotation_euler.z += rotation_start+(rotation_end-rotation_start)*age_ratio
                         baked_obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Particle Bake")
