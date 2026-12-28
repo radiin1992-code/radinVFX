@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sculptMeshStroke, vertexNormals, makeAdjacency, brushFalloff } from '../src/sculpt-engine.js';
+import { sculptMeshStroke, remeshMesh, vertexNormals, makeAdjacency, brushFalloff } from '../src/sculpt-engine.js';
 const mesh={positions:[0,0,0, 1,0,0, 0,1,0, 0,0,1],indices:[0,1,2,0,3,1,0,2,3,1,3,2]};
 test('sculpt validates mesh buffers and ignores vertices outside brush',()=>{
  assert.throws(()=>sculptMeshStroke({positions:[0,0],indices:[]}),/valid indexed/);
@@ -54,4 +54,21 @@ test('draw, clay, layer and crease sculpt brushes deform valid topology determin
   assert.deepEqual(first.positions,second.positions);
   assert.ok(first.positions.every(Number.isFinite));
  }
+});
+
+test('uniform remesh subdivides shared topology and interpolates UVs and face colors',()=>{
+ const source={positions:[0,0,0,2,0,0,0,2,0,2,2,0],indices:[0,1,2,1,3,2],uvs:[0,0,1,0,0,1,1,1],faceColors:['#ff0000','#00ff00']};
+ const out=remeshMesh(source,{edgeLength:.8,maxIterations:3,maxTriangles:1000});
+ assert.ok(out.remeshIterations>0);assert.ok(out.positions.length/3>source.positions.length/3);
+ assert.equal(out.indices.length/3,source.indices.length/3*4**out.remeshIterations);
+ assert.equal(out.uvs.length,out.positions.length/3*2);
+ assert.equal(out.faceColors.length,out.indices.length/3);
+ assert.deepEqual(source.indices,[0,1,2,1,3,2]);
+ assert.ok(out.positions.every(Number.isFinite));
+});
+test('uniform remesh enforces bounded settings and rejects malformed geometry',()=>{
+ assert.throws(()=>remeshMesh({positions:[0,0,NaN],indices:[0,0,0]}),/invalid vertex/);
+ const source={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]};
+ const out=remeshMesh(source,{edgeLength:.001,maxIterations:7,maxTriangles:4});
+ assert.ok(out.indices.length/3<=4);
 });
