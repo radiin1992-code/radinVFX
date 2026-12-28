@@ -15,6 +15,7 @@ mesh.position.set(2,3,4); root.add(mesh);
 const converted = sceneToRadinObjects(root,{format:'test'});
 assert.equal(converted.objects.length,1);
 assert.deepEqual(converted.objects[0].position,[2.5,3.5,4]);
+assert.equal(converted.objects[0].properties.roughness,.4);
 assert.equal(converted.objects[0].properties.customMeshData.indices.length,3);
 assert.equal(converted.objects[0].properties.proceduralType,'ImportedMesh');
 
