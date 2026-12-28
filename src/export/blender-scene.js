@@ -346,6 +346,11 @@ for row in DATA.get("objects",[]):
 for row in DATA.get("objects",[]):
     obj=created.get(str(row.get("id")));parent=created.get(str(row.get("parent")))
     if obj and parent and obj!=parent: obj.parent=parent
+# Select an authored camera as the active render camera; prefer an explicitly active one.
+camera_rows = [row for row in DATA.get("objects",[]) if row.get("className") == "Camera" and created.get(str(row.get("id")))]
+active_camera_row = next((row for row in camera_rows if (row.get("properties") or {}).get("active") is True), camera_rows[0] if camera_rows else None)
+if active_camera_row:
+    scene.camera = created.get(str(active_camera_row.get("id")))
 # Timeline transform tracks: preserve keyframe times and eased values as Blender F-curves.
 for object_id, keys in (DATA.get("tracks") or {}).items():
     obj=created.get(str(object_id))
