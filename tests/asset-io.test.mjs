@@ -110,7 +110,7 @@ assert.equal(robloxMeshImport.format,'mesh');
 assert.equal(robloxMeshImport.meshVersion,'1.00');
 assert.equal(robloxMeshImport.objects.length,1);
 assert.deepEqual(robloxMeshImport.objects[0].properties.customMeshData.positions.slice(0,3),[1,2,3]);
-const meshBytes=new TextEncoder().encode('version 1.00\\n1\\n[2,4,6][0,1,0][0.5,0.25,0] [0,0,0][0,1,0][0,0,0] [2,0,0][0,1,0][1,0,0]');
+const meshBytes=new TextEncoder().encode('version 1.00\n1\n[2,4,6][0,1,0][0.5,0.25,0] [0,0,0][0,1,0][0,0,0] [2,0,0][0,1,0][1,0,0]');
 let remoteFetches=0;
 const remoteObjects=[{id:'remote-a',name:'Remote A',className:'MeshPart',size:[4,6,8],properties:{meshId:'rbxassetid://987654',meshSize:[2,2,2]}},{id:'remote-b',name:'Remote B',className:'MeshPart',size:[2,2,2],properties:{meshId:'987654',meshSize:[2,2,2]}}];
 const remoteResult=await resolveRobloxMeshAssets(remoteObjects,{endpoint:'https://example.test/api/roblox-mesh',fetchImpl:async url=>{remoteFetches++;assert.match(String(url),/id=987654/);return new Response(meshBytes,{status:200,headers:{'content-type':'application/octet-stream','content-length':String(meshBytes.length)}})}});
