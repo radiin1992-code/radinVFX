@@ -1,4 +1,5 @@
 import base64
+import math
 import unittest
 
 from fastapi import HTTPException
@@ -79,6 +80,23 @@ class ParticleEngineTests(unittest.TestCase):
         second, _ = simulate(payload)
         self.assertEqual(first, second)
         self.assertTrue(any(frame["count"] for frame in first))
+
+    def test_all_typescript_graph_nodes_are_supported_by_cloud_engine(self):
+        node_types = [
+            "Force", "Gravity", "Spring", "PlaneCollision", "SineForce",
+            "VelocityOverLife", "RotationOverLife", "Turbulence", "VelocityScale",
+            "Drag", "Attractor", "Repulsor", "RadialForce", "Vortex", "Tornado",
+            "Dampen", "SpeedLimit", "Noise", "CurlNoise", "Wind", "Orbit",
+            "Collision", "ColorOverLife", "SizeOverLife", "AlphaOverLife",
+        ]
+        graph = [{"id": str(i), "type": kind, "strength": 0.1, "radius": 4,
+                  "startSize": 0.2, "endSize": 0.1, "startAlpha": 1, "endAlpha": 0.2}
+                 for i, kind in enumerate(node_types)]
+        frames, ordered = simulate({"duration": 0.25, "fps": 8, "rate": 20, "graph": graph})
+        self.assertEqual(len(ordered), len(node_types))
+        self.assertEqual(len(frames), 2)
+        self.assertTrue(all(math.isfinite(value) for frame in frames for p in frame["particles"]
+                            for value in p["position"] + [p["size"], p["alpha"], p["rotation"]]))
 
     def test_unknown_node_type_is_rejected(self):
         payload = {"graph": [{"id": "bad", "type": "ImaginaryNode"}]}
