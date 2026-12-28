@@ -105,6 +105,69 @@ function importedSkinRig(node, positions, center) {
   return { rigData: { bones: rigBones, weights, restPositions: positions.slice() }, rigPose: {} };
 }
 
+const quatNormalize=q=>{const a=Array.isArray(q)&&q.length===4?q:[0,0,0,1],n=Math.hypot(...a)||1;return a.map(v=>v/n)};
+const quatMultiply=(a,b)=>{const[x,y,z,w]=a,[X,Y,Z,W]=b;return quatNormalize([w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z])};
+const quatInverse=q=>{const a=quatNormalize(q);return[-a[0],-a[1],-a[2],a[3]]};
+export function retargetSourceAnimations(objects, clips) {
+  const timelineTracks = {}, warnings = [];
+  let retargeted = 0, selectedClip = '';
+  for (const object of objects || []) {
+    const rig = object?.properties?.rigData;
+    if (!rig?.bones?.length) continue;
+    const byName = new Map(rig.bones.map(bone => [String(bone.name || '').toLowerCase(), bone]));
+    let chosen = null;
+    for (const clip of Array.isArray(clips) ? clips : []) {
+      const mapped = [];
+      for (const track of clip?.tracks || []) {
+        const match = /(?:^|\.)(?:bones\[([^\]]+)\]|([^.\[\]]+))\.(quaternion|position|scale)$/.exec(String(track.name || ''));
+        if (!match || match[3] === 'scale') continue;
+        const bone = byName.get(String(match[1] || match[2]).toLowerCase());
+        if (!bone || typeof track.createInterpolant !== 'function' || !track.times?.length) continue;
+        mapped.push({ bone, channel: match[3], track, sample: track.createInterpolant() });
+      }
+      if (mapped.length) { chosen = { clip, mapped }; break; }
+    }
+    if (!chosen) continue;
+    const duration = Math.max(0, finite(chosen.clip.duration, Math.max(...chosen.mapped.flatMap(item => Array.from(item.track.times || [])))));
+    if (duration > 120) warnings.push(object.name + ': source animation exceeds the 120-second editor clip limit and was truncated.');
+    const end = Math.min(120, duration), times = new Set([0, end]);
+    for (const item of chosen.mapped) for (const time of Array.from(item.track.times || [])) if (Number.isFinite(time) && time >= 0 && time <= end) times.add(Number(time));
+    let samples = [...times].sort((a,b)=>a-b);
+    if (samples.length > 3600) {
+      const source = samples;
+      samples = Array.from({length:3600},(_,i)=>source[Math.round(i*(source.length-1)/3599)]);
+      warnings.push(object.name + ': animation keys were reduced to 3,600 samples for mobile timeline safety.');
+    }
+    const baseValues = new Map();
+    for (const item of chosen.mapped) {
+      const size = item.track.getValueSize?.() || (item.channel === 'quaternion' ? 4 : 3);
+      baseValues.set(item, Array.from(item.sample.evaluate(0)).slice(0,size));
+    }
+    const keys = samples.map(time => {
+      const rigPose = {};
+      for (const item of chosen.mapped) {
+        const value = Array.from(item.sample.evaluate(time));
+        const pose = rigPose[item.bone.id] ||= {};
+        if (item.channel === 'quaternion') {
+          const rest = quatNormalize(item.bone.rotation), animated = quatNormalize(value.slice(0,4));
+          pose.rotation = quatMultiply(quatInverse(rest), animated);
+        } else {
+          const base = baseValues.get(item);
+          pose.translation = value.slice(0,3).map((v,i)=>finite(v)-finite(base[i]));
+        }
+      }
+      return { t: time, rigPose, easing: 'linear' };
+    });
+    if (keys.length) {
+      timelineTracks[object.id] = keys;
+      retargeted++;
+      selectedClip ||= String(chosen.clip.name || 'Imported animation');
+    }
+  }
+  if (Array.isArray(clips) && clips.length > 1 && retargeted) warnings.push('Only the first compatible source animation clip was imported into the timeline; other clip names remain available in source metadata.');
+  return { timelineTracks, retargeted, duration: Math.max(0,...Object.values(timelineTracks).flatMap(keys=>keys.map(key=>key.t))), clipName: selectedClip, warnings };
+}
+
 export function sceneToRadinObjects(root, options = {}) {
   if (!root?.traverse || !root?.updateMatrixWorld) throw new Error('The imported file did not produce a 3D scene.');
   root.updateMatrixWorld(true);
@@ -279,7 +342,12 @@ export async function import3DAssetFiles(fileList) {
     if (sourceAnimations.length || skinnedMeshes) {
       const importedRigs = result.objects.filter(object => object.properties?.rigData).length;
       if (skinnedMeshes > importedRigs) result.warnings.push('This asset contains '+skinnedMeshes+' skinned mesh(es); '+importedRigs+' mesh rig(s) were imported. One or more source skin layouts could not be represented by the editor rig format.');
-      if (sourceAnimations.length) result.warnings.push('This asset contains '+sourceAnimations.length+' animation clip(s). Mesh skin weights and bind-pose skeletons are imported, but source animation curves are preserved as metadata only and are not retargeted to the character timeline.');
+      if (sourceAnimations.length) {
+        const retargeted = retargetSourceAnimations(result.objects, sourceAnimations);
+        result.timelineTracks = retargeted.timelineTracks; result.animationDuration = retargeted.duration; result.animationClipName = retargeted.clipName;
+        result.warnings.push(...retargeted.warnings);
+        result.warnings.push('This asset contains '+sourceAnimations.length+' animation clip(s); '+retargeted.retargeted+' rigged mesh(es) received imported rotation/translation tracks. Scale channels and incompatible bone tracks are not retargeted.');
+      }
       result.sourceAnimationInfo = sourceAnimations.map(clip => ({ name: clip.name || 'Animation', duration: Number(clip.duration) || 0, tracks: Array.isArray(clip.tracks) ? clip.tracks.length : 0 }));
     }
     if (files.length === 1 && ext === 'gltf') {
