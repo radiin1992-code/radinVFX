@@ -1,6 +1,6 @@
 const safeJson=value=>JSON.stringify(value,(key,v)=>typeof v==='number'&&!Number.isFinite(v)?0:v);
-export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10,meshResolver=null}={}){
- const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:(()=>{const p={...(o.properties||{})};delete p.customMeshData;delete p.meshData;return p})(),mesh:(()=>{const raw=o.properties?.customMeshData||meshResolver?.(o);return raw?{positions:Array.from(raw.positions||[]),indices:Array.from(raw.indices||[]),uvs:Array.from(raw.uvs||[]),faceColors:Array.from(raw.faceColors||[])}:null})(),audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
+export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10,meshResolver=null,timelineEvents=[]}={}){
+ const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:(()=>{const p={...(o.properties||{})};delete p.customMeshData;delete p.meshData;return p})(),mesh:(()=>{const raw=o.properties?.customMeshData||meshResolver?.(o);return raw?{positions:Array.from(raw.positions||[]),indices:Array.from(raw.indices||[]),uvs:Array.from(raw.uvs||[]),faceColors:Array.from(raw.faceColors||[])}:null})(),audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,timelineEvents,fps,duration};
  const json=safeJson(payload);
  const py=`# radinVFX -> Blender scene bridge
 # Generated scene builder. Run from Blender's Scripting workspace.
@@ -207,6 +207,7 @@ if joint_tracks:
             if key.get("p") is not None:
                 pose.location=Vector(key["p"]);pose.keyframe_insert(data_path="location",frame=frame,group=str(joint))
 # Spatial audio attachment placeholders resolve to WAV files exported by the SFX lab.
+speakers_by_key = {}
 for row in DATA.get("objects",[]):
     parent=created.get(str(row.get("id")))
     for emitter in row.get("audioEmitters",[]) or []:
@@ -217,9 +218,33 @@ for row in DATA.get("objects",[]):
         safe_id="".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in raw_id)
         speaker["radinvfx_sfx_id"]=raw_id
         speaker["radinvfx_audio_expected"]="audio/"+safe_id+".wav"
+        speakers_by_key[str(row.get("id",""))+"::"+raw_id]=speaker_data
         wav=bpy.path.abspath("//audio/"+safe_id+".wav")
         if os.path.isfile(wav): speaker_data.sound=bpy.data.sounds.load(wav,check_existing=True)
         else: print("RadinVFX audio missing; export matching WAV from SFX Lab:",wav)
+# Timeline events become Blender markers and supported keyed state changes.
+for event in DATA.get("timelineEvents",[]) or []:
+    try:
+        frame=max(1,int(round(float(event.get("time",0))*scene.render.fps))+1)
+        action=str(event.get("action","event")); target_id=str(event.get("target_id",""))
+        target=created.get(target_id)
+        marker_name=action+" · "+str(event.get("sfx_id") or event.get("property") or target_id or "event")
+        scene.timeline_markers.new(marker_name[:63],frame=frame)
+        if target and action in ("start_vfx","stop_vfx"):
+            target["radinvfx_emission_enabled"]=(action=="start_vfx")
+            target.keyframe_insert(data_path='["radinvfx_emission_enabled"]',frame=frame,group="RadinVFX Events")
+        elif target and action=="set_visibility":
+            visible=bool(event.get("value",True))
+            target.hide_viewport=not visible;target.hide_render=not visible
+            target.keyframe_insert(data_path="hide_viewport",frame=frame,group="RadinVFX Events")
+            target.keyframe_insert(data_path="hide_render",frame=frame,group="RadinVFX Events")
+        elif action in ("play_sfx","stop_sfx","set_sfx_gain"):
+            speaker_data=speakers_by_key.get(target_id+"::"+str(event.get("sfx_id","")))
+            if speaker_data:
+                value=float(event.get("value",1.0)) if action=="set_sfx_gain" else (1.0 if action=="play_sfx" else 0.0)
+                speaker_data.volume=max(0.0,min(2.0,value))
+                speaker_data.keyframe_insert(data_path="volume",frame=frame,group="RadinVFX SFX Events")
+    except Exception as exc: print("RadinVFX timeline event skipped:",exc)
 scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
 # Save a native Blender project beside the extracted package after generation.
