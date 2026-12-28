@@ -35,6 +35,7 @@ function shelfPack(items,scale,gap,rotate=true){
 export function packUVIslands(mesh,{padding=.01,rotate=true}={}){
  const detected=findUVIslands(mesh),gap=clamp(Number(padding)||0,0,.1),allowRotation=rotate!==false,items=detected.islands.map(island=>({id:island.id,width:Math.max(island.bounds.width,1e-5),height:Math.max(island.bounds.height,1e-5),island})).sort((a,b)=>Math.max(b.width,b.height)-Math.max(a.width,a.height));
  let low=0,high=1,best=shelfPack(items,0,gap,allowRotation);if(!best)throw Error('UV islands cannot fit with the requested padding');for(let i=0;i<36;i++){const mid=(low+high)/2,placed=shelfPack(items,mid,gap,allowRotation);if(placed){low=mid;best=placed}else high=mid}
+ low=Math.max(0,low-1e-7);best=shelfPack(items,low,gap,allowRotation);if(!best)throw Error('UV islands cannot fit safely inside the 0–1 tile');
  const byId=new Map(best.map(p=>[p.id,p])),uvs=mesh.uvs.slice();
  for(const item of items){const place=byId.get(item.id),bounds=item.island.bounds;for(const vertex of item.island.vertices){const u=mesh.uvs[vertex*2]-bounds.minU,v=mesh.uvs[vertex*2+1]-bounds.minV;if(place.rotated){uvs[vertex*2]=place.x+gap+v*low;uvs[vertex*2+1]=place.y+gap+(bounds.width-u)*low}else{uvs[vertex*2]=place.x+gap+u*low;uvs[vertex*2+1]=place.y+gap+v*low}}}
  return {uvs,islandCount:detected.islandCount,scale:low,padding:gap,rotatedCount:best.filter(p=>p.rotated).length,placements:best.map(p=>({id:p.id,x:p.x,y:p.y,width:p.width,height:p.height,rotated:p.rotated,triangles:items.find(i=>i.id===p.id).island.triangles.length}))};
