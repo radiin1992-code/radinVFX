@@ -4,7 +4,7 @@
  if(!layout||!left||!right||!view)return;
  const addGrip=(id,after)=>{const g=document.createElement('div');g.className='workspace-grip';g.id=id;after.after(g);return g};
  const lg=addGrip('leftGrip',left),rg=addGrip('rightGrip',view);
- const toggle=(panel,side)=>{const h=panel.querySelector('h3');if(!h)return;const b=document.createElement('button');b.className='panel-toggle';b.type='button';b.textContent='−';b.title='Collapse panel';b.onclick=()=>{const cls=side+'-collapsed',closed=document.body.classList.toggle(cls);b.textContent=closed?'+':'−';b.title=closed?'Expand panel':'Collapse panel';};h.append(b)};
+ const toggle=(panel,side)=>{const h=panel.querySelector('h3');if(!h)return;const b=document.createElement('button');b.className='panel-toggle';b.type='button';b.textContent='−';b.title='Collapse panel';b.onclick=()=>{const cls=side+'-collapsed',closed=document.body.classList.toggle(cls);b.textContent=closed?'+':'−';b.title=closed?'Expand panel':'Collapse panel';persist();};h.append(b)};
  toggle(left,'left');toggle(right,'right');
  const saved=JSON.parse(localStorage.getItem('radinvfx-workspace-layout')||'{}');
  if(saved.leftCollapsed)document.body.classList.add('left-collapsed');
