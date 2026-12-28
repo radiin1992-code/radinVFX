@@ -223,6 +223,8 @@ def make_object(row):
     if row.get("className") not in ("PointLight","SpotLight","SurfaceLight","Camera"):
         obj.scale = Vector(row.get("size",[1,1,1]))
     props = row.get("properties") or {}
+    graph_data = props.get("graph") or []
+    graph_nodes = graph_data.get("nodes",[]) if isinstance(graph_data,dict) else graph_data
     if obj.type == 'MESH':
         material = make_material(row)
         obj.data.materials.append(material)
@@ -301,21 +303,33 @@ def make_object(row):
                     settings.angular_velocity_factor = max(-10.0,min(10.0,float(props.get("angularSpeed",0))))
                 if hasattr(settings,"effector_weights") and hasattr(settings.effector_weights,"gravity"):
                     settings.effector_weights.gravity = max(0.0,min(10.0,float(props.get("gravity",1))))
+                graph_drag = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "Drag" and node.get("enabled",True) is not False),None)
+                drag_amount = graph_drag.get("amount",props.get("drag",0)) if graph_drag else props.get("drag",0)
                 if hasattr(settings,"drag_factor"):
-                    settings.drag_factor = max(0.0,min(1.0,float(props.get("drag",0))))
+                    settings.drag_factor = max(0.0,min(1.0,float(drag_amount)))
+                size_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "SizeOverLife" and node.get("enabled",True) is not False),None)
+                if size_node:
+                    settings.particle_size = max(.001,min(100.0,float(size_node.get("startSize",props.get("particleSize",.12)))))
+                    settings["radinvfx_size_over_life_json"] = json.dumps(size_node,ensure_ascii=False)
+                color_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "ColorOverLife" and node.get("enabled",True) is not False),None)
+                if color_node:
+                    settings["radinvfx_color_over_life_json"] = json.dumps(color_node,ensure_ascii=False)
+                alpha_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "AlphaOverLife" and node.get("enabled",True) is not False),None)
+                if alpha_node:
+                    settings["radinvfx_alpha_over_life_json"] = json.dumps(alpha_node,ensure_ascii=False)
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
         # Convert supported force-like graph nodes into editable native Blender effectors.
         force_map = {"GRAVITY":"WIND","RADIAL":"FORCE","REPULSOR":"FORCE","ATTRACTOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","TURBULENCE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","ORBIT":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
         force_rows = list(props.get("forceFields") or props.get("forces") or [])
         graph_force_types = {"Force":"FORCE","Gravity":"GRAVITY","Turbulence":"TURBULENCE","Attractor":"ATTRACTOR","Repulsor":"REPULSOR","RadialForce":"RADIAL","Vortex":"VORTEX","Tornado":"TORNADO","Noise":"NOISE","CurlNoise":"CURL_NOISE","Wind":"WIND","Orbit":"ORBIT"}
-        for graph_node in (props.get("graph") or []):
+        for graph_node in graph_nodes:
             if not isinstance(graph_node,dict) or graph_node.get("enabled",True) is False: continue
             graph_type = graph_force_types.get(str(graph_node.get("type","")))
             if graph_type:
                 force_rows.append({"type":graph_type,"name":graph_node.get("name"),"strength":graph_node.get("strength",math.sqrt(sum(float(graph_node.get(axis,0))**2 for axis in ("x","y","z")))),"flow":graph_node.get("lift",0),"noise":graph_node.get("frequency",graph_node.get("strength",1)),"seed":graph_node.get("seed",0),"distance":graph_node.get("radius",10),"position":[graph_node.get("x",0),graph_node.get("y",0),graph_node.get("z",0)] if graph_type not in ("FORCE","GRAVITY","WIND") else [0,0,0],"direction":[graph_node.get("x",0),graph_node.get("y",-1 if graph_type == "GRAVITY" else 0),graph_node.get("z",0)]})
         # PlaneCollision and Collision graph nodes become real collision surfaces.
-        for collision_node in (props.get("graph") or []):
+        for collision_node in graph_nodes:
             if not isinstance(collision_node,dict) or collision_node.get("enabled",True) is False: continue
             collision_type = str(collision_node.get("type",""))
             if collision_type not in ("PlaneCollision","Collision"): continue
