@@ -696,6 +696,13 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                     material_links.new(object_info.outputs["Color"],material_bsdf.inputs["Base Color"])
                 if alpha_node:
                     material_links.new(object_info.outputs["Alpha"],material_bsdf.inputs["Alpha"])
+                    # A Principled Alpha input alone does not make an Eevee
+                    # material transparent in Blender versions using render
+                    # methods. Explicitly enable a transparent surface mode.
+                    if hasattr(baked_material,"surface_render_method"):
+                        baked_material.surface_render_method = "DITHERED"
+                    elif hasattr(baked_material,"blend_method"):
+                        baked_material.blend_method = "BLEND"
         baked_by_index = {}
         emission_start = frame_start
         emission_end = max(emission_start,int(particle_settings.frame_end))
