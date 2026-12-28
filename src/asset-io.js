@@ -185,11 +185,19 @@ export async function import3DAssetFiles(fileList) {
   const ext = extension(primary.name);
   if (ext === 'zip') return import3DAssetFiles(await extractZipModelFiles(primary));
   const urls = new Map(), manager = new T.LoadingManager();
-  for (const file of files) urls.set(file.name.toLowerCase(), URL.createObjectURL(file));
+  for (const file of files) {
+    const relative = String(file.webkitRelativePath || file.name).replace(/\\\\/g, '/').toLowerCase();
+    urls.set(relative, URL.createObjectURL(file));
+  }
   manager.setURLModifier(url => {
+    if (/^(data:|blob:)/i.test(url)) return url;
+    const decoded = (() => { try { return decodeURIComponent(String(url).split(/[?#]/)[0]).replace(/\\\\/g, '/').toLowerCase(); } catch { return String(url).toLowerCase(); } })();
+    const exact = [...urls].find(([name]) => name === decoded || decoded.endsWith('/' + name));
+    if (exact) return exact[1];
     const key = basename(url);
-    const match = [...urls].find(([name]) => name === key || basename(name) === key);
-    return match?.[1] || url;
+    const byName = [...urls].find(([name]) => basename(name) === key);
+    if (byName) return byName[1];
+    throw new Error('Missing companion asset: ' + key + '. Select the model with its .bin / texture / .mtl files, or import the complete ZIP bundle.');
   });
   try {
     let root;
