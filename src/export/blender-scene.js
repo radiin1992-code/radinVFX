@@ -110,9 +110,12 @@ def make_object(row):
             data.cutoff_distance = max(.1,float((row.get("properties") or {}).get("range",8)))
         elif kind == "Camera":
             data=bpy.data.cameras.new(name+"_Camera");obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
-        elif kind in ("ParticleEmitter","Beam","Trail","Attachment","Sound","SoundEffect","Folder","Model","Workspace"):
+        elif kind == "ParticleEmitter":
+            bpy.ops.mesh.primitive_plane_add(size=.12);obj=bpy.context.object;obj.name=name
+            obj.display_type='WIRE'
+        elif kind in ("Beam","Trail","Attachment","Sound","SoundEffect","Folder","Model","Workspace","SpecialMesh","MeshPart","UnionOperation"):
             obj=bpy.data.objects.new(name,None);bpy.context.collection.objects.link(obj)
-            obj.empty_display_type='SPHERE' if kind=="ParticleEmitter" else 'PLAIN_AXES'
+            obj.empty_display_type='SPHERE' if kind=="SpecialMesh" else 'PLAIN_AXES'
             obj.empty_display_size=.18
         else:
             shape = (row.get("properties") or {}).get("shape", kind)
@@ -153,6 +156,7 @@ def make_object(row):
                 settings.frame_end = max(2,scene.frame_end)
                 settings.lifetime = max(.1,float(props.get("lifetime",1.6)))
                 settings.normal_factor = float(props.get("speed",3.5))
+                settings.particle_size = max(.001,float(props.get("particleSize",.12)))
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
     if row.get("audioEmitters"):
         obj["radinvfx_audio_emitters_json"] = json.dumps(row["audioEmitters"],ensure_ascii=False)
