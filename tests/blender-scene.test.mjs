@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { buildBlenderSceneScript } from '../src/export/blender-scene.js';
-const result=buildBlenderSceneScript({sceneName:'Dragon Lab',fps:24,duration:3,objects:[{id:'p1',name:'Body',className:'MeshPart',position:[1,2,3],rotation:[0,0,0],size:[1,1,1],color:'#ff8800',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]}}},{id:'fx',name:'Fire',className:'ParticleEmitter',properties:{rate:20}}],tracks:{p1:[{t:0,position:[0,0,0],rotation:[0,0,0],size:[1,1,1]},{t:1,position:[1,2,3],rotation:[0,1,0],size:[1,1,1]}]},characterClip:{tracks:{RightArm:[{t:0,r:[0,0,0],p:[0,0,0]}]}}});
+const result=buildBlenderSceneScript({sceneName:'Dragon Lab',fps:24,duration:3,objects:[{id:'p1',name:'Body',className:'MeshPart',position:[1,2,3],rotation:[0,0,0],size:[1,1,1],color:'#ff8800',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},rigData:{bones:[{id:'root',name:'Root',parent:null,position:[0,0,0],rotation:[0,0,0,1]}],weights:[[{boneId:'root',weight:1}],[{boneId:'root',weight:1}],[{boneId:'root',weight:1}]]}}},{id:'fx',name:'Fire',className:'ParticleEmitter',properties:{rate:20}}],tracks:{p1:[{t:0,position:[0,0,0],rotation:[0,0,0],size:[1,1,1]},{t:1,position:[1,2,3],rotation:[0,1,0],size:[1,1,1],rigPose:{root:{rotation:[0,0,Math.sin(.25),Math.cos(.25)],translation:[0,.5,0]}}}]},characterClip:{tracks:{RightArm:[{t:0,r:[0,0,0],p:[0,0,0]}]}}});
 assert.match(result.script,/bpy\.data\.meshes\.new/);
 assert.match(result.script,/keyframe_insert/);
 assert.match(result.script,/timeline_markers\.new/);
@@ -11,6 +11,9 @@ assert.match(result.script,/obj\[\"radinvfx_\"\+key\]/);
 assert.equal(result.stats.objects,2);
 assert.equal(result.stats.vfxEmitters,1);
 assert.match(result.script,/create_rig_for_mesh/);
+assert.match(result.script,/Per-object rig timeline tracks/);
+assert.match(result.script,/radinvfx_bone_names_json/);
+assert.match(result.script,/rotation_quaternion/);
 assert.match(result.script,/radinvfx_vfx_graph_json/);
 const syntax=spawnSync('python3',['-c','import ast,sys; ast.parse(sys.stdin.read())'],{input:result.script,encoding:'utf8'});
 if(!syntax.error)assert.equal(syntax.status,0,syntax.stderr);
