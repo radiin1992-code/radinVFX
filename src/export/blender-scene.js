@@ -142,13 +142,14 @@ def make_object(row):
         try: create_rig_for_mesh(obj,props["rigData"],row.get("id",""))
         except Exception as exc: print("RadinVFX rig import warning:",exc)
     # Preserve effect/audio authoring data as inspectable custom properties in Blender.
-    for key in ("rate","lifetime","speed","spreadAngle","gravity","drag","maxParticles","texture","flipbookRows","flipbookColumns","orientation","emitterShape","soundId","volume","playbackSpeed","looped","roughness","metalness"):
+    for key in ("rate","lifetime","speed","spreadAngle","gravity","drag","maxParticles","texture","flipbookRows","flipbookColumns","orientation","emitterShape","meshId","textureId","soundId","volume","playbackSpeed","looped","roughness","metalness"):
         if key in props and isinstance(props[key],(str,int,float,bool)): obj["radinvfx_"+key] = props[key]
     if row.get("className") == "ParticleEmitter":
         obj["radinvfx_vfx_graph_json"] = json.dumps({"graph":props.get("graph",[]),"links":props.get("links",[]),"properties":props},ensure_ascii=False)
         if hasattr(bpy.ops.object, "particle_system_add"):
             try:
                 bpy.context.view_layer.objects.active = obj
+                obj.select_set(True)
                 bpy.ops.object.particle_system_add()
                 settings = obj.particle_systems[-1].settings
                 settings.count = max(1,min(100000,int(props.get("maxParticles",500))))
@@ -223,7 +224,8 @@ scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
 # Save a native Blender project beside the extracted package after generation.
 try:
-    output_path = bpy.path.abspath("//"+str(DATA.get("sceneName","RadinVFX_Scene")).replace("/","_").replace("\\\\","_")+".blend")
+    scene_file_name = "".join(ch if ch.isalnum() or ch in "_- " else "_" for ch in str(DATA.get("sceneName","RadinVFX_Scene")))
+    output_path = bpy.path.abspath("//"+scene_file_name+".blend")
     bpy.ops.wm.save_as_mainfile(filepath=output_path)
     print("Saved native Blender project:",output_path)
 except Exception as exc:
