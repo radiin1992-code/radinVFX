@@ -107,3 +107,11 @@ test('Blender Edge Mode exposes real split, move and collapse actions',()=>{
  assert.match(app,/window\.RadinMesh\.moveEdge\(editData\(\),Number\(selectedEdgeInput\.value\)/);
  assert.match(app,/window\.RadinMesh\.collapseEdge\(editData\(\),Number\(selectedEdgeInput\.value\)\)/);
 });
+
+test('Sculpt workspace exposes bounded uniform remeshing controls',()=>{
+ assert.match(app,/UNIFORM DYNAMIC TOPOLOGY/);
+ assert.match(app,/Target edge length/);
+ assert.match(app,/Remesh Selected Mesh/);
+ assert.match(app,/remeshMesh\(source/);
+ assert.match(app,/maxTriangles:60000/);
+});
