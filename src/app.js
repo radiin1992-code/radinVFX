@@ -12,7 +12,7 @@ import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
 import { buildPortableGltf } from './export/roblox/portable-gltf.js';
-import { import3DAssetFiles, extractZipModelFiles } from './asset-io.js';
+import { import3DAssetFiles, extractZipModelFiles, resolveRobloxMeshAssets } from './asset-io.js';
 import { importRobloxXml } from './roblox-import.js';
 import { buildPortableGlb } from './export/portable-formats.js';
 import { buildObjPackage } from './export/obj-package.js';
@@ -942,6 +942,7 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
   }else if(primary){
    result=importRobloxXml(await primary.text(),{filename:primary.name});
   }else result=await import3DAssetFiles(importFiles);
+  if(result.objects?.some(object=>object.properties?.meshId)){const resolved=await resolveRobloxMeshAssets(result.objects,{endpoint:api('/api/roblox-mesh')});result.warnings=result.warnings||[];if(resolved.resolvedObjectNames.length)result.warnings=result.warnings.filter(warning=>!resolved.resolvedObjectNames.some(name=>warning.startsWith(name+': MeshPart references an external Roblox MeshId')));result.warnings.push(...resolved.warnings);}
   captureHistory();
   objects.push(...result.objects);
   if(result.animation){restoreCharacterClip(result.animation);charSyncUI();charSaveLocal();}
