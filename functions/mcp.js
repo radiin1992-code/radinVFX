@@ -340,25 +340,7 @@ export async function onRequest({request,env}){
   else if(m==='notifications/initialized')return new Response(null,{status:202,headers});
   else if(m==='tools/call'){
    const a=p.arguments||{},db=env.RADINVFX_DB;let out;
-   if(p.name==='studio_preferences_get'||p.name==='studio_preferences_set'){
-    await db.prepare("CREATE TABLE IF NOT EXISTS radinvfx_project_preferences (token_id TEXT PRIMARY KEY, preferences_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
-    const row=await db.prepare('SELECT preferences_json,updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();
-    const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522'};
-    let preferences=defaults;try{if(row?.preferences_json)preferences={...defaults,...JSON.parse(row.preferences_json)}}catch{throw Error('Stored studio preferences are corrupt')}
-    if(p.name==='studio_preferences_set'){
-     const map={quality:'quality',pixel_ratio:'pixelRatio',shadows:'shadows',tone_mapping:'toneMapping',exposure:'exposure',background:'background'};
-     for(const [input,key] of Object.entries(map))if(a[input]!==undefined)preferences[key]=a[input];
-     if(!['auto','low','balanced','high'].includes(preferences.quality))throw Error('Invalid quality profile');
-     if(![0.75,1,1.25,1.5,2].includes(preferences.pixelRatio))throw Error('Invalid pixel ratio');
-     if(typeof preferences.shadows!=='boolean')throw Error('shadows must be boolean');
-     if(!['aces','linear','none'].includes(preferences.toneMapping))throw Error('Invalid tone mapping');
-     if(!Number.isFinite(preferences.exposure)||preferences.exposure<.25||preferences.exposure>2)throw Error('Exposure must be between 0.25 and 2');
-     if(typeof preferences.background!=='string'||!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(preferences.background))throw Error('Background must be a 3- or 6-digit hex color');
-     await db.prepare("INSERT INTO radinvfx_project_preferences(token_id,preferences_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at").bind(tid,JSON.stringify(preferences)).run();
-     const saved=await db.prepare('SELECT updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();out={ok:true,preferences,updated_at:saved?.updated_at||new Date().toISOString(),editor_sync:'The connected editor applies this update on its next preferences poll.'};
-    }else out={preferences,updated_at:row?.updated_at||null,project_scope:'current-token-project-only'};
-   }
-   else if(p.name==='project_get_state'||p.name==='project_validate'){
+   if(p.name==='project_get_state'||p.name==='project_validate'){
     const row=await db.prepare('SELECT scene_json,updated_at FROM scenes WHERE token_id=?').bind(tid).first();let objects=[];try{objects=JSON.parse(row?.scene_json||'[]')}catch{throw Error('Project scene JSON is corrupt')};const anim=await loadAnimations(db,tid);const sfx=objects.filter(o=>o.className==='SoundEffect');const mesh=objects.filter(o=>o.className==='MeshPart'||o.className==='SpecialMesh');
     if(p.name==='project_get_state')out={project_scope:'current-token-project-only',updated_at:row?.updated_at||null,scene_object_count:objects.length,animation_clip_count:anim.clips.length,sfx_design_count:sfx.length,mesh_object_count:mesh.length,scene_objects:a.include_scene_objects===false?undefined:objects,animations:a.include_animation===false?undefined:anim.clips,playback:anim.playback};
     else {const errors=[],warnings=[],ids=new Set();if(!Array.isArray(objects))errors.push('Scene objects must be an array');if(objects.length>2000)errors.push('Scene exceeds 2000 objects');for(const o of objects){if(!o||typeof o!=='object'){errors.push('Scene contains a non-object entry');continue}if(!o.id)errors.push('Object is missing an id');else if(ids.has(o.id))errors.push('Duplicate object id: '+o.id);else ids.add(o.id)}for(const o of objects){if(o?.parent&&!ids.has(o.parent))warnings.push((o.name||o.id)+': parent reference is missing');const p=o?.properties||{};for(const k of ['attachment0','attachment1'])if(p[k]&&!ids.has(p[k]))warnings.push((o.name||o.id)+': '+k+' reference is missing');if(o?.className==='SoundEffect'&&p.sfx?.layers?.length>64)errors.push((o.name||o.id)+': SFX exceeds 64 layers')}for(const clip of anim.clips){if(!(clip.duration>0&&clip.duration<=3600))errors.push((clip.name||clip.id)+': invalid animation duration');const trackIds=new Set((clip.tracks||[]).map(t=>t.id));for(const t of clip.tracks||[]){if(!t.id)errors.push((clip.name||clip.id)+': track missing id');if(!ids.has(t.target))warnings.push((clip.name||clip.id)+': track target missing '+t.target);for(const k of t.keyframes||[])if(!Number.isFinite(k.time)||k.time<0||k.time>clip.duration)errors.push((clip.name||clip.id)+': keyframe time outside clip')}for(const e of clip.events||[])if(!ids.has(e.target))warnings.push((clip.name||clip.id)+': event target missing '+e.target)}out={valid:errors.length===0,errors,warnings,counts:{scene_objects:objects.length,animations:anim.clips.length,sfx_designs:sfx.length,meshes:mesh.length}};}
@@ -1175,7 +1157,25 @@ export async function onRequest({request,env}){
   else if(m==='notifications/initialized')return new Response(null,{status:202,headers});
   else if(m==='tools/call'){
    const a=p.arguments||{},db=env.RADINVFX_DB;let out;
-   if(p.name==='project_get_state'||p.name==='project_validate'){
+   if(p.name==='studio_preferences_get'||p.name==='studio_preferences_set'){
+    await db.prepare("CREATE TABLE IF NOT EXISTS radinvfx_project_preferences (token_id TEXT PRIMARY KEY, preferences_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
+    const row=await db.prepare('SELECT preferences_json,updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();
+    const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522'};
+    let preferences=defaults;try{if(row?.preferences_json)preferences={...defaults,...JSON.parse(row.preferences_json)}}catch{throw Error('Stored studio preferences are corrupt')}
+    if(p.name==='studio_preferences_set'){
+     const map={quality:'quality',pixel_ratio:'pixelRatio',shadows:'shadows',tone_mapping:'toneMapping',exposure:'exposure',background:'background'};
+     for(const [input,key] of Object.entries(map))if(a[input]!==undefined)preferences[key]=a[input];
+     if(!['auto','low','balanced','high'].includes(preferences.quality))throw Error('Invalid quality profile');
+     if(![0.75,1,1.25,1.5,2].includes(preferences.pixelRatio))throw Error('Invalid pixel ratio');
+     if(typeof preferences.shadows!=='boolean')throw Error('shadows must be boolean');
+     if(!['aces','linear','none'].includes(preferences.toneMapping))throw Error('Invalid tone mapping');
+     if(!Number.isFinite(preferences.exposure)||preferences.exposure<.25||preferences.exposure>2)throw Error('Exposure must be between 0.25 and 2');
+     if(typeof preferences.background!=='string'||!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(preferences.background))throw Error('Background must be a 3- or 6-digit hex color');
+     await db.prepare("INSERT INTO radinvfx_project_preferences(token_id,preferences_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at").bind(tid,JSON.stringify(preferences)).run();
+     const saved=await db.prepare('SELECT updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();out={ok:true,preferences,updated_at:saved?.updated_at||new Date().toISOString(),editor_sync:'The connected editor applies this update on its next preferences poll.'};
+    }else out={preferences,updated_at:row?.updated_at||null,project_scope:'current-token-project-only'};
+   }
+   else if(p.name==='project_get_state'||p.name==='project_validate'){
     const row=await db.prepare('SELECT scene_json,updated_at FROM scenes WHERE token_id=?').bind(tid).first();let objects=[];try{objects=JSON.parse(row?.scene_json||'[]')}catch{throw Error('Project scene JSON is corrupt')};const anim=await loadAnimations(db,tid);const sfx=objects.filter(o=>o.className==='SoundEffect');const mesh=objects.filter(o=>o.className==='MeshPart'||o.className==='SpecialMesh');
     if(p.name==='project_get_state')out={project_scope:'current-token-project-only',updated_at:row?.updated_at||null,scene_object_count:objects.length,animation_clip_count:anim.clips.length,sfx_design_count:sfx.length,mesh_object_count:mesh.length,scene_objects:a.include_scene_objects===false?undefined:objects,animations:a.include_animation===false?undefined:anim.clips,playback:anim.playback};
     else {const errors=[],warnings=[],ids=new Set();if(!Array.isArray(objects))errors.push('Scene objects must be an array');if(objects.length>2000)errors.push('Scene exceeds 2000 objects');for(const o of objects){if(!o||typeof o!=='object'){errors.push('Scene contains a non-object entry');continue}if(!o.id)errors.push('Object is missing an id');else if(ids.has(o.id))errors.push('Duplicate object id: '+o.id);else ids.add(o.id)}for(const o of objects){if(o?.parent&&!ids.has(o.parent))warnings.push((o.name||o.id)+': parent reference is missing');const p=o?.properties||{};for(const k of ['attachment0','attachment1'])if(p[k]&&!ids.has(p[k]))warnings.push((o.name||o.id)+': '+k+' reference is missing');if(o?.className==='SoundEffect'&&p.sfx?.layers?.length>64)errors.push((o.name||o.id)+': SFX exceeds 64 layers')}for(const clip of anim.clips){if(!(clip.duration>0&&clip.duration<=3600))errors.push((clip.name||clip.id)+': invalid animation duration');const trackIds=new Set((clip.tracks||[]).map(t=>t.id));for(const t of clip.tracks||[]){if(!t.id)errors.push((clip.name||clip.id)+': track missing id');if(!ids.has(t.target))warnings.push((clip.name||clip.id)+': track target missing '+t.target);for(const k of t.keyframes||[])if(!Number.isFinite(k.time)||k.time<0||k.time>clip.duration)errors.push((clip.name||clip.id)+': keyframe time outside clip')}for(const e of clip.events||[])if(!ids.has(e.target))warnings.push((clip.name||clip.id)+': event target missing '+e.target)}out={valid:errors.length===0,errors,warnings,counts:{scene_objects:objects.length,animations:anim.clips.length,sfx_designs:sfx.length,meshes:mesh.length}};}
