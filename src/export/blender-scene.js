@@ -212,13 +212,22 @@ for row in DATA.get("objects",[]):
         speaker_data=bpy.data.speakers.new("RadinVFX_"+str(emitter.get("name","Sound")))
         speaker=bpy.data.objects.new(speaker_data.name,speaker_data);bpy.context.collection.objects.link(speaker)
         if parent: speaker.parent=parent
-        speaker["radinvfx_sfx_id"]=str(emitter.get("sfx_id",""))
-        speaker["radinvfx_audio_expected"]="audio/"+str(emitter.get("sfx_id",""))+".wav"
-        wav=bpy.path.abspath("//audio/"+str(emitter.get("sfx_id",""))+".wav")
+        raw_id=str(emitter.get("sfx_id",""))
+        safe_id="".join(ch if ch.isalnum() or ch in "_-" else "_" for ch in raw_id)
+        speaker["radinvfx_sfx_id"]=raw_id
+        speaker["radinvfx_audio_expected"]="audio/"+safe_id+".wav"
+        wav=bpy.path.abspath("//audio/"+safe_id+".wav")
         if os.path.isfile(wav): speaker_data.sound=bpy.data.sounds.load(wav,check_existing=True)
         else: print("RadinVFX audio missing; export matching WAV from SFX Lab:",wav)
 scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
+# Save a native Blender project beside the extracted package after generation.
+try:
+    output_path = bpy.path.abspath("//"+str(DATA.get("sceneName","RadinVFX_Scene")).replace("/","_").replace("\\\\","_")+".blend")
+    bpy.ops.wm.save_as_mainfile(filepath=output_path)
+    print("Saved native Blender project:",output_path)
+except Exception as exc:
+    print("Could not auto-save .blend; use File > Save As:",exc)
 `;
  return{script:py,stats:{objects:payload.objects.length,animatedObjects:Object.keys(tracks||{}).length,characterJoints:Object.keys(characterClip?.tracks||{}).length,hasSfx:payload.objects.some(o=>o.audioEmitters.length),vfxEmitters:payload.objects.filter(o=>o.className==='ParticleEmitter').length}};
 }
