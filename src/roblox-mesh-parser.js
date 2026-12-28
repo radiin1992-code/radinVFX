@@ -87,7 +87,7 @@ async function decodeDracoCoreMesh(bitstream){
   const positions=Array.from(position.array),indices=Array.from(index.array,Number);
   if(indices.length%3||indices.some(value=>!Number.isInteger(value)||value<0||value>=position.count))throw Error('Roblox Draco mesh has invalid triangle indices');
   const uvs=uv&&uv.itemSize>=2?Array.from({length:uv.count},(_,i)=>[uv.getX(i),1-uv.getY(i)]).flat():[];
-  const colors=color?Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].map(value=>Math.max(0,Math.min(255,Math.round(value*(color.array instanceof Uint8Array?1:255))))).flat():[];
+  const colors=color?Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].map(value=>Math.max(0,Math.min(255,Math.round(value*(color.normalized?255:1))))).flat():[];
   const faceColors=colors.length?Array.from({length:indices.length/3},(_,face)=>{const rgb=[0,0,0];for(let corner=0;corner<3;corner++){const vertex=indices[face*3+corner];for(let k=0;k<3;k++)rgb[k]+=colors[vertex*3+k]/3}return'#'+rgb.map(value=>Math.round(value).toString(16).padStart(2,'0')).join('')}):null;
   return{version:'7.00',positions,normals:normal?Array.from(normal.array):[],uvs,indices,faceColors,rigData:null,warnings:['Roblox FileMesh v7 Draco geometry was decoded using the Three.js Draco worker.']};
  }finally{loader.dispose()}
