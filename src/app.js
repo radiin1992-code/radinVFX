@@ -951,9 +951,15 @@ document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
   for(const object of meshes){
    const mesh=getObjectMesh(object,window.RadinMesh);
    if(!mesh?.positions||!mesh?.indices)continue;
+   const rootMatrix=new T.Matrix4().compose(new T.Vector3(...(object.position||[0,0,0])),new T.Quaternion().setFromEuler(new T.Euler(...(object.rotation||[0,0,0]),'XYZ')),new T.Vector3(...(object.size||[1,1,1])));
+   const localMatrix=object.className==='SpecialMesh'?new T.Matrix4().compose(new T.Vector3(...(object.properties?.offset||[0,0,0])),new T.Quaternion(),new T.Vector3(...(object.properties?.scale||[1,1,1]))):new T.Matrix4();
+   const worldMatrix=rootMatrix.multiply(localMatrix),bakedPositions=[];
+   for(let vi=0;vi<mesh.positions.length;vi+=3){const point=new T.Vector3(mesh.positions[vi],mesh.positions[vi+1],mesh.positions[vi+2]).applyMatrix4(worldMatrix);bakedPositions.push(point.x,point.y,point.z)}
+   const bakedIndices=[...mesh.indices];if(worldMatrix.determinant()<0)for(let fi=0;fi<bakedIndices.length;fi+=3)[bakedIndices[fi+1],bakedIndices[fi+2]]=[bakedIndices[fi+2],bakedIndices[fi+1]];
+   const exportMesh={...mesh,positions:bakedPositions,indices:bakedIndices};
    const base=String(object.name||'Mesh').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'')||'Mesh';
    let safe=base,n=2;while(usedNames.has(safe.toLowerCase()))safe=base+'_'+n++;usedNames.add(safe.toLowerCase());
-   const source=meshToObj(mesh,safe).split('\n');
+   const source=meshToObj(exportMesh,safe).split('\n');
    let localVertices=0,localUvs=0,localNormals=0;
    for(const line of source){
     if(!line||line.startsWith('#'))continue;
