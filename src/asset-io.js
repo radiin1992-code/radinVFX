@@ -370,8 +370,8 @@ export async function import3DAssetFiles(fileList) {
 }
 
 function robloxMeshAssetId(value){
- const raw=String(value||'').trim();if(/^\\d{1,20}$/.test(raw)&&!/^0+$/.test(raw))return raw;
- const match=raw.match(/(?:rbxassetid:\\/\\/|[?&]id=)(\\d{1,20})/i);return match&&!/^0+$/.test(match[1])?match[1]:null;
+ const raw=String(value||'').trim();if(/^\d{1,20}$/.test(raw)&&!/^0+$/.test(raw))return raw;
+ const match=raw.match(/(?:rbxassetid:\/\/|[?&]id=)(\d{1,20})/i);return match&&!/^0+$/.test(match[1])?match[1]:null;
 }
 export async function resolveRobloxMeshAssets(objects,{endpoint='/api/roblox-mesh',fetchImpl=globalThis.fetch,maxAssets=16,maxAssetBytes=32*1024*1024,maxTotalBytes=64*1024*1024}={}){
  const warnings=[],resolvedObjectNames=[],cache=new Map(),targets=[];
