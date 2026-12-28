@@ -1264,18 +1264,51 @@ function tickParticles(dt){
     sys.geo.attributes.position.needsUpdate=true;sys.geo.attributes.color.needsUpdate=true;sys.geo.attributes.aSize.needsUpdate=true;sys.geo.attributes.aAlpha.needsUpdate=true;sys.geo.attributes.aRotation.needsUpdate=true;sys.geo.setDrawRange(0,n/3);
   });
 }
-let mcpToken=localStorage.getItem('radinvfx-mcp-token')||'',lastSyncSnapshot=null,syncBusy=false;if(mcpToken)window.radinMcpEndpoint=API_BASE+'/mcp/'+encodeURIComponent(mcpToken);async function syncScene(){if(!mcpToken||syncBusy||document.hidden)return;syncBusy=true;try{const headers={Authorization:'Bearer '+mcpToken,'Content-Type':'application/json'};const get=await fetch(api('/api/scene'),{headers});if(!get.ok)throw Error('MCP token expired');const remote=(await get.json()).objects||[],local=objects;const remoteFp=JSON.stringify(remote),localFp=JSON.stringify(local);if(lastSyncSnapshot===null){if(remote.length===0&&local.length){await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});lastSyncSnapshot=localFp}else{applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}else if(remoteFp!==lastSyncSnapshot&&localFp===lastSyncSnapshot){applyRemoteScene(remote);localStorage.setItem('radinvfx-project',JSON.stringify(projectData()));lastSyncSnapshot=remoteFp}else if(localFp!==lastSyncSnapshot&&remoteFp===lastSyncSnapshot){const put=await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});if(!put.ok)throw Error('Scene upload failed');lastSyncSnapshot=localFp}else if(remoteFp!==localFp){applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}catch(e){if(e.message.includes('expired')){window.radinSetMcpVisual(false);const status=document.querySelector('#mcpStatus');if(status)status.textContent='MCP token could not be verified. Existing key was preserved; use New link only if you want to rotate it.'}}finally{syncBusy=false}}let lastMcpAnimationSnapshot=null,mcpAnimationSyncBusy=false;
+let mcpToken=localStorage.getItem('radinvfx-mcp-token')||'',lastSyncSnapshot=null,syncBusy=false;if(mcpToken)window.radinMcpEndpoint=API_BASE+'/mcp/'+encodeURIComponent(mcpToken);async function syncScene(){if(!mcpToken||syncBusy||document.hidden)return;syncBusy=true;try{const headers={Authorization:'Bearer '+mcpToken,'Content-Type':'application/json'};const get=await fetch(api('/api/scene'),{headers});if(!get.ok)throw Error('MCP token expired');const remote=(await get.json()).objects||[],local=objects;const remoteFp=JSON.stringify(remote),localFp=JSON.stringify(local);if(lastSyncSnapshot===null){if(remote.length===0&&local.length){await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});lastSyncSnapshot=localFp}else{applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}else if(remoteFp!==lastSyncSnapshot&&localFp===lastSyncSnapshot){applyRemoteScene(remote);localStorage.setItem('radinvfx-project',JSON.stringify(projectData()));lastSyncSnapshot=remoteFp}else if(localFp!==lastSyncSnapshot&&remoteFp===lastSyncSnapshot){const put=await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});if(!put.ok)throw Error('Scene upload failed');lastSyncSnapshot=localFp}else if(remoteFp!==localFp){applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}catch(e){if(e.message.includes('expired')){window.radinSetMcpVisual(false);const status=document.querySelector('#mcpStatus');if(status)status.textContent='MCP token could not be verified. Existing key was preserved; use New link only if you want to rotate it.'}}finally{syncBusy=false}}let lastMcpAnimationSnapshot=null,lastMcpAnimationLocalSnapshot=null,mcpAnimationSyncBusy=false;
+function localTimelineSyncState(){
+ return {tracks:JSON.parse(JSON.stringify(tracks)),timelineEvents:JSON.parse(JSON.stringify(timelineEvents)),duration:timelineDuration,fps:Number(document.querySelector('#timelineFps')?.value)||30,loopMode:timelineLoopMode,time:currentTime,playing:!!timelinePlaying,speed:timelineSpeed};
+}
+function timelineHasContent(state){
+ return Object.values(state.tracks||{}).some(keys=>Array.isArray(keys)&&keys.length>0)||(state.timelineEvents||[]).length>0;
+}
+async function writeMcpTimeline(state,clip,headers){
+ const updated=convertTimelineToMcpClip(clip,state,objects);
+ const playback={...(state.playback||{}),clip_id:updated.id,time:state.time||0,playing:!!state.playing,speed:state.speed||1};
+ const response=await fetch(api('/api/studio/animations'),{method:'PUT',headers,body:JSON.stringify({clips:state.clips.map(item=>item.id===updated.id?updated:item),playback}),cache:'no-store'});
+ if(!response.ok){const detail=await response.json().catch(()=>({}));throw Error(detail.error||'Could not publish editor timeline to MCP (HTTP '+response.status+')');}
+ return {clip:updated,playback};
+}
 async function syncMcpAnimations(){
  if(!mcpToken||mcpAnimationSyncBusy||document.hidden)return;
  mcpAnimationSyncBusy=true;
  try{
-  const headers={Authorization:'Bearer '+mcpToken};
+  const headers={Authorization:'Bearer '+mcpToken,'Content-Type':'application/json'};
   const response=await fetch(api('/api/studio/animations'),{headers,cache:'no-store'});
   if(!response.ok)throw Error('Animation sync unavailable (HTTP '+response.status+')');
   const state=await response.json(),clip=selectMcpAnimationClip(state);
   if(!clip)return;
-  const snapshot=JSON.stringify({clip,playback:state.playback||{}});
-  if(snapshot===lastMcpAnimationSnapshot)return;
+  const remoteSnapshot=JSON.stringify({clip,playback:state.playback||{}});
+  const localState=localTimelineSyncState(),localSnapshot=JSON.stringify(localState);
+  const localChanged=lastMcpAnimationLocalSnapshot!==null&&localSnapshot!==lastMcpAnimationLocalSnapshot;
+  const remoteChanged=lastMcpAnimationSnapshot!==null&&remoteSnapshot!==lastMcpAnimationSnapshot;
+  const status=document.querySelector('#timelineStatus');
+  if(lastMcpAnimationSnapshot===null){
+   if(!(clip.tracks?.length||clip.events?.length)&&timelineHasContent(localState)){
+    const written=await writeMcpTimeline({...localState,clips:state.clips,playback:state.playback},clip,headers);
+    lastMcpAnimationSnapshot=JSON.stringify({clip:written.clip,playback:written.playback});
+    lastMcpAnimationLocalSnapshot=JSON.stringify(localTimelineSyncState());
+    if(status)status.textContent='MCP SYNC · EDITOR TIMELINE PUBLISHED';
+    return;
+   }
+  }else if(remoteChanged&&localChanged){
+   if(status)status.textContent='MCP SYNC CONFLICT · MCP VERSION LOADED; local autosave retained';
+  }else if(!remoteChanged&&localChanged){
+   const written=await writeMcpTimeline({...localState,clips:state.clips,playback:state.playback},clip,headers);
+   lastMcpAnimationSnapshot=JSON.stringify({clip:written.clip,playback:written.playback});
+   lastMcpAnimationLocalSnapshot=JSON.stringify(localTimelineSyncState());
+   if(status)status.textContent='MCP SYNC · EDITOR CHANGES PUBLISHED';
+   return;
+  }else if(!remoteChanged&&!localChanged)return;
   const converted=convertMcpClipToTimeline(clip,objects);
   captureHistory();
   Object.keys(tracks).forEach(id=>delete tracks[id]);
@@ -1296,9 +1329,9 @@ async function syncMcpAnimations(){
   refreshTimeline();
   timelineEventRender();
   persistLocalProject();
-  const status=document.querySelector('#timelineStatus');
-  if(status)status.textContent='MCP SYNC · '+(clip.name||'ANIMATION')+' · '+(clip.tracks?.length||0)+' TRACKS';
-  lastMcpAnimationSnapshot=snapshot;
+  if(status&&!(remoteChanged&&localChanged))status.textContent='MCP SYNC · '+(clip.name||'ANIMATION')+' · '+(clip.tracks?.length||0)+' TRACKS';
+  lastMcpAnimationSnapshot=remoteSnapshot;
+  lastMcpAnimationLocalSnapshot=JSON.stringify(localTimelineSyncState());
  }catch(error){console.warn('radinVFX MCP animation sync skipped',error)}
  finally{mcpAnimationSyncBusy=false}
 }
