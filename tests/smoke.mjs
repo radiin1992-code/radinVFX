@@ -84,7 +84,7 @@ assert.ok(html.includes('id="lobbyProjectsGrid"') && html.includes('id="lobbyPro
 assert.ok(appController.includes("const PROJECTS_KEY='radinvfx-projects-v1'") && appController.includes('function openProjectRecord(id)') && appController.includes('function initializeProjectLibrary()'), 'project library supports multiple persistent projects and switching');
 const atmosphereStateIndex=appController.indexOf('let atmosphereEnabled=false,atmosphereColor=');
 assert.ok(atmosphereStateIndex>=0 && atmosphereStateIndex<appController.indexOf('function projectData()'), 'atmosphere and height-fog state is initialized before project serialization or restore can access it');
-assert.ok(appController.includes('setInterval(()=>{if(!document.hidden){persistLocalProject();updateActiveProjectPreview()}},1000)') && appController.includes("thumb.width=176;thumb.height=99"), 'active project thumbnail and autosave refresh every second');
+assert.ok(appController.includes('radinvfx.autosave-interval') && appController.includes('window.__radinvfxLastLocalAutosave') && appController.includes('updateActiveProjectPreview()') && appController.includes("thumb.width=176;thumb.height=99"), 'active project thumbnail and local autosave honor the configurable interval');
 assert.ok(appController.includes("localStorage.setItem('radinvfx-mcp-token'") && appController.includes("if(mcpToken&&!forceNew)"), 'existing MCP token is reused rather than regenerated during normal startup or panel reopen');
 
 assert.ok(appController.includes('function sanitizeEffectComposerPasses(effectComposer)') && appController.includes("typeof pass.render==='function'&&'enabled'in pass"), 'post-processing removes undefined or malformed passes before Three.js reads pass.enabled');
