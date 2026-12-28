@@ -926,6 +926,13 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
  }catch(error){alert('3D import failed: '+(error?.message||String(error)))}
  finally{if(button){button.disabled=false;button.textContent=old||'Import 3D Asset'}event.target.value=''}
 });
+document.querySelector('#exportGltf')?.addEventListener('click',()=>{
+ try{
+  const result=buildPortableGltf(objects,{sceneName:projectTitle(),meshResolver:o=>getObjectMesh(o,window.RadinMesh)});
+  download(projectExportFilename(projectTitle(),'gltf'),JSON.stringify(result.gltf,null,2),'model/gltf+json');
+  alert('Self-contained glTF exported · '+result.stats.meshes+' meshes · '+result.stats.triangles+' triangles. The binary buffer and embedded textures are packaged in the JSON file.');
+ }catch(error){alert('glTF export failed: '+(error?.message||String(error)))}
+});
 document.querySelector('#exportGlb')?.addEventListener('click',()=>{
  try{
   const result=buildPortableGlb(objects,{sceneName:projectTitle(),meshResolver:o=>getObjectMesh(o,window.RadinMesh)});
