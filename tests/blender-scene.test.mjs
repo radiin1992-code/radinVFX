@@ -112,6 +112,8 @@ assert.match(result.script,/RadinVFX Particle Life Material /);
 assert.match(result.script,/len\(shared_mesh\.materials\) == 0/);
 assert.match(result.script,/object_info\.outputs\["Color"\]/);
 assert.match(result.script,/object_info\.outputs\["Alpha"\]/);
+assert.match(result.script,/baked_material\.surface_render_method = "DITHERED"/);
+assert.match(result.script,/baked_material\.blend_method = "BLEND"/);
 assert.match(result.script,/baked_obj\.keyframe_insert\(data_path="color"/);
 assert.match(result.script,/RadinVFX Particle Instance Mesh " \+ str\(emitter_id\)/);
 assert.match(result.script,/shared_mesh\.materials\.clear\(\)/);
