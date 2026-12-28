@@ -116,7 +116,7 @@ assert.match(result.script,/frame_end = min\(scene\.frame_end,emission_end\+max_
 assert.match(result.script,/Keep a dedicated instance mesh per emitter/);
 assert.match(result.script,/particle_color = tuple\(color_start\[i\]/);
 assert.match(result.script,/particle_alpha = alpha_start\+/);
-assert.match(result.script,/RadinVFX SizeOverLife baked particle instances/);
+assert.match(result.script,/RadinVFX particle life baked instances/);
 assert.match(result.script,/particle count exceeds/);
 assert.match(result.script,/baked_by_index = \{\}/);
 assert.match(result.script,/Roll back only this emitter's partial bake/);
