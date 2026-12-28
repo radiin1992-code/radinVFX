@@ -43,3 +43,15 @@ test('sculpt strokes accept linear and sharp falloff without changing mesh topol
 
 test('mirror symmetry reflects sculpt brush across selected object-origin axes',()=>{const source={positions:[-1,0,0,1,0,0,0,1,0,0,-1,0],indices:[0,2,1,0,1,3]},plain=sculptMeshStroke(source,{center:[1,0,0],radius:.35,mode:'grab',strength:1,offset:[0,1,0]}),mirrored=sculptMeshStroke(source,{center:[1,0,0],radius:.35,mode:'grab',strength:1,offset:[0,1,0],symmetry:['x']});assert.equal(plain.affectedVertices,1);assert.equal(mirrored.affectedVertices,2);assert.ok(mirrored.positions[1]>source.positions[1]);assert.ok(mirrored.positions[4]>source.positions[4])});
 test('mirror symmetry accepts multiple axes and ignores invalid axis names',()=>{const source={positions:[1,1,0,-1,1,0,1,-1,0,-1,-1,0],indices:[0,1,2,1,3,2]},x=sculptMeshStroke(source,{center:[1,1,0],radius:.2,mode:'grab',strength:1,offset:[0,0,1],symmetry:['x','bad']}),xy=sculptMeshStroke(source,{center:[1,1,0],radius:.2,mode:'grab',strength:1,offset:[0,0,1],symmetry:['x','y']});assert.equal(x.affectedVertices,2);assert.equal(xy.affectedVertices,4)});
+
+test('draw, clay, layer and crease sculpt brushes deform valid topology deterministically',()=>{
+ for(const mode of ['draw','clay','layer','crease']){
+  const options={center:[0,0,0],normal:[0,1,0],radius:2,mode,strength:.35,seed:91};
+  const first=sculptMeshStroke(mesh,options),second=sculptMeshStroke(mesh,options);
+  assert.ok(first.affectedVertices>0,mode+' should affect vertices');
+  assert.equal(first.positions.length,mesh.positions.length);
+  assert.deepEqual(first.indices,mesh.indices);
+  assert.deepEqual(first.positions,second.positions);
+  assert.ok(first.positions.every(Number.isFinite));
+ }
+});
