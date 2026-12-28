@@ -1,6 +1,6 @@
 import { auth, json, readBody } from '../../_shared/radin-auth.js';
 
-const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522'};
+const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522',theme:'atelier',density:'comfortable',grid:true,triangles:false,snap:false};
 function validate(value){
  const p={...defaults,...value};
  if(!['auto','low','balanced','high'].includes(p.quality))throw Error('Invalid quality profile');
@@ -9,6 +9,9 @@ function validate(value){
  if(!['aces','linear','none'].includes(p.toneMapping))throw Error('Invalid tone mapping');
  if(!Number.isFinite(p.exposure)||p.exposure<.25||p.exposure>2)throw Error('Exposure must be between 0.25 and 2');
  if(typeof p.background!=='string'||!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(p.background))throw Error('Background must be a 3- or 6-digit hex color');
+ if(!['atelier','midnight','contrast'].includes(p.theme))throw Error('Invalid workspace theme');
+ if(!['comfortable','compact'].includes(p.density))throw Error('Invalid interface density');
+ for(const key of ['grid','triangles','snap'])if(typeof p[key]!=='boolean')throw Error(key+' must be boolean');
  return p;
 }
 export async function onRequest({request,env}){
