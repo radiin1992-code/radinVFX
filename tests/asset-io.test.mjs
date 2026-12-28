@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles, extractZipModelFiles } from '../src/asset-io.js';
+import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles, extractZipModelFiles, retargetSourceAnimations } from '../src/asset-io.js';
 import { packGlb, buildPortableGlb } from '../src/export/portable-formats.js';
 import { createStoredZip } from '../src/export/roblox/roblox-package.js';
 import { validateRig } from '../src/rigging-engine.js';
@@ -44,6 +44,19 @@ assert.equal(importedSkin.weights.length, 3);
 assert.ok(importedSkin.weights.every(row => Math.abs(row.reduce((sum, item) => sum + item.weight, 0) - 1) < 1e-8));
 assert.equal(validateRig(importedSkin, 3).valid, true);
 assert.equal(importedSkin.restPositions.length, 9);
+const sourceClip=new T.AnimationClip('Spine Turn',1,[
+  new T.QuaternionKeyframeTrack('Spine.quaternion',[0,1],[0,0,0,1,0,0,Math.sin(.5),Math.cos(.5)]),
+  new T.VectorKeyframeTrack('Spine.position',[0,1],[0,1,0,0,2,0])
+]);
+const retargeted=retargetSourceAnimations(skinnedImport.objects,[sourceClip]);
+const rigTrack=retargeted.timelineTracks[skinnedImport.objects[0].id];
+assert.equal(retargeted.retargeted,1);
+assert.equal(retargeted.clipName,'Spine Turn');
+assert.equal(rigTrack.length,2);
+const spineId=importedSkin.bones.find(bone=>bone.name==='Spine').id;
+assert.ok(Math.abs(rigTrack[1].rigPose[spineId].rotation[2]-Math.sin(.5))<1e-5);
+assert.deepEqual(rigTrack[1].rigPose[spineId].translation,[0,1,0]);
+
 
 const obj = new File(['o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],'triangle.obj',{type:'text/plain'});
 const imported = await import3DAssetFiles([obj]);
