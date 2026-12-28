@@ -751,10 +751,15 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                     baked_obj.hide_render = True
                     baked_obj.keyframe_insert(data_path="hide_viewport",frame=frame)
                     baked_obj.keyframe_insert(data_path="hide_render",frame=frame)
-        # Native rendering would draw a second, constant-size copy of every particle.
-        if hasattr(particle_settings,"render_type"):
-            particle_settings.render_type = "NONE"
-        baked_size_particles += len(baked_by_index)
+        # Disable native rendering only when at least one particle was
+        # successfully sampled. If Blender's cache yielded no live particles,
+        # preserve the native emitter instead of making it disappear.
+        if baked_by_index:
+            if hasattr(particle_settings,"render_type"):
+                particle_settings.render_type = "NONE"
+            baked_size_particles += len(baked_by_index)
+        else:
+            print("RadinVFX particle life bake produced no instances; native rendering preserved for",emitter_obj.name)
         for baked_obj in baked_by_index.values():
             if baked_obj.animation_data and baked_obj.animation_data.action:
                 for fcurve in getattr(baked_obj.animation_data.action,"fcurves",[]):
