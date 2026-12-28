@@ -79,7 +79,7 @@ function parseBinaryV2to5(bytes,version){
 }
 async function decodeDracoCoreMesh(bitstream){
  const loader=new DRACOLoader();
- loader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+ loader.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.7/');
  try{
   const geometry=await loader.decodeDracoFile(bitstream.slice().buffer,null,{position:0,normal:1,uv:2,tangent:3,color:4},{position:'Float32Array',normal:'Float32Array',uv:'Float32Array',tangent:'Float32Array',color:'Uint8Array'});
   const position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv'),color=geometry.getAttribute('color'),tangent=geometry.getAttribute('tangent'),index=geometry.getIndex();
