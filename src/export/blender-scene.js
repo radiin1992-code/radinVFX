@@ -437,9 +437,9 @@ for event in DATA.get("timelineEvents",[]) or []:
             target.keyframe_insert(data_path="hide_render",frame=frame,group="RadinVFX Events")
         elif action in ("play_sfx","stop_sfx","set_sfx_gain"):
             sfx_id=str(event.get("sfx_id",""))
+            value=float(event.get("value",1.0)) if action in ("set_sfx_gain","play_sfx") else 0.0
             speaker_data=speakers_by_key.get(target_id+"::"+sfx_id)
             if speaker_data:
-                value=float(event.get("value",1.0)) if action=="set_sfx_gain" else (1.0 if action=="play_sfx" else 0.0)
                 speaker_data.volume=max(0.0,min(2.0,value))
                 speaker_data.keyframe_insert(data_path="volume",frame=frame,group="RadinVFX SFX Events")
             if sequence_editor is not None:
