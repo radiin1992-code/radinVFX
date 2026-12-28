@@ -8,6 +8,8 @@ assert.match(result.script,/RadinVFX_CharacterRig/);
 assert.match(result.script,/obj\[\"radinvfx_\"\+key\]/);
 assert.equal(result.stats.objects,2);
 assert.equal(result.stats.vfxEmitters,1);
+assert.match(result.script,/create_rig_for_mesh/);
+assert.match(result.script,/radinvfx_vfx_graph_json/);
 const syntax=spawnSync('python3',['-c','import ast,sys; ast.parse(sys.stdin.read())'],{input:result.script,encoding:'utf8'});
 if(!syntax.error)assert.equal(syntax.status,0,syntax.stderr);
 console.log('Blender scene export script tests passed.');
