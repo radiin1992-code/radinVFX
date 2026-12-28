@@ -16,7 +16,7 @@ const binaryMesh=parseRobloxMesh(new Uint8Array(v2));
 assert.deepEqual(binaryMesh.positions.slice(0,3),[0,1,2]);assert.deepEqual(binaryMesh.uvs.slice(0,2),[.5,.75]);assert.deepEqual(binaryMesh.indices,[0,1,2]);
 
 const v4=[...ascii('version 4.00\n'),...u16(24),...u16(0),...u32(3),...u32(1),...u16(0),...u16(1),...u32(5),...u16(0),...u16(0)];
-for(let i=0;i<3;i++){for(const n of [i,0,0,0,1,0,0,0,0,0,1])v4.push(...f32(n));v4.push(127,127,127,254,255,255,255,255)}
+for(let i=0;i<3;i++){for(const n of [i,0,0,0,1,0,0,0])v4.push(...f32(n));v4.push(127,127,127,254,255,255,255,255)}
 for(let i=0;i<3;i++)v4.push(0,0,0,0,255,0,0,0);
 v4.push(...u32(0),...u32(1),...u32(2));
 v4.push(...u32(0),...u16(65535),...u16(65535),...f32(0));
