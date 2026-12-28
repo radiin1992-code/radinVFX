@@ -56,18 +56,32 @@ def make_material(row):
             elif hasattr(mat,'blend_method'): mat.blend_method = 'BLEND'
         texture_data = props.get("textureData")
         if isinstance(texture_data, str) and texture_data.startswith("data:image/"):
-            import base64, tempfile
+            import base64, tempfile, mimetypes
+            image_path = None
             try:
-                encoded = texture_data.split(",", 1)[1]
-                suffix = ".png" if "png" in texture_data[:40] else ".jpg"
+                header, encoded = texture_data.split(",", 1)
+                if ";base64" not in header.lower():
+                    raise ValueError("Embedded texture must use base64 data")
+                mime_type = header[5:].split(";",1)[0].lower()
+                suffix = mimetypes.guess_extension(mime_type) or ".img"
+                if suffix == ".jpe": suffix = ".jpg"
+                image_bytes = base64.b64decode(encoded, validate=True)
+                if not image_bytes:
+                    raise ValueError("Embedded texture is empty")
                 with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
-                    handle.write(base64.b64decode(encoded)); image_path = handle.name
+                    handle.write(image_bytes)
+                    image_path = handle.name
                 image = bpy.data.images.load(image_path, check_existing=True)
                 image.pack()
-                os.unlink(image_path)
-                tex = mat.node_tree.nodes.new("ShaderNodeTexImage"); tex.image = image
+                tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+                tex.image = image
                 mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
-            except Exception as exc: print("RadinVFX texture import warning:", exc)
+            except Exception as exc:
+                print("RadinVFX texture import warning:", exc)
+            finally:
+                if image_path and os.path.exists(image_path):
+                    try: os.unlink(image_path)
+                    except OSError as cleanup_exc: print("RadinVFX texture temp cleanup warning:", cleanup_exc)
     return mat
 rigged_armatures = {}
 particle_settings_by_id = {}
