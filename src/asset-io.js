@@ -66,7 +66,7 @@ export function sceneToRadinObjects(root, options = {}) {
   root.traverse(node => {
     if (!node.isMesh || !node.geometry?.attributes?.position) return;
     const source = node.geometry;
-    const geometry = source.index ? source.clone() : source.toNonIndexed();
+    const geometry = source.clone();
     const mirrored = node.matrixWorld.determinant() < 0;
     geometry.applyMatrix4(node.matrixWorld);
     const position = geometry.getAttribute('position');
