@@ -3,7 +3,7 @@ import * as T from 'three';
 const finite=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
 const text=(el)=>el?.textContent?.trim()||'';
 const child=(el,name)=>Array.from(el?.children||[]).find(x=>x.tagName===name)||null;
-const prop=(item,name)=>child(child(item,'Properties'),name);
+const prop=(item,name)=>Array.from(child(item,'Properties')?.children||[]).find(x=>x.getAttribute('name')===name)||null;
 function scalar(item,name,fallback=0){const v=text(prop(item,name));return v===''?fallback:finite(v,fallback)}
 function vector(item,name,fallback=[0,0,0]){const e=prop(item,name);if(!e)return [...fallback];return ['X','Y','Z'].map((k,i)=>finite(text(child(e,k)),fallback[i]))}
 function color(item,name='Color'){const e=prop(item,name);if(!e)return '#9b83e8';const rgb=['R','G','B'].map(k=>Math.max(0,Math.min(1,finite(text(child(e,k)),.5))));return '#'+rgb.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')}
