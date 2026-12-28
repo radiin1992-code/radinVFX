@@ -642,6 +642,7 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         # Without a SizeOverLife node, preserve the emitter's constant size.
         start_size = max(.001,min(4.0,float(size_node.get("startSize",particle_settings.particle_size)))) if size_node else max(.001,min(4.0,float(particle_settings.particle_size)))
         end_size = max(.001,min(4.0,float(size_node.get("endSize",start_size)))) if size_node else start_size
+        base_particle_size = max(.001,float(particle_settings.particle_size))
         color_node = json.loads(color_json) if color_json else None
         alpha_node = json.loads(alpha_json) if alpha_json else None
         rotation_node = json.loads(rotation_json) if rotation_json else None
@@ -718,7 +719,14 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                 if is_alive:
                     life = max(1e-6,float(particle.lifetime))
                     age_ratio = max(0.0,min(1.0,(float(frame)-float(particle.birth_time))/life))
-                    particle_scale = start_size+(end_size-start_size)*age_ratio
+                    # Blender's Particle.size includes per-particle size
+                    # randomness. Preserve that factor through the age curve.
+                    sampled_particle_size = max(.001,float(getattr(particle,"size",base_particle_size)))
+                    if size_node:
+                        random_size_factor = max(0.0,min(10.0,sampled_particle_size/base_particle_size))
+                        particle_scale = (start_size+(end_size-start_size)*age_ratio)*random_size_factor
+                    else:
+                        particle_scale = max(.001,min(4.0,sampled_particle_size))
                     baked_obj.location = particle.location.copy()
                     baked_obj.scale = (particle_scale,particle_scale,particle_scale)
                     if rotation_node:
