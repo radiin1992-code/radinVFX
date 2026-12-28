@@ -146,6 +146,7 @@ def make_object(row):
     obj.rotation_euler = Euler(row.get("rotation",[0,0,0]),'XYZ')
     if row.get("className") not in ("PointLight","SpotLight","SurfaceLight","Camera"):
         obj.scale = Vector(row.get("size",[1,1,1]))
+    props = row.get("properties") or {}
     if obj.type == 'MESH':
         obj.data.materials.append(make_material(row))
         # Translate the editable RadinVFX modifier stack into native Blender modifiers.
