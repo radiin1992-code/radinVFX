@@ -308,3 +308,9 @@ MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and
 - Added `GET /api/studio/animations` and `PUT /api/studio/animations`, scoped to the caller's project token and the same animation records used by MCP tools.
 - The API validates clip, track, keyframe, event and playback payloads, limits request size to 2 MiB, and rejects invalid data before persistence.
 - The editor polls the authenticated endpoint and converts the selected MCP clip into its native timeline tracks, mesh-face keys and event markers. MCP-authored changes are applied to the open editor on the next poll (about 3.5 seconds), and editor-side timeline edits are serialized back into the same MCP clip store. The bridge compares local and remote snapshots before writing; when both sides change between polls, it loads the MCP version while preserving the device-local project autosave, and reports a sync conflict in the Timeline status.
+
+### Full editor appearance and viewport controls
+- The Settings panel now includes three real themes: Atelier, Midnight and High Contrast, plus Comfortable/Compact interface density.
+- Viewport controls include grid/axes visibility, triangulated mesh overlay, transform snapping and background color, alongside render quality, pixel ratio, shadow maps, tone mapping and exposure.
+- Settings are stored locally and synchronized through the authenticated project preferences API. The MCP tools `studio_preferences_get` and `studio_preferences_set` expose the same controls; the open editor applies remote changes on its next preferences poll.
+- The standalone Android HTML build bundles the editor styles and scripts; no extra stylesheet or script download is required for these controls.
