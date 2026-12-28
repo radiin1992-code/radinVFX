@@ -67,7 +67,7 @@ test('uniform remesh subdivides shared topology and interpolates UVs and face co
  assert.ok(out.positions.every(Number.isFinite));
 });
 test('uniform remesh enforces bounded settings and rejects malformed geometry',()=>{
- assert.throws(()=>remeshMesh({positions:[0,0,NaN],indices:[0,0,0]}),/invalid vertex/);
+ assert.throws(()=>remeshMesh({positions:[0,0,NaN,1,0,0,0,1,0],indices:[0,1,2]}),/invalid vertex/);
  const source={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]};
  const out=remeshMesh(source,{edgeLength:.001,maxIterations:7,maxTriangles:4});
  assert.ok(out.indices.length/3<=4);
