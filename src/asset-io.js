@@ -91,11 +91,12 @@ function importedSkinRig(node, positions, center) {
       rotation: [q.x, q.y, q.z, q.w]
     };
   });
+  const component = (attribute, vertex, lane) => lane === 0 ? attribute.getX(vertex) : lane === 1 ? attribute.getY(vertex) : lane === 2 ? attribute.getZ(vertex) : attribute.getW(vertex);
   const weights = Array.from({ length: skinIndex.count }, (_, vertex) => {
     const row = [];
     for (let lane = 0; lane < Math.min(4, skinIndex.itemSize, skinWeight.itemSize); lane++) {
-      const index = Math.trunc(skinIndex.getComponent(vertex, lane));
-      const weight = Number(skinWeight.getComponent(vertex, lane));
+      const index = Math.trunc(component(skinIndex, vertex, lane));
+      const weight = Number(component(skinWeight, vertex, lane));
       if (index >= 0 && index < ids.length && Number.isFinite(weight) && weight > 0) row.push({ boneId: ids[index], weight });
     }
     const total = row.reduce((sum, item) => sum + item.weight, 0);
