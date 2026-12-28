@@ -34,7 +34,22 @@ def make_material(row):
         alpha = max(0.0,min(1.0,1.0-float(row.get("transparency",0))))
         bsdf.inputs["Alpha"].default_value = alpha
         if alpha < .999:
-            mat.blend_method = 'BLEND' if hasattr(mat,'blend_method') else 'OPAQUE'
+            if hasattr(mat,'surface_render_method'): mat.surface_render_method = 'DITHERED'
+            elif hasattr(mat,'blend_method'): mat.blend_method = 'BLEND'
+        texture_data = props.get("textureData")
+        if isinstance(texture_data, str) and texture_data.startswith("data:image/"):
+            import base64, tempfile
+            try:
+                encoded = texture_data.split(",", 1)[1]
+                suffix = ".png" if "png" in texture_data[:40] else ".jpg"
+                with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as handle:
+                    handle.write(base64.b64decode(encoded)); image_path = handle.name
+                image = bpy.data.images.load(image_path, check_existing=True)
+                image.pack()
+                os.unlink(image_path)
+                tex = mat.node_tree.nodes.new("ShaderNodeTexImage"); tex.image = image
+                mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+            except Exception as exc: print("RadinVFX texture import warning:", exc)
     return mat
 def make_object(row):
     name = str(row.get("name") or row.get("className") or "Object")
@@ -67,11 +82,16 @@ def make_object(row):
             obj.empty_display_type='SPHERE' if kind=="ParticleEmitter" else 'PLAIN_AXES'
             obj.empty_display_size=.18
         else:
-            bpy.ops.mesh.primitive_cube_add(size=1, location=(0,0,0));obj=bpy.context.object;obj.name=name
-            if kind in ("Sphere","Ball"):
-                bpy.ops.object.mode_set(mode='OBJECT');bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16);obj=bpy.context.object;obj.name=name
-            elif kind in ("Cylinder",):
+            shape = (row.get("properties") or {}).get("shape", kind)
+            if shape in ("Sphere","Ball"):
+                bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16);obj=bpy.context.object;obj.name=name
+            elif shape == "Cylinder":
                 bpy.ops.mesh.primitive_cylinder_add(vertices=32);obj=bpy.context.object;obj.name=name
+            elif shape == "Wedge":
+                bpy.ops.mesh.primitive_cube_add(size=1);obj=bpy.context.object;obj.name=name
+                bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.mesh.bisect(plane_co=(0,0,0),plane_no=(0,1,1));bpy.ops.object.mode_set(mode='OBJECT')
+            else:
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(0,0,0));obj=bpy.context.object;obj.name=name
     obj["radinvfx_generated"] = True
     obj["radinvfx_id"] = str(row.get("id",""))
     obj["radinvfx_class"] = str(row.get("className",""))
