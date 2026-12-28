@@ -52,6 +52,7 @@ def make_material(row):
             except Exception as exc: print("RadinVFX texture import warning:", exc)
     return mat
 rigged_armatures = {}
+particle_settings_by_id = {}
 def create_rig_for_mesh(obj, rig, object_id):
     bones = rig.get("bones") or []
     if not bones: return None
@@ -159,6 +160,7 @@ def make_object(row):
                 settings.lifetime = max(.1,float(props.get("lifetime",1.6)))
                 settings.normal_factor = float(props.get("speed",3.5))
                 settings.particle_size = max(.001,float(props.get("particleSize",.12)))
+                particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
     if row.get("audioEmitters"):
         obj["radinvfx_audio_emitters_json"] = json.dumps(row["audioEmitters"],ensure_ascii=False)
@@ -252,8 +254,14 @@ for event in DATA.get("timelineEvents",[]) or []:
         marker_name=action+" · "+str(event.get("sfx_id") or event.get("property") or target_id or "event")
         scene.timeline_markers.new(marker_name[:63],frame=frame)
         if target and action in ("start_vfx","stop_vfx"):
-            target["radinvfx_emission_enabled"]=(action=="start_vfx")
+            enabled = action == "start_vfx"
+            target["radinvfx_emission_enabled"] = enabled
             target.keyframe_insert(data_path='["radinvfx_emission_enabled"]',frame=frame,group="RadinVFX Events")
+            settings = particle_settings_by_id.get(target_id)
+            if settings:
+                # Animate Blender's real particle count as well as the event metadata.
+                settings.count = max(1,min(100000,int(target.get("radinvfx_maxParticles") or 500))) if enabled else 0
+                settings.keyframe_insert(data_path="count",frame=frame,group="RadinVFX VFX Events")
         elif target and action=="set_visibility":
             visible=bool(event.get("value",True))
             target.hide_viewport=not visible;target.hide_render=not visible
