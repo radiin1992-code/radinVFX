@@ -387,7 +387,7 @@ export async function resolveRobloxMeshAssets(objects,{endpoint='/api/roblox-mes
  for(const id of unique.slice(0,maxAssets)){
   try{
    const url=new URL(endpoint,globalThis.location?.href||'https://localhost/');url.searchParams.set('id',id);
-   const response=await fetchImpl(url.toString(),{method:'GET',cache:'force-cache',signal:typeof AbortSignal?.timeout==='function'?AbortSignal.timeout(20000):undefined});
+   const response=await fetchImpl(url.toString(),{method:'GET',cache:'force-cache',signal:typeof AbortSignal!=='undefined'&&typeof AbortSignal.timeout==='function'?AbortSignal.timeout(20000):undefined});
    if(!response.ok)throw Error('Asset resolver returned HTTP '+response.status);
    const declared=Number(response.headers.get('content-length')||0);if(declared>maxAssetBytes)throw Error('Roblox mesh asset exceeds the 32 MB per-asset limit');
    const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>maxAssetBytes)throw Error('Roblox mesh asset exceeds the 32 MB per-asset limit');
