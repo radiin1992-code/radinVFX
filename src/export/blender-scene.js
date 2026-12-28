@@ -608,6 +608,91 @@ for event in DATA.get("timelineEvents",[]) or []:
                     strip.volume=max(0.0,min(2.0,value))
                     strip.keyframe_insert(data_path="volume",frame=frame,group="RadinVFX SFX Events")
     except Exception as exc: print("RadinVFX timeline event skipped:",exc)
+# Bake Size Over Life to per-particle mesh instances. Blender's legacy
+# particle settings expose a single particle_size, not a per-particle age curve.
+# The bounded bake samples each particle's own age and replaces native rendering.
+MAX_RADINVFX_SIZE_BAKE_PARTICLES = 256
+baked_size_particles = 0
+for emitter_id, particle_settings in list(particle_settings_by_id.items()):
+    try:
+        size_json = particle_settings.get("radinvfx_size_over_life_json")
+        if not size_json: continue
+        emitter_obj = created.get(str(emitter_id))
+        if emitter_obj is None or not getattr(emitter_obj, "particle_systems", None): continue
+        particle_system = emitter_obj.particle_systems[-1]
+        particle_slots = len(particle_system.particles)
+        if particle_slots < 1: continue
+        if particle_slots > MAX_RADINVFX_SIZE_BAKE_PARTICLES:
+            print("RadinVFX SizeOverLife bake skipped: particle count exceeds",MAX_RADINVFX_SIZE_BAKE_PARTICLES,"for",emitter_obj.name)
+            continue
+        size_node = json.loads(size_json)
+        start_size = max(.001,min(4.0,float(size_node.get("startSize",particle_settings.particle_size))))
+        end_size = max(.001,min(4.0,float(size_node.get("endSize",0))))
+        baked_collection = bpy.data.collections.get("RadinVFX Baked Particles")
+        if baked_collection is None:
+            baked_collection = bpy.data.collections.new("RadinVFX Baked Particles")
+            scene.collection.children.link(baked_collection)
+        mesh_name = "RadinVFX Particle Instance Mesh"
+        shared_mesh = bpy.data.meshes.get(mesh_name)
+        if shared_mesh is None:
+            shared_mesh = bpy.data.meshes.new(mesh_name)
+            shared_mesh.from_pydata(
+                [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)],[],
+                [(0,2,4),(2,1,4),(1,3,4),(3,0,4),(2,0,5),(1,2,5),(3,1,5),(0,3,5)])
+            shared_mesh.update()
+            material_index = int(getattr(particle_settings,"material",1))-1
+            if 0 <= material_index < len(emitter_obj.data.materials):
+                shared_mesh.materials.append(emitter_obj.data.materials[material_index])
+        baked_by_index = {}
+        frame_start = max(1,int(particle_settings.frame_start))
+        frame_end = min(scene.frame_end,max(frame_start,int(particle_settings.frame_end)))
+        for frame in range(frame_start,frame_end+1):
+            scene.frame_set(frame)
+            bpy.context.view_layer.update()
+            for particle_index, particle in enumerate(particle_system.particles):
+                state = str(particle.alive_state)
+                is_alive = state in ("ALIVE","DYING")
+                baked_obj = baked_by_index.get(particle_index)
+                if is_alive and baked_obj is None:
+                    baked_obj = bpy.data.objects.new(emitter_obj.name+" · Particle "+str(particle_index+1),shared_mesh)
+                    baked_collection.objects.link(baked_obj)
+                    baked_obj["radinvfx_generated"] = True
+                    baked_obj["radinvfx_baked_particle"] = True
+                    baked_obj["radinvfx_emitter_id"] = str(emitter_id)
+                    baked_obj.hide_viewport = True
+                    baked_obj.hide_render = True
+                    baked_obj.keyframe_insert(data_path="hide_viewport",frame=frame_start)
+                    baked_obj.keyframe_insert(data_path="hide_render",frame=frame_start)
+                    baked_by_index[particle_index] = baked_obj
+                if baked_obj is None: continue
+                if is_alive:
+                    life = max(1e-6,float(particle.lifetime))
+                    age_ratio = max(0.0,min(1.0,(float(frame)-float(particle.birth_time))/life))
+                    particle_scale = start_size+(end_size-start_size)*age_ratio
+                    baked_obj.location = particle.location.copy()
+                    baked_obj.scale = (particle_scale,particle_scale,particle_scale)
+                    baked_obj.hide_viewport = False
+                    baked_obj.hide_render = False
+                    baked_obj.keyframe_insert(data_path="location",frame=frame,group="RadinVFX Particle Bake")
+                    baked_obj.keyframe_insert(data_path="scale",frame=frame,group="RadinVFX Particle Bake")
+                    baked_obj.keyframe_insert(data_path="hide_viewport",frame=frame)
+                    baked_obj.keyframe_insert(data_path="hide_render",frame=frame)
+                elif not baked_obj.hide_render:
+                    baked_obj.hide_viewport = True
+                    baked_obj.hide_render = True
+                    baked_obj.keyframe_insert(data_path="hide_viewport",frame=frame)
+                    baked_obj.keyframe_insert(data_path="hide_render",frame=frame)
+        # Native rendering would draw a second, constant-size copy of every particle.
+        if hasattr(particle_settings,"render_type"):
+            particle_settings.render_type = "NONE"
+        baked_size_particles += len(baked_by_index)
+        for baked_obj in baked_by_index.values():
+            if baked_obj.animation_data and baked_obj.animation_data.action:
+                for fcurve in getattr(baked_obj.animation_data.action,"fcurves",[]):
+                    for key in fcurve.keyframe_points: key.interpolation = "LINEAR"
+    except Exception as exc:
+        print("RadinVFX SizeOverLife bake warning:",exc)
+print("RadinVFX SizeOverLife baked particle instances:",baked_size_particles)
 scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
 # Save a native Blender project beside the extracted package after generation.
