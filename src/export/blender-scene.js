@@ -1,0 +1,147 @@
+const safeJson=value=>JSON.stringify(value,(key,v)=>typeof v==='number'&&!Number.isFinite(v)?0:v);
+export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10}={}){
+ const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:o.properties||{},mesh:o.properties?.customMeshData||null,audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
+ const json=safeJson(payload);
+ const py=`# radinVFX -> Blender scene bridge
+# Generated scene builder. Run from Blender's Scripting workspace.
+# Tested source format: radinVFX scene JSON payload embedded below.
+import bpy, json, math, os
+from mathutils import Euler, Vector, Quaternion
+DATA = json.loads(${JSON.stringify(json)})
+scene = bpy.context.scene
+scene.name = DATA.get("sceneName", "radinVFX Scene")
+scene.render.fps = max(1, min(240, int(DATA.get("fps", 30))))
+scene.frame_end = max(1, int(float(DATA.get("duration", 10)) * scene.render.fps))
+# Rebuild only objects created by this bridge; preserve unrelated startup objects.
+for obj in list(bpy.data.objects):
+    if obj.get("radinvfx_generated"):
+        bpy.data.objects.remove(obj, do_unlink=True)
+def hex_rgb(value):
+    raw = str(value or "#9b83e8").lstrip("#")
+    if len(raw) != 6: raw = "9b83e8"
+    return tuple(int(raw[i:i+2],16)/255.0 for i in (0,2,4))
+def make_material(row):
+    props = row.get("properties") or {}
+    rgb = hex_rgb(row.get("color"))
+    mat = bpy.data.materials.new((row.get("name") or "Material") + "_Radin")
+    mat.diffuse_color = (*rgb, max(0.0, 1.0-float(row.get("transparency",0))))
+    mat.use_nodes = True
+    bsdf = mat.node_tree.nodes.get("Principled BSDF")
+    if bsdf:
+        bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+        bsdf.inputs["Roughness"].default_value = max(.04,min(1.0,float(props.get("roughness",.72))))
+        bsdf.inputs["Metallic"].default_value = max(0.0,min(1.0,float(props.get("metalness",0))))
+        alpha = max(0.0,min(1.0,1.0-float(row.get("transparency",0))))
+        bsdf.inputs["Alpha"].default_value = alpha
+        if alpha < .999:
+            mat.blend_method = 'BLEND' if hasattr(mat,'blend_method') else 'OPAQUE'
+    return mat
+def make_object(row):
+    name = str(row.get("name") or row.get("className") or "Object")
+    mesh_data = row.get("mesh")
+    if mesh_data and mesh_data.get("positions") and mesh_data.get("indices"):
+        verts = [tuple(mesh_data["positions"][i:i+3]) for i in range(0,len(mesh_data["positions"]),3)]
+        faces = [tuple(mesh_data["indices"][i:i+3]) for i in range(0,len(mesh_data["indices"]),3)]
+        mesh = bpy.data.meshes.new(name+"_Mesh")
+        mesh.from_pydata(verts, [], faces); mesh.update()
+        uv_values = mesh_data.get("uvs") or []
+        if len(uv_values) == len(verts)*2:
+            layer = mesh.uv_layers.new(name="UVMap")
+            for poly in mesh.polygons:
+                for loop_index in poly.loop_indices:
+                    vi = mesh.loops[loop_index].vertex_index
+                    layer.data[loop_index].uv = (uv_values[vi*2],uv_values[vi*2+1])
+        obj = bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
+    else:
+        kind = row.get("className")
+        if kind in ("PointLight","SpotLight","SurfaceLight"):
+            data = bpy.data.lights.new(name+"_Light", 'POINT' if kind=="PointLight" else ('SPOT' if kind=="SpotLight" else 'AREA'))
+            obj = bpy.data.objects.new(name,data); bpy.context.collection.objects.link(obj)
+            data.energy = max(0.0,float((row.get("properties") or {}).get("brightness",1))*100)
+            data.color = hex_rgb(row.get("color"))
+            data.cutoff_distance = max(.1,float((row.get("properties") or {}).get("range",8)))
+        elif kind == "Camera":
+            data=bpy.data.cameras.new(name+"_Camera");obj=bpy.data.objects.new(name,data);bpy.context.collection.objects.link(obj)
+        elif kind in ("ParticleEmitter","Beam","Trail","Attachment","Sound","SoundEffect","Folder","Model","Workspace"):
+            obj=bpy.data.objects.new(name,None);bpy.context.collection.objects.link(obj)
+            obj.empty_display_type='SPHERE' if kind=="ParticleEmitter" else 'PLAIN_AXES'
+            obj.empty_display_size=.18
+        else:
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(0,0,0));obj=bpy.context.object;obj.name=name
+            if kind in ("Sphere","Ball"):
+                bpy.ops.object.mode_set(mode='OBJECT');bpy.ops.mesh.primitive_uv_sphere_add(segments=32,ring_count=16);obj=bpy.context.object;obj.name=name
+            elif kind in ("Cylinder",):
+                bpy.ops.mesh.primitive_cylinder_add(vertices=32);obj=bpy.context.object;obj.name=name
+    obj["radinvfx_generated"] = True
+    obj["radinvfx_id"] = str(row.get("id",""))
+    obj["radinvfx_class"] = str(row.get("className",""))
+    obj.location = Vector(row.get("position",[0,0,0]))
+    obj.rotation_euler = Euler(row.get("rotation",[0,0,0]),'XYZ')
+    if row.get("className") not in ("PointLight","SpotLight","SurfaceLight","Camera"):
+        obj.scale = Vector(row.get("size",[1,1,1]))
+    if obj.type == 'MESH':
+        obj.data.materials.append(make_material(row))
+    props = row.get("properties") or {}
+    # Preserve effect/audio authoring data as inspectable custom properties in Blender.
+    for key in ("rate","lifetime","speed","spreadAngle","gravity","drag","maxParticles","texture","flipbookRows","flipbookColumns","orientation","emitterShape","soundId","volume","playbackSpeed","looped","roughness","metalness"):
+        if key in props and isinstance(props[key],(str,int,float,bool)): obj["radinvfx_"+key] = props[key]
+    return obj
+created = {}
+for row in DATA.get("objects",[]):
+    try: created[str(row.get("id"))] = make_object(row)
+    except Exception as exc: print("radinVFX skipped",row.get("name"),exc)
+for row in DATA.get("objects",[]):
+    obj=created.get(str(row.get("id")));parent=created.get(str(row.get("parent")))
+    if obj and parent and obj!=parent: obj.parent=parent
+# Timeline transform tracks: preserve keyframe times and eased values as Blender F-curves.
+for object_id, keys in (DATA.get("tracks") or {}).items():
+    obj=created.get(str(object_id))
+    if not obj: continue
+    for key in keys or []:
+        frame=max(1,int(round(float(key.get("t",0))*scene.render.fps))+1)
+        if key.get("position") is not None:
+            obj.location=Vector(key["position"]);obj.keyframe_insert(data_path="location",frame=frame,group="RadinVFX Transform")
+        if key.get("rotation") is not None:
+            obj.rotation_euler=Euler(key["rotation"],'XYZ');obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Transform")
+        if key.get("size") is not None:
+            obj.scale=Vector(key["size"]);obj.keyframe_insert(data_path="scale",frame=frame,group="RadinVFX Transform")
+# Create a simple editable armature for the character clip tracks.
+clip=DATA.get("characterClip") or {}
+joint_tracks=clip.get("tracks") or {}
+if joint_tracks:
+    arm_data=bpy.data.armatures.new("RadinVFX_CharacterRig")
+    arm=bpy.data.objects.new("RadinVFX Character Rig",arm_data);bpy.context.collection.objects.link(arm);arm["radinvfx_generated"]=True
+    bpy.context.view_layer.objects.active=arm;arm.select_set(True);bpy.ops.object.mode_set(mode='EDIT')
+    bone_map={}
+    for joint,keys in joint_tracks.items():
+        bone=arm_data.edit_bones.new(str(joint));bone.head=(0,0,0);bone.tail=(0,.25,0);bone_map[str(joint)]=bone
+    bpy.ops.object.mode_set(mode='OBJECT');arm.select_set(False)
+    for joint,keys in joint_tracks.items():
+        bone=arm_data.bones.get(str(joint))
+        if not bone: continue
+        pose=arm.pose.bones.get(str(joint))
+        if not pose: continue
+        pose.rotation_mode='XYZ'
+        for key in keys or []:
+            frame=max(1,int(round(float(key.get("t",0))*scene.render.fps))+1)
+            if key.get("r") is not None:
+                pose.rotation_euler=Euler(key["r"],'XYZ');pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=str(joint))
+            if key.get("p") is not None:
+                pose.location=Vector(key["p"]);pose.keyframe_insert(data_path="location",frame=frame,group=str(joint))
+# Spatial audio attachment placeholders resolve to WAV files exported by the SFX lab.
+for row in DATA.get("objects",[]):
+    parent=created.get(str(row.get("id")))
+    for emitter in row.get("audioEmitters",[]) or []:
+        speaker_data=bpy.data.speakers.new("RadinVFX_"+str(emitter.get("name","Sound")))
+        speaker=bpy.data.objects.new(speaker_data.name,speaker_data);bpy.context.collection.objects.link(speaker)
+        if parent: speaker.parent=parent
+        speaker["radinvfx_sfx_id"]=str(emitter.get("sfx_id",""))
+        speaker["radinvfx_audio_expected"]="audio/"+str(emitter.get("sfx_id",""))+".wav"
+        wav=bpy.path.abspath("//audio/"+str(emitter.get("sfx_id",""))+".wav")
+        if os.path.isfile(wav): speaker_data.sound=bpy.data.sounds.load(wav,check_existing=True)
+        else: print("RadinVFX audio missing; export matching WAV from SFX Lab:",wav)
+scene.frame_set(1)
+print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
+`;
+ return{script:py,stats:{objects:payload.objects.length,animatedObjects:Object.keys(tracks||{}).length,characterJoints:Object.keys(characterClip?.tracks||{}).length,hasSfx:payload.objects.some(o=>o.audioEmitters.length),vfxEmitters:payload.objects.filter(o=>o.className==='ParticleEmitter').length}};
+}
