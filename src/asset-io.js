@@ -29,15 +29,16 @@ export function validateImportedGeometry(positions, indices) {
 function texturePixels(texture) {
   const image = texture?.image;
   if (!image || typeof document === 'undefined') return null;
-  const w = Math.max(1, Math.min(512, Number(image.width || image.videoWidth) || 1));
-  const h = Math.max(1, Math.min(512, Number(image.height || image.videoHeight) || 1));
+  const sourceWidth = Math.max(1, Number(image.width || image.videoWidth) || 1), sourceHeight = Math.max(1, Number(image.height || image.videoHeight) || 1);
+  const scale = Math.min(1, 256 / Math.max(sourceWidth, sourceHeight));
+  const w = Math.max(1, Math.round(sourceWidth * scale)), h = Math.max(1, Math.round(sourceHeight * scale));
   try {
     const canvas = document.createElement('canvas');
     canvas.width = w; canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(image, 0, 0, w, h);
-    return { data: Array.from(ctx.getImageData(0, 0, w, h).data), width: w, height: h, dataUrl: canvas.toDataURL('image/png') };
+    return { dataUrl: canvas.toDataURL('image/png') };
   } catch { return null; }
 }
 
@@ -54,7 +55,7 @@ function materialInfo(material) {
   };
   if (m.map) {
     const pixels = texturePixels(m.map);
-    if (pixels) { properties.baseColorTexture = { data: pixels.data, width: pixels.width, height: pixels.height }; properties.textureData = pixels.dataUrl; }
+    if (pixels) properties.textureData = pixels.dataUrl;
   }
   return { color, properties };
 }
