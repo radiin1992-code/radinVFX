@@ -68,11 +68,44 @@ function itemObject(item,parentId,objects,warnings){
  for(const childItem of instanceItems(item))itemObject(childItem,id,objects,warnings);
  return obj;
 }
+function decodeXmlText(value){
+ return String(value).replace(/&(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-f]+);/gi,entity=>{
+  const named={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"};
+  if(named[entity])return named[entity];
+  const hex=/^&#x([0-9a-f]+);$/i.exec(entity),dec=/^&#(\\d+);$/.exec(entity),code=hex?parseInt(hex[1],16):dec?Number(dec[1]):NaN;
+  return Number.isFinite(code)&&code<=0x10ffff?String.fromCodePoint(code):'';
+ });
+}
+function parseRobloxXml(source){
+ const xml=String(source);
+ if(xml.length>16*1024*1024)throw Error('Roblox XML exceeds the 16 MB import limit.');
+ if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('DTD and custom XML entities are not allowed.');
+ const root={tagName:'#document',attributes:{},children:[],textContent:''},stack=[root];
+ const tokens=xml.match(/<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<[^>]*>|[^<]+/g)||[];
+ let count=0;
+ for(const token of tokens){
+  if(token.startsWith('<!--')||token.startsWith('<?'))continue;
+  if(token.startsWith('<![CDATA[')){stack.at(-1).textContent+=token.slice(9,-3);continue}
+  if(token.startsWith('</')){
+   const name=token.slice(2,-1).trim();if(stack.length===1||stack.at(-1).tagName!==name)throw Error('Roblox XML has mismatched closing tags.');
+   stack.pop();continue;
+  }
+  if(token.startsWith('<!'))throw Error('Unsupported XML declaration in Roblox file.');
+  if(token.startsWith('<')){
+   const match=/^<([A-Za-z_][\\w:.-]*)([\\s\\S]*?)\\/?\\s*>$/.exec(token);if(!match)throw Error('Roblox XML contains an invalid tag.');
+   const node={tagName:match[1],attributes:{},children:[],textContent:''};
+   const attrs=match[2],re=/([A-Za-z_][\\w:.-]*)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+   while((a=re.exec(attrs)))node.attributes[a[1]]=decodeXmlText(a[2]??a[3]??'');
+   stack.at(-1).children.push(node);if(++count>500000)throw Error('Roblox XML contains too many nodes.');
+   if(!/\\/\\s*>$/.test(token)){if(stack.length>128)throw Error('Roblox XML nesting is too deep.');stack.push(node)}
+  }else stack.at(-1).textContent+=decodeXmlText(token);
+ }
+ if(stack.length!==1)throw Error('Roblox XML has unclosed tags.');
+ const roots=root.children.filter(x=>x.tagName==='roblox');if(roots.length!==1)throw Error('Expected one Roblox XML document root.');
+ return roots[0];
+}
 export function importRobloxXml(source,{filename='model.rbxmx'}={}){
- if(typeof DOMParser==='undefined')throw Error('XML import requires a browser DOMParser.');
- const xml=new DOMParser().parseFromString(String(source),'application/xml');
- if(xml.querySelector('parsererror'))throw Error('Roblox XML is malformed.');
- const root=xml.documentElement;
+ const root=parseRobloxXml(source);
  if(root.tagName!=='roblox')throw Error('Expected an RBXMX/RBXLX <roblox> document.');
  const roots=instanceItems(root),objects=[],warnings=[];
  let animation=null;
