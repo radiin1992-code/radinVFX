@@ -628,6 +628,14 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         size_node = json.loads(size_json)
         start_size = max(.001,min(4.0,float(size_node.get("startSize",particle_settings.particle_size))))
         end_size = max(.001,min(4.0,float(size_node.get("endSize",0))))
+        color_json = particle_settings.get("radinvfx_color_over_life_json")
+        alpha_json = particle_settings.get("radinvfx_alpha_over_life_json")
+        color_node = json.loads(color_json) if color_json else None
+        alpha_node = json.loads(alpha_json) if alpha_json else None
+        color_start = hex_rgb(color_node.get("startColor")) if color_node else (1.0,1.0,1.0)
+        color_end = hex_rgb(color_node.get("endColor")) if color_node else color_start
+        alpha_start = max(0.0,min(1.0,float(alpha_node.get("startAlpha",1)))) if alpha_node else 1.0
+        alpha_end = max(0.0,min(1.0,float(alpha_node.get("endAlpha",1)))) if alpha_node else alpha_start
         baked_collection = bpy.data.collections.get("RadinVFX Baked Particles")
         if baked_collection is None:
             baked_collection = bpy.data.collections.new("RadinVFX Baked Particles")
@@ -644,6 +652,21 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
             material_index = int(getattr(particle_settings,"material",1))-1
             if 0 <= material_index < len(emitter_materials):
                 shared_mesh.materials.append(emitter_materials[material_index])
+        if color_node or alpha_node:
+            for baked_material in shared_mesh.materials:
+                if not baked_material or not baked_material.use_nodes: continue
+                material_nodes = baked_material.node_tree.nodes
+                material_links = baked_material.node_tree.links
+                material_bsdf = material_nodes.get("Principled BSDF")
+                if material_bsdf is None: continue
+                object_info = material_nodes.new("ShaderNodeObjectInfo")
+                for existing_link in list(material_links):
+                    if existing_link.to_node == material_bsdf and existing_link.to_socket.name in ("Base Color","Alpha"):
+                        material_links.remove(existing_link)
+                if color_node:
+                    material_links.new(object_info.outputs["Color"],material_bsdf.inputs["Base Color"])
+                if alpha_node:
+                    material_links.new(object_info.outputs["Alpha"],material_bsdf.inputs["Alpha"])
         baked_by_index = {}
         frame_start = max(1,int(particle_settings.frame_start))
         frame_end = min(scene.frame_end,max(frame_start,int(particle_settings.frame_end)))
@@ -672,6 +695,11 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                     particle_scale = start_size+(end_size-start_size)*age_ratio
                     baked_obj.location = particle.location.copy()
                     baked_obj.scale = (particle_scale,particle_scale,particle_scale)
+                    if color_node or alpha_node:
+                        particle_color = tuple(color_start[i]+(color_end[i]-color_start[i])*age_ratio for i in range(3))
+                        particle_alpha = alpha_start+(alpha_end-alpha_start)*age_ratio
+                        baked_obj.color = (*particle_color,particle_alpha)
+                        baked_obj.keyframe_insert(data_path="color",frame=frame,group="RadinVFX Particle Bake")
                     baked_obj.hide_viewport = False
                     baked_obj.hide_render = False
                     baked_obj.keyframe_insert(data_path="location",frame=frame,group="RadinVFX Particle Bake")
