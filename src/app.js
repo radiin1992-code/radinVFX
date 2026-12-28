@@ -12,6 +12,8 @@ import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
 import { buildPortableGltf } from './export/roblox/portable-gltf.js';
+import { import3DAssetFiles } from './asset-io.js';
+import { buildPortableGlb } from './export/portable-formats.js';
 import { createSfxProject, createSfxLayer, normalizeSfxProject, renderSfx, renderSfxComplete, encodeWav, importSfxSample } from './sfx-engine.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {TransformControls} from 'three/addons/controls/TransformControls.js';
@@ -905,6 +907,52 @@ setInterval(()=>{if(!document.hidden){persistLocalProject();updateActiveProjectP
 
 function importFile(file){if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(reader.result),arr=Array.isArray(data)?data:data.objects;if(!Array.isArray(arr))throw Error('Missing objects array');captureHistory();objects.splice(0,objects.length,...arr.map(o=>({...o,id:o.id||crypto.randomUUID(),properties:o.properties||{},position:o.position||[0,1,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1]})));Object.keys(tracks).forEach(k=>delete tracks[k]);Object.assign(tracks,data.tracks||{});restoreCharacterClip(data.characterClip?{...data.characterClip,time:data.characterClipTime,direction:data.characterDirection}:null);timelineDuration=clamp(Number(data.duration)||10,.1,3600);timelineSpeed=clamp(Number(data.playbackSpeed)||1,.05,8);timelineLoopMode=data.loopMode||'loop';document.querySelector('#timelineDuration').value=timelineDuration;document.querySelector('#timeScrub').max=String(timelineDuration);document.querySelector('#timelineSpeed').value=timelineSpeed;document.querySelector('#timelineLoop').value=timelineLoopMode;if(data.fps)document.querySelector('#timelineFps').value=String(clamp(Number(data.fps),1,120));selected=null;rebuild();choose(null);localStorage.setItem('radinvfx-project',JSON.stringify(projectData()));alert('Project imported successfully.')}catch(e){alert('Could not import project: '+e.message)}};reader.onerror=()=>alert('Could not read the selected project file.');reader.onloadend=()=>{document.querySelector('#file').value=''};reader.readAsText(file)}
 document.querySelector('#import').onclick=()=>document.querySelector('#file').click();document.querySelector('#importTop').onclick=()=>document.querySelector('#file').click();document.querySelector('#file').onchange=e=>importFile(e.target.files[0]);
+document.querySelector('#import3d')?.addEventListener('click',()=>document.querySelector('#assetFile')?.click());
+document.querySelector('#assetFile')?.addEventListener('change',async event=>{
+ const files=Array.from(event.target.files||[]);if(!files.length)return;
+ const button=document.querySelector('#import3d'),old=button?.textContent;
+ if(button){button.disabled=true;button.textContent='IMPORTING MODEL…'}
+ try{
+  const result=await import3DAssetFiles(files);
+  captureHistory();
+  objects.push(...result.objects);
+  rebuild();
+  const last=result.objects.at(-1);
+  choose(last?.id||null);
+  if(last)focusObject(last);
+  persistLocalProject();
+  const warning=result.warnings.length?'\n\nWarnings:\n'+result.warnings.join('\n'):'';
+  alert('Imported '+result.stats.meshes+' mesh(es), '+result.stats.vertices+' vertices and '+result.stats.triangles+' triangles from '+result.source+'.'+warning);
+ }catch(error){alert('3D import failed: '+(error?.message||String(error)))}
+ finally{if(button){button.disabled=false;button.textContent=old||'Import 3D Asset'}event.target.value=''}
+});
+document.querySelector('#exportGlb')?.addEventListener('click',()=>{
+ try{
+  const result=buildPortableGlb(objects,{sceneName:projectTitle(),meshResolver:o=>getObjectMesh(o,window.RadinMesh)});
+  download(projectExportFilename(projectTitle(),'glb'),result.bytes,'model/gltf-binary');
+  const notes=result.warnings.length?'\n'+result.warnings.join('\n'):'';
+  alert('GLB exported · '+result.stats.meshes+' meshes · '+result.stats.triangles+' triangles · '+result.bytes.length+' bytes'+notes);
+ }catch(error){alert('GLB export failed: '+(error?.message||String(error)))}
+});
+document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
+ try{
+  const meshes=objects.filter(o=>['Part','MeshPart','SpecialMesh'].includes(o.className));
+  const entries=[],manifest=[];
+  for(const object of meshes){
+   const mesh=getObjectMesh(object,window.RadinMesh);
+   if(!mesh?.positions||!mesh?.indices)continue;
+   const safe=String(object.name||'Mesh').replace(/[^a-z0-9_-]+/gi,'_').replace(/^_+|_+$/g,'')||'Mesh';
+   entries.push({name:safe+'.obj',data:meshToObj(mesh,safe)});
+   manifest.push({name:object.name,className:object.className,position:object.position,rotation:object.rotation,size:object.size,color:object.color,properties:{roughness:object.properties?.roughness,metalness:object.properties?.metalness,transparency:object.transparency}});
+  }
+  if(!entries.length)throw Error('There are no locally available mesh objects to export.');
+  entries.push({name:'radinvfx-manifest.json',data:JSON.stringify({format:'radinVFX-obj-package',version:1,objects:manifest},null,2)});
+  const zip=createStoredZip(entries);
+  download(projectExportFilename(projectTitle(),'zip'),zip,'application/zip');
+  alert('OBJ package exported · '+entries.length+' files. Object transforms and basic material metadata are in radinvfx-manifest.json.');
+ }catch(error){alert('OBJ export failed: '+(error?.message||String(error)))}
+});
+
 document.querySelector('#snapToggle').onclick=e=>{snapEnabled=!snapEnabled;transform.setTranslationSnap(snapEnabled?1:null);transform.setRotationSnap(snapEnabled?Math.PI/4:null);transform.setScaleSnap(snapEnabled ? 0.1 : null);e.currentTarget.textContent='Snap: '+(snapEnabled?'on':'off')};document.querySelector('#spaceToggle').onclick=e=>{transformSpace=transformSpace==='world'?'local':'world';transform.setSpace(transformSpace);e.currentTarget.textContent='Space: '+(transformSpace==='world'?'World':'Local')};
 document.querySelector('#toolSelect').onclick=()=>setTool('select');document.querySelector('#toolMove').onclick=()=>setTool('translate');document.querySelector('#toolRotate').onclick=()=>setTool('rotate');document.querySelector('#toolScale').onclick=()=>setTool('scale');document.querySelector('#blenderLabBtn').onclick=()=>{let mesh=objects.find(o=>o.id===selected&&['MeshPart','SpecialMesh'].includes(o.className));if(!mesh){add('MeshPart');mesh=objects.find(o=>o.id===selected&&['MeshPart','SpecialMesh'].includes(o.className))}if(mesh){choose(mesh.id);setTimeout(()=>document.querySelector('#blenderWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'}),50);if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}}};document.querySelector('#vfxLabBtn').onclick=()=>{let emitter=objects.find(o=>o.id===selected&&o.className==='ParticleEmitter');if(!emitter){add('ParticleEmitter');emitter=objects.find(o=>o.id===selected&&o.className==='ParticleEmitter')}if(emitter){choose(emitter.id);setTimeout(()=>document.querySelector('#vfxAdvancedLab')?.scrollIntoView({behavior:'smooth',block:'start'}),50);if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}}};document.querySelector('#animationLabBtn').onclick=()=>{document.querySelector('#animationWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}};document.querySelector('#focusSelection').onclick=()=>focusObject(objects.find(o=>o.id===selected));
 window.addEventListener('keydown',e=>{if(playMode)return;const tag=e.target?.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT')return;const mod=e.ctrlKey||e.metaKey;if(mod&&e.code==='KeyZ'){e.preventDefault();undo();return}if(mod&&e.code==='KeyY'){e.preventDefault();redo();return}if(mod&&e.code==='KeyD'){e.preventDefault();duplicateSelected();return}if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();deleteSelected();return}const modes={KeyQ:'select',KeyW:'translate',KeyE:'rotate',KeyR:'scale',KeyF:'focus'};if(modes[e.code]){e.preventDefault();if(modes[e.code]==='focus')focusObject(objects.find(o=>o.id===selected));else setTool(modes[e.code])}});
