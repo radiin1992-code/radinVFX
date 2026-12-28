@@ -83,6 +83,12 @@ assert.match(result.script,/particle_scale = start_size\+\(end_size-start_size\)
 assert.match(result.script,/particle_settings\.render_type = "NONE"/);
 assert.match(result.script,/radinvfx_color_over_life_json/);
 assert.match(result.script,/radinvfx_alpha_over_life_json/);
+assert.match(result.script,/radinvfx_rotation_over_life_json/);
+assert.match(result.script,/rotation_node = next\(/);
+assert.match(result.script,/rotation_start = math\.radians\(/);
+assert.match(result.script,/rotation_end = math\.radians\(/);
+assert.match(result.script,/baked_obj\.rotation_euler\.z \+= rotation_start/);
+assert.match(result.script,/data_path="rotation_euler"/);
 assert.match(result.script,/ShaderNodeObjectInfo/);
 assert.match(result.script,/object_info\.outputs\["Color"\]/);
 assert.match(result.script,/object_info\.outputs\["Alpha"\]/);
