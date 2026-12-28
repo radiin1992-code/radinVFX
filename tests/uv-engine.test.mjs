@@ -10,6 +10,7 @@ test('UV atlas packing rotates tall islands into a compact deterministic orienta
  assert.equal(rotated.rotatedCount,2);
  assert.ok(rotated.placements.every(p=>p.rotated));
  assert.ok(rotated.uvs.every(v=>v>=-1e-8&&v<=1+1e-8));
+ assert.ok(rotated.placements.every(p=>p.x>=0&&p.y>=0&&p.x+p.width<=1+1e-10&&p.y+p.height<=1+1e-10));
  const stable=packUVIslands(tall,{padding:.01});
  assert.deepEqual(rotated.uvs,stable.uvs);
  const fixed=packUVIslands(tall,{padding:.01,rotate:false});
