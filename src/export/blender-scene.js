@@ -244,18 +244,25 @@ def make_object(row):
         for nested_key in ("data","properties","params"):
             nested = raw_node.get(nested_key)
             if isinstance(nested,dict): socket_sources.append(nested.get("inputs"))
+        seen_socket_names = set()
         for socket_inputs in socket_sources:
             if not isinstance(socket_inputs,dict): continue
             for socket_name, socket_value in socket_inputs.items():
+                if socket_name in seen_socket_names: continue
+                resolved = None
+                has_resolved = False
                 if isinstance(socket_value,dict):
-                    if "value" in socket_value:
-                        normalized_node[socket_name] = socket_value["value"]
-                    elif "defaultValue" in socket_value:
-                        normalized_node[socket_name] = socket_value["defaultValue"]
-                    elif "currentValue" in socket_value:
-                        normalized_node[socket_name] = socket_value["currentValue"]
+                    for value_key in ("value","defaultValue","currentValue"):
+                        if value_key in socket_value:
+                            resolved = socket_value[value_key]
+                            has_resolved = True
+                            break
                 elif isinstance(socket_value,(str,int,float,bool,list,tuple)):
-                    normalized_node[socket_name] = socket_value
+                    resolved = socket_value
+                    has_resolved = True
+                if has_resolved:
+                    normalized_node[socket_name] = resolved
+                    seen_socket_names.add(socket_name)
         graph_nodes.append(normalized_node)
     if obj.type == 'MESH':
         material = make_material(row)
