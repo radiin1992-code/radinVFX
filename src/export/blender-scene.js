@@ -675,6 +675,12 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
             baked_material.name = emitter_materials[material_index].name + " · RadinVFX Particle " + str(emitter_id)
             baked_material.use_nodes = True
             shared_mesh.materials.append(baked_material)
+        if (color_node or alpha_node) and len(shared_mesh.materials) == 0:
+            # Over-life color/alpha must also render for emitters without an
+            # authored material; otherwise Object Color has no shader to drive.
+            baked_material = bpy.data.materials.new("RadinVFX Particle Life Material " + str(emitter_id))
+            baked_material.use_nodes = True
+            shared_mesh.materials.append(baked_material)
         if color_node or alpha_node:
             for baked_material in shared_mesh.materials:
                 if not baked_material or not baked_material.use_nodes: continue
