@@ -1,3 +1,4 @@
+import { initCommandPalette } from './command-palette.js';
 
 import * as T from 'three';
 import { createDefaultMaterialGraph, evaluateMaterialGraph } from './material-graph.js';
@@ -1406,3 +1407,4 @@ document.querySelector('#sfxImportJsonBtn')?.addEventListener('click',()=>docume
 document.querySelector('#sfxImportSample')?.addEventListener('change',async event=>{const file=event.target.files?.[0],layer=sfxSelectedLayer();if(!file||!layer)return;try{const info=await importSfxSample(sfxProject,layer.id,file);sfxSyncToScene();sfxRenderUI();persistLocalProject();sfxSetStatus('Imported sample · '+info.sampleName+' · '+info.duration.toFixed(2)+'s')}catch(error){sfxSetStatus('Sample import failed · '+error.message)}event.target.value=''});
 document.querySelector('#sfxLabBtn')?.addEventListener('click',()=>{document.querySelector('#sfxWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}});
 sfxRenderUI();
+initCommandPalette();
