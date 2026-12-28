@@ -640,7 +640,9 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         if baked_collection is None:
             baked_collection = bpy.data.collections.new("RadinVFX Baked Particles")
             scene.collection.children.link(baked_collection)
-        mesh_name = "RadinVFX Particle Instance Mesh"
+        # Keep a dedicated instance mesh per emitter so emitters with different
+        # material slots never accidentally inherit the first emitter's material.
+        mesh_name = "RadinVFX Particle Instance Mesh " + str(emitter_id)
         shared_mesh = bpy.data.meshes.get(mesh_name)
         if shared_mesh is None:
             shared_mesh = bpy.data.meshes.new(mesh_name)
@@ -648,10 +650,12 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                 [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)],[],
                 [(0,2,4),(2,1,4),(1,3,4),(3,0,4),(2,0,5),(1,2,5),(3,1,5),(0,3,5)])
             shared_mesh.update()
-            emitter_materials = getattr(getattr(emitter_obj,"data",None),"materials",[])
-            material_index = int(getattr(particle_settings,"material",1))-1
-            if 0 <= material_index < len(emitter_materials):
-                shared_mesh.materials.append(emitter_materials[material_index])
+        else:
+            shared_mesh.materials.clear()
+        emitter_materials = getattr(getattr(emitter_obj,"data",None),"materials",[])
+        material_index = int(getattr(particle_settings,"material",1))-1
+        if 0 <= material_index < len(emitter_materials):
+            shared_mesh.materials.append(emitter_materials[material_index])
         if color_node or alpha_node:
             for baked_material in shared_mesh.materials:
                 if not baked_material or not baked_material.use_nodes: continue
