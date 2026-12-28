@@ -104,7 +104,7 @@ assert.ok(riggedData.weights.every(row=>Math.abs(row.reduce((sum,item)=>sum+item
 console.log('Asset import and portable GLB tests passed.');
 
 
-const robloxFileMesh=new File([new TextEncoder().encode('version 1.00\\n1\\n[2,4,6][0,1,0][0.5,0.25,0] [0,0,0][0,1,0][0,0,0] [2,0,0][0,1,0][1,0,0]')],'legacy.mesh',{type:'application/octet-stream'});
+const robloxFileMesh=new File([new TextEncoder().encode('version 1.00\n1\n[2,4,6][0,1,0][0.5,0.25,0] [0,0,0][0,1,0][0,0,0] [2,0,0][0,1,0][1,0,0]')],'legacy.mesh',{type:'application/octet-stream'});
 const robloxMeshImport=await import3DAssetFiles([robloxFileMesh]);
 assert.equal(robloxMeshImport.format,'mesh');
 assert.equal(robloxMeshImport.meshVersion,'1.00');
