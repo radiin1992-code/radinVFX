@@ -16,4 +16,21 @@ assert.equal(converted.duration, 3);
 assert.equal(converted.fps, 24);
 assert.equal(converted.loopMode, "pingpong");
 assert.equal(selectMcpAnimationClip({ clips: [clip], playback: {} }), clip);
-console.log("MCP animation-to-editor timeline conversion tests passed.");
+
+import { convertTimelineToMcpClip } from "../src/mcp-animation-sync.js";
+const roundTrip = convertTimelineToMcpClip(clip, {
+ duration: 3, fps: 24, loopMode: "pingpong",
+ tracks: { "dragon-id": [
+  { t: 0, easing: "linear", position: [0,0,0], properties: { enabled: true } },
+  { t: 2, easing: "smooth", position: [0,4,0], meshFaces: { "2": { vertexIndices: [1,2,3], points: [[0,0,0],[1,0,0],[0,1,0]], color: "#abcdef" } } }
+ ] },
+ timelineEvents: [{ id: "evt", time: 1, action: "burst_vfx", target_id: "dragon-id", count: 20 }]
+}, [{ id: "dragon-id", name: "Dragon" }]);
+assert.equal(roundTrip.id, "clip-2");
+assert.equal(roundTrip.loop_mode, "pingpong");
+assert.equal(roundTrip.tracks.find(track => track.property === "position").keyframes[1].time, 2);
+assert.equal(roundTrip.tracks.find(track => track.property === "enabled").keyframes[0].value, true);
+assert.equal(roundTrip.tracks.find(track => track.property === "meshTriangle").keyframes[0].value.triangle_index, 2);
+assert.equal(roundTrip.events[0].target, "dragon-id");
+
+console.log("MCP animation bidirectional timeline conversion tests passed.");
