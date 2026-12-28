@@ -14,6 +14,7 @@ assert.match(new TextDecoder().decode(result.bytes),/PK/);
 const imported=await import3DAssetFiles([new File([result.bytes],'scene.zip',{type:'application/zip'})]);
 assert.equal(imported.stats.meshes,2);
 assert.equal(imported.stats.triangles,2);
+assert.deepEqual(imported.objects.map(o=>o.color).sort(),['#00ff00','#ff0000']);
 const centers=imported.objects.map(o=>o.position[0]).sort((a,b)=>a-b);
 assert.ok(Math.abs(centers[0]+1.5)<1e-6);
 assert.ok(Math.abs(centers[1]-11)<1e-6);
