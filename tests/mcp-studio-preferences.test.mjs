@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {onRequest} from '../functions/mcp.js';
 let preferencesRow=null;
-const db={prepare(sql){return{bind(...values){return{
+const db={prepare(sql){return{run:async()=>({success:true}),bind(...values){return{
  first:async()=>sql.includes('FROM project_tokens')?{token_id:'ci-studio-token'}:sql.includes('FROM radinvfx_project_preferences')?preferencesRow:null,
  run:async()=>{if(sql.includes('INSERT INTO radinvfx_project_preferences'))preferencesRow={preferences_json:values[1],updated_at:'2026-12-28T10:00:00Z'};return{success:true}}
 }}}}};
