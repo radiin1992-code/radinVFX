@@ -1065,3 +1065,64 @@ header .actions #storageTop{background:linear-gradient(135deg,#125c43,#18865e)!i
 @media(max-width:380px){.rv-season-dialog h2{font-size:21px}.rv-export-choice-grid{gap:8px}.rv-storage-file-actions button{font-size:9px;padding:7px 6px}}
 
 @media(max-width:760px){header{gap:5px!important;padding-inline:7px!important}header>strong{flex:0 0 auto;max-width:118px;overflow:hidden;text-overflow:ellipsis;font-size:10px}header>strong small{display:none!important}header .actions{flex:1 1 auto;min-width:0;max-width:calc(100vw - 130px);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start;padding:2px 0}header .actions::-webkit-scrollbar{display:none}header .actions button{flex:0 0 auto!important;font-size:9px!important;padding:7px 6px!important;min-height:32px}}
+
+
+/* RADINVFX APPEARANCE SYSTEM — theme and density controls used by Settings + MCP. */
+body[data-rv-theme="midnight"]{
+ --rv-bg:#090e16;--rv-paper:#111c2a;--rv-paper-2:#17263a;--rv-ink:#edf5ff;
+ --rv-muted:#9db0c7;--rv-line:#2b4059;--rv-accent:#45d7d2;--rv-hot:#ff8b63;
+ background:radial-gradient(ellipse at 12% 0%,#1d3853 0,transparent 36%),linear-gradient(135deg,#0b1420,#080d15)!important;
+ color:#edf5ff!important;color-scheme:dark;
+}
+body[data-rv-theme="midnight"] header,
+body[data-rv-theme="midnight"] .panel,
+body[data-rv-theme="midnight"] #creativeDock{
+ background:#111c2a!important;color:#edf5ff!important;border-color:#2b4059!important;
+}
+body[data-rv-theme="midnight"] .panel h3{background:#1b2b40!important;color:#b9d8ee!important;border-left-color:#45d7d2!important}
+body[data-rv-theme="midnight"] .panel .item{color:#dbe8f6!important}
+body[data-rv-theme="midnight"] .panel .item.active{background:#183c4c!important;color:#fff!important;border-color:#45d7d2!important}
+body[data-rv-theme="midnight"] input:not([type=checkbox]):not([type=range]),
+body[data-rv-theme="midnight"] select,body[data-rv-theme="midnight"] textarea,
+body[data-rv-theme="midnight"] .field input,body[data-rv-theme="midnight"] .field select{
+ background:#091423!important;color:#f5f8ff!important;border-color:#34516e!important;
+}
+body[data-rv-theme="midnight"] button:not(.primary):not(.rv-export-choice){
+ background:#1b2d42!important;color:#edf5ff!important;border-color:#34516e!important;box-shadow:0 2px 0 #07101b!important;
+}
+body[data-rv-theme="midnight"] .toolbar{background:#0d1724eF!important;border-color:#36506b!important}
+body[data-rv-theme="midnight"] .toolbar button{background:#1b2d42!important;color:#edf5ff!important}
+body[data-rv-theme="midnight"] .view{border-color:#2b4059!important}
+body[data-rv-theme="contrast"]{
+ --rv-bg:#000;--rv-paper:#090909;--rv-paper-2:#111;--rv-ink:#fff;
+ --rv-muted:#f1f1f1;--rv-line:#fff;--rv-accent:#00ffff;--rv-hot:#ff6b00;
+ background:#000!important;color:#fff!important;color-scheme:dark;
+}
+body[data-rv-theme="contrast"] header,
+body[data-rv-theme="contrast"] .panel,
+body[data-rv-theme="contrast"] #creativeDock{background:#050505!important;color:#fff!important;border:2px solid #fff!important}
+body[data-rv-theme="contrast"] .panel h3{background:#151515!important;color:#fff!important;border-left:4px solid #00ffff!important}
+body[data-rv-theme="contrast"] .panel .item{color:#fff!important}
+body[data-rv-theme="contrast"] .panel .item.active{background:#003b46!important;color:#fff!important;border:2px solid #00ffff!important}
+body[data-rv-theme="contrast"] button,
+body[data-rv-theme="contrast"] input,
+body[data-rv-theme="contrast"] select{border:2px solid #fff!important;color:#fff!important;background:#111!important}
+body[data-rv-theme="contrast"] button.primary{background:#005e70!important;border-color:#00ffff!important}
+body.rv-density-compact .panel{padding:9px!important}
+body.rv-density-compact .panel h3{padding:6px 8px!important;margin:5px 0 7px!important}
+body.rv-density-compact .panel .tools{gap:4px!important}
+body.rv-density-compact .panel .tools button{min-height:34px!important;padding:5px!important}
+body.rv-density-compact .panel .item{padding:6px 8px!important;margin:2px 0!important}
+body.rv-density-compact .field{margin:6px 0!important}
+body.rv-density-compact .field input,
+body.rv-density-compact .field select{min-height:32px!important;padding:5px 7px!important}
+body.rv-density-compact header{height:58px!important}
+body.rv-density-compact .layout{height:calc(100dvh - 58px)!important}
+@media(max-width:960px){
+ body.rv-density-compact .layout{inset:54px 0 74px!important}
+ body.rv-density-compact .layout>.panel{padding:11px 10px calc(14px + env(safe-area-inset-bottom))!important}
+ body.rv-density-compact .panel .tools button{min-height:44px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
