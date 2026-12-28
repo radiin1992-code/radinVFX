@@ -68,7 +68,11 @@ def set_key_easing(obj, data_path, frame, easing):
     action = obj.animation_data.action
     curves = []
     # Blender <= 4.3 exposes Action.fcurves; Blender 4.4+ stores curves in layered channel bags.
-    legacy = getattr(action,"fcurves",None)
+    legacy = None
+    # In some Blender releases, merely reading Action.fcurves on a layered
+    # action raises RuntimeError instead of returning an empty collection.
+    try: legacy = getattr(action,"fcurves",None)
+    except Exception: legacy = None
     if legacy is not None:
         try: curves.extend(list(legacy))
         except Exception: pass
