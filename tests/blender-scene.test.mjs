@@ -5,7 +5,14 @@ const result=buildBlenderSceneScript({sceneName:'Dragon Lab',fps:24,duration:3,o
 assert.match(result.script,/bpy\.data\.meshes\.new/);
 assert.match(result.script,/keyframe_insert/);
 assert.match(result.script,/def set_key_easing/);
+assert.match(result.script,/Action.fcurves/);
+assert.match(result.script,/action_slot/);
+assert.match(result.script,/channelbag/);
+assert.match(result.script,/interpolation = "BEZIER"/);
+assert.match(result.script,/interpolation = "CONSTANT"/);
+assert.match(result.script,/point.handle_left_type = "AUTO_CLAMPED"/);
 assert.match(result.script,/EASE_IN_OUT/);
+assert.doesNotMatch(result.script,/curve_type = value[:-7]/);
 assert.match(result.script,/point.interpolation = curve_type/);
 assert.match(result.script,/set_key_easing\(obj,"location",frame,key.get\("easing"\)\)/);
 assert.match(result.script,/timeline_markers\.new/);
