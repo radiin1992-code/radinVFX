@@ -70,8 +70,9 @@ def set_key_easing(obj, data_path, frame, easing):
     # Blender <= 4.3 exposes Action.fcurves; Blender 4.4+ stores curves in layered channel bags.
     legacy = getattr(action,"fcurves",None)
     if legacy is not None:
-        curves.extend(list(legacy))
-    else:
+        try: curves.extend(list(legacy))
+        except Exception: pass
+    if not curves:
         slot = getattr(obj.animation_data,"action_slot",None)
         for layer in getattr(action,"layers",[]):
             for strip in getattr(layer,"strips",[]):
