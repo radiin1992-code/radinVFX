@@ -237,11 +237,23 @@ def make_object(row):
             if isinstance(nested,dict): normalized_node.update(nested)
         # Node-editor sockets are often serialized as inputs: {socket: {value: ...}}
         # or inputs: {socket: scalar}. Flatten values without discarding raw node data.
-        socket_inputs = raw_node.get("inputs")
-        if isinstance(socket_inputs,dict):
+        # Socket payloads may be stored on the node itself or inside its
+        # data/properties/params envelope. Prefer the outermost explicitly
+        # serialized input map, then merge any missing socket values.
+        socket_sources = [raw_node.get("inputs")]
+        for nested_key in ("data","properties","params"):
+            nested = raw_node.get(nested_key)
+            if isinstance(nested,dict): socket_sources.append(nested.get("inputs"))
+        for socket_inputs in socket_sources:
+            if not isinstance(socket_inputs,dict): continue
             for socket_name, socket_value in socket_inputs.items():
-                if isinstance(socket_value,dict) and "value" in socket_value:
-                    normalized_node[socket_name] = socket_value["value"]
+                if isinstance(socket_value,dict):
+                    if "value" in socket_value:
+                        normalized_node[socket_name] = socket_value["value"]
+                    elif "defaultValue" in socket_value:
+                        normalized_node[socket_name] = socket_value["defaultValue"]
+                    elif "currentValue" in socket_value:
+                        normalized_node[socket_name] = socket_value["currentValue"]
                 elif isinstance(socket_value,(str,int,float,bool,list,tuple)):
                     normalized_node[socket_name] = socket_value
         graph_nodes.append(normalized_node)
