@@ -128,7 +128,7 @@ assert.match(result.script,/particle count exceeds/);
 assert.match(result.script,/baked_by_index = \{\}/);
 assert.match(result.script,/Roll back only this emitter's partial bake/);
 assert.match(result.script,/bpy\.data\.objects\.remove\(partial_obj,do_unlink=True\)/);
-assert.match(result.script,/shared_mesh\.users/);
+assert.match(result.script,/getattr\(shared_mesh,"users",0\)/);
 assert.match(result.script,/particle life bake rolled back for/);
 assert.match(result.script,/"Force":"WIND"/);
 assert.match(result.script,/native_force == "WIND"/);
