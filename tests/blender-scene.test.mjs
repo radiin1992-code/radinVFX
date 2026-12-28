@@ -106,6 +106,9 @@ assert.match(result.script,/source_rotation = getattr\(particle,"rotation",None\
 assert.match(result.script,/source_rotation\.to_euler\("XYZ"\)/);
 assert.match(result.script,/base_rotation = source_rotation\.copy\(\)/);
 assert.match(result.script,/data_path="rotation_euler"/);
+assert.match(result.script,/len\(face_colors\) == len\(mesh\.loops\)/);
+assert.match(result.script,/len\(face_colors\) == len\(mesh\.polygons\)/);
+assert.match(result.script,/color_index = loop_index/);
 assert.match(result.script,/ShaderNodeObjectInfo/);
 assert.match(result.script,/bpy\.data\.materials\.new\("RadinVFX Particle Life Material " \+ str\(emitter_id\)\)/);
 assert.match(result.script,/RadinVFX Particle Life Material /);
