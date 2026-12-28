@@ -1137,3 +1137,17 @@ body[data-rv-theme="midnight"] header .actions #export{background:#087f85!import
 body[data-rv-theme="midnight"] header .actions #storageTop{background:#185b4a!important;border-color:#48bd8a!important}
 body[data-rv-theme="contrast"] header .actions #export,
 body[data-rv-theme="contrast"] header .actions #storageTop{background:#005e70!important;border-color:#00ffff!important;color:#fff!important}
+
+@media(max-width:960px){
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open{
+  background:linear-gradient(155deg,#fffdf8,#eee9df)!important;color:#191a20!important;border-color:#c9c4b8!important;
+ }
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open h3{
+  background:#e4e0d6!important;color:#55544e!important;border-left-color:#3157ed!important;
+ }
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open .item{background:#fffdf8!important;color:#303039!important;border-color:#d2cdc1!important}
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open .field{background:#f1eee7!important;border-color:#d2cdc1!important}
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open .field label{color:#55544e!important}
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open input,
+ body[data-rv-theme="atelier"] .layout>.panel.mobile-open select{background:#fffdf8!important;color:#191a20!important;border-color:#c9c4b8!important}
+}
