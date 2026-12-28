@@ -620,6 +620,9 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         emitter_obj = created.get(str(emitter_id))
         if emitter_obj is None or not getattr(emitter_obj, "particle_systems", None): continue
         particle_system = emitter_obj.particle_systems[-1]
+        frame_start = max(1,int(particle_settings.frame_start))
+        scene.frame_set(frame_start)
+        bpy.context.view_layer.update()
         particle_slots = len(particle_system.particles)
         if particle_slots < 1: continue
         if particle_slots > MAX_RADINVFX_SIZE_BAKE_PARTICLES:
@@ -655,7 +658,12 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         emitter_materials = getattr(getattr(emitter_obj,"data",None),"materials",[])
         material_index = int(getattr(particle_settings,"material",1))-1
         if 0 <= material_index < len(emitter_materials):
-            shared_mesh.materials.append(emitter_materials[material_index])
+            # Never mutate the source mesh material: it may be shared by the
+            # emitter mesh and unrelated scene objects.
+            baked_material = emitter_materials[material_index].copy()
+            baked_material.name = emitter_materials[material_index].name + " · RadinVFX Particle " + str(emitter_id)
+            baked_material.use_nodes = True
+            shared_mesh.materials.append(baked_material)
         if color_node or alpha_node:
             for baked_material in shared_mesh.materials:
                 if not baked_material or not baked_material.use_nodes: continue
@@ -672,8 +680,12 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                 if alpha_node:
                     material_links.new(object_info.outputs["Alpha"],material_bsdf.inputs["Alpha"])
         baked_by_index = {}
-        frame_start = max(1,int(particle_settings.frame_start))
-        frame_end = min(scene.frame_end,max(frame_start,int(particle_settings.frame_end)))
+        emission_start = frame_start
+        emission_end = max(emission_start,int(particle_settings.frame_end))
+        # Particles can outlive the emission window. Continue sampling through
+        # the configured lifetime, bounded by the scene's end frame.
+        max_lifetime_frames = max(1,int(math.ceil(float(particle_settings.lifetime))))
+        frame_end = min(scene.frame_end,emission_end+max_lifetime_frames)
         for frame in range(frame_start,frame_end+1):
             scene.frame_set(frame)
             bpy.context.view_layer.update()
