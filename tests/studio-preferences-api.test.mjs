@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {onRequest} from '../functions/api/studio/preferences.js';
 let row=null;
 const db={prepare(sql){return{run:async()=>({success:true}),bind(...values){return{
- first:async()=>sql.includes('FROM project_tokens')?{token_id:'api-studio-token'}:row,
+ first:async()=>sql.includes('FROM project_tokens')?{token_id:'api-studio-token'}:sql.includes('FROM radinvfx_project_preferences')?row:null,
  run:async()=>{if(sql.includes('INSERT INTO radinvfx_project_preferences'))row={preferences_json:values[1],updated_at:'2026-12-28T10:01:00Z'};return{success:true}}
 }}}}};
 const env={RADINVFX_DB:db},headers={Authorization:'Bearer '+'y'.repeat(48),'content-type':'application/json'},url='https://fx.test/api/studio/preferences';
