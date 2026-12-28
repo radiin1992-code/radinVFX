@@ -110,6 +110,21 @@ def make_object(row):
                 for loop_index in poly.loop_indices:
                     vi = mesh.loops[loop_index].vertex_index
                     layer.data[loop_index].uv = (uv_values[vi*2],uv_values[vi*2+1])
+        # Import per-face or per-corner colors into a native Blender color attribute.
+        face_colors = mesh_data.get("faceColors") or []
+        if face_colors:
+            try:
+                colors = mesh.color_attributes.new(name="RadinVFX_Color",type="FLOAT_COLOR",domain="CORNER")
+                for poly in mesh.polygons:
+                    for loop_index in poly.loop_indices:
+                        vi = mesh.loops[loop_index].vertex_index
+                        color_index = poly.index if len(face_colors) == len(mesh.polygons) else vi
+                        raw = face_colors[color_index] if color_index < len(face_colors) else None
+                        if isinstance(raw,(list,tuple)) and len(raw) >= 3:
+                            rgba = [max(0.0,min(1.0,float(v))) for v in raw[:4]]
+                            if len(rgba) == 3: rgba.append(1.0)
+                            colors.data[loop_index].color = rgba
+            except Exception as exc: print("RadinVFX vertex color import warning:",exc)
         obj = bpy.data.objects.new(name,mesh); bpy.context.collection.objects.link(obj)
     else:
         kind = row.get("className")
