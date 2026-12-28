@@ -12,7 +12,7 @@ const listed=await call('tools/list');
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_get'));
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_set'));
 const setSchema=listed.tools.find(t=>t.name==='studio_preferences_set').inputSchema.properties;
-for(const key of ['theme','density','grid','triangles','snap'])assert.ok(setSchema[key],key+' MCP option is exposed');
+for(const key of ['theme','density','grid','triangles','snap','autosave_interval','undo_history_limit','confirm_delete','left_panel_width','right_panel_width'])assert.ok(setSchema[key],key+' MCP option is exposed');
 let result=await tool('studio_preferences_get');
 assert.equal(result.preferences.quality,'auto');
 result=await tool('studio_preferences_set',{quality:'high',pixel_ratio:2,shadows:true,tone_mapping:'linear',exposure:1.4,background:'#223344'});
@@ -24,3 +24,5 @@ assert.equal(result.preferences.exposure,1.4);assert.equal(result.preferences.th
 const invalid=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'studio_preferences_set',arguments:{exposure:8}}})}),env});
 assert.match((await invalid.json()).error.message,/Exposure/);
 console.log('radinVFX MCP studio preferences tests passed.');
+
+result=await tool('studio_preferences_set',{autosave_interval:5,undo_history_limit:150,confirm_delete:false,left_panel_width:320,right_panel_width:380});assert.equal(result.preferences.autosaveInterval,5);assert.equal(result.preferences.undoHistoryLimit,150);assert.equal(result.preferences.confirmDelete,false);assert.equal(result.preferences.leftPanelWidth,320);assert.equal(result.preferences.rightPanelWidth,380);
