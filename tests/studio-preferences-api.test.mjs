@@ -11,5 +11,5 @@ assert.equal(get.status,200);assert.equal((await get.json()).preferences.quality
 const set=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{quality:'low',background:'#123456'}})}),env});
 assert.equal(set.status,200);const saved=await set.json();assert.equal(saved.preferences.quality,'low');assert.equal(saved.preferences.background,'#123456');
 const invalid=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({preferences:{pixelRatio:9}})}),env});
-assert.equal(invalid.status,500);
+assert.equal(invalid.status,400);
 console.log('radinVFX authenticated studio preference sync API tests passed.');
