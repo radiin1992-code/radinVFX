@@ -303,3 +303,8 @@ Two additional project-scoped MCP tools expose the live Studio Preferences panel
 Preferences are isolated by project token. They are not global settings for other users or projects. The preferences table is created on first use by the Cloudflare D1 worker/API. The browser continues to retain a device-local copy for startup.
 
 MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and the connected editor reconciles scene changes on its existing sync cycle. This does not mean every UI gesture or every renderer-only transient state is exposed as an MCP operation; only the operations advertised in the MCP tool list are callable. A branch build must be deployed to the Cloudflare Pages/Worker and gateway services before a production MCP client can use newly added tools.
+
+### Authenticated animation synchronization API
+- Added `GET /api/studio/animations` and `PUT /api/studio/animations`, scoped to the caller's project token and the same animation records used by MCP tools.
+- The API validates clip, track, keyframe, event and playback payloads, limits request size to 2 MiB, and rejects invalid data before persistence.
+- This provides a secure shared persistence endpoint for the editor timeline bridge. The actual conversion between the MCP clip format and the editor's native timeline representation is still a separate integration task; this endpoint alone does not claim that MCP-edited clips already appear live in the timeline UI.
