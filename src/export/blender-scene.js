@@ -82,6 +82,7 @@ def create_rig_for_mesh(obj, rig, object_id):
                     if weight > 0: group.add([vertex_index],weight,'REPLACE')
     modifier = obj.modifiers.new("RadinVFX Armature","ARMATURE"); modifier.object = arm
     obj.parent = arm
+    arm["radinvfx_bone_names_json"] = json.dumps(names_by_id,ensure_ascii=False)
     rigged_armatures[str(object_id)] = arm
     return arm
 def make_object(row):
@@ -181,6 +182,26 @@ for object_id, keys in (DATA.get("tracks") or {}).items():
             obj.rotation_euler=Euler(key["rotation"],'XYZ');obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Transform")
         if key.get("size") is not None:
             obj.scale=Vector(key["size"]);obj.keyframe_insert(data_path="scale",frame=frame,group="RadinVFX Transform")
+# Per-object rig timeline tracks: apply the same quaternion/translation pose deltas used by the editor.
+for object_id, keys in (DATA.get("tracks") or {}).items():
+    arm=rigged_armatures.get(str(object_id))
+    if not arm: continue
+    try: bone_names=json.loads(arm.get("radinvfx_bone_names_json","{}"))
+    except Exception: bone_names={}
+    for key in keys or []:
+        frame=max(1,int(round(float(key.get("t",0))*scene.render.fps))+1)
+        for bone_id, pose_data in (key.get("rigPose") or {}).items():
+            bone_name=bone_names.get(str(bone_id))
+            pose=arm.pose.bones.get(str(bone_name)) if bone_name else None
+            if not pose: continue
+            if pose_data.get("rotation") is not None:
+                q=pose_data["rotation"]
+                pose.rotation_mode='QUATERNION'
+                pose.rotation_quaternion=Quaternion((float(q[3]),float(q[0]),float(q[1]),float(q[2])))
+                pose.keyframe_insert(data_path="rotation_quaternion",frame=frame,group=str(bone_name))
+            if pose_data.get("translation") is not None:
+                pose.location=Vector(pose_data["translation"])
+                pose.keyframe_insert(data_path="location",frame=frame,group=str(bone_name))
 # Create a simple editable armature for the character clip tracks.
 clip=DATA.get("characterClip") or {}
 joint_tracks=clip.get("tracks") or {}
