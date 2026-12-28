@@ -271,3 +271,6 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - FileMesh v7.00 support uses Three.js `DRACOLoader` with its decoder assets loaded from Google's gstatic CDN. The offline/no-network path is therefore not supported for v7 decoding; local v1–6 files do not need the remote decoder.
 
 - Remote Roblox MeshPart / SpecialMesh FileMesh references in imported RBXMX/RBXLX/RBXM/RBXL scenes are resolved through `/api/roblox-mesh`, a fixed-host Asset Delivery proxy. The browser resolver deduplicates IDs and caps a single import at 16 unique assets, 32 MB per asset, and 64 MB total; unsupported asset IDs remain visible as warnings rather than placeholder geometry.
+
+
+Blender particle life baking is transactional per emitter. Failed partial instances are removed and native rendering remains enabled; if no live particles are sampled, the native emitter is preserved.
