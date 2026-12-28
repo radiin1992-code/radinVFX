@@ -49,11 +49,6 @@ def make_material(row):
             bsdf.inputs["Emission Color"].default_value = (*hex_rgb(emission),1.0)
         elif emission and "Emission" in bsdf.inputs:
             bsdf.inputs["Emission"].default_value = (*hex_rgb(emission),1.0)
-        alpha = max(0.0,min(1.0,1.0-float(row.get("transparency",0))))
-        bsdf.inputs["Alpha"].default_value = alpha
-        if alpha < .999:
-            if hasattr(mat,'surface_render_method'): mat.surface_render_method = 'DITHERED'
-            elif hasattr(mat,'blend_method'): mat.blend_method = 'BLEND'
         texture_data = props.get("textureData")
         if isinstance(texture_data, str) and texture_data.startswith("data:image/"):
             import base64, tempfile, mimetypes
@@ -139,7 +134,11 @@ def set_all_action_interpolation(obj, interpolation="LINEAR"):
     if not obj or not obj.animation_data or not obj.animation_data.action: return
     action = obj.animation_data.action
     curves = []
-    legacy = getattr(action,"fcurves",None)
+    # Layered Actions may raise RuntimeError even when the legacy property
+    # is only being inspected. Treat that API as unavailable on those builds.
+    legacy = None
+    try: legacy = getattr(action,"fcurves",None)
+    except Exception: legacy = None
     if legacy is not None:
         try: curves.extend(list(legacy))
         except Exception: pass
