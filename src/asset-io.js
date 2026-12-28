@@ -125,7 +125,7 @@ function crc32(bytes) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-async function extractZipModelFiles(file) {
+export async function extractZipModelFiles(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (bytes.length > 256 * 1024 * 1024) throw new Error('ZIP archive exceeds the 256 MB mobile import limit.');
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
