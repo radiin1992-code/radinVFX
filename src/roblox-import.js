@@ -80,7 +80,7 @@ function parseRobloxXml(source){
  const xml=String(source);
  if(xml.length>16*1024*1024)throw Error('Roblox XML exceeds the 16 MB import limit.');
  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('DTD and custom XML entities are not allowed.');
- const root={tagName:'#document',attributes:{},children:[],textContent:''},stack=[root];
+ const root={tagName:'#document',attributes:{},children:[],textContent:'',getAttribute(name){return this.attributes[name]??null}},stack=[root];
  const tokens=xml.match(/<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<[^>]*>|[^<]+/g)||[];
  let count=0;
  for(const token of tokens){
@@ -93,7 +93,7 @@ function parseRobloxXml(source){
   if(token.startsWith('<!'))throw Error('Unsupported XML declaration in Roblox file.');
   if(token.startsWith('<')){
    const match=/^<([A-Za-z_][\\w:.-]*)([\\s\\S]*?)\\/?\\s*>$/.exec(token);if(!match)throw Error('Roblox XML contains an invalid tag.');
-   const node={tagName:match[1],attributes:{},children:[],textContent:''};
+   const node={tagName:match[1],attributes:{},children:[],textContent:'',getAttribute(name){return this.attributes[name]??null}};
    const attrs=match[2],re=/([A-Za-z_][\\w:.-]*)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;let a;
    while((a=re.exec(attrs)))node.attributes[a[1]]=decodeXmlText(a[2]??a[3]??'');
    stack.at(-1).children.push(node);if(++count>500000)throw Error('Roblox XML contains too many nodes.');
