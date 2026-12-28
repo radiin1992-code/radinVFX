@@ -158,3 +158,18 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
  console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
+
+const cleanupSource={positions:[0,0,0,1,0,0,0,1,0,0,0,0,1,1,0],indices:[0,1,2,3,4,1],uvs:[0,0,1,0,0,1,0,0,1,1],faceColors:['#ff0000','#00ff00']};
+const cleaned=BrowserMesh.cleanupMeshData(cleanupSource);
+assert.equal(cleaned.vertexCount,4,'cleanup welds duplicate vertices');
+assert.equal(cleaned.triangleCount,2,'cleanup preserves valid distinct faces');
+assert.equal(cleaned.uvs.length,cleaned.vertexCount*2,'cleanup keeps UVs aligned to welded vertices');
+assert.equal(cleaned.faceColors.length,2,'cleanup keeps per-face colors aligned');
+assert.equal(cleaned.cleanup.mergedVertices,1,'cleanup reports merged vertices');
+assert.ok(BrowserMesh.calculateVertexNormals(cleaned).every(Number.isFinite),'normal recalculation returns finite vectors');
+const dirty={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,1,2,0,0,1],faceColors:['#fff','#000']};
+const repaired=BrowserMesh.cleanupMeshData(dirty);
+assert.equal(repaired.triangleCount,1,'cleanup removes degenerate faces');
+assert.equal(repaired.cleanup.removedDegenerateFaces,1,'cleanup reports removed degenerate faces');
+assert.equal(repaired.vertexCount,3,'cleanup removes unused vertices');
+assert.throws(()=>BrowserMesh.cleanupMeshData({positions:[0,0,0],indices:[0,1,2]}),/invalid mesh data/);
