@@ -56,10 +56,27 @@
   if(b.dataset.action==='mcp')return;
   run(b.dataset.action);
  },true);
+ // Android WebViews can occasionally drop the synthesized click after touch.
+ // Handle close gestures at document capture phase so no panel handler can swallow them.
+ const handlePanelClose=e=>{
+  const button=e.target?.closest?.('.rv-panel-close,.rv-dock-close');
+  if(!button)return;
+  if(e.cancelable)e.preventDefault();
+  e.stopPropagation();
+  if(typeof e.stopImmediatePropagation==='function')e.stopImmediatePropagation();
+  closeSheets();
+ };
+ document.addEventListener('pointerdown',handlePanelClose,{capture:true,passive:false});
+ document.addEventListener('touchstart',handlePanelClose,{capture:true,passive:false});
+ document.addEventListener('pointerup',handlePanelClose,{capture:true,passive:false});
+ document.addEventListener('touchend',handlePanelClose,{capture:true,passive:false});
+ document.addEventListener('click',handlePanelClose,true);
  const addClose=p=>{
   if(p.querySelector('.rv-panel-close'))return;
   const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.setAttribute('aria-label','Close panel');b.textContent='×';
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{passive:false});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});p.prepend(b);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{passive:false});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});
+  b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{passive:false});
+  b.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{passive:false});p.prepend(b);
  };
  allPanels.forEach(addClose);
  if(dock&&!dock.querySelector('.rv-dock-close')){
