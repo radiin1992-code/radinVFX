@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+const settings=await readFile(new URL('../src/studio-settings.js',import.meta.url),'utf8');
+const app=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
+test('studio preferences expose real renderer quality, pixel ratio, shadows, tone mapping and exposure controls',()=>{
+ for(const term of ['renderer.setPixelRatio','renderer.shadowMap.enabled','renderer.toneMapping','renderer.toneMappingExposure','scene.background=new T.Color','localStorage.setItem(KEY','rvQuality','rvPixelRatio','rvShadows','rvTone','rvExposure','rvBackground'])assert.ok(settings.includes(term),term+' is implemented');
+});
+test('studio preferences are applied at startup and expose a touch-friendly settings panel',()=>{
+ assert.match(app,/initStudioSettings\(\{renderer,scene,camera,T\}\)/);
+ for(const term of ['rvStudioSettingsOpen','role="dialog"','pointerdown','Escape','Reset','Apply'])assert.ok(settings.includes(term),term+' interaction is present');
+});
