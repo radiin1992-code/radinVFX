@@ -205,7 +205,7 @@ export async function import3DAssetFiles(fileList) {
     throw new Error('Missing companion asset: ' + key + '. Select the model with its .bin / texture / .mtl files, or import the complete ZIP bundle.');
   });
   try {
-    let root;
+    let root, sourceAnimations = [];
     if (ext === 'obj') {
       const mtl = files.find(file => extension(file.name) === 'mtl');
       const objLoader = new OBJLoader(manager);
@@ -220,11 +220,19 @@ export async function import3DAssetFiles(fileList) {
       const data = ext === 'gltf' ? await primary.text() : await primary.arrayBuffer();
       const gltf = await parseWith(loader, data, '');
       root = gltf.scene || gltf.scenes?.[0];
+      sourceAnimations = Array.isArray(gltf.animations) ? gltf.animations : [];
     } else {
       root = new FBXLoader(manager).parse(await primary.arrayBuffer(), '');
+      sourceAnimations = Array.isArray(root?.animations) ? root.animations : [];
     }
     if (assetLoadStarted) await Promise.race([assetLoadsDone, new Promise(resolve => setTimeout(resolve, 15000))]);
     const result = sceneToRadinObjects(root, { format: ext });
+    let skinnedMeshes = 0;
+    root?.traverse?.(node => { if (node.isSkinnedMesh) skinnedMeshes++; });
+    if (sourceAnimations.length || skinnedMeshes) {
+      result.warnings.push('This asset contains '+sourceAnimations.length+' animation clip(s) and '+skinnedMeshes+' skinned mesh(es). Static mesh geometry is imported, but FBX/glTF skeletal animation retargeting and skin-weight transfer are not yet mapped into the editor rig. Keep the original file for round-trip preservation.');
+      result.sourceAnimationInfo = sourceAnimations.map(clip => ({ name: clip.name || 'Animation', duration: Number(clip.duration) || 0, tracks: Array.isArray(clip.tracks) ? clip.tracks.length : 0 }));
+    }
     if (files.length === 1 && ext === 'gltf') {
       const text = await primary.text();
       if (/"uri"\s*:\s*"(?!data:)/.test(text)) result.warnings.push('This glTF references external files. Select its .bin and texture files together, or use a self-contained .glb.');
