@@ -105,6 +105,21 @@ def make_object(row):
     # Preserve effect/audio authoring data as inspectable custom properties in Blender.
     for key in ("rate","lifetime","speed","spreadAngle","gravity","drag","maxParticles","texture","flipbookRows","flipbookColumns","orientation","emitterShape","soundId","volume","playbackSpeed","looped","roughness","metalness"):
         if key in props and isinstance(props[key],(str,int,float,bool)): obj["radinvfx_"+key] = props[key]
+    if row.get("className") == "ParticleEmitter":
+        obj["radinvfx_vfx_graph_json"] = json.dumps({"graph":props.get("graph",[]),"links":props.get("links",[]),"properties":props},ensure_ascii=False)
+        if hasattr(bpy.ops.object, "particle_system_add"):
+            try:
+                bpy.context.view_layer.objects.active = obj
+                bpy.ops.object.particle_system_add()
+                settings = obj.particle_systems[-1].settings
+                settings.count = max(1,min(100000,int(props.get("maxParticles",500))))
+                settings.frame_start = 1
+                settings.frame_end = max(2,scene.frame_end)
+                settings.lifetime = max(.1,float(props.get("lifetime",1.6)))
+                settings.normal_factor = float(props.get("speed",3.5))
+            except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
+    if row.get("audioEmitters"):
+        obj["radinvfx_audio_emitters_json"] = json.dumps(row["audioEmitters"],ensure_ascii=False)
     return obj
 created = {}
 for row in DATA.get("objects",[]):
