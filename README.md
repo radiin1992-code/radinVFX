@@ -289,3 +289,17 @@ The editor includes a searchable command palette available from the **Search** c
 ## Studio preferences
 
 A persistent **Settings** panel is available in the editor toolbar. It controls the live Three.js viewport renderer: quality profile, pixel-ratio cap, shadow-map enablement, tone mapping (ACES Filmic / Linear / None), exposure, and viewport background color. Applying preferences updates the active renderer and scene immediately and stores the choices in device-local storage. Reset restores device-aware defaults. Antialiasing is selected at renderer creation and cannot be toggled after startup; changing that option requires a renderer restart and is intentionally not presented as a live setting.
+
+
+## AI MCP control of the editor
+
+The authenticated project MCP toolset exposes the editor's existing scene/modeling, mesh topology and UV, material graph, rigging, VFX graph, animation timeline, hair, procedural SFX, validation, checkpoint and export workflows as individual AI-callable tools. The connected editor already synchronizes scene changes through its project token.
+
+Two additional project-scoped MCP tools expose the live Studio Preferences panel:
+
+- `studio_preferences_get` reads quality profile, pixel-ratio cap, shadow maps, tone mapping, exposure and viewport background.
+- `studio_preferences_set` validates and writes those settings. The open editor polls the authenticated `/api/studio/preferences` endpoint and applies remote AI changes automatically (normally within one polling interval, about 3.5 seconds).
+
+Preferences are isolated by project token. They are not global settings for other users or projects. The preferences table is created on first use by the Cloudflare D1 worker/API. The browser continues to retain a device-local copy for startup.
+
+MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and the connected editor reconciles scene changes on its existing sync cycle. This does not mean every UI gesture or every renderer-only transient state is exposed as an MCP operation; only the operations advertised in the MCP tool list are callable. A branch build must be deployed to the Cloudflare Pages/Worker and gateway services before a production MCP client can use newly added tools.
