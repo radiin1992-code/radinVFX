@@ -61,9 +61,11 @@ function itemObject(item,parentId,objects,warnings){
   obj.properties.rate=scalar(item,'Rate',10);obj.properties.lifetime=sequence(item,'Lifetime')||[{time:0,value:1.5}];obj.properties.speed=sequence(item,'Speed')||[{time:0,value:5}];obj.properties.size=sequence(item,'Size')||[{time:0,value:1}];obj.properties.transparency=sequence(item,'Transparency')||[{time:0,value:0},{time:1,value:1}];obj.properties.color=colorSequence(item,'Color')||[{time:0,color:[1,1,1]}];obj.properties.texture=text(prop(item,'Texture'));obj.properties.rotation=vector(item,'RotSpeed');obj.properties.lightEmission=scalar(item,'LightEmission',0);obj.properties.zOffset=scalar(item,'ZOffset',0);obj.properties.enabled=text(prop(item,'Enabled'))!=='false';
  }else if(cls==='Sound'){
   obj.properties.soundId=text(prop(item,'SoundId'));obj.properties.volume=scalar(item,'Volume',.5);obj.properties.playbackSpeed=scalar(item,'PlaybackSpeed',1);obj.properties.looped=text(prop(item,'Looped'))==='true';obj.properties.rollOffMinDistance=scalar(item,'RollOffMinDistance',10);obj.properties.rollOffMaxDistance=scalar(item,'RollOffMaxDistance',100);
+ }else if(/^(Echo|Reverb|Equalizer|Compressor|Chorus|Distortion|PitchShift|Flange|Tremolo)SoundEffect$/.test(cls)){
+  for(const key of ['Enabled','WetLevel','DryLevel','Feedback','Delay','DecayTime','Density','Diffusion','HighGain','MidGain','LowGain','Threshold','Ratio','Attack','Release','Depth','Rate','Mix','Level','Octave','Frequency']){const value=prop(item,key);if(value)obj.properties[key[0].toLowerCase()+key.slice(1)]=finite(text(value),0)}
  }else if(cls==='Beam'||cls==='Trail'){obj.properties.texture=text(prop(item,'Texture'));obj.properties.width0=scalar(item,'Width0',1);obj.properties.width1=scalar(item,'Width1',1);obj.properties.lightEmission=scalar(item,'LightEmission',0);obj.properties.enabled=text(prop(item,'Enabled'))!=='false'}
  else if(cls==='Model'||cls==='Folder'||cls==='Workspace'||cls==='Camera'){}
- else {return null}
+ else {warnings.push(name+': unsupported Roblox instance class '+cls+' was skipped.');return null}
  objects.push(obj);
  for(const childItem of instanceItems(item))itemObject(childItem,id,objects,warnings);
  return obj;
