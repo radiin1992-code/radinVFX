@@ -619,7 +619,12 @@ baked_size_particles = 0
 for emitter_id, particle_settings in list(particle_settings_by_id.items()):
     try:
         size_json = particle_settings.get("radinvfx_size_over_life_json")
-        if not size_json: continue
+        color_json = particle_settings.get("radinvfx_color_over_life_json")
+        alpha_json = particle_settings.get("radinvfx_alpha_over_life_json")
+        rotation_json = particle_settings.get("radinvfx_rotation_over_life_json")
+        # Any per-particle life curve requires baked instances. Do not silently
+        # skip Color/Alpha/Rotation Over Life when Size Over Life is absent.
+        if not any((size_json,color_json,alpha_json,rotation_json)): continue
         emitter_obj = created.get(str(emitter_id))
         if emitter_obj is None or not getattr(emitter_obj, "particle_systems", None): continue
         particle_system = emitter_obj.particle_systems[-1]
@@ -631,12 +636,10 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         if particle_slots > MAX_RADINVFX_SIZE_BAKE_PARTICLES:
             print("RadinVFX SizeOverLife bake skipped: particle count exceeds",MAX_RADINVFX_SIZE_BAKE_PARTICLES,"for",emitter_obj.name)
             continue
-        size_node = json.loads(size_json)
-        start_size = max(.001,min(4.0,float(size_node.get("startSize",particle_settings.particle_size))))
-        end_size = max(.001,min(4.0,float(size_node.get("endSize",0))))
-        color_json = particle_settings.get("radinvfx_color_over_life_json")
-        alpha_json = particle_settings.get("radinvfx_alpha_over_life_json")
-        rotation_json = particle_settings.get("radinvfx_rotation_over_life_json")
+        size_node = json.loads(size_json) if size_json else None
+        # Without a SizeOverLife node, preserve the emitter's constant size.
+        start_size = max(.001,min(4.0,float(size_node.get("startSize",particle_settings.particle_size)))) if size_node else max(.001,min(4.0,float(particle_settings.particle_size)))
+        end_size = max(.001,min(4.0,float(size_node.get("endSize",start_size)))) if size_node else start_size
         color_node = json.loads(color_json) if color_json else None
         alpha_node = json.loads(alpha_json) if alpha_json else None
         rotation_node = json.loads(rotation_json) if rotation_json else None
