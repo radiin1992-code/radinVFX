@@ -23,6 +23,7 @@ assert.match(result.script,/speaker_data.volume_min/);
 assert.match(result.script,/sequence_editor_create/);
 assert.match(result.script,/strips.new_sound/);
 assert.match(result.script,/audio_strips_by_key/);
+assert.match(result.script,/value=float\(event.get\("value",1.0\)\) if action in \("set_sfx_gain","play_sfx"\) else 0.0/);
 assert.match(result.script,/RadinVFX SFX Events/);
 assert.match(result.script,/RadinVFX_CharacterRig/);
 assert.match(result.script,/obj\[\"radinvfx_\"\+key\]/);
