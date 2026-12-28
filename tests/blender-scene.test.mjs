@@ -162,4 +162,9 @@ assert.match(result.script,/material_alpha = max\(0\.0,min\(1\.0,1\.0-float\(row
 assert.match(result.script,/bsdf\.inputs\["Alpha"\]\.default_value = material_alpha/);
 assert.match(result.script,/mat\.surface_render_method = "DITHERED"/);
 assert.match(result.script,/mat\.blend_method = "BLEND"/);
+
+assert.match(result.script,/base64\.b64decode\(encoded, validate=True\)/);
+assert.match(result.script,/Embedded texture must use base64 data/);
+assert.match(result.script,/if image_path and os\.path\.exists\(image_path\):/);
+assert.match(result.script,/bpy\.data\.images\.load\(image_path, check_existing=True\)/);
 console.log('Blender scene export script tests passed.');
