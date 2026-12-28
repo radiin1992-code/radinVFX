@@ -21,6 +21,6 @@ export async function onRequest({request}){
   const bytes=await readBounded(upstream);
   const signature=new TextDecoder().decode(bytes.subarray(0,8));
   if(bytes.length<13||signature!=='version ')return reply(JSON.stringify({error:'Roblox asset response is not a supported FileMesh container'}),422,{'Content-Type':'application/json'});
-  return reply(bytes,200,{'Content-Type':'application/octet-stream','Content-Length':String(bytes.length),'Cache-Control':'public, max-age=3600, s-maxage=86400','X-Roblox-Asset-Id':id});
+  return reply(bytes,200,{'Content-Type':'application/octet-stream','Cache-Control':'public, max-age=3600, s-maxage=86400','X-Roblox-Asset-Id':id});
  }catch(error){return reply(JSON.stringify({error:error?.message||'Roblox mesh fetch failed'}),error?.status||502,{'Content-Type':'application/json'})}
 }
