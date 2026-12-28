@@ -112,6 +112,14 @@ export function sceneToRadinObjects(root, options = {}) {
   return { objects: output, warnings, stats: { meshes: output.length, vertices: output.reduce((n, o) => n + o.properties.customMeshData.positions.length / 3, 0), triangles: output.reduce((n, o) => n + o.properties.customMeshData.indices.length / 3, 0) } };
 }
 
+function waitForAssetLoads(manager) {
+  if (manager.itemsLoaded >= manager.itemsTotal) return Promise.resolve();
+  return new Promise(resolve => {
+    const previous = manager.onLoad;
+    manager.onLoad = () => { previous?.(); resolve(); };
+  });
+}
+
 function parseWith(loader, data, path = '') {
   return new Promise((resolve, reject) => loader.parse(data, path, resolve, error => reject(error instanceof Error ? error : new Error(String(error || '3D parser failed')))));
 }
@@ -219,6 +227,7 @@ export async function import3DAssetFiles(fileList) {
     } else {
       root = new FBXLoader(manager).parse(await primary.arrayBuffer(), '');
     }
+    await waitForAssetLoads(manager);
     const result = sceneToRadinObjects(root, { format: ext });
     if (files.length === 1 && ext === 'gltf') {
       const text = await primary.text();
