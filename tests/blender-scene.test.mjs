@@ -157,4 +157,9 @@ assert.match(result.script,/radinvfx_force_type/);
 assert.match(result.script,/settings.keyframe_insert\(data_path="count"/);
 const syntax=spawnSync('python3',['-c','import ast,sys; ast.parse(sys.stdin.read())'],{input:result.script,encoding:'utf8'});
 if(!syntax.error)assert.equal(syntax.status,0,syntax.stderr);
+
+assert.match(result.script,/material_alpha = max\(0\.0,min\(1\.0,1\.0-float\(row\.get\("transparency",0\)\)\)\)/);
+assert.match(result.script,/bsdf\.inputs\["Alpha"\]\.default_value = material_alpha/);
+assert.match(result.script,/mat\.surface_render_method = "DITHERED"/);
+assert.match(result.script,/mat\.blend_method = "BLEND"/);
 console.log('Blender scene export script tests passed.');
