@@ -307,4 +307,4 @@ MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and
 ### Authenticated animation synchronization API
 - Added `GET /api/studio/animations` and `PUT /api/studio/animations`, scoped to the caller's project token and the same animation records used by MCP tools.
 - The API validates clip, track, keyframe, event and playback payloads, limits request size to 2 MiB, and rejects invalid data before persistence.
-- This provides a secure shared persistence endpoint for the editor timeline bridge. The actual conversion between the MCP clip format and the editor's native timeline representation is still a separate integration task; this endpoint alone does not claim that MCP-edited clips already appear live in the timeline UI.
+- The editor polls the authenticated endpoint and converts the selected MCP clip into its native timeline tracks, mesh-face keys and event markers. MCP-authored changes are applied to the open editor on the next poll (about 3.5 seconds). The bridge currently syncs MCP-to-editor; edits made directly in the editor are not yet written back into the MCP clip store.
