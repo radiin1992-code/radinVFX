@@ -33,7 +33,7 @@ const v6=[...ascii('version 6.00\n'),...chunk];
 const chunked=await parseRobloxMesh(new Uint8Array(v6));
 assert.equal(chunked.version,'6.00');assert.deepEqual(chunked.indices,[0,1,2]);assert.equal(chunked.faceColors.length,1);
 
-assert.throws(()=>parseRobloxMesh(new Uint8Array(ascii('version 9.00\n'))),/Unsupported Roblox mesh version/);
-assert.throws(()=>parseRobloxMesh(new Uint8Array(ascii('version 7.00\n'))),/Draco-compressed/);
-assert.throws(()=>parseRobloxMesh(new Uint8Array(ascii('version 2.00\n'))),/truncated|invalid|declared structure/i);
+await assert.rejects(()=>parseRobloxMesh(new Uint8Array(ascii('version 9.00\n'))),/Unsupported Roblox mesh version/);
+await assert.rejects(()=>parseRobloxMesh(new Uint8Array(ascii('version 7.00\n'))),/does not contain a supported COREMESH chunk/);
+await assert.rejects(()=>parseRobloxMesh(new Uint8Array(ascii('version 2.00\n'))),/truncated|invalid|declared structure/i);
 console.log('Roblox FileMesh parser tests passed.');
