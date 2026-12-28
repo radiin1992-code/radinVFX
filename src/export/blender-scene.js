@@ -223,8 +223,19 @@ def make_object(row):
     if row.get("className") not in ("PointLight","SpotLight","SurfaceLight","Camera"):
         obj.scale = Vector(row.get("size",[1,1,1]))
     props = row.get("properties") or {}
-    graph_data = props.get("graph") or []
-    graph_nodes = graph_data.get("nodes",[]) if isinstance(graph_data,dict) else graph_data
+    # Accept all graph containers emitted by the editor: graph.nodes, graph arrays,
+    # graphNodes, or a top-level nodes array. Node controls may live in params,
+    # properties, or data depending on the editor version.
+    graph_data = props.get("graph") or props.get("graphNodes") or props.get("nodes") or []
+    raw_graph_nodes = graph_data.get("nodes",[]) if isinstance(graph_data,dict) else graph_data
+    graph_nodes = []
+    for raw_node in raw_graph_nodes or []:
+        if not isinstance(raw_node,dict): continue
+        normalized_node = dict(raw_node)
+        for nested_key in ("data","properties","params"):
+            nested = raw_node.get(nested_key)
+            if isinstance(nested,dict): normalized_node.update(nested)
+        graph_nodes.append(normalized_node)
     if obj.type == 'MESH':
         material = make_material(row)
         obj.data.materials.append(material)
