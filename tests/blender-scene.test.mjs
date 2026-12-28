@@ -81,6 +81,8 @@ assert.match(result.script,/particle\.birth_time/);
 assert.match(result.script,/age_ratio = max\(0\.0,min\(1\.0,/);
 assert.match(result.script,/particle_scale = start_size\+\(end_size-start_size\)\*age_ratio/);
 assert.match(result.script,/particle_settings\.render_type = "NONE"/);
+assert.match(result.script,/if baked_by_index:/);
+assert.match(result.script,/particle life bake produced no instances; native rendering preserved/);
 assert.match(result.script,/radinvfx_color_over_life_json/);
 assert.match(result.script,/radinvfx_alpha_over_life_json/);
 assert.match(result.script,/radinvfx_rotation_over_life_json/);
