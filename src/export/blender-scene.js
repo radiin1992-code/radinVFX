@@ -234,6 +234,28 @@ def make_object(row):
                     settings.drag_factor = max(0.0,min(1.0,float(props.get("drag",0))))
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
+        # Optional graph force nodes become real Blender force-field objects.
+        for force_row in (props.get("forceFields") or props.get("forces") or []):
+            if not isinstance(force_row,dict) or force_row.get("enabled",True) is False: continue
+            force_kind = str(force_row.get("type","FORCE")).upper().replace(" ","_")
+            force_map = {"GRAVITY":"FORCE","RADIAL":"FORCE","REPULSOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
+            native_force = force_map.get(force_kind)
+            if not native_force: continue
+            try:
+                bpy.ops.object.effector_add(type=native_force, location=obj.location)
+                field_obj = bpy.context.object
+                field_obj.name = str(force_row.get("name") or (native_force.title()+" · "+name))
+                field_obj["radinvfx_generated"] = True
+                field_obj["radinvfx_force_type"] = force_kind
+                field_obj.parent = obj
+                field = field_obj.field
+                field.strength = max(-100000.0,min(100000.0,float(force_row.get("strength",force_row.get("value",1)))))
+                if hasattr(field,"flow"): field.flow = max(-1.0,min(1.0,float(force_row.get("flow",0))))
+                if hasattr(field,"noise"): field.noise = max(0.0,min(10.0,float(force_row.get("noise",1))))
+                if hasattr(field,"seed"): field.seed = int(force_row.get("seed",0))
+                if hasattr(field,"use_max_distance"): field.use_max_distance = bool(force_row.get("useMaxDistance",False))
+                if hasattr(field,"distance_max"): field.distance_max = max(.01,min(100000.0,float(force_row.get("distance",10))))
+            except Exception as exc: print("RadinVFX force field skipped:",force_kind,exc)
     if row.get("audioEmitters"):
         obj["radinvfx_audio_emitters_json"] = json.dumps(row["audioEmitters"],ensure_ascii=False)
     return obj
