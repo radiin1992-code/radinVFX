@@ -162,7 +162,13 @@ def make_object(row):
                 for poly in mesh.polygons:
                     for loop_index in poly.loop_indices:
                         vi = mesh.loops[loop_index].vertex_index
-                        color_index = poly.index if len(face_colors) == len(mesh.polygons) else vi
+                        # Accept per-corner, per-face, or per-vertex color payloads.
+                        if len(face_colors) == len(mesh.loops):
+                            color_index = loop_index
+                        elif len(face_colors) == len(mesh.polygons):
+                            color_index = poly.index
+                        else:
+                            color_index = vi
                         raw = face_colors[color_index] if color_index < len(face_colors) else None
                         if isinstance(raw,(list,tuple)) and len(raw) >= 3:
                             rgba = [max(0.0,min(1.0,float(v))) for v in raw[:4]]
