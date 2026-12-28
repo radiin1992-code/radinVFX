@@ -62,6 +62,35 @@ def make_material(row):
     return mat
 rigged_armatures = {}
 particle_settings_by_id = {}
+def set_key_easing(obj, data_path, frame, easing):
+    value = str(easing or "linear").lower().replace("-","_")
+    if not obj or not obj.animation_data or not obj.animation_data.action: return
+    action = obj.animation_data.action
+    curves = getattr(action,"fcurves",None)
+    if curves is None: return
+    curve_type = value
+    mode = "AUTO"
+    if value in ("smooth","bezier"): curve_type="BEZIER"
+    elif value == "step": curve_type="CONSTANT"
+    elif value == "in": curve_type="QUAD"; mode="EASE_IN"
+    elif value == "out": curve_type="QUAD"; mode="EASE_OUT"
+    elif value == "in_out": curve_type="QUAD"; mode="EASE_IN_OUT"
+    elif value.endswith("_in_out"):
+        curve_type=value[:-7].upper(); mode="EASE_IN_OUT"
+    elif value.endswith("_in"):
+        curve_type=value[:-3].upper(); mode="EASE_IN"
+    elif value.endswith("_out"):
+        curve_type=value[:-4].upper(); mode="EASE_OUT"
+    elif value not in ("linear","sine","quad","cubic","quart","quint","expo","circ","back","bounce","elastic"):
+        curve_type="LINEAR"
+    else: curve_type=curve_type.upper()
+    for fc in curves:
+        if fc.data_path != data_path: continue
+        for point in fc.keyframe_points:
+            if abs(float(point.co.x)-float(frame)) < .001:
+                point.interpolation = curve_type
+                if hasattr(point,"easing"): point.easing = mode
+    for fc in curves: fc.update()
 def create_rig_for_mesh(obj, rig, object_id):
     bones = rig.get("bones") or []
     if not bones: return None
@@ -283,11 +312,11 @@ for object_id, keys in (DATA.get("tracks") or {}).items():
     for key in keys or []:
         frame=max(1,int(round(float(key.get("t",0))*scene.render.fps))+1)
         if key.get("position") is not None:
-            obj.location=Vector(key["position"]);obj.keyframe_insert(data_path="location",frame=frame,group="RadinVFX Transform")
+            obj.location=Vector(key["position"]);obj.keyframe_insert(data_path="location",frame=frame,group="RadinVFX Transform");set_key_easing(obj,"location",frame,key.get("easing"))
         if key.get("rotation") is not None:
-            obj.rotation_euler=Euler(key["rotation"],'XYZ');obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Transform")
+            obj.rotation_euler=Euler(key["rotation"],'XYZ');obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Transform");set_key_easing(obj,"rotation_euler",frame,key.get("easing"))
         if key.get("size") is not None:
-            obj.scale=Vector(key["size"]);obj.keyframe_insert(data_path="scale",frame=frame,group="RadinVFX Transform")
+            obj.scale=Vector(key["size"]);obj.keyframe_insert(data_path="scale",frame=frame,group="RadinVFX Transform");set_key_easing(obj,"scale",frame,key.get("easing"))
 # Per-object rig timeline tracks: apply the same quaternion/translation pose deltas used by the editor.
 for object_id, keys in (DATA.get("tracks") or {}).items():
     arm=rigged_armatures.get(str(object_id))
@@ -304,10 +333,10 @@ for object_id, keys in (DATA.get("tracks") or {}).items():
                 q=pose_data["rotation"]
                 pose.rotation_mode='QUATERNION'
                 pose.rotation_quaternion=Quaternion((float(q[3]),float(q[0]),float(q[1]),float(q[2])))
-                pose.keyframe_insert(data_path="rotation_quaternion",frame=frame,group=str(bone_name))
+                pose.keyframe_insert(data_path="rotation_quaternion",frame=frame,group=str(bone_name));set_key_easing(arm,"pose.bones[\""+str(bone_name)+"\"].rotation_quaternion",frame,key.get("easing"))
             if pose_data.get("translation") is not None:
                 pose.location=Vector(pose_data["translation"])
-                pose.keyframe_insert(data_path="location",frame=frame,group=str(bone_name))
+                pose.keyframe_insert(data_path="location",frame=frame,group=str(bone_name));set_key_easing(arm,"pose.bones[\""+str(bone_name)+"\"].location",frame,key.get("easing"))
 # Create a simple editable armature for the character clip tracks.
 clip=DATA.get("characterClip") or {}
 joint_tracks=clip.get("tracks") or {}
@@ -330,9 +359,9 @@ if joint_tracks:
         for key in keys or []:
             frame=max(1,int(round(float(key.get("t",0))*scene.render.fps))+1)
             if key.get("r") is not None:
-                pose.rotation_euler=Euler(key["r"],'XYZ');pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=str(joint))
+                pose.rotation_euler=Euler(key["r"],'XYZ');pose.keyframe_insert(data_path="rotation_euler",frame=frame,group=str(joint));set_key_easing(arm,"pose.bones[\""+str(joint)+"\"].rotation_euler",frame,key.get("easing"))
             if key.get("p") is not None:
-                pose.location=Vector(key["p"]);pose.keyframe_insert(data_path="location",frame=frame,group=str(joint))
+                pose.location=Vector(key["p"]);pose.keyframe_insert(data_path="location",frame=frame,group=str(joint));set_key_easing(arm,"pose.bones[\""+str(joint)+"\"].location",frame,key.get("easing"))
 # Spatial audio attachment placeholders resolve to WAV files exported by the SFX lab.
 speakers_by_key = {}
 for row in DATA.get("objects",[]):
