@@ -13,6 +13,7 @@ import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
 import { buildPortableGltf } from './export/roblox/portable-gltf.js';
 import { import3DAssetFiles } from './asset-io.js';
+import { importRobloxXml } from './roblox-import.js';
 import { buildPortableGlb } from './export/portable-formats.js';
 import { buildObjPackage } from './export/obj-package.js';
 import { createSfxProject, createSfxLayer, normalizeSfxProject, renderSfx, renderSfxComplete, encodeWav, importSfxSample } from './sfx-engine.js';
@@ -915,7 +916,26 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
  const button=document.querySelector('#import3d'),old=button?.textContent;
  if(button){button.disabled=true;button.textContent='IMPORTING MODEL…'}
  try{
-  const result=await import3DAssetFiles(files);
+  const primary=files.find(file=>/\\.(rbxmx|rbxlx|rbxm|rbxl)$/i.test(file.name));
+  let result;
+  if(primary&&/\\.(rbxm|rbxl)$/i.test(primary.name)){
+   if(!rustCoreReady||typeof rustCore?.radinvfx_rbxm_import!=='function')throw Error('Binary Roblox import requires the updated Rust WASM core. Import .rbxmx/.rbxlx XML for now.');
+   const bytes=new Uint8Array(await primary.arrayBuffer()),input=rustCore.radinvfx_alloc_bytes(bytes.length);
+   if(!input)throw Error('Roblox binary file exceeds the WASM memory limit.');
+   try{
+    new Uint8Array(rustCore.memory.buffer,input,bytes.length).set(bytes);
+    const capacity=16*1024*1024,output=rustCore.radinvfx_alloc_bytes(capacity);
+    if(!output)throw Error('Could not allocate Roblox XML conversion buffer.');
+    try{
+     const length=rustCore.radinvfx_rbxm_import(input,bytes.length,output,capacity);
+     if(length<=0)throw Error('Rust Roblox binary decoder failed (code '+length+').');
+     const xmlBytes=new Uint8Array(rustCore.memory.buffer,output,length).slice();
+     result=importRobloxXml(new TextDecoder().decode(xmlBytes),{filename:primary.name.replace(/\\.rbxm$/i,'.rbxmx').replace(/\\.rbxl$/i,'.rbxlx')});
+    }finally{rustCore.radinvfx_free_bytes(output,capacity)}
+   }finally{rustCore.radinvfx_free_bytes(input,bytes.length)}
+  }else if(primary){
+   result=importRobloxXml(await primary.text(),{filename:primary.name});
+  }else result=await import3DAssetFiles(files);
   captureHistory();
   objects.push(...result.objects);
   rebuild();
@@ -924,7 +944,7 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
   if(last)focusObject(last);
   persistLocalProject();
   const warning=result.warnings.length?'\n\nWarnings:\n'+result.warnings.join('\n'):'';
-  alert('Imported '+result.stats.meshes+' mesh(es), '+result.stats.vertices+' vertices and '+result.stats.triangles+' triangles from '+result.source+'.'+warning);
+  alert('Imported '+(result.stats.meshes??result.stats.instances)+' Roblox/3D object(s) from '+result.source+'.'+warning);
  }catch(error){alert('3D import failed: '+(error?.message||String(error)))}
  finally{if(button){button.disabled=false;button.textContent=old||'Import 3D Asset'}event.target.value=''}
 });
