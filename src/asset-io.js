@@ -37,7 +37,7 @@ function texturePixels(texture) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return null;
     ctx.drawImage(image, 0, 0, w, h);
-    return { data: Array.from(ctx.getImageData(0, 0, w, h).data), width: w, height: h };
+    return { data: Array.from(ctx.getImageData(0, 0, w, h).data), width: w, height: h, dataUrl: canvas.toDataURL('image/png') };
   } catch { return null; }
 }
 
@@ -54,7 +54,7 @@ function materialInfo(material) {
   };
   if (m.map) {
     const pixels = texturePixels(m.map);
-    if (pixels) properties.baseColorTexture = pixels;
+    if (pixels) { properties.baseColorTexture = { data: pixels.data, width: pixels.width, height: pixels.height }; properties.textureData = pixels.dataUrl; }
   }
   return { color, properties };
 }
@@ -104,6 +104,8 @@ export function sceneToRadinObjects(root, options = {}) {
     if (mats.length > 1 && mats.some(m => m?.map)) warnings.push(name + ': multiple material textures were reduced to per-face colors; only the first material texture was retained.');
   });
   if (!output.length) throw new Error(warnings[0] || 'No supported triangle meshes were found in this file.');
+  const totalTriangles = output.reduce((n, o) => n + o.properties.customMeshData.indices.length / 3, 0);
+  if (totalTriangles > 500000) throw new Error('The complete scene exceeds the 500,000-triangle mobile import limit.');
   return { objects: output, warnings, stats: { meshes: output.length, vertices: output.reduce((n, o) => n + o.properties.customMeshData.positions.length / 3, 0), triangles: output.reduce((n, o) => n + o.properties.customMeshData.indices.length / 3, 0) } };
 }
 
@@ -114,6 +116,9 @@ function parseWith(loader, data, path = '') {
 export async function import3DAssetFiles(fileList) {
   const files = Array.from(fileList || []).filter(file => file && typeof file.name === 'string');
   if (!files.length) throw new Error('Choose a 3D model file first.');
+  if (files.length > 64) throw new Error('Choose no more than 64 model and companion files at once.');
+  const totalBytes = files.reduce((sum, file) => sum + (Number(file.size) || 0), 0);
+  if (totalBytes > 200 * 1024 * 1024) throw new Error('The selected import set exceeds the 200 MB mobile safety limit.');
   const primary = files.find(file => SUPPORTED.has(extension(file.name)));
   if (!primary) throw new Error('Supported model formats: .glb, .gltf, .obj and .fbx.');
   const ext = extension(primary.name);
