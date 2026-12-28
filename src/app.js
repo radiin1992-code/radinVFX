@@ -602,7 +602,7 @@ const selectionModeBox=document.createElement('section');selectionModeBox.style.
 
  const sculptTitle=document.createElement('h3');sculptTitle.id='sculpt-workspace';sculptTitle.textContent='SCULPT WORKSPACE';section.append(sculptTitle);
  const sculptNote=document.createElement('p');sculptNote.style.cssText='font-size:10px;color:#aab6ca;line-height:1.5';sculptNote.textContent='Brush-based mesh shaping tools. Each operation is stored in the modifier stack and can be undone.';section.append(sculptNote);
- const brushMode=document.createElement('select');for(const mode of ['inflate','smooth','flatten','noise','grab','pinch','twist']){const op=document.createElement('option');op.value=mode;op.textContent=mode[0].toUpperCase()+mode.slice(1);brushMode.append(op)}
+ const brushMode=document.createElement('select');for(const mode of ['inflate','draw','clay','layer','crease','smooth','flatten','noise','grab','pinch','twist']){const op=document.createElement('option');op.value=mode;op.textContent=mode[0].toUpperCase()+mode.slice(1);brushMode.append(op)}
  const brushRow=document.createElement('div');brushRow.className='field';const brushLabel=document.createElement('label');brushLabel.textContent='Sculpt brush';brushRow.append(brushLabel,brushMode);section.append(brushRow);
  const brushStrength=document.createElement('input');brushStrength.type='range';brushStrength.min='-1';brushStrength.max='1';brushStrength.step='.01';brushStrength.value=String(props.viewportSculptStrength??props.sculptStrength??.25);
  const strengthRow=document.createElement('div');strengthRow.className='field';const strengthText=document.createElement('label');strengthText.textContent='Brush strength';strengthRow.append(strengthText,brushStrength);section.append(strengthRow);
