@@ -1,3 +1,4 @@
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 const MAX_VERTICES=200000,MAX_FACES=200000,MAX_BONES=256,MAX_FILE_BYTES=128*1024*1024;
 class MeshReader{
  constructor(bytes){this.bytes=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);this.view=new DataView(this.bytes.buffer,this.bytes.byteOffset,this.bytes.byteLength);this.offset=0}
@@ -76,7 +77,22 @@ function parseBinaryV2to5(bytes,version){
  const rigData=envelopes?{bones,weights:Array.from({length:vertexCount},(_,v)=>Array.from({length:4},(_,k)=>({boneId:bones[envelopes.indices[v*4+k]]?.id,weight:envelopes.weights[v*4+k]})).filter(item=>item.boneId&&item.weight>0))}:null;
  return{version,positions,normals,uvs,indices,faceColors,rigData,warnings:[]};
 }
-function parseChunkedV6(bytes){
+async function decodeDracoCoreMesh(bitstream){
+ const loader=new DRACOLoader();
+ loader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+ try{
+  const geometry=await loader.decodeDracoFile(bitstream.slice().buffer,null,{position:0,normal:1,uv:2,tangent:3,color:4},{position:'Float32Array',normal:'Float32Array',uv:'Float32Array',tangent:'Float32Array',color:'Uint8Array'});
+  const position=geometry.getAttribute('position'),normal=geometry.getAttribute('normal'),uv=geometry.getAttribute('uv'),color=geometry.getAttribute('color'),tangent=geometry.getAttribute('tangent'),index=geometry.getIndex();
+  if(!position||position.itemSize!==3||!index)throw Error('Roblox Draco mesh is missing indexed position geometry');
+  const positions=Array.from(position.array),indices=Array.from(index.array,Number);
+  if(indices.length%3||indices.some(value=>!Number.isInteger(value)||value<0||value>=position.count))throw Error('Roblox Draco mesh has invalid triangle indices');
+  const uvs=uv&&uv.itemSize>=2?Array.from({length:uv.count},(_,i)=>[uv.getX(i),1-uv.getY(i)]).flat():[];
+  const colors=color?Array.from({length:color.count},(_,i)=>[color.getX(i),color.getY(i),color.getZ(i)].map(value=>Math.max(0,Math.min(255,Math.round(value*(color.array instanceof Uint8Array?1:255))))).flat():[];
+  const faceColors=colors.length?Array.from({length:indices.length/3},(_,face)=>{const rgb=[0,0,0];for(let corner=0;corner<3;corner++){const vertex=indices[face*3+corner];for(let k=0;k<3;k++)rgb[k]+=colors[vertex*3+k]/3}return'#'+rgb.map(value=>Math.round(value).toString(16).padStart(2,'0')).join('')}):null;
+  return{version:'7.00',positions,normals:normal?Array.from(normal.array):[],uvs,indices,faceColors,rigData:null,warnings:['Roblox FileMesh v7 Draco geometry was decoded using the Three.js Draco worker.']};
+ }finally{loader.dispose()}
+}
+async function parseChunkedMesh(bytes,version){
  const r=new MeshReader(bytes);readHeader(r);let mesh=null,rigData=null;
  while(r.offset<bytes.length){
   if(bytes.length-r.offset<16)throw Error('Roblox mesh chunk header is truncated');
@@ -91,18 +107,17 @@ function parseChunkedV6(bytes){
   }else if(type==='SKINNING'&&version===1){
    const count=checkedCount(c.u32(),MAX_VERTICES,'skinning vertex count');const env=readEnvelopes(c,count);const boneCount=checkedCount(c.u32(),MAX_BONES,'bone count');const namesStart=c.offset+boneCount*60+4;const bones=readBones(c,boneCount,namesStart);const nameSize=c.u32();c.skip(nameSize);const subsets=c.u32();readSubsets(c,subsets,env.indices);
    rigData={bones,weights:Array.from({length:count},(_,v)=>Array.from({length:4},(_,k)=>({boneId:bones[env.indices[v*4+k]]?.id,weight:env.weights[v*4+k]})).filter(item=>item.boneId&&item.weight>0))};
-  }else if(type==='COREMESH'&&version===2){throw Error('Roblox mesh v7 uses Draco-compressed geometry; this build does not include the Draco decoder yet.')}
+  }else if(type==='COREMESH'&&version===2){const bitstreamSize=checkedCount(c.u32(),MAX_FILE_BYTES,'Draco bitstream size');c.need(bitstreamSize);mesh=await decodeDracoCoreMesh(c.bytes.slice(c.offset,c.offset+bitstreamSize))}
  }
- if(!mesh)throw Error('Roblox mesh v6 does not contain a supported COREMESH v1 chunk');
+ if(!mesh)throw Error('Roblox mesh '+version+' does not contain a supported COREMESH chunk');
  if(rigData){if(rigData.weights.length!==mesh.positions.length/3)mesh.warnings.push('SKINNING vertex count does not match COREMESH geometry; skin data was ignored');else mesh.rigData=rigData}
  return mesh;
 }
-export function parseRobloxMesh(input){
+export async function parseRobloxMesh(input){
  const bytes=input instanceof Uint8Array?input:new Uint8Array(input);if(bytes.length<13||bytes.length>MAX_FILE_BYTES)throw Error('Roblox mesh file is empty or exceeds the 128 MB import limit');
  const probe=new MeshReader(bytes),version=readHeader(probe);
  if(version==='1.00'||version==='1.01')return readTextV1(bytes,version);
  if(['2.00','3.00','3.01','4.00','4.01','5.00'].includes(version))return parseBinaryV2to5(bytes,version);
- if(version==='6.00')return parseChunkedV6(bytes);
- if(version==='7.00')throw Error('Roblox mesh v7 uses Draco-compressed geometry; this build does not include the Draco decoder yet.');
+ if(version==='6.00'||version==='7.00')return await parseChunkedMesh(bytes,version);
  throw Error('Unsupported Roblox mesh version '+version);
 }
