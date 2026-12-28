@@ -306,7 +306,7 @@ def make_object(row):
                 particle_settings_by_id[str(row.get("id",""))] = settings
             except Exception as exc: print("RadinVFX native particle conversion warning:",exc)
         # Convert supported force-like graph nodes into editable native Blender effectors.
-        force_map = {"GRAVITY":"GRAVITY","RADIAL":"FORCE","REPULSOR":"FORCE","ATTRACTOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","TURBULENCE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","ORBIT":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
+        force_map = {"GRAVITY":"WIND","RADIAL":"FORCE","REPULSOR":"FORCE","ATTRACTOR":"FORCE","TORNADO":"VORTEX","CURL_NOISE":"TURBULENCE","NOISE":"TURBULENCE","TURBULENCE":"TURBULENCE","WIND":"WIND","VORTEX":"VORTEX","ORBIT":"VORTEX","HARMONIC":"HARMONIC","FORCE":"FORCE"}
         force_rows = list(props.get("forceFields") or props.get("forces") or [])
         graph_force_types = {"Force":"FORCE","Gravity":"GRAVITY","Turbulence":"TURBULENCE","Attractor":"ATTRACTOR","Repulsor":"REPULSOR","RadialForce":"RADIAL","Vortex":"VORTEX","Tornado":"TORNADO","Noise":"NOISE","CurlNoise":"CURL_NOISE","Wind":"WIND","Orbit":"ORBIT"}
         for graph_node in (props.get("graph") or []):
@@ -328,6 +328,11 @@ def make_object(row):
                 field_obj["radinvfx_generated"] = True
                 field_obj["radinvfx_force_type"] = force_kind
                 field_obj.parent = obj
+                field_obj.matrix_parent_inverse = obj.matrix_world.inverted()
+                direction_values = force_row.get("direction") or [force_row.get("x",0),force_row.get("y",-1 if force_kind == "GRAVITY" else 0),force_row.get("z",0)]
+                if native_force == "WIND":
+                    direction = Vector(direction_values)
+                    if direction.length > 1e-8: field_obj.rotation_euler = direction.normalized().to_track_quat("Z","Y").to_euler()
                 field = field_obj.field
                 field.strength = max(-100000.0,min(100000.0,float(force_row.get("strength",force_row.get("value",1)))))
                 if hasattr(field,"flow"): field.flow = max(-1.0,min(1.0,float(force_row.get("flow",0))))
