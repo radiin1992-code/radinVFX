@@ -12,8 +12,8 @@ const schemas = {
 };
 const projectStateSchema={name:{type:'string'},include_animation:{type:'boolean'},include_scene_objects:{type:'boolean'}};
 const tools = [
- {name:'studio_preferences_get',description:'Read the current project-scoped radinVFX editor preferences, including viewport quality, pixel ratio cap, shadow maps, tone mapping, exposure and background color. These values are synchronized to the open editor.',inputSchema:{type:'object',properties:{}}},
- {name:'studio_preferences_set',description:'Change the actual radinVFX editor rendering preferences for this project. The connected open editor applies updates on its next authenticated preferences poll: quality auto/low/balanced/high, pixel ratio 0.75/1/1.25/1.5/2, shadow maps, ACES/linear/none tone mapping, exposure 0.25–2 and hex background color. Omitted fields keep their current values.',inputSchema:{type:'object',properties:{quality:{type:'string',enum:['auto','low','balanced','high']},pixel_ratio:{type:'number',enum:[0.75,1,1.25,1.5,2]},shadows:{type:'boolean'},tone_mapping:{type:'string',enum:['aces','linear','none']},exposure:{type:'number',minimum:0.25,maximum:2},background:{type:'string'}}}},
+ {name:'studio_preferences_get',description:'Read project-scoped radinVFX editor preferences: theme, interface density, viewport grid, triangle overlay, transform snapping, render quality, pixel ratio, shadows, tone mapping, exposure and background color. Values synchronize to the connected editor.',inputSchema:{type:'object',properties:{}}},
+ {name:'studio_preferences_set',description:'Change the real radinVFX editor UI and viewport preferences. Theme atelier/midnight/contrast; density comfortable/compact; grid, triangles and snap toggles; quality auto/low/balanced/high; pixel ratio 0.75/1/1.25/1.5/2; shadows; tone mapping aces/linear/none; exposure 0.25–2; hex background. Omitted fields remain unchanged.',inputSchema:{type:'object',properties:{theme:{type:'string',enum:['atelier','midnight','contrast']},density:{type:'string',enum:['comfortable','compact']},grid:{type:'boolean'},triangles:{type:'boolean'},snap:{type:'boolean'},quality:{type:'string',enum:['auto','low','balanced','high']},pixel_ratio:{type:'number',enum:[0.75,1,1.25,1.5,2]},shadows:{type:'boolean'},tone_mapping:{type:'string',enum:['aces','linear','none']},exposure:{type:'number',minimum:0.25,maximum:2},background:{type:'string'}}}},
 
  {name:'project_get_state',description:'Read the complete current radinVFX project state available to MCP: scene objects, procedural SFX designs and layers, animation clips and tracks, hair systems represented in the scene, plus counts and project-scoped storage status. This token can access only its own project.',inputSchema:{type:'object',properties:{include_animation:{type:'boolean'},include_scene_objects:{type:'boolean'}}}},
  {name:'project_validate',description:'Validate the current project as a whole: object IDs, parent references, attachment references, scene limits, animation clips, tracks, keyframes and event targets. Read-only; returns actionable errors and warnings.',inputSchema:schemas.obj},
@@ -344,10 +344,10 @@ export async function onRequest({request,env}){
    if(p.name==='studio_preferences_get'||p.name==='studio_preferences_set'){
     await db.prepare("CREATE TABLE IF NOT EXISTS radinvfx_project_preferences (token_id TEXT PRIMARY KEY, preferences_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
     const row=await db.prepare('SELECT preferences_json,updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();
-    const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522'};
+    const defaults={quality:'auto',pixelRatio:1,shadows:false,toneMapping:'aces',exposure:1,background:'#171522',theme:'atelier',density:'comfortable',grid:true,triangles:false,snap:false};
     let preferences=defaults;try{if(row?.preferences_json)preferences={...defaults,...JSON.parse(row.preferences_json)}}catch{throw Error('Stored studio preferences are corrupt')}
     if(p.name==='studio_preferences_set'){
-     const map={quality:'quality',pixel_ratio:'pixelRatio',shadows:'shadows',tone_mapping:'toneMapping',exposure:'exposure',background:'background'};
+     const map={quality:'quality',pixel_ratio:'pixelRatio',shadows:'shadows',tone_mapping:'toneMapping',exposure:'exposure',background:'background',theme:'theme',density:'density',grid:'grid',triangles:'triangles',snap:'snap'};
      for(const [input,key] of Object.entries(map))if(a[input]!==undefined)preferences[key]=a[input];
      if(!['auto','low','balanced','high'].includes(preferences.quality))throw Error('Invalid quality profile');
      if(![0.75,1,1.25,1.5,2].includes(preferences.pixelRatio))throw Error('Invalid pixel ratio');
@@ -355,6 +355,9 @@ export async function onRequest({request,env}){
      if(!['aces','linear','none'].includes(preferences.toneMapping))throw Error('Invalid tone mapping');
      if(!Number.isFinite(preferences.exposure)||preferences.exposure<.25||preferences.exposure>2)throw Error('Exposure must be between 0.25 and 2');
      if(typeof preferences.background!=='string'||!/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(preferences.background))throw Error('Background must be a 3- or 6-digit hex color');
+     if(!['atelier','midnight','contrast'].includes(preferences.theme))throw Error('Invalid workspace theme');
+     if(!['comfortable','compact'].includes(preferences.density))throw Error('Invalid interface density');
+     for(const key of ['grid','triangles','snap'])if(typeof preferences[key]!=='boolean')throw Error(key+' must be boolean');
      await db.prepare("INSERT INTO radinvfx_project_preferences(token_id,preferences_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET preferences_json=excluded.preferences_json,updated_at=excluded.updated_at").bind(tid,JSON.stringify(preferences)).run();
      const saved=await db.prepare('SELECT updated_at FROM radinvfx_project_preferences WHERE token_id=?').bind(tid).first();out={ok:true,preferences,updated_at:saved?.updated_at||new Date().toISOString(),editor_sync:'The connected editor applies this update on its next preferences poll.'};
     }else out={preferences,updated_at:row?.updated_at||null,project_scope:'current-token-project-only'};
