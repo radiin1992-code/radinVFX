@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles } from '../src/asset-io.js';
 import { packGlb } from '../src/export/portable-formats.js';
+import { createStoredZip } from '../src/export/roblox/roblox-package.js';
 
 const valid = validateImportedGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]);
 assert.equal(valid.valid,true);
@@ -23,6 +24,12 @@ const obj = new File(['o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],'trian
 const imported = await import3DAssetFiles([obj]);
 assert.equal(imported.objects.length,1);
 assert.equal(imported.stats.triangles,1);
+const zipBytes = createStoredZip([{name:'scene/triangle.obj',data:'o Zipped\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'}]);
+const zipped = new File([zipBytes],'triangle-bundle.zip',{type:'application/zip'});
+const zipImported = await import3DAssetFiles([zipped]);
+assert.equal(zipImported.stats.meshes,1);
+assert.equal(zipImported.stats.triangles,1);
+
 
 const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:[]}],nodes:[],buffers:[{byteLength:4,uri:'data:application/octet-stream;base64,AQIDBA=='}],bufferViews:[],accessors:[]};
 const glb=packGlb(gltf);
