@@ -945,8 +945,8 @@ document.querySelector('#exportGlb')?.addEventListener('click',()=>{
 document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
  try{
   const meshes=objects.filter(o=>['Part','MeshPart','SpecialMesh'].includes(o.className));
-  const objLines=['# radinVFX combined OBJ export'];
-  const manifest=[],usedNames=new Set();
+  const objLines=['# radinVFX combined OBJ export','mtllib scene.mtl'];
+  const mtlLines=['# radinVFX material library'],entries=[],manifest=[],usedNames=new Set();
   let vertexOffset=0,uvOffset=0,normalOffset=0,meshCount=0;
   for(const object of meshes){
    const mesh=getObjectMesh(object,window.RadinMesh);
@@ -963,7 +963,7 @@ document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
    let localVertices=0,localUvs=0,localNormals=0;
    for(const line of source){
     if(!line||line.startsWith('#'))continue;
-    if(line.startsWith('o ')){objLines.push('o '+safe);continue}
+    if(line.startsWith('o ')){objLines.push('o '+safe,'usemtl Material_'+meshCount);continue}
     if(line.startsWith('v ')){localVertices++;objLines.push(line);continue}
     if(line.startsWith('vt ')){localUvs++;objLines.push(line);continue}
     if(line.startsWith('vn ')){localNormals++;objLines.push(line);continue}
@@ -974,10 +974,20 @@ document.querySelector('#exportObjZip')?.addEventListener('click',()=>{
     objLines.push(line);
    }
    vertexOffset+=localVertices;uvOffset+=localUvs;normalOffset+=localNormals;meshCount++;
+   
+   const color=new T.Color(object.color||'#9b83e8'),opacity=1-clamp(Number(object.transparency)||0,0,1),roughness=clamp(Number(object.properties?.roughness??.72),.04,1),metalness=clamp(Number(object.properties?.metalness??0),0,1);
+   const textureData=object.properties?.textureData,textureName='texture_'+meshCount+'.png';
+   mtlLines.push('newmtl Material_'+meshCount,'Kd '+color.r.toFixed(5)+' '+color.g.toFixed(5)+' '+color.b.toFixed(5),'d '+opacity.toFixed(5),'Ns '+Math.max(0,Math.min(1000,(1-roughness)*1000)).toFixed(2),'Pr '+roughness.toFixed(5),'Pm '+metalness.toFixed(5));
+   if(typeof textureData==='string'&&textureData.startsWith('data:image/')){
+    const encoded=textureData.slice(textureData.indexOf(',')+1),raw=atob(encoded),textureBytes=new Uint8Array(raw.length);
+    for(let ti=0;ti<raw.length;ti++)textureBytes[ti]=raw.charCodeAt(ti);
+    entries.push({name:textureName,data:textureBytes});mtlLines.push('map_Kd '+textureName);
+   }
+   mtlLines.push('');
    manifest.push({name:object.name,className:object.className,position:object.position,rotation:object.rotation,size:object.size,color:object.color,properties:{roughness:object.properties?.roughness,metalness:object.properties?.metalness,transparency:object.transparency}});
   }
   if(!meshCount)throw Error('There are no locally available mesh objects to export.');
-  const zip=createStoredZip([{name:'scene.obj',data:objLines.join('\n')+'\n'},{name:'radinvfx-manifest.json',data:JSON.stringify({format:'radinVFX-obj-package',version:1,objects:manifest},null,2)}]);
+  entries.unshift({name:'scene.obj',data:objLines.join('\n')+'\n'},{name:'scene.mtl',data:mtlLines.join('\n')+'\n'});entries.push({name:'radinvfx-manifest.json',data:JSON.stringify({format:'radinVFX-obj-package',version:1,objects:manifest},null,2)});const zip=createStoredZip(entries);
   download(projectExportFilename(projectTitle(),'zip'),zip,'application/zip');
   alert('OBJ package exported · '+meshCount+' mesh objects in one importable scene.obj, plus transform/material metadata.');
  }catch(error){alert('OBJ export failed: '+(error?.message||String(error)))}
