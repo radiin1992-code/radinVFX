@@ -235,6 +235,15 @@ def make_object(row):
         for nested_key in ("data","properties","params"):
             nested = raw_node.get(nested_key)
             if isinstance(nested,dict): normalized_node.update(nested)
+        # Node-editor sockets are often serialized as inputs: {socket: {value: ...}}
+        # or inputs: {socket: scalar}. Flatten values without discarding raw node data.
+        socket_inputs = raw_node.get("inputs")
+        if isinstance(socket_inputs,dict):
+            for socket_name, socket_value in socket_inputs.items():
+                if isinstance(socket_value,dict) and "value" in socket_value:
+                    normalized_node[socket_name] = socket_value["value"]
+                elif isinstance(socket_value,(str,int,float,bool,list,tuple)):
+                    normalized_node[socket_name] = socket_value
         graph_nodes.append(normalized_node)
     if obj.type == 'MESH':
         material = make_material(row)
