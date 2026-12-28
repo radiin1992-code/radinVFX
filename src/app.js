@@ -1,6 +1,6 @@
 import { initStudioSettings } from './studio-settings.js';
 import { initCommandPalette } from './command-palette.js';
-import { convertMcpClipToTimeline, selectMcpAnimationClip } from './mcp-animation-sync.js';
+import { convertMcpClipToTimeline, convertTimelineToMcpClip, selectMcpAnimationClip } from './mcp-animation-sync.js';
 
 import * as T from 'three';
 import { createDefaultMaterialGraph, evaluateMaterialGraph } from './material-graph.js';
