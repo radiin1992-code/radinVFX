@@ -1151,3 +1151,5 @@ body[data-rv-theme="contrast"] header .actions #storageTop{background:#005e70!im
  body[data-rv-theme="atelier"] .layout>.panel.mobile-open input,
  body[data-rv-theme="atelier"] .layout>.panel.mobile-open select{background:#fffdf8!important;color:#191a20!important;border-color:#c9c4b8!important}
 }
+
+body.rv-reduced-motion *,body.rv-reduced-motion *::before,body.rv-reduced-motion *::after{scroll-behavior:auto!important;transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important;}
