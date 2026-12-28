@@ -4,7 +4,7 @@ import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-const SUPPORTED = new Set(['obj','gltf','glb','fbx']);
+const SUPPORTED = new Set(['obj','gltf','glb','fbx','zip']);
 const MAX_TRIANGLES = 200000;
 const finite = n => Number.isFinite(Number(n)) ? Number(n) : 0;
 const extension = name => String(name || '').split('.').pop().toLowerCase();
@@ -113,6 +113,65 @@ function parseWith(loader, data, path = '') {
   return new Promise((resolve, reject) => loader.parse(data, path, resolve, error => reject(error instanceof Error ? error : new Error(String(error || '3D parser failed')))));
 }
 
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+async function extractZipModelFiles(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.length > 256 * 1024 * 1024) throw new Error('ZIP archive exceeds the 256 MB mobile import limit.');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const min = Math.max(0, bytes.length - 65557);
+  let eocd = -1;
+  for (let p = bytes.length - 22; p >= min; p--) if (view.getUint32(p, true) === 0x06054b50) { eocd = p; break; }
+  if (eocd < 0) throw new Error('ZIP central directory was not found.');
+  const count = view.getUint16(eocd + 10, true), centralSize = view.getUint32(eocd + 12, true), centralOffset = view.getUint32(eocd + 16, true);
+  if (count > 512 || count === 0xffff || centralOffset === 0xffffffff || centralSize === 0xffffffff) throw new Error('ZIP has too many entries or uses unsupported ZIP64 metadata.');
+  if (centralOffset + centralSize > eocd) throw new Error('ZIP central directory range is invalid.');
+  const decoder = new TextDecoder(), extracted = [], names = new Set();
+  let cursor = centralOffset, total = 0;
+  for (let entry = 0; entry < count; entry++) {
+    if (cursor + 46 > bytes.length || view.getUint32(cursor, true) !== 0x02014b50) throw new Error('ZIP central directory entry is malformed.');
+    const flags = view.getUint16(cursor + 8, true), method = view.getUint16(cursor + 10, true);
+    const crc = view.getUint32(cursor + 16, true), compressedSize = view.getUint32(cursor + 20, true), size = view.getUint32(cursor + 24, true);
+    const nameLength = view.getUint16(cursor + 28, true), extraLength = view.getUint16(cursor + 30, true), commentLength = view.getUint16(cursor + 32, true), localOffset = view.getUint32(cursor + 42, true);
+    const name = decoder.decode(bytes.subarray(cursor + 46, cursor + 46 + nameLength)).replace(/\\/g, '/');
+    cursor += 46 + nameLength + extraLength + commentLength;
+    if (!name || name.endsWith('/')) continue;
+    if (name.startsWith('/') || name.split('/').some(part => part === '..' || part === '.') || name.includes('\0')) throw new Error('ZIP contains an unsafe path: ' + name);
+    if (names.has(name.toLowerCase())) throw new Error('ZIP contains duplicate file paths: ' + name);
+    names.add(name.toLowerCase());
+    if (flags & 1) throw new Error('Encrypted ZIP entries are not supported: ' + name);
+    if (![0, 8].includes(method)) throw new Error('Unsupported ZIP compression method for ' + name);
+    if (size > 128 * 1024 * 1024 || compressedSize > 128 * 1024 * 1024) throw new Error('ZIP entry is too large: ' + name);
+    total += size;
+    if (total > 256 * 1024 * 1024) throw new Error('Expanded ZIP contents exceed 256 MB.');
+    if (localOffset + 30 > bytes.length || view.getUint32(localOffset, true) !== 0x04034b50) throw new Error('ZIP local header is invalid: ' + name);
+    const localName = view.getUint16(localOffset + 26, true), localExtra = view.getUint16(localOffset + 28, true);
+    const start = localOffset + 30 + localName + localExtra, end = start + compressedSize;
+    if (end > bytes.length) throw new Error('ZIP entry data is truncated: ' + name);
+    const compressed = bytes.subarray(start, end);
+    let content;
+    if (method === 0) content = compressed.slice();
+    else {
+      if (typeof DecompressionStream !== 'function') throw new Error('This browser cannot decompress deflated ZIP files. Try a stored ZIP or a self-contained .glb.');
+      try {
+        const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+        content = new Uint8Array(await new Response(stream).arrayBuffer());
+      } catch (error) { throw new Error('Could not decompress ZIP entry ' + name + ': ' + (error?.message || String(error))); }
+    }
+    if (content.length !== size || crc32(content) !== crc) throw new Error('ZIP entry failed size / CRC verification: ' + name);
+    extracted.push(new File([content], name, { type: 'application/octet-stream' }));
+  }
+  if (!extracted.length) throw new Error('ZIP archive contains no files.');
+  return extracted;
+}
+
 export async function import3DAssetFiles(fileList) {
   const files = Array.from(fileList || []).filter(file => file && typeof file.name === 'string');
   if (!files.length) throw new Error('Choose a 3D model file first.');
@@ -122,6 +181,7 @@ export async function import3DAssetFiles(fileList) {
   const primary = files.find(file => SUPPORTED.has(extension(file.name)));
   if (!primary) throw new Error('Supported model formats: .glb, .gltf, .obj and .fbx.');
   const ext = extension(primary.name);
+  if (ext === 'zip') return import3DAssetFiles(await extractZipModelFiles(primary));
   const urls = new Map(), manager = new T.LoadingManager();
   for (const file of files) urls.set(file.name.toLowerCase(), URL.createObjectURL(file));
   manager.setURLModifier(url => {
