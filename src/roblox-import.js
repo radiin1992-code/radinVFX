@@ -69,10 +69,10 @@ function itemObject(item,parentId,objects,warnings){
  return obj;
 }
 function decodeXmlText(value){
- return String(value).replace(/&(?:amp|lt|gt|quot|apos|#\\d+|#x[0-9a-f]+);/gi,entity=>{
+ return String(value).replace(/&(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/gi,entity=>{
   const named={'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&apos;':"'"};
   if(named[entity])return named[entity];
-  const hex=/^&#x([0-9a-f]+);$/i.exec(entity),dec=/^&#(\\d+);$/.exec(entity),code=hex?parseInt(hex[1],16):dec?Number(dec[1]):NaN;
+  const hex=/^&#x([0-9a-f]+);$/i.exec(entity),dec=/^&#(\d+);$/.exec(entity),code=hex?parseInt(hex[1],16):dec?Number(dec[1]):NaN;
   return Number.isFinite(code)&&code<=0x10ffff?String.fromCodePoint(code):'';
  });
 }
@@ -81,7 +81,7 @@ function parseRobloxXml(source){
  if(xml.length>16*1024*1024)throw Error('Roblox XML exceeds the 16 MB import limit.');
  if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('DTD and custom XML entities are not allowed.');
  const root={tagName:'#document',attributes:{},children:[],textContent:'',getAttribute(name){return this.attributes[name]??null}},stack=[root];
- const tokens=xml.match(/<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>|<!\\[CDATA\\[[\\s\\S]*?\\]\\]>|<[^>]*>|[^<]+/g)||[];
+ const tokens=xml.match(/<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>|<[^>]*>|[^<]+/g)||[];
  let count=0;
  for(const token of tokens){
   if(token.startsWith('<!--')||token.startsWith('<?'))continue;
@@ -92,12 +92,12 @@ function parseRobloxXml(source){
   }
   if(token.startsWith('<!'))throw Error('Unsupported XML declaration in Roblox file.');
   if(token.startsWith('<')){
-   const match=/^<([A-Za-z_][\\w:.-]*)([\\s\\S]*?)\\/?\\s*>$/.exec(token);if(!match)throw Error('Roblox XML contains an invalid tag.');
+   const match=/^<([A-Za-z_][\w:.-]*)([\s\S]*?)\/?\s*>$/.exec(token);if(!match)throw Error('Roblox XML contains an invalid tag.');
    const node={tagName:match[1],attributes:{},children:[],textContent:'',getAttribute(name){return this.attributes[name]??null}};
-   const attrs=match[2],re=/([A-Za-z_][\\w:.-]*)\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g;let a;
+   const attrs=match[2],re=/([A-Za-z_][\w:.-]*)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;let a;
    while((a=re.exec(attrs)))node.attributes[a[1]]=decodeXmlText(a[2]??a[3]??'');
    stack.at(-1).children.push(node);if(++count>500000)throw Error('Roblox XML contains too many nodes.');
-   if(!/\\/\\s*>$/.test(token)){if(stack.length>128)throw Error('Roblox XML nesting is too deep.');stack.push(node)}
+   if(!/\/\s*>$/.test(token)){if(stack.length>128)throw Error('Roblox XML nesting is too deep.');stack.push(node)}
   }else stack.at(-1).textContent+=decodeXmlText(token);
  }
  if(stack.length!==1)throw Error('Roblox XML has unclosed tags.');
