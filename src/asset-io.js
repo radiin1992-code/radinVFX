@@ -67,11 +67,13 @@ export function sceneToRadinObjects(root, options = {}) {
     if (!node.isMesh || !node.geometry?.attributes?.position) return;
     const source = node.geometry;
     const geometry = source.index ? source.clone() : source.toNonIndexed();
+    const mirrored = node.matrixWorld.determinant() < 0;
     geometry.applyMatrix4(node.matrixWorld);
     const position = geometry.getAttribute('position');
     const index = geometry.getIndex();
     const positions = Array.from(position.array, finite);
     const indices = index ? Array.from(index.array, Number) : Array.from({ length: position.count }, (_, i) => i);
+    if (mirrored) for (let i = 0; i < indices.length; i += 3) [indices[i + 1], indices[i + 2]] = [indices[i + 2], indices[i + 1]];
     const check = validateImportedGeometry(positions, indices);
     if (!check.valid) { warnings.push((node.name || 'Mesh') + ': ' + check.errors.join(' ')); return; }
     geometry.computeBoundingBox();
