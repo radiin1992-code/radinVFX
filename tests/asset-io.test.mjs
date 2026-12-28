@@ -3,6 +3,7 @@ import * as T from 'three';
 import { sceneToRadinObjects, validateImportedGeometry, import3DAssetFiles, extractZipModelFiles } from '../src/asset-io.js';
 import { packGlb, buildPortableGlb } from '../src/export/portable-formats.js';
 import { createStoredZip } from '../src/export/roblox/roblox-package.js';
+import { validateRig } from '../src/rigging-engine.js';
 
 const valid = validateImportedGeometry([0,0,0,1,0,0,0,1,0],[0,1,2]);
 assert.equal(valid.valid,true);
@@ -19,6 +20,30 @@ assert.deepEqual(converted.objects[0].position,[2.5,3.5,4]);
 assert.equal(converted.objects[0].properties.roughness,.4);
 assert.equal(converted.objects[0].properties.customMeshData.indices.length,3);
 assert.equal(converted.objects[0].properties.proceduralType,'ImportedMesh');
+
+// Skinned FBX/glTF geometry must retain a real editable bind-pose rig and normalized vertex weights.
+const skinRoot = new T.Group();
+const rootBone = new T.Bone(); rootBone.name = 'Root'; skinRoot.add(rootBone);
+const spineBone = new T.Bone(); spineBone.name = 'Spine'; spineBone.position.set(0, 1, 0); rootBone.add(spineBone);
+const skinGeometry = new T.BufferGeometry();
+skinGeometry.setAttribute('position', new T.Float32BufferAttribute([0,0,0, 1,0,0, 0,1,0], 3));
+skinGeometry.setAttribute('skinIndex', new T.Uint16BufferAttribute([0,0,0,0, 1,0,0,0, 1,0,0,0], 4));
+skinGeometry.setAttribute('skinWeight', new T.Float32BufferAttribute([1,0,0,0, 1,0,0,0, 1,0,0,0], 4));
+skinGeometry.setIndex([0,1,2]);
+const skinMesh = new T.SkinnedMesh(skinGeometry, new T.MeshStandardMaterial());
+skinRoot.add(skinMesh);
+skinRoot.updateMatrixWorld(true);
+skinMesh.bind(new T.Skeleton([rootBone, spineBone]));
+skinRoot.updateMatrixWorld(true);
+const skinnedImport = sceneToRadinObjects(skinRoot, { format: 'gltf' });
+const importedSkin = skinnedImport.objects[0].properties.rigData;
+assert.ok(importedSkin, 'skinned mesh must include rigData');
+assert.equal(importedSkin.bones.length, 2);
+assert.equal(importedSkin.bones[1].parent, importedSkin.bones[0].id);
+assert.equal(importedSkin.weights.length, 3);
+assert.ok(importedSkin.weights.every(row => Math.abs(row.reduce((sum, item) => sum + item.weight, 0) - 1) < 1e-8));
+assert.equal(validateRig(importedSkin, 3).valid, true);
+assert.equal(importedSkin.restPositions.length, 9);
 
 const obj = new File(['o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],'triangle.obj',{type:'text/plain'});
 const imported = await import3DAssetFiles([obj]);
