@@ -356,6 +356,9 @@ def make_object(row):
                 alpha_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "AlphaOverLife" and node.get("enabled",True) is not False),None)
                 if alpha_node:
                     settings["radinvfx_alpha_over_life_json"] = json.dumps(alpha_node,ensure_ascii=False)
+                rotation_node = next((node for node in graph_nodes if isinstance(node,dict) and node.get("type") == "RotationOverLife" and node.get("enabled",True) is not False),None)
+                if rotation_node:
+                    settings["radinvfx_rotation_over_life_json"] = json.dumps(rotation_node,ensure_ascii=False)
                 if color_node or alpha_node:
                     try:
                         particle_mat = bpy.data.materials.new((name or "RadinVFX")+" Particle Life")
@@ -633,8 +636,10 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
         end_size = max(.001,min(4.0,float(size_node.get("endSize",0))))
         color_json = particle_settings.get("radinvfx_color_over_life_json")
         alpha_json = particle_settings.get("radinvfx_alpha_over_life_json")
+        rotation_json = particle_settings.get("radinvfx_rotation_over_life_json")
         color_node = json.loads(color_json) if color_json else None
         alpha_node = json.loads(alpha_json) if alpha_json else None
+        rotation_node = json.loads(rotation_json) if rotation_json else None
         color_start = hex_rgb(color_node.get("startColor")) if color_node else (1.0,1.0,1.0)
         color_end = hex_rgb(color_node.get("endColor")) if color_node else color_start
         alpha_start = max(0.0,min(1.0,float(alpha_node.get("startAlpha",1)))) if alpha_node else 1.0
@@ -711,6 +716,14 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                     particle_scale = start_size+(end_size-start_size)*age_ratio
                     baked_obj.location = particle.location.copy()
                     baked_obj.scale = (particle_scale,particle_scale,particle_scale)
+                    if rotation_node:
+                        rotation_start = math.radians(max(-3600.0,min(3600.0,float(rotation_node.get("startRotation",0)))))
+                        rotation_end = math.radians(max(-3600.0,min(3600.0,float(rotation_node.get("endRotation",360)))))
+                        baked_obj.rotation_mode = "XYZ"
+                        base_rotation = particle.rotation.copy() if hasattr(particle.rotation,"copy") else Euler((0.0,0.0,0.0),"XYZ")
+                        baked_obj.rotation_euler = base_rotation
+                        baked_obj.rotation_euler.z += rotation_start+(rotation_end-rotation_start)*age_ratio
+                        baked_obj.keyframe_insert(data_path="rotation_euler",frame=frame,group="RadinVFX Particle Bake")
                     if color_node or alpha_node:
                         particle_color = tuple(color_start[i]+(color_end[i]-color_start[i])*age_ratio for i in range(3))
                         particle_alpha = alpha_start+(alpha_end-alpha_start)*age_ratio
