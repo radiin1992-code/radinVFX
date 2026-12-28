@@ -13,7 +13,7 @@ const env = { RADINVFX_DB: { prepare(sql) { return { bind(...values) { return {
     return null;
   },
   async run() {
-    if (sql.includes("INSERT INTO animations")) {
+    if (sql.startsWith("INSERT INTO animations")) {
       row = { clips_json: values[1], playback_json: values[2], updated_at: "2026-12-28T12:00:00Z" };
       writes++;
     }
