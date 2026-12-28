@@ -156,9 +156,6 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.deform(malformed,[{type:"noise",amount:.2}]),/invalid mesh data/,"modifier engine rejects malformed indices before touching geometry");
  assert.throws(()=>M.copyMesh(malformed),/invalid mesh data/,"mesh copy rejects malformed buffers");
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
- console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
-} finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
-
 const cleanupSource={positions:[0,0,0,1,0,0,0,1,0,0,0,0,1,1,0],indices:[0,1,2,3,4,1],uvs:[0,0,1,0,0,1,0,0,1,1],faceColors:['#ff0000','#00ff00']};
 const cleaned=BrowserMesh.cleanupMeshData(cleanupSource);
 assert.equal(cleaned.vertexCount,4,'cleanup welds duplicate vertices');
@@ -173,3 +170,6 @@ assert.equal(repaired.triangleCount,1,'cleanup removes degenerate faces');
 assert.equal(repaired.cleanup.removedDegenerateFaces,1,'cleanup reports removed degenerate faces');
 assert.equal(repaired.vertexCount,3,'cleanup removes unused vertices');
 assert.throws(()=>BrowserMesh.cleanupMeshData({positions:[0,0,0],indices:[0,1,2]}),/invalid mesh data/);
+
+ console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
+} finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
