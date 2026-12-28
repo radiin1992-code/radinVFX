@@ -274,3 +274,8 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 
 
 Blender particle life baking is transactional per emitter. Failed partial instances are removed and native rendering remains enabled; if no live particles are sampled, the native emitter is preserved.
+
+
+## Mesh cleanup tools (2026-12-28)
+
+The modeling workspace exposes **Clean & Weld Mesh**. It merges coincident vertices while keeping UV-distinct vertices separate, removes zero-area/degenerate and duplicate triangles, compacts unused vertices, and preserves per-face colors and compatible UV data. The mesh engine also exposes area-weighted vertex-normal recalculation for downstream shading tools. Cleanup reports merged vertices and removed faces in the returned mesh metadata. This is a geometry repair pass, not a substitute for manifold repair, automatic hole filling, or voxel remeshing.
