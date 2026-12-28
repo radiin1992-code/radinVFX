@@ -24,7 +24,7 @@ const obj = new File(['o Triangle\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'],'trian
 const imported = await import3DAssetFiles([obj]);
 assert.equal(imported.objects.length,1);
 assert.equal(imported.stats.triangles,1);
-const zipBytes = createStoredZip([{name:'scene/triangle.obj',data:'o Zipped\\nv 0 0 0\\nv 1 0 0\\nv 0 1 0\\nf 1 2 3\\n'}]);
+const zipBytes = createStoredZip([{name:'scene/triangle.obj',data:'o Zipped\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n'}]);
 const zipped = new File([zipBytes],'triangle-bundle.zip',{type:'application/zip'});
 const zipImported = await import3DAssetFiles([zipped]);
 assert.equal(zipImported.stats.meshes,1);
