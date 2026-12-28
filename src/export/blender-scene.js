@@ -1,6 +1,6 @@
 const safeJson=value=>JSON.stringify(value,(key,v)=>typeof v==='number'&&!Number.isFinite(v)?0:v);
-export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10}={}){
- const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:o.properties||{},mesh:o.properties?.customMeshData||null,audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
+export function buildBlenderSceneScript({objects=[],tracks={},characterClip=null,sceneName='radinVFX Scene',fps=30,duration=10,meshResolver=null}={}){
+ const payload={sceneName,objects:objects.map(o=>({id:o.id,name:o.name,className:o.className,parent:o.parent||o.properties?.parent||null,position:o.position||[0,0,0],rotation:o.rotation||[0,0,0],size:o.size||[1,1,1],color:o.color||'#9b83e8',transparency:o.transparency||0,properties:o.properties||{},mesh:o.properties?.customMeshData||meshResolver?.(o)||null,audioEmitters:o.properties?.audioEmitters||[]})),tracks,characterClip,fps,duration};
  const json=safeJson(payload);
  const py=`# radinVFX -> Blender scene bridge
 # Generated scene builder. Run from Blender's Scripting workspace.
