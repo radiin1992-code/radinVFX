@@ -68,7 +68,7 @@ The UV workspace detects connected islands from shared triangle edges, reports p
 
 ## Localized sculpt strokes
 
-The mesh inspector's sculpt controls now expose brush center XYZ, radius, strength, and independent grab displacement XYZ. Inflate, smooth, flatten, noise, grab, pinch, and twist strokes are applied directly to the selected editable mesh buffer; they no longer discard custom mesh geometry and regenerate a procedural primitive. UV coordinates and per-triangle colors are carried forward when topology is unchanged. Each stroke is captured in project history and stored as editable mesh data. This is a parameterized localized brush workflow; direct finger painting against a raycast viewport hit and dynamic remeshing are still future work.
+The Blender workspace includes direct viewport sculpting against raycast mesh hits, a surface-aligned brush cursor, smooth/linear/sharp/constant falloff, X/Y/Z mirror symmetry, and Inflate, Draw, Clay, Layer, Crease, Smooth, Flatten, Noise, Grab, Pinch and Twist brushes. Viewport strokes update editable mesh buffers and persist as one undoable history action. A bounded Uniform Dynamic Topology action subdivides the indexed mesh in shared-edge-consistent passes toward a target edge length, interpolates UVs, carries per-face colors to child triangles, and enforces iteration/triangle caps for mobile safety. It is uniform subdivision remeshing, not voxel remeshing or automatic topology welding. UV coordinates and face colors are preserved for sculpt operations that do not change topology.
 
 ## Skeletal rigging, skin weights and IK
 
