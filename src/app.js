@@ -1,3 +1,4 @@
+import { initStudioSettings } from './studio-settings.js';
 import { initCommandPalette } from './command-palette.js';
 
 import * as T from 'three';
@@ -1408,3 +1409,4 @@ document.querySelector('#sfxImportSample')?.addEventListener('change',async even
 document.querySelector('#sfxLabBtn')?.addEventListener('click',()=>{document.querySelector('#sfxWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}});
 sfxRenderUI();
 initCommandPalette();
+initStudioSettings({renderer,scene,camera,T});
