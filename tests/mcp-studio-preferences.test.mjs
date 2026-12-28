@@ -11,12 +11,16 @@ async function tool(name,args={}){const r=await call('tools/call',{name,argument
 const listed=await call('tools/list');
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_get'));
 assert.ok(listed.tools.some(t=>t.name==='studio_preferences_set'));
+const setSchema=listed.tools.find(t=>t.name==='studio_preferences_set').inputSchema.properties;
+for(const key of ['theme','density','grid','triangles','snap'])assert.ok(setSchema[key],key+' MCP option is exposed');
 let result=await tool('studio_preferences_get');
 assert.equal(result.preferences.quality,'auto');
 result=await tool('studio_preferences_set',{quality:'high',pixel_ratio:2,shadows:true,tone_mapping:'linear',exposure:1.4,background:'#223344'});
 assert.equal(result.ok,true);assert.equal(result.preferences.quality,'high');assert.equal(result.preferences.pixelRatio,2);assert.equal(result.preferences.shadows,true);assert.equal(result.preferences.toneMapping,'linear');assert.equal(result.preferences.background,'#223344');
+result=await tool('studio_preferences_set',{theme:'midnight',density:'compact',grid:false,triangles:true,snap:true});
+assert.equal(result.preferences.theme,'midnight');assert.equal(result.preferences.density,'compact');assert.equal(result.preferences.grid,false);assert.equal(result.preferences.triangles,true);assert.equal(result.preferences.snap,true);
 result=await tool('studio_preferences_get');
-assert.equal(result.preferences.exposure,1.4);
+assert.equal(result.preferences.exposure,1.4);assert.equal(result.preferences.theme,'midnight');
 const invalid=await onRequest({request:new Request(url,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:2,method:'tools/call',params:{name:'studio_preferences_set',arguments:{exposure:8}}})}),env});
 assert.match((await invalid.json()).error.message,/Exposure/);
 console.log('radinVFX MCP studio preferences tests passed.');
