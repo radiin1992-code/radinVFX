@@ -314,6 +314,36 @@ def make_object(row):
             graph_type = graph_force_types.get(str(graph_node.get("type","")))
             if graph_type:
                 force_rows.append({"type":graph_type,"name":graph_node.get("name"),"strength":graph_node.get("strength",math.sqrt(sum(float(graph_node.get(axis,0))**2 for axis in ("x","y","z")))),"flow":graph_node.get("lift",0),"noise":graph_node.get("frequency",graph_node.get("strength",1)),"seed":graph_node.get("seed",0),"distance":graph_node.get("radius",10),"position":[graph_node.get("x",0),graph_node.get("y",0),graph_node.get("z",0)] if graph_type not in ("FORCE","GRAVITY","WIND") else [0,0,0],"direction":[graph_node.get("x",0),graph_node.get("y",-1 if graph_type == "GRAVITY" else 0),graph_node.get("z",0)]})
+        # PlaneCollision and Collision graph nodes become real collision surfaces.
+        for collision_node in (props.get("graph") or []):
+            if not isinstance(collision_node,dict) or collision_node.get("enabled",True) is False: continue
+            collision_type = str(collision_node.get("type",""))
+            if collision_type not in ("PlaneCollision","Collision"): continue
+            try:
+                if collision_type == "PlaneCollision":
+                    normal = Vector([float(collision_node.get("nx",0)),float(collision_node.get("ny",1)),float(collision_node.get("nz",0))])
+                    if normal.length < 1e-8: normal = Vector((0,1,0))
+                    normal.normalize()
+                    offset = float(collision_node.get("offset",0))
+                    restitution = float(collision_node.get("restitution",.55))
+                    friction = float(collision_node.get("friction",.2))
+                    plane_location = obj.location + normal * offset
+                else:
+                    normal = Vector((0,1,0))
+                    restitution = float(collision_node.get("restitution",.55))
+                    friction = float(collision_node.get("friction",.2))
+                    plane_location = obj.location + Vector((0,float(collision_node.get("floorY",0)),0))
+                bpy.ops.mesh.primitive_plane_add(size=max(.1,min(10000.0,float(collision_node.get("size",100)))), location=plane_location)
+                collision_obj = bpy.context.object
+                collision_obj.name = str(collision_node.get("name") or ("RadinVFX Collision · "+name))
+                collision_obj.rotation_euler = normal.to_track_quat("Z","Y").to_euler()
+                collision_obj["radinvfx_generated"] = True
+                collision_obj["radinvfx_collision_node"] = collision_type
+                collision_obj.modifiers.new(name="RadinVFX Collision",type="COLLISION")
+                if getattr(collision_obj,"collision",None):
+                    if hasattr(collision_obj.collision,"damping_factor"): collision_obj.collision.damping_factor = max(0.0,min(1.0,1.0-restitution))
+                    if hasattr(collision_obj.collision,"friction_factor"): collision_obj.collision.friction_factor = max(0.0,min(1.0,friction))
+            except Exception as exc: print("RadinVFX collision surface skipped:",collision_type,exc)
         for force_row in force_rows:
             if not isinstance(force_row,dict) or force_row.get("enabled",True) is False: continue
             force_kind = str(force_row.get("type","FORCE")).upper().replace(" ","_")
