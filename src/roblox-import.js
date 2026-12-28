@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 const finite=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
-const text=(el)=>el?.textContent?.trim()||'';
+const text=(el)=>el?((el.textContent||'')+Array.from(el.children||[]).map(text).join('')).trim():'';
 const child=(el,name)=>Array.from(el?.children||[]).find(x=>x.tagName===name)||null;
 const prop=(item,name)=>Array.from(child(item,'Properties')?.children||[]).find(x=>x.getAttribute('name')===name)||null;
 function scalar(item,name,fallback=0){const v=text(prop(item,name));return v===''?fallback:finite(v,fallback)}
