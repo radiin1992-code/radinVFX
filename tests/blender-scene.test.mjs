@@ -13,7 +13,7 @@ assert.match(result.script,/interpolation = "CONSTANT"/);
 assert.match(result.script,/point.handle_left_type = "AUTO_CLAMPED"/);
 assert.match(result.script,/EASE_IN_OUT/);
 assert.doesNotMatch(result.script,/curve_type = value[:-7]/);
-assert.match(result.script,/point.interpolation = curve_type/);
+assert.match(result.script,/point.interpolation = interpolation/);
 assert.match(result.script,/set_key_easing\(obj,"location",frame,key.get\("easing"\)\)/);
 assert.match(result.script,/timeline_markers\.new/);
 assert.match(result.script,/speakers_by_key/);
