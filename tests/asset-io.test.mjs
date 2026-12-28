@@ -78,5 +78,14 @@ const roundtripFile = new File([roundtrip.bytes],'roundtrip.glb',{type:'model/gl
 const roundtripImport = await import3DAssetFiles([roundtripFile]);
 assert.equal(roundtripImport.stats.meshes,1);
 assert.equal(roundtripImport.stats.triangles,1);
+const riggedGlb=buildPortableGlb([{id:'rigged-roundtrip',name:'Rigged Roundtrip',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],color:'#ffffff',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},rigData:{bones:[{id:'root',name:'Root',parent:null,position:[0,0,0],rotation:[0,0,0,1]},{id:'spine',name:'Spine',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}],weights:[[{boneId:'root',weight:1}],[{boneId:'spine',weight:1}],[{boneId:'spine',weight:.6},{boneId:'root',weight:.4}]]}}}]);
+const riggedFile=new File([riggedGlb.bytes],'rigged-roundtrip.glb',{type:'model/gltf-binary'});
+const riggedImported=await import3DAssetFiles([riggedFile]);
+const riggedData=riggedImported.objects[0].properties.rigData;
+assert.ok(riggedData,'GLB export/import round trip preserves the editable rig');
+assert.equal(riggedData.bones.length,2);
+assert.equal(riggedData.weights.length,3);
+assert.ok(riggedData.weights.every(row=>Math.abs(row.reduce((sum,item)=>sum+item.weight,0)-1)<1e-6));
+
 
 console.log('Asset import and portable GLB tests passed.');
