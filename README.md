@@ -64,7 +64,7 @@ Animation clips support explicit `once`, `loop`, and `pingpong` playback modes. 
 
 ## UV islands and atlas packing
 
-The UV workspace detects connected islands from shared triangle edges, reports per-island triangle and vertex membership, and packs islands into the 0–1 tile using a deterministic uniform-scale shelf packer with configurable padding. The packer preserves vertex order, triangle indices, and per-face colors. The MCP provides paged island inspection through `modeling_uv_islands` and applies atlas layouts through `modeling_uv_pack`. Island packing is currently axis-aligned; automatic island rotation, seam painting, and interactive per-island dragging are not yet implemented.
+The UV workspace detects connected islands from shared triangle edges, reports per-island triangle and vertex membership, and packs islands into the 0–1 tile using a deterministic uniform-scale shelf packer with configurable padding. The packer preserves vertex order, triangle indices, and per-face colors. The MCP provides paged island inspection through `modeling_uv_islands` and applies atlas layouts through `modeling_uv_pack`. Atlas packing now evaluates deterministic 90-degree island rotations as well as axis-aligned placement, reports which islands were rotated, and keeps every packed UV inside the 0–1 tile. Seam painting and interactive per-island dragging are not yet implemented.
 
 ## Localized sculpt strokes
 
