@@ -945,6 +945,7 @@ document.querySelector('#assetFile')?.addEventListener('change',async event=>{
   captureHistory();
   objects.push(...result.objects);
   if(result.animation){restoreCharacterClip(result.animation);charSyncUI();charSaveLocal();}
+  if(result.timelineTracks&&Object.keys(result.timelineTracks).length){for(const [id,keys] of Object.entries(result.timelineTracks))tracks[id]=keys;timelineDuration=clamp(Math.max(Number(timelineDuration)||.1,Number(result.animationDuration)||.1),.1,3600);document.querySelector('#timelineDuration').value=String(timelineDuration);document.querySelector('#timeScrub').max=String(timelineDuration);refreshTimeline();document.querySelector('#timelineStatus').textContent='IMPORTED RIG ANIMATION · '+(result.animationClipName||'SOURCE CLIP')+' · '+Object.keys(result.timelineTracks).length+' MESH TRACK(S)';}
   rebuild();
   const last=result.objects.at(-1);
   choose(last?.id||null);
