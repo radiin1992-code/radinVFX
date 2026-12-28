@@ -617,6 +617,8 @@ for event in DATA.get("timelineEvents",[]) or []:
 MAX_RADINVFX_SIZE_BAKE_PARTICLES = 256
 baked_size_particles = 0
 for emitter_id, particle_settings in list(particle_settings_by_id.items()):
+    baked_by_index = {}
+    shared_mesh = None
     try:
         size_json = particle_settings.get("radinvfx_size_over_life_json")
         color_json = particle_settings.get("radinvfx_color_over_life_json")
@@ -758,8 +760,21 @@ for emitter_id, particle_settings in list(particle_settings_by_id.items()):
                 for fcurve in getattr(baked_obj.animation_data.action,"fcurves",[]):
                     for key in fcurve.keyframe_points: key.interpolation = "LINEAR"
     except Exception as exc:
-        print("RadinVFX SizeOverLife bake warning:",exc)
-print("RadinVFX SizeOverLife baked particle instances:",baked_size_particles)
+        # Roll back only this emitter's partial bake. Native particle rendering
+        # remains enabled because render_type is changed only after a full bake.
+        for partial_obj in list(baked_by_index.values()):
+            try: bpy.data.objects.remove(partial_obj,do_unlink=True)
+            except Exception as cleanup_exc: print("RadinVFX particle cleanup warning:",cleanup_exc)
+        if shared_mesh is not None and getattr(shared_mesh,"users",0) == 0:
+            try:
+                orphan_materials = list(shared_mesh.materials)
+                bpy.data.meshes.remove(shared_mesh)
+                for orphan_material in orphan_materials:
+                    if getattr(orphan_material,"users",0) == 0:
+                        bpy.data.materials.remove(orphan_material)
+            except Exception as cleanup_exc: print("RadinVFX particle datablock cleanup warning:",cleanup_exc)
+        print("RadinVFX particle life bake rolled back for",emitter_id,":",exc)
+print("RadinVFX particle life baked instances:",baked_size_particles)
 scene.frame_set(1)
 print("RadinVFX Blender import complete:",len(created),"scene objects; animation tracks:",sum(len(v) for v in (DATA.get("tracks") or {}).values()))
 # Save a native Blender project beside the extracted package after generation.
