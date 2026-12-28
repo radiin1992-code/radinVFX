@@ -10,9 +10,9 @@ The app is online-first: Three.js modules are loaded from Google's gstatic CDN, 
 
 ## Copyright and source-code restrictions
 
-Copyright (c) 2026 [Copyright holder]. All rights reserved.
+Copyright (c) 2026 radinVFX. All rights reserved.
 
-Unless a separate written permission or third-party license says otherwise, the radinVFX source code and project materials are proprietary. You may not copy, publish, redistribute, sublicense, sell, modify, or create derivative works from these materials without prior written permission from the copyright holder.
+Unless a separate written permission or third-party license says otherwise, the radinVFX source code and project materials are proprietary and provided for public viewing/evaluation only. You may not copy, publish, redistribute, sublicense, sell, modify, or create derivative works from these materials without prior written permission from the copyright holder.
 
 This notice does not override the licenses of third-party dependencies, fonts, assets, or other components. Their respective license terms continue to apply; see the dependency license notices before redistribution.
 
