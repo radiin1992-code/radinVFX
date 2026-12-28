@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { buildBlenderSceneScript } from '../src/export/blender-scene.js';
 const result=buildBlenderSceneScript({sceneName:'Dragon Lab',fps:24,duration:3,objects:[{id:'p1',name:'Body',className:'MeshPart',position:[1,2,3],rotation:[0,0,0],size:[1,1,1],color:'#ff8800',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]}}},{id:'fx',name:'Fire',className:'ParticleEmitter',properties:{rate:20}}],tracks:{p1:[{t:0,position:[0,0,0],rotation:[0,0,0],size:[1,1,1]},{t:1,position:[1,2,3],rotation:[0,1,0],size:[1,1,1]}]},characterClip:{tracks:{RightArm:[{t:0,r:[0,0,0],p:[0,0,0]}]}}});
 assert.match(result.script,/bpy\.data\.meshes\.new/);
@@ -7,4 +8,6 @@ assert.match(result.script,/RadinVFX_CharacterRig/);
 assert.match(result.script,/obj\[\"radinvfx_\"\+key\]/);
 assert.equal(result.stats.objects,2);
 assert.equal(result.stats.vfxEmitters,1);
+const syntax=spawnSync('python3',['-c','import ast,sys; ast.parse(sys.stdin.read())'],{input:result.script,encoding:'utf8'});
+if(!syntax.error)assert.equal(syntax.status,0,syntax.stderr);
 console.log('Blender scene export script tests passed.');
