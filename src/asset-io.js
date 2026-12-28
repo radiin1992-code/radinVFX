@@ -368,3 +368,47 @@ export async function import3DAssetFiles(fileList) {
     for (const url of urls.values()) URL.revokeObjectURL(url);
   }
 }
+
+function robloxMeshAssetId(value){
+ const raw=String(value||'').trim();if(/^\\d{1,20}$/.test(raw)&&!/^0+$/.test(raw))return raw;
+ const match=raw.match(/(?:rbxassetid:\\/\\/|[?&]id=)(\\d{1,20})/i);return match&&!/^0+$/.test(match[1])?match[1]:null;
+}
+export async function resolveRobloxMeshAssets(objects,{endpoint='/api/roblox-mesh',fetchImpl=globalThis.fetch,maxAssets=16,maxAssetBytes=32*1024*1024,maxTotalBytes=64*1024*1024}={}){
+ const warnings=[],resolvedObjectNames=[],cache=new Map(),targets=[];
+ for(const object of objects||[]){
+  const props=object?.properties||{},id=robloxMeshAssetId(props.meshId);
+  if(!id||!['MeshPart','SpecialMesh'].includes(object.className))continue;
+  if(object.className==='SpecialMesh'&&props.meshType&&props.meshType!=='FileMesh')continue;
+  targets.push({object,id});
+ }
+ const unique=[...new Set(targets.map(item=>item.id))];
+ if(unique.length>maxAssets)warnings.push('Only the first '+maxAssets+' unique Roblox mesh assets are resolved per import to protect mobile memory and bandwidth.');
+ let totalBytes=0;
+ for(const id of unique.slice(0,maxAssets)){
+  try{
+   const url=new URL(endpoint,globalThis.location?.href||'https://localhost/');url.searchParams.set('id',id);
+   const response=await fetchImpl(url.toString(),{method:'GET',cache:'force-cache',signal:typeof AbortSignal?.timeout==='function'?AbortSignal.timeout(20000):undefined});
+   if(!response.ok)throw Error('Asset resolver returned HTTP '+response.status);
+   const declared=Number(response.headers.get('content-length')||0);if(declared>maxAssetBytes)throw Error('Roblox mesh asset exceeds the 32 MB per-asset limit');
+   const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>maxAssetBytes)throw Error('Roblox mesh asset exceeds the 32 MB per-asset limit');
+   totalBytes+=bytes.length;if(totalBytes>maxTotalBytes)throw Error('Roblox mesh downloads exceed the 64 MB per-import limit');
+   cache.set(id,await parseRobloxMesh(bytes));
+  }catch(error){cache.set(id,{error:error?.message||String(error)});}
+ }
+ for(const {object,id} of targets){
+  const decoded=cache.get(id);if(!decoded||decoded.error){warnings.push((object.name||object.className)+': MeshId '+id+' could not be resolved: '+(decoded?.error||'download limit reached'));continue}
+  try{
+   const props=object.properties||{},isSpecial=object.className==='SpecialMesh';
+   const factor=isSpecial?(Array.isArray(props.scale)?props.scale:[1,1,1]):[0,1,2].map(i=>{const meshSize=Number(props.meshSize?.[i]),partSize=Number(object.size?.[i]);return Number.isFinite(meshSize)&&Math.abs(meshSize)>1e-8&&Number.isFinite(partSize)?partSize/meshSize:1});
+   const positions=decoded.positions.map((value,index)=>finite(value)*finite(factor[index%3],1));
+   const rigData=decoded.rigData?{bones:decoded.rigData.bones,weights:decoded.rigData.weights.map(row=>{const valid=row.filter(item=>Number.isFinite(item.weight)&&item.weight>0),sum=valid.reduce((n,item)=>n+item.weight,0);return sum>1e-8?valid.map(item=>({...item,weight:item.weight/sum})):(decoded.rigData.bones[0]?[{boneId:decoded.rigData.bones[0].id,weight:1}]:[])}),restPositions:positions.slice()}:null;
+   props.customMeshData={positions,indices:decoded.indices,blockified:true,...(decoded.uvs?.length?{uvs:decoded.uvs}:{}),...(decoded.faceColors?.length?{faceColors:decoded.faceColors}:{})};
+   props.proceduralType='ImportedMesh';props.sourceMeshName='Roblox MeshId '+id;props.sourceFormat='roblox-mesh';
+   if(rigData)props.rigData=rigData;
+   if(isSpecial){const offset=Array.isArray(props.offset)?props.offset:[0,0,0];object.position=(object.position||[0,0,0]).map((v,i)=>finite(v)+finite(offset[i]));object.size=[1,1,1]}
+   else object.size=[1,1,1];
+   resolvedObjectNames.push(String(object.name||object.className));
+  }catch(error){warnings.push((object.name||object.className)+': MeshId '+id+' geometry could not be attached: '+(error?.message||String(error)))}
+ }
+ return{resolved:resolvedObjectNames.length,resolvedObjectNames,warnings,bytes:totalBytes,uniqueAssets:unique.length};
+}
