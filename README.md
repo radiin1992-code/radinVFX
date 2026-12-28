@@ -227,7 +227,7 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - Added a shared multi-vertex transform operation in both typed and browser mesh engines: translation and axis scale are applied around the selected set's centroid, leaving unselected vertices untouched.
 - The edit panel exposes per-axis Move and Scale controls for the active selection.
 - Regression tests cover selected-only movement, untouched unselected vertices, empty-selection rejection, browser-engine parity, and UI controls.
-- Edge selection and a full Blender-style component selection overlay are still separate future work.
+- Viewport edge picking is available; persistent selected-edge highlighting and a full Blender-style component overlay remain future work.
 
 
 ### Blender Edge Mode and topology editing
@@ -236,7 +236,7 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - Split inserts a midpoint and rewrites every incident triangle while retaining face colors and interpolated UV coordinates.
 - Move translates both edge endpoints together; Collapse merges the endpoints through the existing validated vertex-weld operation.
 - Added regression tests for unique edge listing, midpoint creation, incident-face subdivision, endpoint movement, collapse, invalid edge indices, and browser/typed engine parity.
-- Edge selection is currently index-based; a projected viewport edge-picking/highlight overlay remains future work.
+- Edge Mode now supports viewport edge picking: tapping a visible triangle selects the nearest of its three real topology edges and updates the editable edge index. A persistent edge-highlight overlay remains future work.
 
 
 ### Android orientation and touch-panel reliability
@@ -257,4 +257,4 @@ Direct viewport sculpting supports independent X, Y, and Z mirror axes around th
 - Python VFX cloud graph evaluator now covers the complete 25-node TypeScript graph type set, including gravity/spring/force fields, wind, curl noise, orbit/tornado, speed limiting and alpha/rotation/size/color over life. Deterministic regression tests exercise the complete set.
 - Added Blender Python scene export for editable mesh geometry, UVs, PBR material values, embedded base-color textures, transforms, lights, rig hierarchy/weights where rig data is present, timeline animation keys, VFX graph metadata/native particle setup where supported, and spatial speaker attachment points.
 - Added Blender ZIP package export that includes the generated scene script, rendered SFX WAV assets, animation/VFX/SFX timeline markers and a manifest. The Blender script loads those WAVs for speaker objects, creates supported native particle systems, and auto-saves a native .blend project beside the extracted package when run.
-- Known boundaries: external Roblox MeshPart MeshId payloads are not downloaded automatically; the Roblox .mesh binary parser is not yet implemented; FBX/glTF skeletal animation import/retargeting is not yet complete; Roblox SoundId publishing still requires uploading the rendered WAV to Roblox and assigning the resulting asset ID; Blender's particle API varies by version and graph metadata is preserved even where native particle conversion is unavailable; native .blend import is not provided in the editor, so bring Blender files back through GLB/FBX/OBJ export. Android/WebView and actual Blender/Roblox Studio round-trip tests remain necessary.
+- Known boundaries: external Roblox MeshPart MeshId payloads are not downloaded automatically; the Roblox .mesh binary parser is not yet implemented; FBX/glTF skinned-mesh bind-pose skeletons and normalized per-vertex skin weights (up to four influences) are now imported into the editor rig; source animation curves are still retained as metadata and are not yet retargeted into the editor timeline; Roblox SoundId publishing still requires uploading the rendered WAV to Roblox and assigning the resulting asset ID; Blender's particle API varies by version and graph metadata is preserved even where native particle conversion is unavailable; native .blend import is not provided in the editor, so bring Blender files back through GLB/FBX/OBJ export. Android/WebView and actual Blender/Roblox Studio round-trip tests remain necessary.
