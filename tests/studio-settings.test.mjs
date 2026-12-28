@@ -9,7 +9,7 @@ test('studio preferences expose real renderer quality, pixel ratio, shadows, ton
  for(const term of ['data-rv-theme="midnight"','data-rv-theme="contrast"','rv-density-compact','prefers-reduced-motion'])assert.ok(css.includes(term),term+' visual style exists');
 });
 test('studio preferences are applied at startup and expose a touch-friendly settings panel',()=>{
- assert.match(app,/initStudioSettings\(\{renderer,scene,camera,T,apiBase:API_BASE\}\)/);
+ assert.match(app,/initStudioSettings\(\{renderer,scene,camera,T,apiBase:API_BASE,controls\}\)/);
  for(const term of ['rvStudioSettingsOpen','role="dialog"','pointerdown','Escape','Reset','Apply'])assert.ok(settings.includes(term),term+' interaction is present');
 });
 
