@@ -63,6 +63,10 @@ assert.match(result.script,/field_location = obj.location \+ Vector\(force_posit
 assert.match(result.script,/direction.normalized\(\).to_track_quat\("Z","Y"\)/);
 assert.match(result.script,/collision_node.get\("type",""\)/);
 assert.match(result.script,/graph_data.get\("nodes",\[\]\)/);
+assert.match(result.script,/props.get\("graphNodes"\)/);
+assert.match(result.script,/props.get\("nodes"\)/);
+assert.match(result.script,/raw_node.get\(nested_key\)/);
+assert.match(result.script,/normalized_node.update\(nested\)/);
 assert.match(result.script,/"Force":"WIND"/);
 assert.match(result.script,/native_force == "WIND"/);
 assert.match(result.script,/graph_drag = next/);
