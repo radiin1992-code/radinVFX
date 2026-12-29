@@ -242,11 +242,19 @@
  <div class="sfx-inline-row sfx-layer-heading"><strong>SOUND LAYERS</strong><span>64 layers max · independent envelopes, pitch, pan and effects</span></div>
  <div id="sfxLayerList" class="sfx-inline-layer-list"></div>
  <div class="sfx-inline-actions">
-  <button id="sfxAddOsc" type="button">＋ OSCILLATOR</button><button id="sfxAddNoise" type="button">＋ NOISE</button><button type="button" data-sfx-add="sweep">＋ SWEEP</button><button type="button" data-sfx-add="impact">＋ IMPACT</button><button type="button" data-sfx-add="sub">＋ SUB</button><button type="button" data-sfx-add="ambience">＋ AMBIENCE</button><button type="button" data-sfx-add="texture">＋ TEXTURE</button><button type="button" data-sfx-add="sample">＋ SAMPLE</button>
+  <button id="sfxAddOsc" type="button">＋ OSCILLATOR</button><button id="sfxAddNoise" type="button">＋ NOISE</button><button type="button" data-sfx-add="sweep">＋ SWEEP</button><button type="button" data-sfx-add="impact">＋ IMPACT</button><button type="button" data-sfx-add="sub">＋ SUB</button><button type="button" data-sfx-add="ambience">＋ AMBIENCE</button><button type="button" data-sfx-add="texture">＋ TEXTURE</button><button type="button" data-sfx-add="physical">＋ PHYSICAL SFX</button><button type="button" data-sfx-add="sample">＋ SAMPLE</button>
  </div>
  <div class="sfx-inline-grid">
   <label>Layer name<input id="sfxLayerName" type="text" data-sfx-layer="name"></label>
-  <label>Layer type<select id="sfxLayerType" data-sfx-layer="type"><option>oscillator</option><option>sweep</option><option>noise</option><option>impact</option><option>sub</option><option>ambience</option><option>texture</option><option>sample</option></select></label>
+  <label>Layer type<select id="sfxLayerType" data-sfx-layer="type"><option>oscillator</option><option>sweep</option><option>noise</option><option>impact</option><option>sub</option><option>ambience</option><option>texture</option><option>physical</option><option>sample</option></select></label>
+   <label>Physical synthesis<select id="sfxPhysicalKind" data-sfx-layer="physicalKind"><option value="impact">Impact</option><option value="air">Air / Wind</option><option value="blast">Blast</option><option value="crackle">Crackle</option><option value="water">Water / Bubbles</option><option value="engine">Engine</option><option value="growl">Growl</option><option value="scrape">Scrape</option></select></label>
+   <label>Impact material<select id="sfxPhysicalMaterial" data-sfx-layer="physicalMaterial"><option value="wood">Wood</option><option value="metal">Metal</option><option value="glass">Glass</option><option value="stone">Stone</option><option value="plastic">Plastic</option><option value="drum">Drum</option><option value="dirt">Dirt</option></select></label>
+   <label>Physical brightness<input id="sfxPhysicalBrightness" type="range" min="0" max="1" step=".01" data-sfx-layer="physicalBrightness"></label>
+   <label>Physical roughness<input id="sfxPhysicalRoughness" type="range" min="0" max="1" step=".01" data-sfx-layer="physicalRoughness"></label>
+   <label>Event density / sec<input id="sfxPhysicalDensity" type="number" min=".1" max="2000" step="1" data-sfx-layer="physicalDensity"></label>
+   <label>Repeated hits<input id="sfxPhysicalRepeat" type="number" min="1" max="200" step="1" data-sfx-layer="physicalRepeat"></label>
+   <label>Hit gap · sec<input id="sfxPhysicalGap" type="number" min=".01" max="10" step=".01" data-sfx-layer="physicalGap"></label>
+   <label>Hit variation<input id="sfxPhysicalUneven" type="range" min="0" max="1" step=".01" data-sfx-layer="physicalUneven"></label>
   <label>Waveform<select id="sfxWaveform" data-sfx-layer="waveform"><option value="sine">Sine</option><option value="triangle">Triangle</option><option value="square">Square</option><option value="sawtooth">Sawtooth</option><option value="pulse">Pulse</option><option value="noise">Noise</option><option value="sample">Sample</option></select></label>
   <label class="sfx-check"><input id="sfxEnabled" type="checkbox" data-sfx-layer="enabled"> Enabled</label>
   <label>Frequency · Hz<input id="sfxFrequency" type="number" min="1" max="20000" step="1" data-sfx-layer="frequency"></label>
