@@ -32,7 +32,7 @@ const core={
   new Uint8Array(memory.buffer,outputPtr,bytes.length).set(bytes);return bytes.length;
  }
 };
-const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace(source,1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
 assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);
