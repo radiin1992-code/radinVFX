@@ -158,3 +158,17 @@ The Production workspace adds a constrained scene-command editor and a lightweig
 - **Project persistence:** timeline, camera keys, markers, audio-track references and the scene script are serialized into the current radinVFX project data and restored when that project is opened.
 
 The scripting API is deliberately bounded: 500 commands and 250 KB per script, with a 400-part batch limit for grids and a 256-part limit for rings. Movie recording is real-time viewport capture, not an offline renderer. It currently exports WebM; MP4/H.264 encoding, imported music, multi-clip editing, advanced compositing nodes, arbitrary Python execution and Blender's full video sequence editor are not claimed as implemented. Android WebView support for canvas capture, MediaRecorder and Web Audio varies by device/browser.
+
+
+### Geometry Workshop
+
+The Production workspace now includes an interactive mesh workshop alongside Code Studio and Movie Studio:
+
+- Create editable procedural primitives (including Icospheres, tori, gears, crystals, terrain, pipes, vases and more).
+- Keep a non-destructive modifier stack with up to 24 layers; clear or rebuild the stack without losing its base mesh.
+- Apply brush-shaped sculpt layers (inflate, smooth, flatten, noise, grab, pinch and twist).
+- Edit indexed triangle faces with extrude, inset, subdivide, delete, flip, transform and per-face color operations; edit individual vertices by index.
+- Validate geometry locally and request a deeper cloud topology report with vertex/triangle counts, surface area, volume, boundary edges, non-manifold edges and watertight status.
+- Keep custom mesh buffers, UV data where supported, colors, base geometry and modifier stack inside the saved project.
+
+The editor's current topology tools operate on triangulated faces; they are not yet a full Blender BMesh replacement. Advanced edge-loop selection, loop cut, bridge loops, knife, full UV unwrap/paint, production-grade remeshing and complete rig-weight editing remain future work.
