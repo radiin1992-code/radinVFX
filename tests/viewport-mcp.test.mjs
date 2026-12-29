@@ -39,7 +39,7 @@ assert.match(app, /autoPreview!==false/);
 assert.match(app, /shapeMode:\{value:\(\{Soft:1,Spark:8/);
 assert.match(app, /showSaveFilePicker/);
 assert.match(app, /SAVE TO FILES/);
-assert.match(app, /preserveGeometry\?rawData/);
+assert.match(app, /preserveNativeGeometry\?rawData/);
 
 assert.match(mcp, /type:'image',data:data\.pngBase64,mimeType:'image\/png'/);
 assert.match(mcp, /\/v1\/script\/execute/);
