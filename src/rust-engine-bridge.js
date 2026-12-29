@@ -61,6 +61,11 @@ const supported=(m)=>{
  case'normalize':return{type:'normalize'};
  case'spherize':return{type:'spherize',amount:Math.max(0,Math.min(1,a))};
  case'skin':return{type:'skin',bones:Array.isArray(m.bones)?m.bones:[],poses:Array.isArray(m.poses)?m.poses:[]};
+  case'extrude':return{type:'extrude',distance:a};
+  case'bulge':return{type:'bulge',strength:a,radius:Math.max(.0001,finite(m.radius,1))};
+  case'wave':return{type:'wave',amplitude:a,frequency:Math.max(.001,finite(m.frequency,2)),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2)))),radial:false};
+  case'ripple':case'radialWave':return{type:'wave',amplitude:a,frequency:Math.max(.001,finite(m.frequency,4)),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2)))),radial:true};
+  case'noise':return{type:'displace',strength:a,scale:Math.max(.001,finite(m.scale,1)),seed:Math.floor(finite(m.seed,1))};
  case'mirrorX':return{type:'mirror',axis:0,merge:.0001};
  case'mirrorY':return{type:'mirror',axis:1,merge:.0001};
  case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
