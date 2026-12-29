@@ -15,6 +15,7 @@ pub enum Modifier{
  Screw{angle:f32,steps:usize,height:f32,axis:usize},
  SkinSurface{radius:f32,sides:usize},
  Triangulate,
+ Subsurf{levels:usize},
  Sculpt{brush:String,center:Vec3,radius:f32,strength:f32,#[serde(default)]delta:Vec3},
  Skin{bones:Vec<rig::Bone>,#[serde(default)]poses:Vec<rig::BonePose>},
  LoopCut{edge:[u32;2],cuts:usize,slide:f32},
@@ -46,6 +47,7 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Screw{angle,steps,height,axis}=>screw(mesh,*angle,*steps,*height,*axis),
  Modifier::SkinSurface{radius,sides}=>skin_surface(mesh,*radius,*sides),
  Modifier::Triangulate=>Ok(modeling::triangulate(mesh)),
+ Modifier::Subsurf{levels}=>{let mut out=mesh.clone();for _ in 0..(*levels).clamp(1,3){out=modeling::subdivide(&out)?}Ok(out)},
  Modifier::LoopCut{edge,cuts,slide}=>modeling::loop_cut(mesh,*edge,*cuts,*slide),
  Modifier::FillHoles=>modeling::fill_holes(mesh).map(|(m,_)|m),
  Modifier::BridgeLoops{loop_a,loop_b,twist}=>modeling::bridge_loops(mesh,loop_a,loop_b,*twist),
@@ -146,6 +148,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
 #[cfg(test)]mod tests{
  use super::*;
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
+ #[test]fn subsurf_runs_multiple_catmull_clark_levels(){let one=apply(&cube(),&Modifier::Subsurf{levels:1}).unwrap();let two=apply(&cube(),&Modifier::Subsurf{levels:2}).unwrap();assert!(one.report().valid&&two.report().valid);assert!(two.faces.len()>one.faces.len())}
  #[test]fn simple_deform_twist_preserves_valid_mesh(){let out=apply(&cube(),&Modifier::SimpleDeform{kind:"twist".into(),axis:2,amount:45.}).unwrap();assert!(out.report().valid);assert_ne!(out.vertices,cube().vertices)}
  #[test]fn displacement_is_deterministic(){let a=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();let b=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();assert_eq!(a.vertices,b.vertices)}
  #[test]fn cast_to_sphere_keeps_valid_mesh(){let out=apply(&cube(),&Modifier::Cast{factor:0.5}).unwrap();assert!(out.report().valid)}
