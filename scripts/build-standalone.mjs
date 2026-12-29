@@ -15,7 +15,7 @@ for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx
 
 // Exercise the exact freshly compiled WASM before embedding it. The serializer
 // itself parses the output again, so these checks cover real RBXM and RBXL bytes.
-const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
+const { default: initRustWasm, radinvfx_engine_execute } = await import(new URL('public/wasm/radinvfx_core.js', root));
 const rustCore = await initRustWasm({ module_or_path: wasmBytes });
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
