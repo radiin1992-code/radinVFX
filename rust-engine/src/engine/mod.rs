@@ -42,6 +42,8 @@ fn execute_value(input:&str)->Result<Value,String>{
   "inset_individual"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::inset_individual(&mesh,&ids,number(&req,"amount",0.2),number(&req,"depth",0.0))?;Ok(mesh_result(mesh))},
   "poke_faces"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::poke_faces(&mesh,&ids,number(&req,"offset",0.0))?;Ok(mesh_result(mesh))},
   "triangulate"=>{mesh=modeling::triangulate(&mesh);Ok(mesh_result(mesh))},
+  "tris_to_quads"=>{mesh=modeling::tris_to_quads(&mesh,number(&req,"angle",30.0));Ok(mesh_result(mesh))},
+  "dissolve_flat"=>{mesh=modeling::dissolve_flat(&mesh,number(&req,"angle",1.0));Ok(mesh_result(mesh))},
   "smooth_mesh"=>{mesh=modeling::smooth_mesh(&mesh,number(&req,"factor",0.5),number(&req,"iterations",1.0)as usize);Ok(mesh_result(mesh))},
   "shrink_fatten"=>{mesh=modeling::shrink_fatten(&mesh,number(&req,"distance",0.1));Ok(mesh_result(mesh))},
   "to_sphere"=>{let ids=read_u32_list(&req,"vertices")?;mesh=modeling::to_sphere(&mesh,&ids,number(&req,"factor",1.0),number(&req,"radius",0.0))?;Ok(mesh_result(mesh))},
