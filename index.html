@@ -23866,29 +23866,99 @@ function assessMeshPart(o, radinMesh) {
   if (triangles > ROBLOX_MESH_TRIANGLE_LIMIT) warnings.push("Mesh exceeds the configured 20,000-triangle advisory limit");
   return { status: "needs-asset-upload", meshId: "", triangles, warnings };
 }
-function meshToObj(m, name = "radinVFX_Mesh") {
-  const p = m?.positions, ix = m?.indices;
-  if (!p || !ix || p.length < 9 || p.length % 3 || ix.length < 3 || ix.length % 3) throw Error("Mesh has no valid triangle geometry");
-  const vc = p.length / 3;
-  if ([...p].some((v) => !Number.isFinite(v))) throw Error("Mesh contains non-finite vertices");
-  if ([...ix].some((i) => !Number.isInteger(i) || i < 0 || i >= vc)) throw Error("Mesh contains invalid triangle indices");
-  const n = new Float64Array(p.length);
-  for (let i = 0; i < ix.length; i += 3) {
-    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], q = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-    for (const k of [a, b, c]) for (let j = 0; j < 3; j++) n[k + j] += q[j];
+var ROBLOX_WEDGE_TRIANGLE_LIMIT = 2e4;
+function meshToRobloxWedges(mesh, options = {}) {
+  const positions = mesh?.positions;
+  const indices = mesh?.indices;
+  if (!Array.isArray(positions) && !ArrayBuffer.isView(positions)) {
+    throw new Error("Mesh positions must be an array");
   }
-  for (let i = 0; i < n.length; i += 3) {
-    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
-    for (let j = 0; j < 3; j++) n[i + j] /= l;
+  if (!Array.isArray(indices) && !ArrayBuffer.isView(indices)) {
+    throw new Error("Mesh indices must be an array");
   }
-  const uv = Array.isArray(m.uvs) && m.uvs.length === vc * 2 ? m.uvs : null;
-  if (uv && uv.some((v) => !Number.isFinite(v))) throw Error("Mesh contains non-finite UV coordinates");
-  const lines = ["# radinVFX OBJ export", "o " + String(name).replace(/[^A-Za-z0-9_-]+/g, "_")];
-  for (let i = 0; i < p.length; i += 3) lines.push("v " + p[i] + " " + p[i + 1] + " " + p[i + 2]);
-  if (uv) for (let i = 0; i < uv.length; i += 2) lines.push("vt " + uv[i] + " " + uv[i + 1]);
-  for (let i = 0; i < n.length; i += 3) lines.push("vn " + n[i] + " " + n[i + 1] + " " + n[i + 2]);
-  for (let i = 0; i < ix.length; i += 3) lines.push("f " + [ix[i], ix[i + 1], ix[i + 2]].map((v) => uv ? v + 1 + "/" + (v + 1) + "/" + (v + 1) : v + 1 + "//" + (v + 1)).join(" "));
-  return lines.join("\n") + "\n";
+  if (positions.length < 9 || positions.length % 3 || indices.length < 3 || indices.length % 3) {
+    throw new Error("Mesh must contain complete triangle geometry");
+  }
+  const vertexCount = positions.length / 3;
+  for (const value of positions) if (!Number.isFinite(Number(value))) {
+    throw new Error("Mesh contains non-finite vertices");
+  }
+  for (const index of indices) if (!Number.isInteger(Number(index)) || index < 0 || index >= vertexCount) {
+    throw new Error("Mesh contains invalid triangle indices");
+  }
+  const triangleCount = indices.length / 3;
+  const requestedLimit = options.maxTriangles == null ? ROBLOX_WEDGE_TRIANGLE_LIMIT : Math.floor(Number(options.maxTriangles));
+  if (!Number.isFinite(requestedLimit) || requestedLimit < 1) throw new Error("maxTriangles must be a positive integer");
+  const limit = Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT, requestedLimit);
+  if (triangleCount > limit) {
+    throw new Error("Mesh has " + triangleCount + " triangles; Roblox wedge export is limited to " + limit + " triangles per object. Simplify the mesh before exporting.");
+  }
+  const transformPoint = typeof options.transformPoint === "function" ? options.transformPoint : (point) => point;
+  const rotationFromBasis = options.rotationFromBasis;
+  if (typeof rotationFromBasis !== "function") {
+    throw new Error("A rotationFromBasis converter is required for WedgePart export");
+  }
+  const boundsMin = [Infinity, Infinity, Infinity], boundsMax = [-Infinity, -Infinity, -Infinity];
+  const transformed = new Array(vertexCount);
+  for (let i = 0; i < vertexCount; i++) {
+    const p = transformPoint([Number(positions[i * 3]), Number(positions[i * 3 + 1]), Number(positions[i * 3 + 2])], i);
+    if (!p || p.length !== 3 || p.some((v) => !Number.isFinite(Number(v)))) {
+      throw new Error("Mesh transform produced invalid coordinates");
+    }
+    transformed[i] = p.map(Number);
+    for (let axis = 0; axis < 3; axis++) {
+      boundsMin[axis] = Math.min(boundsMin[axis], transformed[i][axis]);
+      boundsMax[axis] = Math.max(boundsMax[axis], transformed[i][axis]);
+    }
+  }
+  const maxDimension = Math.max(...boundsMax.map((v, i) => v - boundsMin[i]), 1e-3);
+  const thickness = Math.max(1e-3, Math.min(0.05, maxDimension * 0.02));
+  const sub = (a, b) => a.map((v, i) => v - b[i]);
+  const add2 = (a, b) => a.map((v, i) => v + b[i]);
+  const mul = (a, k) => a.map((v) => v * k);
+  const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const length = (a) => Math.hypot(...a);
+  const normalize2 = (a) => {
+    const n = length(a);
+    return n > 1e-10 ? mul(a, 1 / n) : [0, 0, 0];
+  };
+  const wedges = [];
+  for (let face = 0; face < triangleCount; face++) {
+    const tri = [0, 1, 2].map((corner) => transformed[Number(indices[face * 3 + corner])]);
+    let normal = normalize2(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0])));
+    if (length(normal) < 1e-8) continue;
+    const q = tri.slice();
+    const edgeLengthSq = (a2, b2) => dot(sub(q[a2], q[b2]), sub(q[a2], q[b2]));
+    for (let turn = 0; turn < 3; turn++) {
+      if (edgeLengthSq(1, 2) >= edgeLengthSq(0, 1) && edgeLengthSq(1, 2) >= edgeLengthSq(0, 2)) break;
+      q.push(q.shift());
+    }
+    const [a, b, c] = q;
+    const edge = normalize2(sub(c, b));
+    const projection = add2(b, mul(edge, dot(sub(a, b), edge)));
+    const altitude = sub(a, projection);
+    const altitudeLength = length(altitude);
+    if (altitudeLength < 1e-5) continue;
+    const yAxis = normalize2(altitude);
+    for (const endpoint of [b, c]) {
+      const side = sub(endpoint, projection);
+      const sideLength = length(side);
+      if (sideLength < 1e-5) continue;
+      const zAxis = mul(normalize2(side), -1);
+      const xAxis = normalize2(cross(yAxis, zAxis));
+      if (length(xAxis) < 1e-8) continue;
+      const position = mul(add2(a, endpoint), 0.5).map((v, i) => v - normal[i] * thickness * 0.5);
+      const size = [thickness, altitudeLength, sideLength];
+      const rotation = rotationFromBasis(xAxis, yAxis, zAxis);
+      if (!Array.isArray(rotation) || rotation.length < 3 || rotation.slice(0, 3).some((v) => !Number.isFinite(Number(v)))) {
+        throw new Error("Rotation conversion returned invalid Euler angles");
+      }
+      wedges.push({ position, rotation: rotation.slice(0, 3).map(Number), size, faceIndex: face });
+    }
+  }
+  if (!wedges.length) throw new Error("Mesh has no non-degenerate triangles to export");
+  return { wedges, triangleCount, skippedDegenerate: triangleCount - new Set(wedges.map((w) => w.faceIndex)).size, thickness };
 }
 
 // src/export/roblox/roblox-validation.js
@@ -32780,9 +32850,9 @@ function xmlColorSequenceData(value, start = "#ffffff", end = start) {
   }
   return xmlColorSequence(start, end);
 }
-function partXml(o, children = "", host = false, referent = null) {
+function partXml(o, children = "", host = false, referent = null, className = "Part") {
   const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp6(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o)));
-  return '<Item class="Part" referent="' + (referent || "RBX_" + crypto.randomUUID().replace(/-/g, "")) + '"><Properties>' + props + "</Properties>" + children + "</Item>";
+  return '<Item class="' + xmlEsc(className) + '" referent="' + (referent || "RBX_" + crypto.randomUUID().replace(/-/g, "")) + '"><Properties>' + props + "</Properties>" + children + "</Item>";
 }
 function meshPartXml(o, referent, children = "") {
   const p = o.properties || {}, meshId = String(p.meshId || ""), textureId = String(p.textureId || ""), size = o.size || [1, 1, 1], rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, primitive = String(p.proceduralType || ""), primitiveShapes = { Cube: 0, Box: 0, Brick: 0, Sphere: 1, UVSphere: 1, Cylinder: 2 };
@@ -32902,7 +32972,7 @@ function buildRBXMX() {
   const attachmentRefs = new Map(objects.filter((o) => o.className === "Attachment").map((o) => [String(o.id), byRef.get(String(o.id))]));
   for (const o of objects.filter((o2) => o2.className === "Attachment")) attachmentRefs.set(String(o.name), byRef.get(String(o.id)));
   const parentOf = (o) => byId.get(String(o.parent || o.properties?.parent || "")) || byName.get(String(o.parent || o.properties?.parent || "")) || null, parts = [], emitted = /* @__PURE__ */ new Set();
-  let supported = 0, skipped = [], meshUploads = [];
+  let supported = 0, skipped = [], meshUploads = [], meshNotes = [];
   const partChildren = (part) => {
     let children = "";
     for (const child of objects) {
@@ -32940,10 +33010,29 @@ function buildRBXMX() {
     if (o.className === "MeshPart") {
       const assessment = assessMeshPart(o, window.RadinMesh), mesh = getObjectMesh(o, window.RadinMesh), nativeShape = ["Cube", "Box", "Brick", "Sphere", "UVSphere", "Cylinder"].includes(String(o.properties?.proceduralType || ""));
       if (assessment.status !== "has-asset" && !nativeShape) {
-        if (mesh) {
-          meshUploads.push({ name: o.name, obj: meshToObj(mesh, o.name) });
-          skipped.push(o.name + " (custom mesh exported as OBJ; upload and assign MeshId)");
-        } else skipped.push(o.name + " (MeshPart requires a Roblox mesh asset URI)");
+        if (!mesh) {
+          skipped.push(o.name + " (MeshPart has no Roblox MeshId or valid geometry)");
+          emitted.add(o.id);
+          continue;
+        }
+        const root = visuals.get(o.id);
+        root?.updateMatrixWorld(true);
+        const converted = meshToRobloxWedges(mesh, { maxTriangles: 2e4, transformPoint: (point) => root ? root.localToWorld(new Vector3(...point)).toArray() : point, rotationFromBasis: (x, y, z) => {
+          const basis = new Matrix4().makeBasis(new Vector3(...x), new Vector3(...y), new Vector3(...z));
+          const e = new Euler().setFromRotationMatrix(basis, "XYZ");
+          return [e.x, e.y, e.z];
+        } });
+        const children2 = partChildren(o);
+        let group = '<Item class="Model" referent="' + byRef.get(String(o.id)) + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string></Properties>";
+        if (children2) group += partXml({ ...o, name: o.name + "_EffectsHost" }, children2, true, "RBX_" + crypto.randomUUID().replace(/-/g, ""));
+        for (let wi = 0; wi < converted.wedges.length; wi++) {
+          const wedge = converted.wedges[wi], faceColor = mesh.faceColors?.[wedge.faceIndex] || o.color || "#9b83e8", piece = { ...o, name: o.name + "_Face_" + String(wi + 1).padStart(4, "0"), position: wedge.position, rotation: wedge.rotation, size: wedge.size, color: faceColor };
+          group += partXml(piece, "", false, "RBX_" + crypto.randomUUID().replace(/-/g, ""), "WedgePart");
+        }
+        group += "</Item>";
+        parts.push(group);
+        supported++;
+        meshNotes.push(o.name + ": custom mesh converted into " + converted.wedges.length + " Roblox WedgeParts (" + converted.triangleCount + " triangles); UV textures and smooth shading are not retained in RBXM.");
         emitted.add(o.id);
         continue;
       }
@@ -33012,7 +33101,7 @@ function buildRBXMX() {
     }
   }
   const materialNotes = objects.filter((o) => o.className === "Part" || o.className === "MeshPart").flatMap((o) => convertMaterial(o).notes.map((n) => o.name + ": " + n));
-  const warnings = [...validation.warnings, ...robloxValidation.issues.filter((i) => i.level === "WARNING").map((i) => i.message), ...materialNotes];
+  const warnings = [...validation.warnings, ...robloxValidation.issues.filter((i) => i.level === "WARNING").map((i) => i.message), ...materialNotes, ...meshNotes];
   return { xml, supported, skipped, meshUploads, warnings };
 }
 function currentRobloxProjectName() {
