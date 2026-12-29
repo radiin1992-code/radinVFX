@@ -5,9 +5,12 @@ pub fn extrude_faces(mesh:&Mesh,face_ids:&[usize],distance:f32)->Result<Mesh,Str
  let selected:HashSet<usize>=face_ids.iter().copied().filter(|i|*i<mesh.faces.len()).collect();
  if selected.is_empty(){return Err("Select at least one valid face to extrude".into())}
  let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
- let edge_faces=mesh.edges();let mut top=HashMap::<u32,u32>::new();let mut selected_faces=Vec::new();
- for(i,f)in mesh.faces.iter().enumerate(){if selected.contains(&i){let normal=mesh.face_normal(f);let mut nf=f.clone();for id in &mut nf.vertices{let new=*top.entry(*id).or_insert_with(||{let p=mesh.vertices[*id as usize]+normal*distance;out.add_vertex(p)});*id=new}selected_faces.push(nf)}else{out.faces.push(f.clone())}}
- for(i,f)in mesh.faces.iter().enumerate(){if !selected.contains(&i){continue}for(a,b)in f.edges(){let key=if a<b{[a,b]}else{[b,a]};let adjacent=edge_faces.get(&key).map(Vec::as_slice).unwrap_or(&[]);let selected_count=adjacent.iter().filter(|fi|selected.contains(*fi)).count();if selected_count==1{let(na,nb)=(top[&a],top[&b]);let mut side=Face::new(vec![a,b,nb,na]);side.material=f.material;side.smooth=f.smooth;let ua=f.uvs.iter().position(|_|true).map(|_|[0.0,0.0]).unwrap_or([0.0,0.0]);side.uvs=vec![ua,ua,ua,ua];out.faces.push(side)}}}
+ let edge_faces=mesh.edges();let mut normal_sum=vec![Vec3::ZERO;mesh.vertices.len()];
+ for(i,f)in mesh.faces.iter().enumerate(){if selected.contains(&i){let n=mesh.face_normal(f);for id in &f.vertices{normal_sum[*id as usize]=normal_sum[*id as usize]+n}}}
+ let mut top=HashMap::<u32,u32>::new();for(i,n)in normal_sum.iter().enumerate(){if n.length()>1e-8{top.insert(i as u32,out.add_vertex(mesh.vertices[i]+n.normalized()*distance));}}
+ let mut selected_faces=Vec::new();
+ for(i,f)in mesh.faces.iter().enumerate(){if selected.contains(&i){let mut nf=f.clone();for id in &mut nf.vertices{*id=*top.get(id).ok_or("Extrude could not resolve a selected vertex")?}selected_faces.push(nf)}else{out.faces.push(f.clone())}}
+ for(i,f)in mesh.faces.iter().enumerate(){if !selected.contains(&i){continue}for(a,b)in f.edges(){let key=if a<b{[a,b]}else{[b,a]};let adjacent=edge_faces.get(&key).map(Vec::as_slice).unwrap_or(&[]);let selected_count=adjacent.iter().filter(|fi|selected.contains(*fi)).count();if selected_count==1{let(na,nb)=(top[&a],top[&b]);let mut side=Face::new(vec![a,b,nb,na]);side.material=f.material;side.smooth=f.smooth;let ia=f.vertices.iter().position(|v|*v==a).unwrap_or(0);let ib=f.vertices.iter().position(|v|*v==b).unwrap_or(0);let ua=f.uvs.get(ia).copied().unwrap_or([0.0,0.0]);let ub=f.uvs.get(ib).copied().unwrap_or([0.0,0.0]);side.uvs=vec![ua,ub,ub,ua];out.faces.push(side)}}}
  out.faces.extend(selected_faces);out.compact();let report=out.report();if !report.valid{return Err("Extrude produced invalid mesh topology".into())}Ok(out)
 }
 
