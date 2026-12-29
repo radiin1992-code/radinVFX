@@ -23,5 +23,5 @@ assert.ok(archiveText.includes('manifest.json'));
 assert.ok(bundle.manifest.meshAssets.every(x => x.requiresRobloxAssetUpload));
 assert.throws(() => createRobloxAssetBundle({ modelBytes: model, meshes: [{ name: 'empty', data: '' }] }), /no OBJ data/);
 assert.throws(() => createRobloxAssetBundle({ modelBytes: model, meshes: Array.from({length:257},()=>({data:'x'})) }), /at most 256/);
-assert.throws(() => createRobloxAssetBundle({ modelBytes: new Uint8Array([1,2,3]) }), /valid binary RBXM/);
+assert.throws(() => createRobloxAssetBundle({ modelBytes: new Uint8Array([1,2,3]) }), /verified Roblox binary/);
 console.log('Roblox asset bundle tests passed.');
