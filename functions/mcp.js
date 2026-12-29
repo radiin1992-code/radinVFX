@@ -62,6 +62,7 @@ const tools = [
  {name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
  {name:'scene_clear',description:'Clear scene',inputSchema:schemas.obj},
  {name:'scene_validate',description:'Validate scene',inputSchema:schemas.obj},
+ {name:'animation_create_float_cycle',description:'Create a looping hover / float / bob animation for one or more scene objects. It generates vertical position keyframes plus optional gentle rotation and horizontal drift, using each object’s current transform as its rest pose. Useful for flying creatures, floating magic props, hovering companions, bobbing objects and idle animation. The returned clip is editable in the normal timeline.',inputSchema:{type:'object',properties:{name:{type:'string'},targets:{type:'array',minItems:1,maxItems:24,items:{type:'string'}},duration:{type:'number',minimum:.2,maximum:60},fps:{type:'integer',minimum:12,maximum:120},height:{type:'number',minimum:0,maximum:10},sway:{type:'number',minimum:0,maximum:1},drift:{type:'number',minimum:0,maximum:2},phase_spread:{type:'boolean'}},required:['targets','duration']}},
  {name:'animation_create_walk_cycle',description:'Create a complete looping character walk/run cycle directly on the editor timeline. Supply scene object names or IDs for left_leg and right_leg; optionally include left_arm, right_arm, torso, head, tail, left_foot and right_foot. The tool generates synchronized rotation and position keyframes with alternating steps, foot lift, torso bounce, counter-swinging arms, subtle head stabilization and tail sway. It uses each object’s current transform as the rest pose and returns a normal editable animation clip that can be previewed, retimed and exported through the existing animation tools.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number',minimum:.2,maximum:60},fps:{type:'integer',minimum:12,maximum:120},stride:{type:'number',minimum:0,maximum:1.5},lift:{type:'number',minimum:0,maximum:1},bob:{type:'number',minimum:0,maximum:.5},sway:{type:'number',minimum:0,maximum:.5},tail_sway:{type:'number',minimum:0,maximum:1},left_leg:{type:'string'},right_leg:{type:'string'},left_arm:{type:'string'},right_arm:{type:'string'},torso:{type:'string'},head:{type:'string'},tail:{type:'string'},left_foot:{type:'string'},right_foot:{type:'string'}},required:['duration','left_leg','right_leg']}},
  {name:'animation_create',description:'Create a timeline clip with duration, FPS and once, loop or ping-pong playback mode.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},loop_mode:{type:'string',enum:['once','loop','pingpong']},priority:{type:'number'}},required:['name','duration']}},
  {name:'animation_list',description:'List animation clips and their tracks/keyframes.',inputSchema:schemas.obj},
@@ -384,7 +385,22 @@ export async function onRequest({request,env}){
    }
    if(p.name.startsWith('animation_')){
     const state=await loadAnimations(db,tid);const clips=state.clips;let playback=state.playback;const animationSceneRow=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let sceneObjects=[];try{sceneObjects=JSON.parse(animationSceneRow?.scene_json||'[]')}catch{}let changed=!['animation_list','animation_get','animation_list_events','animation_validate','animation_sample','animation_export_luau'].includes(p.name);
-    if(p.name==='animation_create_walk_cycle'){
+    if(p.name==='animation_create_float_cycle'){
+     if(!(a.duration>=.2&&a.duration<=60))throw Error('Float cycle duration must be from 0.2 to 60 seconds');
+     if(!Array.isArray(a.targets)||!a.targets.length||a.targets.length>24)throw Error('Provide 1–24 float animation targets');
+     const targets=a.targets.map(value=>{const target=sceneObjects.find(o=>o.id===value||o.name===value);if(!target)throw Error('Float animation target not found: '+value);return target});
+     const height=Math.max(0,Math.min(10,Number(a.height??.35))),sway=Math.max(0,Math.min(1,Number(a.sway??.12))),drift=Math.max(0,Math.min(2,Number(a.drift??.08))),spread=a.phase_spread!==false;
+     const clip={id:uid(),name:a.name||'Float Cycle',duration:a.duration,fps:a.fps||30,loop:true,loop_mode:'loop',priority:1,tracks:[],events:[],created_at:now()};
+     const addTrack=(target,property,sample)=>{const track={id:uid(),target:target.id,property,interpolation:'smooth',keyframes:[]};for(let frame=0;frame<=16;frame++){const phase=frame/16*Math.PI*2,time=a.duration*frame/16;track.keyframes.push({id:uid(),time:Number(time.toFixed(5)),value:sample(phase),easing:'smooth'})}clip.tracks.push(track)};
+     for(const [index,target] of targets.entries()){
+      const position=Array.isArray(target.position)&&target.position.length===3?target.position.map(Number):[0,0,0],rotation=Array.isArray(target.rotation)&&target.rotation.length===3?target.rotation.map(Number):[0,0,0],offset=spread?index/targets.length*Math.PI*2:0;
+      addTrack(target,'position',phase=>[position[0]+Math.sin(phase+offset)*drift,position[1]+Math.sin(phase+offset)*height,position[2]+Math.cos(phase+offset)*drift]);
+      if(sway>0)addTrack(target,'rotation',phase=>[rotation[0]+Math.sin(phase+offset)*sway*.35,rotation[1]+Math.cos(phase+offset)*sway,rotation[2]+Math.sin(phase+offset)*sway*.2]);
+     }
+     clips.push(clip);out={...clip,track_count:clip.tracks.length,keyframe_count:clip.tracks.reduce((n,t)=>n+t.keyframes.length,0),animated_targets:targets.map(o=>({id:o.id,name:o.name}))};
+    }
+    else if(p.name==='animation_create_walk_cycle'){
+
      if(!(a.duration>=.2&&a.duration<=60))throw Error('Walk cycle duration must be from 0.2 to 60 seconds');
      const resolveTarget=value=>{const target=sceneObjects.find(o=>o.id===value||o.name===value);if(!target)throw Error('Walk cycle target not found: '+value);return target};
      const targets={left_leg:resolveTarget(a.left_leg),right_leg:resolveTarget(a.right_leg)};
