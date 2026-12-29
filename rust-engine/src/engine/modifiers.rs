@@ -1,4 +1,4 @@
-use super::{mesh::{Face,Mesh,Vec3},modeling,sculpt};
+use super::{mesh::{Face,Mesh,Vec3},modeling,sculpt,rig};
 use serde::{Deserialize,Serialize};
 
 #[derive(Clone,Debug,Serialize,Deserialize)]
@@ -16,6 +16,7 @@ pub enum Modifier{
  SkinSurface{radius:f32,sides:usize},
  Triangulate,
  Sculpt{brush:String,center:Vec3,radius:f32,strength:f32,#[serde(default)]delta:Vec3},
+ Skin{bones:Vec<rig::Bone>,#[serde(default)]poses:Vec<rig::BonePose>},
  LoopCut{edge:[u32;2],cuts:usize,slide:f32},
  FillHoles,
  BridgeLoops{loop_a:Vec<u32>,loop_b:Vec<u32>,twist:usize},
@@ -57,6 +58,7 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Spherize{amount}=>{let mut out=mesh.clone();if !out.vertices.is_empty(){let center=out.vertices.iter().fold(Vec3::ZERO,|a,p|a+*p)/(out.vertices.len()as f32);let radius=out.vertices.iter().map(|p|p.distance(center)).sum::<f32>()/(out.vertices.len()as f32);for p in &mut out.vertices{let dir=(*p-center).normalized();*p=p.lerp(center+dir*radius,amount.clamp(0.0,1.0))}}Ok(out)},
  Modifier::RadialArray{count,axis,center}=>radial_array(mesh,*count,*axis,*center),
  Modifier::Skin{bones,poses}=>{let weights=super::rig::auto_weights(mesh,bones)?;super::rig::skin(mesh,bones,&weights,poses)},
+ Modifier::Skin{bones,poses}=>{let weights=rig::auto_weights(mesh,bones)?;rig::skin(mesh,bones,&weights,poses)},
  Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
  Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
