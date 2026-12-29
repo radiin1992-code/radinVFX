@@ -281,7 +281,7 @@ mod tests {
         let mut bytes = Vec::new();
         rbx_binary::to_writer(&mut bytes, &dom, &roots).expect("RBXM serialization should succeed");
         assert!(bytes.len() > 32);
-        assert!(bytes.starts_with(b"<roblox!\\x89\\xFF\\r\\n\\x1A\\n"), "binary RBXM must have the Roblox file signature");
+        assert!(bytes.starts_with(b"<roblox!\x89\xFF\r\n\x1A\n"), "binary RBXM must have the Roblox file signature");
         let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXM should decode");
         assert!(!decoded.root().children().is_empty());
     }
