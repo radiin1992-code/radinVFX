@@ -86,6 +86,8 @@ pub fn transform_selected(mesh:&Mesh,ids:&[u32],translation:Vec3,pivot:Vec3,scal
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn extrude_one_cube_face_keeps_closed_solid(){let m=cube();let out=extrude_faces(&m,&[1],0.5).unwrap();assert!(out.is_closed());assert!(out.volume()>8.0)}
  #[test]fn inset_preserves_valid_faces(){let out=inset_face(&cube(),1,0.2).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
- #[test]fn subdivision_increases_polygon_resolution(){let out=subdivide(&cube()).unwrap();assert_eq!(out.faces.len(),24);assert!(out.report().valid)}
+ #[test]fn subdivision_increases_polygon_resolution(){let out=subdivide(&cube()).unwrap();assert_eq!(out.faces.len(),24);assert!(out.report().valid);assert!(out.is_closed())}
  #[test]fn merge_selected_vertices_removes_degenerate_faces(){let mut m=cube();m.vertices.push(Vec3::new(1.,1.,1.));let out=merge_vertices(&m,&[6,8]).unwrap();assert!(out.report().valid);assert_eq!(out.vertices.len(),8)}
+ #[test]fn smart_uv_projection_creates_bounded_face_islands(){let m=cube();let out=uv_smart_project(&m,0.02);assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()&&f.uvs.iter().flatten().all(|v|*v>=0.0&&*v<=1.0)))}
+ #[test]fn box_uv_projection_assigns_each_corner(){let out=uv_box_project(&cube());assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
 }
