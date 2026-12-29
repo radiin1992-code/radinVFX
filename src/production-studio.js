@@ -134,8 +134,8 @@ async function rec(format='webm'){
      blob=await transcodeMovieToMp4(source);extension='mp4';
     }
     const url=URL.createObjectURL(blob),a=document.createElement('a');
-    a.href=url;a.download='radinVFX-movie.'+extension;a.style.display='none';document.body.append(a);a.click();a.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),10000);
+    a.href=url;a.download='radinVFX-movie.'+extension;a.rel='noopener';a.style.position='fixed';a.style.left='-10000px';document.body.append(a);a.click();
+    setTimeout(()=>{a.remove();URL.revokeObjectURL(url)},30000);
     say(extension.toUpperCase()+' saved · '+(S.audioTracks.length?'with SFX audio':'silent viewport')+' · '+(blob.size/1048576).toFixed(1)+' MB','ok');
    }catch(error){say((format==='mp4'?'MP4 conversion failed: ':'Video export failed: ')+error.message,'error')}
    finally{
