@@ -21,6 +21,7 @@ import { import3DAssetFiles, extractZipModelFiles, resolveRobloxMeshAssets } fro
 import { importRobloxXml } from './roblox-import.js';
 import { buildPortableGlb } from './export/portable-formats.js';
 import { buildBinaryStl } from './export/stl-exporter.js';
+import { buildAsciiFbx } from './export/fbx-exporter.js';
 import { buildObjPackage } from './export/obj-package.js';
 import { buildBlenderSceneScript } from './export/blender-scene.js';
 import { buildRobloxAnimationXml } from './export/roblox-animation.js';
@@ -969,7 +970,10 @@ async function runSelectedExport(){
  const exportObjects=scaledExportObjects(source,unitScale);
  const exportTracks=Object.fromEntries(exportObjects.filter(o=>Array.isArray(tracks?.[o.id])).map(o=>[o.id,tracks[o.id]]));
  let result,filename,mime;
- if(format==='stl'){
+ if(format==='fbx'){
+  result=buildAsciiFbx(exportObjects,{meshResolver,maxTriangles:featureCheck.profile.maxTriangles,sceneName:projectTitle(),tracks:exportTracks});
+  filename=projectExportFilename(projectTitle(),'fbx');mime='application/octet-stream';
+ }else if(format==='stl'){
   result=buildBinaryStl(source,{meshResolver,unitScale,maxTriangles:featureCheck.profile.maxTriangles});
   filename=projectExportFilename(projectTitle(),'stl');mime='model/stl';
  }else if(format==='glb'){
@@ -982,7 +986,7 @@ async function runSelectedExport(){
   result=buildObjPackage(exportObjects,{meshResolver});
   filename=projectExportFilename(projectTitle(),'zip');mime='application/zip';
  }else throw new Error('Unsupported export format: '+format);
- const bytes=format==='glb'||format==='stl'||format==='objzip'?result.bytes:JSON.stringify(result.gltf,null,2);
+ const bytes=['glb','stl','objzip','fbx'].includes(format)?result.bytes:JSON.stringify(result.gltf,null,2);
  download(filename,bytes,mime);
  closeExportModal();
  const notes=[...warnings,...(result.warnings||[])];
