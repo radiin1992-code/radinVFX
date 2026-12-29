@@ -925,3 +925,15 @@ body.rv-reduced-motion *,body.rv-reduced-motion *::before,body.rv-reduced-motion
  .mesh-studio-controls .char-anim-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
 }
 @media(max-width:420px){.mesh-studio-controls .tools{grid-template-columns:1fr 1fr!important}.mesh-studio-controls>h3,.mesh-studio-controls h3{font-size:11px!important}}
+
+
+.rv-export-dialog{width:min(650px,calc(100vw - 24px))!important;max-height:min(90dvh,820px)!important;overflow:auto!important}
+.rv-export-choice-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:14px 0!important}
+.rv-export-choice{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;min-height:66px!important;padding:10px!important;text-align:left!important;background:#15171b!important;border:1px solid #34373e!important;border-radius:7px!important;color:#ececef!important}
+.rv-export-choice strong{font:700 11px var(--rv-sans)!important;letter-spacing:.02em!important}.rv-export-choice small{font:10px var(--rv-sans)!important;color:#999ca5!important}
+.rv-export-choice.is-selected{background:#2b211a!important;border-color:#a85f30!important;box-shadow:inset 2px 0 #ff8430!important}
+.rv-export-options{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important;margin:12px 0!important;padding:10px!important;background:#14161a!important;border:1px solid #30333a!important;border-radius:7px!important}
+.rv-export-options>label{display:flex!important;flex-direction:column!important;gap:6px!important;color:#b9bbc2!important;font:550 11px var(--rv-sans)!important}
+.rv-export-options input:not([type=checkbox]),.rv-export-options select{min-height:39px!important;padding:8px!important;background:#090a0d!important;border:1px solid #3b3e46!important;border-radius:5px!important;color:#ececef!important}
+.rv-export-options .rv-export-check{grid-column:1/-1!important;flex-direction:row!important;align-items:center!important;min-height:35px!important}.rv-export-options input[type=checkbox]{accent-color:#ff8430!important;width:18px!important;height:18px!important}
+@media(max-width:600px){.rv-export-dialog{width:calc(100vw - 16px)!important;padding:13px!important}.rv-export-choice-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}.rv-export-choice{min-height:58px!important;padding:8px!important}.rv-export-options{grid-template-columns:1fr 1fr!important}.rv-export-dialog .rv-season-actions button{min-height:42px!important}}
