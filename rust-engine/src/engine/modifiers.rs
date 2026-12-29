@@ -52,7 +52,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  let mut out=mesh.clone();let mut guard=0;
  while out.faces.len()>target&&guard<mesh.faces.len().min(20_000){guard+=1;let edges=out.edges();let mut best=None::<(f32,[u32;2])>;
   for e in edges.keys(){let d=out.vertices[e[0]as usize].distance(out.vertices[e[1]as usize]);if best.is_none_or(|b|d<b.0){best=Some((d,*e))}}
-  let Some((_,[a,b]))=best else{break};let mid=out.vertices[a as usize].lerp(out.vertices[b as usize],.5);out.vertices[a as usize]=mid;
+  let Some((_,[a,b]))=best else{break};let mid=out.vertices[a as usize].lerp(out.vertices[b as usize],0.5);out.vertices[a as usize]=mid;
   for f in &mut out.faces{for i in &mut f.vertices{if *i==b{*i=a}}}
   out.faces.retain(|f|{let mut seen=std::collections::HashSet::new();f.vertices.len()>=3&&f.vertices.iter().all(|i|seen.insert(*i))});
   out.compact();
@@ -64,6 +64,6 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f)}m}
  #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
  #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
- #[test]fn solidify_closes_open_plane(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,1.,0.)];m.add_face(vec![0,1,2,3]);let out=apply(&m,&Modifier::Solidify{thickness:.1}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
- #[test]fn modifier_stack_keeps_geometry_valid(){let out=apply_stack(&cube(),&[Modifier::Subdivide{levels:1},Modifier::Smooth{factor:.1,iterations:2}]).unwrap();assert!(out.report().valid);assert!(out.faces.len()>6)}
+ #[test]fn solidify_closes_open_plane(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,1.,0.)];m.add_face(vec![0,1,2,3]);let out=apply(&m,&Modifier::Solidify{thickness:0.1}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
+ #[test]fn modifier_stack_keeps_geometry_valid(){let out=apply_stack(&cube(),&[Modifier::Subdivide{levels:1},Modifier::Smooth{factor:0.1,iterations:2}]).unwrap();assert!(out.report().valid);assert!(out.faces.len()>6)}
 }
