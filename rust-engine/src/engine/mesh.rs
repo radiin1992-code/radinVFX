@@ -78,13 +78,13 @@ impl Mesh {
     pub fn bounds(&self)->Option<(Vec3,Vec3)>{
         if self.vertices.is_empty(){return None}
         let mut lo=Vec3::new(f32::INFINITY,f32::INFINITY,f32::INFINITY);let mut hi=Vec3::new(f32::NEG_INFINITY,f32::NEG_INFINITY,f32::NEG_INFINITY);
-        for p in &self.vertices{for k in 0..3{lo.0[k]=lo.0[k].min(p.0[k]);hi.0[k]=hi.0[k].max(p.0[k])}}
+        for p in &self.vertices{for k in 0.0.3{lo.0[k]=lo.0[k].min(p.0[k]);hi.0[k]=hi.0[k].max(p.0[k])}}
         Some((lo,hi))
     }
     pub fn triangulate_face(&self,face:&Face)->Vec<[u32;3]>{
         let ids=&face.vertices;if ids.len()<3{return vec![]}if ids.len()==3{return vec![[ids[0],ids[1],ids[2]]]}
         let n=self.face_normal(face);let drop=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};
-        let xy=|id:u32|{let p=self.vertices[id as usize].0;match drop{0=>[p[1],p[2]],1=>[p[0],p[2]],_=>[p[0],p[1]]}};
+        let xy=|id:u32|{let p=self.vertices[id as usize]0.0;match drop{0=>[p[1],p[2]],1=>[p[0],p[2]],_=>[p[0],p[1]]}};
         let area=(0..ids.len()).map(|i|{let a=xy(ids[i]);let b=xy(ids[(i+1)%ids.len()]);a[0]*b[1]-b[0]*a[1]}).sum::<f32>();
         let sign=if area>=0.0{1.0}else{-1.0};let mut ring:Vec<usize>=(0..ids.len()).collect();let mut out=Vec::with_capacity(ids.len()-2);let mut guard=0;
         let cross2=|a:[f32;2],b:[f32;2],c:[f32;2]|(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -106,7 +106,7 @@ impl Mesh {
         let non_finite_vertices=self.vertices.iter().filter(|p|!p.finite()).count();
         let boundary_edges=edges.values().filter(|f|f.len()==1).count();let non_manifold_edges=edges.values().filter(|f|f.len()>2).count();
         let (lo,hi)=self.bounds().unwrap_or((Vec3::ZERO,Vec3::ZERO));
-        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:self.faces.iter().map(|f|self.triangulate_face(f).len()).sum(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
+        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:self.faces.iter().filter(|f|f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())).map(|f|self.triangulate_face(f).len()).sum(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
     }
     pub fn compact(&mut self){
         let mut used=vec![false;self.vertices.len()];for f in &self.faces{for i in &f.vertices{if let Some(v)=used.get_mut(*i as usize){*v=true}}}
