@@ -656,7 +656,7 @@ else if(p.name==='modeling_mesh_stats'){const o=s.find(x=>x.id===a.id);if(!o||![
      out={name:a.name||'OrganicAsset',geometry_mode:'smooth-implicit-surface',object_count:created.length,vertices:totalVertices,triangles:totalTriangles,objects:created.map(o=>({id:o.id,name:o.name,position:o.position,scale:o.size,vertices:o.properties.customMeshData.vertexCount,triangles:o.properties.customMeshData.triangleCount})),editable:true,rig_ready:true};
     }
     else if(p.name==='modeling_run_python'){
-     const response=await fetch((env.RADINVFX_PYTHON_ENGINE_URL||'https://radinvfx-python-engine.onrender.com').replace(/\\/+$/,'')+'/v1/modeling/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a.code}),signal:AbortSignal.timeout(60000)});
+     const response=await fetch('https://radinvfx-python-engine.onrender.com/v1/modeling/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:a.code}),signal:AbortSignal.timeout(60000)});
      const payload=await response.json().catch(()=>({detail:'Python engine returned invalid JSON'}));
      if(!response.ok||!payload.ok)throw Error(payload.detail||'Cloud Python modeling failed');
      if(!Array.isArray(payload.objects)||!payload.objects.length)throw Error('Python script created no mesh objects');
