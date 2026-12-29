@@ -839,7 +839,7 @@ async function initRustCore(){
   try{
     if(!RADINVFX_EMBEDDED_WASM_BASE64||RADINVFX_EMBEDDED_WASM_BASE64.startsWith('__'))throw Error('Embedded Rust WebAssembly asset is missing. Rebuild the standalone app.');
     const binary=Uint8Array.from(atob(RADINVFX_EMBEDDED_WASM_BASE64),character=>character.charCodeAt(0));
-    const core=await initRustWasm(binary);
+    const core=await initRustWasm({module_or_path:binary});
     if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_rbxl_export||core.radinvfx_version()!==3)throw Error('Unsupported Rust core ABI');
     rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit'};
     if(status){status.textContent='ONLINE · Rust WASM v3 · binary RBXM/RBXL + particle physics';status.style.color='#7ce6b2'}
