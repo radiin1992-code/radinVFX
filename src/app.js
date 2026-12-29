@@ -604,7 +604,40 @@ const selectionModeBox=document.createElement('section');selectionModeBox.style.
  const pythonTitle=document.createElement('h3');pythonTitle.textContent='PYTHON MODELING LAB';pythonTitle.style.cssText='margin:0 0 6px;color:#a6e9ed;font-size:12px;letter-spacing:.08em';pythonLab.append(pythonTitle);
  const pythonNote=document.createElement('p');pythonNote.textContent='Write real Python to build organic mesh parts. The cloud sandbox supports math, variables, loops and the part / ellipsoid / limb / capsule / box / torus / cut_ellipsoid modeling API. No file or network access.';pythonNote.style.cssText='font-size:10px;line-height:1.5;color:#b8cbd7;margin:4px 0 8px';pythonLab.append(pythonNote);
  const pythonCode=document.createElement('textarea');pythonCode.id='pythonModelCode';pythonCode.spellcheck=false;pythonCode.autocapitalize='off';pythonCode.autocomplete='off';pythonCode.style.cssText='display:block;width:100%;min-height:220px;resize:vertical;box-sizing:border-box;padding:10px;border:1px solid #456b80;border-radius:8px;background:#08131e;color:#d9f3f2;font:11px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:4;touch-action:pan-y';
- const defaultPythonCode='import math\n\nbody = part("Kitsune Torso", color="#d7d9e2", detail=24)\nellipsoid(body, at=(0, 0, 0), size=(2.0, 1.15, 0.9), blend=0.22)\nellipsoid(body, at=(0, 0.5, -0.55), size=(0.8, 0.7, 0.72), color="#f4eee5", blend=0.16)\nlimb(body, at=(0, 0.25, -0.8), to=(0, 0.15, -1.35), radius=0.19, end_radius=0.08, color="#24232d")\n\nfor side in (-1, 1):\n    ear = part("Ear " + str(side), color="#d7d9e2", position=(side * 0.35, 1.0, -0.55))\n    limb(ear, at=(0, 0, 0), to=(side * 0.12, 0.85, 0.05), radius=0.19, end_radius=0.025)\n\nprint("Kitsune base created")';
+ const defaultPythonCode=[
+  'import math',
+  '',
+  'body = part("Kitsune Torso", color="#d7d9e2", detail=20)',
+  'ellipsoid(body, at=(0, 0, 0), size=(2.0, 1.15, 0.9), blend=0.22)',
+  'ellipsoid(body, at=(0, 0.35, -0.55), size=(0.8, 0.85, 0.75), color="#f0eee8", blend=0.18)',
+  'limb(body, at=(0, 0.35, -0.65), to=(0, 0.65, -1.0), radius=0.27, end_radius=0.2, blend=0.12)',
+  '',
+  'head = part("Kitsune Head", color="#f1eee8", detail=20, position=(0, 0.75, -1.0))',
+  'ellipsoid(head, at=(0, 0, 0), size=(0.9, 0.75, 0.8), blend=0.12)',
+  'ellipsoid(head, at=(0, -0.18, -0.48), size=(0.55, 0.38, 0.58), color="#e2d9cf", blend=0.1)',
+  'cut_ellipsoid(head, at=(-0.28, 0.08, -0.35), size=(0.2, 0.2, 0.18))',
+  'cut_ellipsoid(head, at=(0.28, 0.08, -0.35), size=(0.2, 0.2, 0.18))',
+  '',
+  'for side in (-1, 1):',
+  '    ear = part("Ear " + str(side), color="#d7d9e2", detail=18, position=(side * 0.32, 1.3, -0.85))',
+  '    limb(ear, at=(0, 0, 0), to=(side * 0.12, 0.75, 0.08), radius=0.18, end_radius=0.025)',
+  '    eye = part("Eye " + str(side), color="#17151d", detail=16, position=(side * 0.25, 0.82, -1.42))',
+  '    ellipsoid(eye, at=(0, 0, 0), size=(0.13, 0.13, 0.08))',
+  '',
+  'for side in (-1, 1):',
+  '    for front in (-1, 1):',
+  '        leg = part("Leg " + str(side) + " " + str(front), color="#d7d9e2", detail=18, position=(side * 0.58, -0.35, front * 0.42))',
+  '        limb(leg, at=(0, 0, 0), to=(0, -0.55, -0.08), radius=0.16, end_radius=0.105, blend=0.08)',
+  '        ellipsoid(leg, at=(0, -0.55, -0.18), size=(0.32, 0.16, 0.38), color="#f1eee8", blend=0.08)',
+  '',
+  'for side in (-1, 1):',
+  '    tail = part("Tail " + str(side), color="#f1eee8", detail=20, position=(side * 0.22, 0.05, 0.58))',
+  '    capsule(tail, at=(0, 0, 0), to=(side * 0.18, 0.38, 0.62), radius=0.24, end_radius=0.19, blend=0.12)',
+  '    capsule(tail, at=(side * 0.18, 0.38, 0.62), to=(side * 0.42, 0.92, 1.28), radius=0.19, end_radius=0.035, blend=0.1)',
+  '    ellipsoid(tail, at=(side * 0.42, 0.92, 1.28), size=(0.12, 0.16, 0.2), color="#d85a36", blend=0.04)',
+  '',
+  'print("Kitsune base created: body, head, ears, eyes, four legs and two tails")'
+ ].join('\\n')
  pythonCode.value=localStorage.getItem('radinvfx.python-model-script')||defaultPythonCode;pythonLab.append(pythonCode);
  const pythonActions=document.createElement('div');pythonActions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px';
  const runPython=document.createElement('button');runPython.type='button';runPython.textContent='▶ RUN PYTHON · BUILD MESH';runPython.className='primary';runPython.style.cssText='grid-column:1/-1;min-height:42px;touch-action:manipulation';
