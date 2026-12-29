@@ -27,7 +27,7 @@ impl Node{
 #[derive(Clone,Copy,Debug,PartialEq)]pub enum BooleanOp{Union,Difference,Intersection}
 fn polygons(mesh:&Mesh)->Vec<Polygon>{mesh.faces.iter().filter_map(|f|{let v:Vec<Vec3>=f.vertices.iter().filter_map(|i|mesh.vertices.get(*i as usize).copied()).collect();(v.len()>=3).then_some(Polygon{vertices:v,material:f.material})}).collect()}
 fn from_polygons(polys:Vec<Polygon>)->Mesh{
- let mut out=Mesh::default();let mut map=HashMap::<[i64;3],u32>::new();for p in polys{let mut ids=Vec::new();for v in p.vertices{let key=[(v.x()/(EPS*2.0)).round()as i64,(v.y()/(EPS*2.0)).round()as i64,(v.z()/(EPS*2.0)).round()as i64];let id=*map.entry(key).or_insert_with(||out.add_vertex(v));if ids.last()!=Some(&id){ids.push(id)}}if ids.len()>2&&ids.first()==ids.last(){ids.pop()}if ids.len()>=3{let mut f=Face::new(ids);f.material=p.material;out.faces.push(f)}}out.compact();out
+ let mut out=Mesh::default();let mut map=HashMap::<[i64;3],u32>::new();for p in polys{let mut ids=Vec::new();for v in p.vertices{let key=[(v.x()/(EPS*2.0)).round()as i64,(v.y()/(EPS*2.0)).round()as i64,(v.z()/(EPS*2.0)).round()as i64];let id=*map.entry(key).or_insert_with(||out.add_vertex(v));if ids.last()!=Some(&id){ids.push(id)}}if ids.len()>2&&ids.first()==ids.last(){ids.pop();}if ids.len()>=3{let mut f=Face::new(ids);f.material=p.material;out.faces.push(f)}}out.compact();out
 }
 fn checked(mesh:&Mesh)->Result<(),String>{let r=mesh.report();if !r.valid{return Err("Boolean input contains invalid mesh data".into())}if !mesh.is_closed(){return Err("Boolean operations require closed manifold input meshes".into())}Ok(())}
 pub fn boolean(a:&Mesh,b:&Mesh,op:BooleanOp)->Result<Mesh,String>{
