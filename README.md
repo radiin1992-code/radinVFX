@@ -335,3 +335,9 @@ MCP scene/modeling/VFX/SFX/animation operations edit the cloud project state and
 - Navigation and accessibility controls adjust orbit, zoom and pan sensitivity independently, and offer a reduced-motion mode for editor interface transitions.
 - Settings are stored locally and synchronized through the authenticated project preferences API. The MCP tools `studio_preferences_get` and `studio_preferences_set` expose appearance, viewport, rendering, autosave, configurable 5/10/15/30/60-minute cloud checkpoints, undo, delete confirmation and panel-width preferences; the open editor applies remote changes on its next preferences poll.
 - The standalone Android HTML build bundles the editor styles and scripts; no extra stylesheet or script download is required for these controls.
+
+## Scene export formats
+
+The mobile export dialog supports Roblox binary/place outputs, GLB, glTF, OBJ package, STL, and ASCII FBX. The FBX writer is an independent radinVFX implementation rather than copied RuForma source. It writes one FBX mesh/model/material set per visible mesh object, triangulated topology, per-vertex normals, UVs, local transforms, diffuse color, opacity, roughness and metalness values. It enforces the active engine profile's triangle budget and honors selected-only / hidden-object filtering in the editor.
+
+FBX is currently a **static-mesh interchange export**. Image textures, animation tracks, lights, particle/beam/trail systems, and full node/constraint semantics are not embedded; the exporter and compatibility checker report those omissions. Use GLB/glTF when scene animation, embedded image textures, skins or supported light data must travel with the model. OBJ remains a ZIP package with MTL, supported image files and a manifest; STL remains geometry-only. The export UI describes these differences instead of presenting all formats as feature-equivalent.
