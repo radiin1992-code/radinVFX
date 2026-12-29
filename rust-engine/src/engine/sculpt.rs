@@ -1,5 +1,5 @@
 use super::mesh::{Mesh,Vec3};
-#[derive(Clone,Copy,Debug)]pub enum Brush{Draw,Clay,Inflate,Crease,Smooth,Flatten,Pinch,Grab,Mask}
+#[derive(Clone,Copy,Debug)]pub enum Brush{Draw,Clay,Inflate,Crease,Smooth,Flatten,Pinch,Grab,Displace,Twist,Mask}
 fn falloff(distance:f32,radius:f32)->f32{let t=(1.0-distance/radius.max(1e-6)).clamp(0.0,1.0);t*t*(3.0-2.0*t)}
 pub fn dab(mesh:&mut Mesh,mask:&mut Vec<f32>,brush:Brush,center:Vec3,radius:f32,strength:f32,grab_delta:Vec3){
  if radius<=1e-6||!radius.is_finite(){return}if mask.len()!=mesh.vertices.len(){mask.resize(mesh.vertices.len(),0.0)}
@@ -9,6 +9,8 @@ pub fn dab(mesh:&mut Mesh,mask:&mut Vec<f32>,brush:Brush,center:Vec3,radius:f32,
    Brush::Draw=>mesh.vertices[i]=p+normals[i]*w*radius*0.18,
    Brush::Clay=>mesh.vertices[i]=p+normals[i]*w*radius*0.12,
    Brush::Inflate=>mesh.vertices[i]=p+normals[i]*w*radius*0.2,
+   Brush::Displace=>mesh.vertices[i]=p+normals[i]*w*radius*0.15,
+   Brush::Twist=>{let local=p-center;let angle=w*std::f32::consts::PI;let(sn,cs)=angle.sin_cos();mesh.vertices[i]=center+Vec3::new(local.x()*cs-local.y()*sn,local.x()*sn+local.y()*cs,local.z())},
    Brush::Crease=>mesh.vertices[i]=p-normals[i]*w*radius*0.15,
    Brush::Smooth=>{let adj=&neighbors[i];if !adj.is_empty(){let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+original[*j as usize])/(adj.len()as f32);mesh.vertices[i]=p.lerp(avg,w.abs().min(1.0))}},
    Brush::Flatten=>{let n=normals[i];mesh.vertices[i]=p-n*n.dot(p-center)*w.abs()},
