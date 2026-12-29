@@ -12,6 +12,7 @@ const result=buildAssembly(scene,{
 });
 assert.equal(result.sourcePartCount,3);
 assert.equal(result.name,'Dragon');
+assert.equal(scene[0].properties.proceduralType,'Sphere','unspecified assembly parts default to smooth organic geometry instead of cubes');
 assert.ok(result.triangleCount>0);
 assert.equal(result.geometryMode,'continuous-mesh');
 assert.equal(scene.length,result.generatedObjectCount);
