@@ -15,12 +15,12 @@ for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx
 
 // Exercise the exact freshly compiled WASM before embedding it. The serializer
 // itself parses the output again, so these checks cover real RBXM and RBXL bytes.
-const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
+const { default: initRustWasm, radinvfx_engine_execute } = await import(new URL('public/wasm/radinvfx_core.js', root));
 const rustCore = await initRustWasm({ module_or_path: wasmBytes });
 
 // Smoke the real polygon engine inside the freshly compiled WebAssembly module.
-assert.equal(typeof rustCore.radinvfx_engine_execute, 'function', 'WASM must export the modeling engine API');
-const engineCube = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'create_primitive',kind:'cube',detail:16})));
+assert.equal(typeof radinvfx_engine_execute, 'function', 'WASM JavaScript bindings must expose the modeling engine API');
+const engineCube = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'create_primitive',kind:'cube',detail:16})));
 assert.equal(engineCube.ok, true, 'WASM engine must create a native cube');
 assert.equal(engineCube.report.faces, 6, 'native cube must have six polygon faces');
 const engineSubdivided = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]})));
