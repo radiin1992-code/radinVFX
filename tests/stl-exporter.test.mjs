@@ -14,5 +14,5 @@ assert.equal(view.getFloat32(104,true),1.5);
 assert.ok(Number.isFinite(view.getFloat32(84,true)),'triangle normal is finite');
 assert.throws(()=>buildBinaryStl([source],{meshResolver,unitScale:0}),/unit scale/);
 assert.throws(()=>buildBinaryStl([source],{meshResolver,onlyIds:['missing']}),/Nothing to export/);
-assert.throws(()=>buildBinaryStl([{...source,properties:{customMeshData:{positions:[0,0,0],indices:[0,1,2]}}}],{meshResolver}),/out-of-range/);
+assert.throws(()=>buildBinaryStl([{...source,properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,3]}}}],{meshResolver}),/out-of-range/);
 console.log('Binary STL export tests passed.');
