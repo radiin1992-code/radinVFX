@@ -282,12 +282,12 @@
   <label>Delay feedback<input id="sfxDelayFeedback" type="range" min="0" max=".85" step=".01" data-sfx-layer="delayFeedback"></label>
   <label>Reverb send<input id="sfxReverb" type="range" min="0" max="1" step=".01" data-sfx-layer="reverb"></label>
   <label>Noise color<select id="sfxNoiseColor" data-sfx-layer="noiseColor"><option value="white">White</option><option value="pink">Pink</option><option value="brown">Brown</option></select></label>
-  <label>Playback rate<input id="sfxPlaybackRate" type="number" min=".125" max="4" step=".01" data-sfx-layer="playbackRate"></label>
+  <label>Playback rate<input id="sfxPlaybackRate" type="number" min=".125" max="4" step=".01" data-sfx-layer="playbackRate"></label>\n  <label>Sample start offset · sec<input id="sfxSampleOffset" type="number" min="0" max="10" step=".01" data-sfx-layer="sampleOffset"></label>\n  <label>Muffle / low-pass softness<input id="sfxMuffle" type="range" min="0" max="1" step=".01" data-sfx-layer="muffle"></label>
   <label class="sfx-check"><input id="sfxReverse" type="checkbox" data-sfx-layer="reverse"> Reverse sample</label>
  </div>
  <div class="sfx-inline-row sfx-layer-heading"><strong>AUTOMATION</strong><span id="sfxKeyCount">0 automation keys</span></div>
  <div class="sfx-inline-grid">
-  <label>Parameter<select id="sfxKeyParameter"><option value="frequency">Frequency</option><option value="pitchEnd">Pitch end</option><option value="gain">Gain</option><option value="pan">Pan</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="detune">Detune</option><option value="frequencyMod">Frequency modulation</option><option value="frequencyModRate">Modulation rate</option><option value="tremolo">Tremolo</option><option value="delayMix">Delay mix</option><option value="reverb">Reverb</option></select></label>
+  <label>Parameter<select id="sfxKeyParameter"><option value="frequency">Frequency</option><option value="pitchEnd">Pitch end</option><option value="gain">Gain</option><option value="pan">Pan</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="detune">Detune</option><option value="frequencyMod">Frequency modulation</option><option value="frequencyModRate">Modulation rate</option><option value="muffle">Muffle</option><option value="tremolo">Tremolo</option><option value="delayMix">Delay mix</option><option value="reverb">Reverb</option></select></label>
   <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="60" step=".01" value="0"></label>
   <label>Key value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
   <button id="sfxAddKey" type="button">＋ ADD KEY</button>
