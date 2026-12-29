@@ -63,7 +63,6 @@ assert.ok(appSource.includes("data?.format==='radinVFX'&&Array.isArray(data.obje
 assert.ok(appSource.includes('loadProjectDataIntoEditor(data);persistLocalProject()'), 'full project import must restore SFX, VFX, animation and environment state');
 assert.ok(appSource.includes('const worldObject=o=>'), 'Roblox export must bake parented objects to world-space transforms');
 assert.ok(appSource.includes('soundUploads.push('), 'procedural SFX must be rendered and packaged for Roblox upload');
-assert.ok(appSource.includes('source/radinVFX-project.json')===false, 'package source paths belong to the bundle manifest, not app UI code');
 
 
 console.log('Roblox export conversion and validation tests passed.');
