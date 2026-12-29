@@ -49,11 +49,24 @@ pub fn auto_weights(mesh:&Mesh,bones:&[Bone])->Result<SkinWeights,String>{
  validate_bones(bones)?;
  let mut all=Vec::with_capacity(mesh.vertices.len());for p in &mesh.vertices{let mut candidates:Vec<(f32,u16)>=bones.iter().map(|b|((point_segment(*p,b)/b.radius.max(0.001)).max(0.0001),b.id)).collect();candidates.sort_by(|a,b|a.0.total_cmp(&b.0));let chosen=&candidates[..candidates.len().min(4)];let sum=chosen.iter().map(|x|1.0/(x.0*x.0)).sum::<f32>().max(1e-8);let mut weights=[Influence::default();4];for(i,(d,id))in chosen.iter().enumerate(){weights[i]=Influence{bone:*id,weight:(1.0/(d*d))/sum}}all.push(weights)}Ok(SkinWeights{vertices:all})
 }
+#[derive(Clone,Copy)]struct BoneAffine{basis:[Vec3;3],translation:Vec3}
+impl BoneAffine{
+ fn vector(self,p:Vec3)->Vec3{self.basis[0]*p.x()+self.basis[1]*p.y()+self.basis[2]*p.z()}
+ fn point(self,p:Vec3)->Vec3{self.vector(p)+self.translation}
+ fn compose(self,local:Self)->Self{Self{basis:local.basis.map(|axis|self.vector(axis)),translation:self.point(local.translation)}}
+}
+fn bone_affine(index:usize,bones:&[Bone],poses:&[BonePose],by_id:&std::collections::HashMap<u16,usize>,cache:&mut[Option<BoneAffine>],visiting:&mut HashSet<usize>)->Result<BoneAffine,String>{
+ if let Some(value)=cache[index]{return Ok(value)}if !visiting.insert(index){return Err("Rig hierarchy contains a parent cycle".into())}
+ let bone=&bones[index];let pose=poses.get(index).copied().unwrap_or_default();let basis=[super::scene::rotate(Vec3::new(1.0,0.0,0.0),pose.rotation),super::scene::rotate(Vec3::new(0.0,1.0,0.0),pose.rotation),super::scene::rotate(Vec3::new(0.0,0.0,1.0),pose.rotation)];
+ let rotate=|p:Vec3|basis[0]*p.x()+basis[1]*p.y()+basis[2]*p.z();let local=BoneAffine{basis,translation:bone.head+pose.translation-rotate(bone.head)};
+ let global=if let Some(parent)=bone.parent{let parent_index=*by_id.get(&parent).ok_or("Rig parent bone was not found")?;bone_affine(parent_index,bones,poses,by_id,cache,visiting)?.compose(local)}else{local};
+ visiting.remove(&index);cache[index]=Some(global);Ok(global)
+}
 pub fn skin(mesh:&Mesh,bones:&[Bone],weights:&SkinWeights,poses:&[BonePose])->Result<Mesh,String>{
  validate_bones(bones)?;if poses.len()>256{return Err("Rig pose exceeds the 256-bone safety limit".into())}if poses.iter().any(|p|!p.translation.finite()||!p.rotation.finite()){return Err("Rig pose contains non-finite transforms".into())}
  if weights.vertices.len()!=mesh.vertices.len(){return Err("Skin weights do not match mesh vertex count".into())}
- let by_id:std::collections::HashMap<u16,usize>=bones.iter().enumerate().map(|(i,b)|(b.id,i)).collect();for vertex in &weights.vertices{for influence in vertex{if !influence.weight.is_finite()||influence.weight<0.0{return Err("Skin weights must be finite and non-negative".into())}if influence.weight>0.0&&!by_id.contains_key(&influence.bone){return Err(format!("Skin weight references missing bone {}",influence.bone))}}}let mut out=mesh.clone();
- for(i,p)in mesh.vertices.iter().enumerate(){let mut result=Vec3::ZERO;let mut total=0.0;for influence in &weights.vertices[i]{if influence.weight<=0.0{continue}let Some(&bi)=by_id.get(&influence.bone)else{continue};let bone=&bones[bi];let pose=poses.get(bi).copied().unwrap_or_default();let local=*p-bone.head;let rotated=super::scene::rotate(local,pose.rotation);result=result+(bone.head+rotated+pose.translation)*influence.weight;total+=influence.weight}if total>1e-6{out.vertices[i]=result/total}}
+ let by_id:std::collections::HashMap<u16,usize>=bones.iter().enumerate().map(|(i,b)|(b.id,i)).collect();for vertex in &weights.vertices{for influence in vertex{if !influence.weight.is_finite()||influence.weight<0.0{return Err("Skin weights must be finite and non-negative".into())}if influence.weight>0.0&&!by_id.contains_key(&influence.bone){return Err(format!("Skin weight references missing bone {}",influence.bone))}}}let mut cache=vec![None;bones.len()];let mut transforms=Vec::with_capacity(bones.len());for i in 0..bones.len(){transforms.push(bone_affine(i,bones,poses,&by_id,&mut cache,&mut HashSet::new())?)}let mut out=mesh.clone();
+ for(i,p)in mesh.vertices.iter().enumerate(){let mut result=Vec3::ZERO;let mut total=0.0;for influence in &weights.vertices[i]{if influence.weight<=0.0{continue}let Some(&bi)=by_id.get(&influence.bone)else{continue};result=result+transforms[bi].point(*p)*influence.weight;total+=influence.weight}if total>1e-6{out.vertices[i]=result/total}}
  Ok(out)
 }
 #[cfg(test)]mod action_tests{use super::*;#[test]fn generates_walk_and_fly_clips_for_named_bones(){let bones=vec![Bone{id:1,name:"LeftLeg".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:0.2},Bone{id:2,name:"RightWing".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:0.2}];let walk=action_clip(&bones,"Walk",30,60,1.).unwrap();assert_eq!(walk.tracks.len(),1);assert_eq!(walk.tracks[0].object_id,1);let fly=action_clip(&bones,"Fly",30,60,1.).unwrap();assert_eq!(fly.tracks.len(),1);assert_eq!(fly.tracks[0].object_id,2)}#[test]fn rejects_unknown_actions(){assert!(action_clip(&[Bone{id:1,name:"Tail".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:0.2}],"Teleport",30,60,1.).is_err())}}
