@@ -3,7 +3,7 @@ import { onRequest } from '../functions/mcp.js';
 
 let clipsJson = '[]';
 let playbackJson = '{}';
-const scene = [{id:'obj-1',name:'VOID_CORE',className:'Part'}];
+const scene = [{id:'obj-1',name:'VOID_CORE',className:'Part',position:[0,1,0],rotation:[0,0,0]},{id:'left-leg',name:'Left Leg',className:'MeshPart',position:[-.3,.5,0],rotation:[0,0,0]},{id:'right-leg',name:'Right Leg',className:'MeshPart',position:[.3,.5,0],rotation:[0,0,0]},{id:'torso',name:'Torso',className:'MeshPart',position:[0,1,0],rotation:[0,0,0]},{id:'head',name:'Head',className:'MeshPart',position:[0,2,0],rotation:[0,0,0]},{id:'tail',name:'Tail',className:'MeshPart',position:[0,1,1],rotation:[0,0,0]}];
 let sceneJson=JSON.stringify(scene);
 const db = {
   prepare(sql) {
@@ -39,10 +39,31 @@ async function call(method,params={}) {
 }
 const list=await call('tools/list');
 const names=list.tools.map(t=>t.name);
+assert.ok(names.includes('animation_create_walk_cycle'),'one-call procedural walk cycle tool is exposed over MCP');
+assert.ok(names.includes('animation_create_float_cycle'),'one-call float and hover animation tool is exposed over MCP');
 for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','animation_create','animation_add_event','animation_update_event','animation_remove_event','animation_list_events','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_add_triangle_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
+const floatResult=await call('tools/call',{name:'animation_create_float_cycle',arguments:{name:'Hover',targets:['obj-1'],duration:2,height:.6,sway:.2,drift:0}});
+const floatClip=JSON.parse(floatResult.content[0].text);
+assert.equal(floatClip.track_count,2);
+assert.equal(floatClip.keyframe_count,34);
+assert.ok(floatClip.tracks.some(track=>track.target==='obj-1'&&track.property==='position'));
+assert.ok(floatClip.tracks.some(track=>track.target==='obj-1'&&track.property==='rotation'));
+assert.equal(floatClip.loop_mode,'loop');
+const walkResult=await call('tools/call',{name:'animation_create_walk_cycle',arguments:{name:'Kitsune Walk',duration:1.2,fps:30,left_leg:'left-leg',right_leg:'right-leg',torso:'torso',head:'head',tail:'tail',stride:.5,lift:.2,bob:.06,tail_sway:.3}});
+const walkClip=JSON.parse(walkResult.content[0].text);
+assert.equal(walkClip.name,'Kitsune Walk');
+assert.equal(walkClip.track_count,6);
+assert.equal(walkClip.keyframe_count,102);
+assert.ok(walkClip.tracks.some(track=>track.target==='left-leg'&&track.property==='rotation'));
+assert.ok(walkClip.tracks.some(track=>track.target==='torso'&&track.property==='position'));
+assert.ok(walkClip.tracks.some(track=>track.target==='tail'&&track.property==='rotation'));
+assert.equal(walkClip.loop_mode,'loop');
 const created=await call('tools/call',{name:'animation_create',arguments:{name:'VOID Intro',duration:3,fps:60,loop:false}});
 const clip=JSON.parse(created.content[0].text);
 assert.equal(clip.duration,3);
+const pingPongClip=JSON.parse((await call('tools/call',{name:'animation_update',arguments:{clip_id:clip.id,loop_mode:'pingpong'}})).content[0].text);
+assert.equal(pingPongClip.loop_mode,'pingpong');
+assert.equal(pingPongClip.loop,true,'ping-pong clips are looping clips with a distinct direction mode');
 
 const visibilityEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:1,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);
 assert.equal(visibilityEvent.action,'set_visibility');
@@ -77,9 +98,15 @@ const baked=JSON.parse((await call('tools/call',{name:'animation_bake_samples',a
 const retimed=JSON.parse((await call('tools/call',{name:'animation_retime_clip',arguments:{clip_id:clip.id,factor:2,new_duration:6}})).content[0].text);assert.equal(retimed.duration,6);
 const runtimeEvent=JSON.parse((await call('tools/call',{name:'animation_add_event',arguments:{clip_id:clip.id,time:2,action:'set_visibility',target:'VOID_CORE',value:false}})).content[0].text);assert.equal(runtimeEvent.action,'set_visibility');
 const exported=JSON.parse((await call('tools/call',{name:'animation_export_luau',arguments:{clip_id:clip.id}})).content[0].text);
-assert.ok(exported.luau.includes('fireEvent(event,reverse)')&&exported.luau.includes('runEvents(previous,duration,false)'),'generated Roblox Luau executes timeline event markers');
+assert.ok(exported.luau.includes('fireEvent(event,reverse)')&&exported.luau.includes('runEvents(elapsed,nextTime,direction<0)'),'generated Roblox Luau executes timeline event markers in both directions');
+assert.ok(exported.luau.includes('loopMode=="pingpong"')&&exported.luau.includes('segments<128'),'generated runtime supports bounded ping-pong and multi-boundary playback');
+assert.ok(exported.luau.includes('loopMode=="loop"'),'generated runtime supports repeated loop boundaries');
 assert.ok(exported.luau.includes('RunService.Heartbeat'));
 const playing=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,speed:1.5}})).content[0].text);
+assert.equal(playing.playback.loop_mode,'pingpong');
+assert.ok(playing.luau.includes('loopMode=="pingpong"'));
+const legacyLoopPlaying=JSON.parse((await call('tools/call',{name:'animation_play',arguments:{clip_id:clip.id,loop:true}})).content[0].text);
+assert.equal(legacyLoopPlaying.playback.loop_mode,'loop','explicit legacy loop=true overrides the clip default mode');
 assert.equal(playing.playback.playing,true);
 assert.ok(playing.luau.includes('Heartbeat'));
 await call('tools/call',{name:'animation_pause',arguments:{}});

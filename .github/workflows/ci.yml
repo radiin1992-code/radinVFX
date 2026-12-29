@@ -3,8 +3,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: radinvfx-${{ github.ref }}
-  cancel-in-progress: true
+  # Isolate each revision so a stalled Python setup on an older PR run cannot block validation of the latest commit.
+  group: radinvfx-${{ github.run_id }}
+  cancel-in-progress: false
 
 on:
   push:
@@ -15,6 +16,7 @@ on:
     branches: [main]
 jobs:
   smoke:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,12 +57,11 @@ jobs:
           path: index.html
           if-no-files-found: error
           retention-days: 7
-      - name: Report dependency advisories
-        run: |
-          npm audit --json > /tmp/radin-audit.json || true
-          node -e "const a=require('/tmp/radin-audit.json'); for (const [name, issue] of Object.entries(a.vulnerabilities || {})) console.log(name, JSON.stringify(issue))"
+      - name: Enforce dependency security audit
+        run: npm audit --audit-level=high
 
   python-engine:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -71,12 +72,15 @@ jobs:
       - run: python -m unittest discover -s python-engine -p "test_*.py"
 
   rust-core:
+    timeout-minutes: 15
     needs: smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
+          # Test the PR's actual Rust/WASM sources instead of silently testing main.
+          # On push events, github.sha is the commit that triggered this run.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown

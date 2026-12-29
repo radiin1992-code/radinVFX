@@ -179,6 +179,28 @@ pub unsafe extern "C" fn radinvfx_rbxm_export(
 }
 
 
+const MAX_RBX_XML_IMPORT_BYTES: usize = 16 * 1024 * 1024;
+fn decode_roblox_binary_to_xml(input: &[u8]) -> Result<Vec<u8>, i32> {
+    use std::io::Cursor;
+    if input.is_empty() || input.len() > MAX_RBXM_BYTES { return Err(-1); }
+    let dom = rbx_binary::from_reader(Cursor::new(input)).map_err(|_| -2)?;
+    let roots = dom.root().children().to_vec();
+    if roots.is_empty() { return Err(-3); }
+    let mut xml = Vec::new();
+    rbx_xml::to_writer_default(&mut xml, &dom, &roots).map_err(|_| -4)?;
+    if xml.is_empty() || xml.len() > MAX_RBX_XML_IMPORT_BYTES { return Err(-5); }
+    Ok(xml)
+}
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_rbxm_import(input_ptr:*const u8,input_len:usize,output_ptr:*mut u8,output_capacity:usize)->isize {
+    if input_ptr.is_null() || output_ptr.is_null() || input_len==0 || input_len>MAX_RBXM_BYTES || output_capacity==0 || output_capacity>MAX_RBX_XML_IMPORT_BYTES { return -1; }
+    let input=core::slice::from_raw_parts(input_ptr,input_len);
+    let xml=match decode_roblox_binary_to_xml(input){Ok(bytes)=>bytes,Err(code)=>return code as isize};
+    if xml.len()>output_capacity{return -6}
+    core::ptr::copy_nonoverlapping(xml.as_ptr(),output_ptr,xml.len());
+    xml.len() as isize
+}
+
 /// Convert a Roblox place XML document into a genuine binary RBXL.
 /// The top-level DataModel must contain a Workspace service. The generated
 /// binary is decoded again before bytes are returned to the browser.
@@ -254,6 +276,19 @@ mod tests {
         assert!(speed <= 2.00001);
         assert!(p[1] < 2.0);
         assert!(p[0] > 0.0);
+    }
+
+    #[test]
+    fn decodes_real_binary_rbxm_back_to_roblox_xml() {
+        let xml = r#"<roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">ImportRoundTrip</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">ImportedPart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3></Properties></Item></Item></roblox>"#;
+        let dom = rbx_xml::from_str_default(xml).unwrap();
+        let roots = dom.root().children().to_vec();
+        let mut binary = Vec::new();
+        rbx_binary::to_writer(&mut binary, &dom, &roots).unwrap();
+        let decoded = super::decode_roblox_binary_to_xml(&binary).expect("binary import should produce XML");
+        let text = String::from_utf8(decoded).unwrap();
+        assert!(text.contains("ImportRoundTrip"));
+        assert!(text.contains("ImportedPart"));
     }
 
     #[test]

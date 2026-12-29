@@ -1,5 +1,5 @@
-export type MeshModifier={type:string;amount?:number;seed?:number};
-export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];uvs?:number[];blockified?:boolean;blockCount?:number;studCount?:number;blockPitch?:number};
+export type MeshModifier={type:string;amount?:number;seed?:number;enabled?:boolean;count?:number;spacing?:number};
+export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];uvs?:number[]};
 const TAU=Math.PI*2;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
 const finite=(v:unknown,d:number)=>Number.isFinite(Number(v))?Number(v):d;
@@ -15,7 +15,6 @@ function finishEdited(source:MeshData,positions=source.positions,indices=source.
  const result=finish(positions,indices);
  if(source.uvs&&source.uvs.length===positions.length/3*2)result.uvs=[...source.uvs];
  if(source.faceColors&&source.faceColors.length===indices.length/3)result.faceColors=[...source.faceColors];
- if(source.blockified){result.blockified=true;result.blockCount=source.blockCount;result.studCount=source.studCount;result.blockPitch=source.blockPitch}
  return result;
 }
 function icosphere(detail:number):MeshData{
@@ -31,22 +30,22 @@ function icosphere(detail:number):MeshData{
  }
  return finish(vertices.flat(),faces.flat());
 }
-function sphere(detail:number,icosphere=false):MeshData{
- const seg=icosphere?Math.max(12,detail*2):detail*2,rings=detail;
+function sphere(detail:number,icosphere=false,ringCount=detail,segmentCount=detail*2):MeshData{
+ const seg=icosphere?Math.max(12,segmentCount):Math.max(6,segmentCount),rings=Math.max(3,ringCount);
  const positions:number[]=[],indices:number[]=[];
  for(let y=0;y<=rings;y++){const v=y/rings,phi=v*Math.PI;for(let x=0;x<=seg;x++){const u=x/seg*TAU;positions.push(Math.sin(phi)*Math.cos(u),Math.cos(phi),Math.sin(phi)*Math.sin(u))}}
  const row=seg+1;for(let y=0;y<rings;y++)for(let x=0;x<seg;x++){const a=y*row+x,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
  return finish(positions,indices);
 }
-function torus(detail:number,minor=.28):MeshData{
- const radial=detail, tubular=detail*2,positions:number[]=[],indices:number[]=[];
- for(let i=0;i<=radial;i++){const u=i/radial*TAU;for(let j=0;j<=tubular;j++){const v=j/tubular*TAU;const r=1+minor*Math.cos(v);positions.push(r*Math.cos(u),minor*Math.sin(v),r*Math.sin(u))}}
- const row=tubular+1;for(let i=0;i<radial;i++)for(let j=0;j<tubular;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+function torus(detail:number,minor=.28,tubular=detail*2):MeshData{
+ const radial=Math.max(6,detail),tubeSegments=Math.max(6,tubular),positions:number[]=[],indices:number[]=[];
+ for(let i=0;i<=radial;i++){const u=i/radial*TAU;for(let j=0;j<=tubeSegments;j++){const v=j/tubeSegments*TAU;const r=1+minor*Math.cos(v);positions.push(r*Math.cos(u),minor*Math.sin(v),r*Math.sin(u))}}
+ const row=tubeSegments+1;for(let i=0;i<radial;i++)for(let j=0;j<tubeSegments;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
  return finish(positions,indices);
 }
-function cylinder(detail:number,top=1,bottom=1):MeshData{
+function cylinder(detail:number,top=1,bottom=1,segments=detail*2):MeshData{
  const profile:[number,number][]=[[0,-.5],[bottom,-.5],[bottom*.96,-.46],[top*.96,.46],[top,.5],[0,.5]];
- return lathe(profile,detail*2);
+ return lathe(profile,segments);
 }
 function plane(detail:number):MeshData{
  const n=detail,positions:number[]=[],indices:number[]=[];
@@ -132,57 +131,46 @@ function arrow(detail:number):MeshData{
 }
 
 
-export function blockifyMeshData(mesh:MeshData,resolution=16):MeshData{
- if(mesh.blockified)return mesh;
- const src=mesh.positions,idx=mesh.indices;if(src.length<9||idx.length<3||src.length%3||idx.length%3)throw Error("Cannot blockify invalid mesh geometry");
- const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<src.length;i+=3)for(let k=0;k<3;k++){const v=src[i+k];if(!Number.isFinite(v))throw Error("Mesh contains non-finite vertices");min[k]=Math.min(min[k],v);max[k]=Math.max(max[k],v)}
- const span=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2],1e-5),res=clamp(Math.round(finite(resolution,16)),8,18),pitch=span/res,cells=new Set<string>(),cellColors=new Map<string,string>(),sourceFaceColors=Array.isArray(mesh.faceColors)&&mesh.faceColors.length===idx.length/3,key=(x:number,y:number,z:number)=>x+","+y+","+z,cellOf=(v:number,k:number)=>clamp(Math.floor((v-min[k])/pitch),0,res-1);
- for(let t=0;t<idx.length;t+=3){const a=idx[t]*3,b=idx[t+1]*3,c=idx[t+2]*3;if(a<0||b<0||c<0||a+2>=src.length||b+2>=src.length||c+2>=src.length)continue;const A=[src[a],src[a+1],src[a+2]],B=[src[b],src[b+1],src[b+2]],C=[src[c],src[c+1],src[c+2]],edge=(u:number[],v:number[])=>Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]),steps=clamp(Math.ceil(Math.max(edge(A,B),edge(B,C),edge(C,A))/pitch*1.8),1,32);for(let i=0;i<=steps&&cells.size<10000;i++)for(let j=0;j<=steps-i&&cells.size<10000;j++){const u=i/steps,v=j/steps,w=1-u-v,x=A[0]*w+B[0]*u+C[0]*v,y=A[1]*w+B[1]*u+C[1]*v,z=A[2]*w+B[2]*u+C[2]*v;{const cell=key(cellOf(x,0),cellOf(y,1),cellOf(z,2));cells.add(cell);if(sourceFaceColors&&!cellColors.has(cell))cellColors.set(cell,mesh.faceColors![t/3]||'#ffffff')}}if(cells.size>=10000)break}
- if(!cells.size)cells.add(key(Math.floor(res/2),Math.floor(res/2),Math.floor(res/2)));
- const positions:number[]=[],indices:number[]=[],uvs:number[]=[],faceColors:string[]=[],face=(q:number[][],color?:string)=>{const base=positions.length/3;for(const p of q)positions.push(...p);uvs.push(0,0,1,0,1,1,0,1);indices.push(base,base+1,base+2,base,base+2,base+3);if(sourceFaceColors)faceColors.push(color||'#ffffff',color||'#ffffff')},has=(x:number,y:number,z:number)=>cells.has(key(x,y,z)),dirs:number[][]=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];let studs=0;
- for(const entry of cells){const [ix,iy,iz]=entry.split(",").map(Number),x0=min[0]+ix*pitch,x1=x0+pitch,y0=min[1]+iy*pitch,y1=y0+pitch,z0=min[2]+iz*pitch,z1=z0+pitch,faces:number[][][]=[[[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],[[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[x0,y0,z0]],[[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0]],[[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],[[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],[[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0]]];for(let f=0;f<6;f++){const d=dirs[f];if(!has(ix+d[0],iy+d[1],iz+d[2]))face(faces[f],cellColors.get(entry))}if(!has(ix,iy+1,iz)){const w=pitch*.44,h=pitch*.18,cx=(x0+x1)/2,cz=(z0+z1)/2,sx0=cx-w/2,sx1=cx+w/2,sz0=cz-w/2,sz1=cz+w/2,sy0=y1,sy1=y1+h;face([[sx1,sy0,sz0],[sx1,sy1,sz0],[sx1,sy1,sz1],[sx1,sy0,sz1]],cellColors.get(entry));face([[sx0,sy0,sz1],[sx0,sy1,sz1],[sx0,sy1,sz0],[sx0,sy0,sz0]],cellColors.get(entry));face([[sx0,sy1,sz1],[sx1,sy1,sz1],[sx1,sy1,sz0],[sx0,sy1,sz0]],cellColors.get(entry));face([[sx0,sy0,sz1],[sx1,sy0,sz1],[sx1,sy1,sz1],[sx0,sy1,sz1]],cellColors.get(entry));face([[sx1,sy0,sz0],[sx0,sy0,sz0],[sx0,sy1,sz0],[sx1,sy1,sz0]],cellColors.get(entry));studs++}}
- return{...finish(positions,indices),uvs,...(sourceFaceColors?{faceColors}:{}),blockified:true,blockCount:cells.size,studCount:studs,blockPitch:pitch};
-}
-
-export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[]):MeshData{
- const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
+export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[],options:Record<string,number>={}):MeshData{
+ const detail=clamp(Math.round(finite(requestedDetail,24)),6,64),segments=clamp(Math.round(finite(options.segments,detail*2)),6,128),rings=clamp(Math.round(finite(options.rings,detail)),3,96),thickness=clamp(finite(options.thickness,type==='Ring'?.07:.28),.02,.8),topRadius=clamp(finite(options.topRadius,type==='Cone'?0:type==='Crystal'?.05:1),0,1.5),bottomRadius=clamp(finite(options.bottomRadius,1),0,1.5),innerRadius=clamp(finite(options.innerRadius,.34),.02,.49);
  let data:MeshData;
  switch(type){
- case "Sphere":case "Head":case "UVSphere":data=sphere(detail);break;
+ case "Sphere":case "Head":case "UVSphere":data=sphere(detail,false,rings,segments);break;
  case "Icosphere":data=icosphere(detail);break;
- case "Torus":data=torus(detail);break;
+ case "Torus":data=torus(segments,thickness,rings);break;
  case "TorusKnot":data=torusKnot(detail);break
- case "Cylinder":case "Tube":data=cylinder(detail);break;
- case "Cone":data=cylinder(detail,0,1);break;
+ case "Cylinder":case "Tube":data=cylinder(detail,topRadius,bottomRadius,segments);break;
+ case "Cone":data=cylinder(detail,topRadius,bottomRadius,segments);break;
  case "Capsule":{const p:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,.5+Math.cos(a)*.5])}for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,-.5+Math.cos(a)*.5])}data=lathe(p,detail*2);break}
  case "Plane":case "Grid":data=plane(detail);break;
  case "Pyramid":data=pyramid(detail);break;
  case "Octahedron":case "Diamond":data=pyramid(detail,true);break;
- case "Prism":data=cylinder(detail,1,1);break;
- case "Pipe":data=lathe([[.5,-.5],[.5,.5],[.34,.5],[.34,-.5],[.5,-.5]],detail*2);break;
+ case "Prism":data=cylinder(detail,topRadius,bottomRadius,segments);break;
+ case "Pipe":data=lathe([[.5,-.5],[.5,.5],[innerRadius,.5],[innerRadius,-.5],[.5,-.5]],segments);break;
  case "Dome":{const profile:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([Math.cos(a),Math.sin(a)*.5])}data=lathe([[0,0],...profile,[0,.5]],detail*2);break}
  case "Bowl":{const profile:[number,number][]=[[0,-.5],[.5,-.5]];for(let i=1;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([.5*Math.cos(a),-.5+.5*Math.sin(a)])}data=lathe(profile,detail*2);break}
- case "Vase":data=lathe([[.18,-.5],[.24,-.35],[.48,-.05],[.42,.22],[.2,.35],[.28,.5],[.2,.5]],detail*2);break;
+ case "Vase":data=lathe([[.18,-.5],[.24,-.35],[.48,-.05],[.42,.22],[.2,.35],[.28,.5],[.2,.5]],segments);break;
  case "Mobius":data=mobius(detail);break;
  case "Terrain":data=terrain(detail);break;
  case "Stairs":data=stairs(detail);break;
  case "Arrow":data=arrow(detail);break;
- case "Ring":data=torus(detail,.07);break;
+ case "Ring":data=torus(segments,thickness,rings);break;
  case "Helix":data=helix(detail);break;
  case "Gear":data=gear(detail);break;
  case "Star":data=star(detail);break;
  case "Heart":data=heart(detail);break;
- case "Crystal":{data=cylinder(detail,.05,1);data=deform(data,[{type:"taper",amount:.9},{type:"noise",amount:.08,seed:7}]);break}
+ case "Crystal":{data=cylinder(detail,topRadius,bottomRadius,segments);data=deform(data,[{type:"taper",amount:.9},{type:"noise",amount:.08,seed:7}]);break}
  case "Wedge":data=finish([-.5,-.5,-.5,.5,-.5,-.5,-.5,-.5,.5,.5,-.5,.5,-.5,.5,.5,.5,.5,.5],[0,2,1,1,2,3,0,1,5,0,5,4,0,4,2,2,4,5,1,3,5,3,4,5]);break;
  case "Brick":data=finish([-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);break;
  default:data=sphere(detail);break;
  }
- const modified=modifiers.length?deform(data,modifiers):data;return blockifyMeshData(modified,Math.min(18,Math.max(10,detail)));
+ const modified=modifiers.length?deform(data,modifiers):data;return modified;
 }
 export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  const report=validateMeshData(input);if(!report.valid)throw Error('Cannot deform invalid mesh data: '+JSON.stringify({invalidVertices:report.invalidVertices,invalidIndices:report.invalidIndices}));
  let p=input.positions.slice(),indices=input.indices.slice();
  for(const m of modifiers){
+  if(m.enabled===false)continue;
   const amount=clamp(finite(m.amount,.2),-4,4);
   if(m.type==="subdivide"){
    if(p.length/3>25000)continue;
@@ -241,7 +229,19 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
 export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
 export function meshStats(data:MeshData){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
 
+export function getMeshEdges(data:MeshData):number[][]{const d=copyMesh(data),map=new Map<string,number[]>();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [a,b] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const lo=Math.min(a,b),hi=Math.max(a,b),key=lo+':'+hi;if(!map.has(key))map.set(key,[lo,hi])}}return [...map.values()].sort((a,b)=>a[0]-b[0]||a[1]-b[1])}
+export function moveEdge(data:MeshData,edgeIndex:number,delta:number[]):MeshData{const edges=getMeshEdges(data),edge=edges[Math.trunc(edgeIndex)];if(!edge)throw Error('Edge index is out of range');return transformVertices(data,edge,{translation:delta})}
+export function splitEdge(data:MeshData,edgeIndex:number):MeshData{const d=copyMesh(data),edge=getMeshEdges(d)[Math.trunc(edgeIndex)];if(!edge)throw Error('Edge index is out of range');const [a,b]=edge,mid=d.positions.length/3;for(let k=0;k<3;k++)d.positions.push((d.positions[a*3+k]+d.positions[b*3+k])*.5);if(d.uvs)d.uvs.push((d.uvs[a*2]+d.uvs[b*2])*.5,(d.uvs[a*2+1]+d.uvs[b*2+1])*.5);const out:number[]=[],colors:string[]=[],hasColors=!!d.faceColors;for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3),color=d.faceColors?.[i/3]||'#ffffff';let found=false;for(let n=0;n<3;n++){const x=tri[n],y=tri[(n+1)%3],z=tri[(n+2)%3];if((x===a&&y===b)||(x===b&&y===a)){out.push(x,mid,z,mid,y,z);colors.push(color,color);found=true;break}}if(!found){out.push(...tri);colors.push(color)}}return finishEdited({...d,faceColors:hasColors?colors:undefined},d.positions,out)}
+export function collapseEdge(data:MeshData,edgeIndex:number):MeshData{const edge=getMeshEdges(data)[Math.trunc(edgeIndex)];if(!edge)throw Error('Edge index is out of range');return mergeVertices(data,edge)}
 export function moveVertex(data:MeshData,index:number,delta:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]+=finite(delta[k],0);return finishEdited(d)}
+export function transformVertices(data:MeshData,indices:number[],transform:{translation?:number[];scale?:number[]}={}):MeshData{
+ const d=copyMesh(data),ids=[...new Set((indices||[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<d.vertexCount))];
+ if(!ids.length)throw Error('Select at least one valid vertex');
+ const translation=(transform.translation||[0,0,0]).map(v=>finite(v,0)),scale=(transform.scale||[1,1,1]).map(v=>clamp(finite(v,1),-1000,1000));
+ const pivot:[number,number,number]=[0,1,2].map(k=>ids.reduce((sum,id)=>sum+d.positions[id*3+k],0)/ids.length) as [number,number,number];
+ for(const id of ids)for(let k=0;k<3;k++)d.positions[id*3+k]=(d.positions[id*3+k]-pivot[k])*scale[k]+pivot[k]+translation[k];
+ return finishEdited(d);
+}
 export function setVertex(data:MeshData,index:number,position:number[]):MeshData{const d=copyMesh(data),i=Math.trunc(index);if(i<0||i>=d.vertexCount)throw Error("Vertex index is out of range");for(let k=0;k<3;k++)d.positions[i*3+k]=finite(position[k],0);return finishEdited(d)}
 function faceAt(data:MeshData,index:number):number[]{const i=Math.trunc(index),start=i*3;if(i<0||start+2>=data.indices.length)throw Error("Face index is out of range");return data.indices.slice(start,start+3)}
 export function extrudeFace(data:MeshData,index:number,distance=.25):MeshData{const d=copyMesh(data),f=faceAt(d,index),p=d.positions,point=(n:number)=>[p[n*3],p[n*3+1],p[n*3+2]],A=point(f[0]),B=point(f[1]),C=point(f[2]),u=B.map((v,k)=>v-A[k]),v=C.map((x,k)=>x-A[k]),normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...normal)||1,off=normal.map(x=>x/len*finite(distance,.25)),base=p.length/3;for(let n=0;n<3;n++){const q=[A,B,C][n];p.push(q[0]+off[0],q[1]+off[1],q[2]+off[2]);if(d.uvs)d.uvs.push(...d.uvs.slice(f[n]*2,f[n]*2+2))}const next=d.indices.slice(0,index*3).concat(d.indices.slice(index*3+3));next.push(base,base+1,base+2,f[0],f[1],base+1,f[0],base+1,base,f[1],f[2],base+2,f[1],base+2,base+1,f[2],f[0],base,f[2],base,base+2);const colors=d.faceColors?[...d.faceColors.slice(0,index),...d.faceColors.slice(index+1),...Array(7).fill(d.faceColors[index]||'#ffffff')]:undefined;return finishEdited({...d,faceColors:colors},p,next)}

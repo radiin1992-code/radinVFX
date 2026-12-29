@@ -1,9 +1,10 @@
 import base64
+import math
 import unittest
 
 from fastapi import HTTPException
 
-from main import _mesh_metrics, _sprite_sheet, simulate
+from main import _mesh_metrics, _run_modeling_script, _sprite_sheet, simulate
 
 
 class ParticleEngineTests(unittest.TestCase):
@@ -50,6 +51,54 @@ class ParticleEngineTests(unittest.TestCase):
         with self.assertRaises(HTTPException):
             _mesh_metrics({"positions": [0,0,float("nan")], "indices": [0,0,0]})
 
+    def test_restricted_python_modeling_builds_smooth_parts(self):
+        result = _run_modeling_script({"code": '''
+import math
+body = part("Kitsune Body", color="#d9dce6", detail=20)
+ellipsoid(body, at=(0, 0, 0), size=(2, 1.2, 1), blend=0.2)
+ellipsoid(body, at=(0, 0.5, -0.5), size=(0.8, 0.7, 0.8), color="#f4eee2", blend=0.15)
+for i in range(3):
+    tail = part(f"Tail {i}", color="#c7c9d2", position=(i * 0.2, 0, 1))
+    capsule(tail, at=(0, 0, 0), to=(0, 0.5, 1), radius=0.16, end_radius=0.05)
+cut_ellipsoid(body, at=(0, 0.1, -0.9), size=(0.2, 0.2, 0.2))
+print("built", len(range(3)), "tails")
+'''})
+        self.assertEqual(result["object_count"], 4)
+        self.assertEqual(result["shape_count"], 6)
+        self.assertEqual(result["objects"][0]["name"], "Kitsune Body")
+        self.assertEqual(result["objects"][0]["shapes"][-1]["operation"], "cut")
+        self.assertEqual(result["sandbox"]["network"], False)
+        self.assertEqual(result["printed"], ["built 3 tails"])
+
+    def test_modeling_sandbox_supports_nine_tail_math_loops(self):
+        code = '''
+import math
+for i in range(9):
+    angle = -1.0 + i * 0.25
+    tail = part("Tail " + str(i), color="#f1eee8", position=(math.sin(angle), 0, math.cos(angle)))
+    capsule(tail, at=(0, 0, 0), to=(math.sin(angle), 0.5, math.cos(angle)), radius=0.2, end_radius=0.02)
+'''
+        result = _run_modeling_script({"code": code})
+        self.assertEqual(result["object_count"], 9)
+        self.assertEqual(result["shape_count"], 9)
+        self.assertTrue(all(item["name"].startswith("Tail ") for item in result["objects"]))
+
+    def test_modeling_sandbox_rejects_network_and_unbounded_loops(self):
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "import os"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "for i in range(100000):\\n    pass"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "part('Bad', color='red')\\n"})
+
+
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "x = 2 ** 1000000000"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "import math as m"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "x = [0] * 100000000"})
+
     def test_graph_order_and_particle_modifiers(self):
         payload = {
             "duration": 0.5,
@@ -79,6 +128,23 @@ class ParticleEngineTests(unittest.TestCase):
         second, _ = simulate(payload)
         self.assertEqual(first, second)
         self.assertTrue(any(frame["count"] for frame in first))
+
+    def test_all_typescript_graph_nodes_are_supported_by_cloud_engine(self):
+        node_types = [
+            "Force", "Gravity", "Spring", "PlaneCollision", "SineForce",
+            "VelocityOverLife", "RotationOverLife", "Turbulence", "VelocityScale",
+            "Drag", "Attractor", "Repulsor", "RadialForce", "Vortex", "Tornado",
+            "Dampen", "SpeedLimit", "Noise", "CurlNoise", "Wind", "Orbit",
+            "Collision", "ColorOverLife", "SizeOverLife", "AlphaOverLife",
+        ]
+        graph = [{"id": str(i), "type": kind, "strength": 0.1, "radius": 4,
+                  "startSize": 0.2, "endSize": 0.1, "startAlpha": 1, "endAlpha": 0.2}
+                 for i, kind in enumerate(node_types)]
+        frames, ordered = simulate({"duration": 0.25, "fps": 8, "rate": 20, "graph": graph})
+        self.assertEqual(len(ordered), len(node_types))
+        self.assertEqual(len(frames), 2)
+        self.assertTrue(all(math.isfinite(value) for frame in frames for p in frame["particles"]
+                            for value in p["position"] + [p["size"], p["alpha"], p["rotation"]]))
 
     def test_unknown_node_type_is_rejected(self):
         payload = {"graph": [{"id": "bad", "type": "ImaginaryNode"}]}

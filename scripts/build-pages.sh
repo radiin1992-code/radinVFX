@@ -143,7 +143,7 @@ async function compileEngine(input, output, globalName, exports) {
 await compileEngine('src/editor-core.ts', 'dist/src/editor-core.js', 'RadinCore',
   ['SUPPORTED_NODE_TYPES', 'validateGraph', 'orderedGraph', 'clampFinite']);
 await compileEngine('src/mesh-engine.ts', 'dist/src/mesh-engine.js', 'RadinMesh',
-  ['createMeshData', 'deform', 'blockifyMeshData', 'copyMesh', 'meshStats', 'moveVertex', 'setVertex', 'extrudeFace', 'insetFace', 'mergeVertices', 'dissolveFace', 'triangulate', 'getFaceInfo', 'transformFace', 'setFaceVertices', 'subdivideFace', 'flipFace', 'deleteFace', 'setFaceColor', 'validateMeshData', 'MESH_TYPES', 'MESH_FACE_OPERATIONS', 'MESH_MODIFIERS']);
+  ['createMeshData', 'deform', 'copyMesh', 'meshStats', 'moveVertex', 'setVertex', 'extrudeFace', 'insetFace', 'mergeVertices', 'dissolveFace', 'triangulate', 'getFaceInfo', 'transformFace', 'setFaceVertices', 'subdivideFace', 'flipFace', 'deleteFace', 'setFaceColor', 'validateMeshData', 'MESH_TYPES', 'MESH_FACE_OPERATIONS', 'MESH_MODIFIERS']);
 
 const core = await fs.readFile('dist/src/editor-core.js', 'utf8');
 const mesh = await fs.readFile('dist/src/mesh-engine.js', 'utf8');
@@ -154,7 +154,7 @@ assert.equal(context.window.RadinCore.validateGraph([], []).length, 0);
 const sample = context.window.RadinMesh.createMeshData('Sphere', 8);
 assert.ok(sample.vertexCount > 0 && sample.triangleCount > 0, 'Mesh engine smoke test failed');
 assert.equal(context.window.RadinMesh.validateMeshData(sample).valid, true);
-for (const name of ['blockifyMeshData','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','meshStats']) assert.equal(typeof context.window.RadinMesh[name], 'function', 'Pages mesh engine must expose ' + name);
+for (const name of ['getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','meshStats']) assert.equal(typeof context.window.RadinMesh[name], 'function', 'Pages mesh engine must expose ' + name);
 const triangle = context.window.RadinMesh.getFaceInfo(sample, 0);
 const editedTriangle = context.window.RadinMesh.transformFace(sample, 0, {translation:[0,0,.1]});
 assert.equal(editedTriangle.triangleCount, sample.triangleCount, 'Pages triangle edit must preserve adjacent topology');

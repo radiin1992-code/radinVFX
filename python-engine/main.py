@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import base64
 import io
 import math
@@ -23,7 +24,7 @@ MAX_PARTICLES = 1200
 MAX_FRAMES = 180
 MAX_GRAPH_NODES = 128
 MAX_GRAPH_LINKS = 512
-SUPPORTED_NODES = {"Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"}
+SUPPORTED_NODES = {"Force", "Gravity", "Spring", "PlaneCollision", "SineForce", "VelocityOverLife", "RotationOverLife", "Turbulence", "VelocityScale", "Drag", "Attractor", "Repulsor", "RadialForce", "Vortex", "Tornado", "Dampen", "SpeedLimit", "Noise", "CurlNoise", "Wind", "Orbit", "Collision", "ColorOverLife", "SizeOverLife", "AlphaOverLife"}
 
 
 @app.get("/health")
@@ -36,7 +37,7 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis"],
+        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis", "restricted_python_modeling"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
         "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
@@ -66,6 +67,199 @@ def _rgb(value: Any, fallback=(180, 145, 255)) -> tuple[int, int, int]:
         return tuple(int(raw[i:i + 2], 16) for i in (0, 2, 4))
     except ValueError:
         return fallback
+
+
+
+MODEL_SCRIPT_LIMIT = 20000
+MODEL_SCRIPT_RANGE_LIMIT = 2000
+MODEL_PART_LIMIT = 24
+MODEL_SHAPE_LIMIT = 48
+MODEL_MATH_ATTRIBUTES = {"pi", "tau", "sin", "cos", "tan", "sqrt", "radians", "degrees", "floor", "ceil", "fabs"}
+
+
+class _ModelScriptValidator(ast.NodeVisitor):
+    allowed_nodes = (
+        ast.Module, ast.Expr, ast.Assign, ast.AugAssign, ast.For, ast.If, ast.IfExp,
+        ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare, ast.Name, ast.Load, ast.Store,
+        ast.Constant, ast.List, ast.Tuple, ast.Dict, ast.Call, ast.Attribute, ast.Subscript,
+        ast.Slice, ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
+        ast.USub, ast.UAdd, ast.Not, ast.And, ast.Or, ast.Eq, ast.NotEq, ast.Lt, ast.LtE,
+        ast.Gt, ast.GtE, ast.In, ast.NotIn, ast.Import, ast.alias, ast.keyword, ast.Break,
+        ast.Continue, ast.Pass, ast.JoinedStr, ast.FormattedValue, ast.ListComp,
+        ast.comprehension,
+    )
+
+    def __init__(self):
+        self.function_names = set()
+
+    def generic_visit(self, node):
+        if not isinstance(node, self.allowed_nodes):
+            raise HTTPException(422, f"Python modeling script uses a restricted syntax: {type(node).__name__}")
+        super().generic_visit(node)
+
+    def visit_Name(self, node):
+        if node.id.startswith("_") or "__" in node.id:
+            raise HTTPException(422, "Private names and Python internals are not available in the modeling sandbox")
+
+    def visit_Attribute(self, node):
+        if not isinstance(node.value, ast.Name) or node.value.id != "math" or node.attr not in MODEL_MATH_ATTRIBUTES:
+            raise HTTPException(422, "Only approved math.* functions and constants are available")
+        self.visit(node.value)
+
+    def visit_BinOp(self, node):
+        if isinstance(node.op, ast.Pow):
+            if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)) or abs(node.right.value) > 8:
+                raise HTTPException(422, "Power operations require a literal exponent between -8 and 8")
+        if isinstance(node.op, ast.Mult):
+            for left, right in ((node.left, node.right), (node.right, node.left)):
+                if isinstance(left, (ast.List, ast.Tuple)) and isinstance(right, ast.Constant) and isinstance(right.value, int) and right.value > 1000:
+                    raise HTTPException(422, "List and tuple repetition is limited to 1,000 items")
+                if isinstance(left, ast.Constant) and isinstance(left.value, str) and isinstance(right, ast.Constant) and isinstance(right.value, int) and right.value > 10000:
+                    raise HTTPException(422, "String repetition is limited to 10,000 characters")
+        self.generic_visit(node)
+
+    def visit_AugAssign(self, node):
+        if isinstance(node.op, ast.Mult):
+            raise HTTPException(422, "In-place multiplication is not available in the modeling sandbox")
+        self.generic_visit(node)
+
+    def visit_Import(self, node):
+        if len(node.names) != 1 or node.names[0].name != "math" or node.names[0].asname not in (None, "math"):
+            raise HTTPException(422, "Only 'import math' is allowed in the modeling sandbox")
+
+
+def _safe_model_vector(value, label, default):
+    if value is None:
+        value = default
+    if not isinstance(value, (list, tuple)) or len(value) != 3:
+        raise HTTPException(422, f"{label} must contain three numbers")
+    result = []
+    for item in value:
+        try:
+            number = float(item)
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(422, f"{label} must contain finite numbers")
+        if not math.isfinite(number) or abs(number) > 10000:
+            raise HTTPException(422, f"{label} must contain finite numbers within ±10000")
+        result.append(number)
+    return result
+
+
+def _run_modeling_script(payload: dict) -> dict:
+    code = payload.get("code")
+    if not isinstance(code, str) or not code.strip():
+        raise HTTPException(422, "Provide a Python modeling script")
+    if len(code) > MODEL_SCRIPT_LIMIT:
+        raise HTTPException(413, f"Python modeling script is limited to {MODEL_SCRIPT_LIMIT} characters")
+    try:
+        tree = ast.parse(code, mode="exec")
+    except SyntaxError as exc:
+        raise HTTPException(422, f"Python syntax error on line {exc.lineno}: {exc.msg}")
+    validator = _ModelScriptValidator()
+    validator.visit(tree)
+
+    objects = []
+    printed = []
+    range_budget = {"used": 0}
+    def safe_range(*args):
+        try:
+            values = range(*[int(v) for v in args])
+        except (TypeError, ValueError, OverflowError):
+            raise HTTPException(422, "range() needs integer arguments")
+        size = len(values)
+        range_budget["used"] += size
+        if size > 500 or range_budget["used"] > MODEL_SCRIPT_RANGE_LIMIT:
+            raise HTTPException(422, f"Python script loops are limited to {MODEL_SCRIPT_RANGE_LIMIT} total range iterations")
+        return values
+
+    def safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name != "math" or level:
+            raise HTTPException(422, "Only the math module can be imported")
+        return math
+
+    by_name = {}
+    def part(name, color="#b8b8c8", position=(0, 0, 0), rotation=(0, 0, 0), scale=(1, 1, 1), material="standard", detail=24):
+        label = str(name).strip()[:64]
+        if not label:
+            raise HTTPException(422, "Part names cannot be empty")
+        if len(objects) >= MODEL_PART_LIMIT:
+            raise HTTPException(422, f"A Python script can create at most {MODEL_PART_LIMIT} mesh parts")
+        if label in by_name:
+            raise HTTPException(422, f"Part name already exists: {label}")
+        if not isinstance(color, str) or not __import__("re").fullmatch(r"#[0-9a-fA-F]{6}", color):
+            raise HTTPException(422, f"Part {label} needs a six-digit hex color")
+        item = {"name": label, "color": color.lower(), "position": _safe_model_vector(position, "position", [0, 0, 0]), "rotation": _safe_model_vector(rotation, "rotation", [0, 0, 0]), "scale": _safe_model_vector(scale, "scale", [1, 1, 1]), "material": str(material)[:32], "detail": max(12, min(40, int(detail))), "shapes": []}
+        if any(v <= 0 for v in item["scale"]):
+            raise HTTPException(422, "Part scale values must be positive")
+        objects.append(item)
+        by_name[label] = item
+        return label
+
+    def add_shape(target, shape_type, **kwargs):
+        item = by_name.get(str(target))
+        if item is None:
+            raise HTTPException(422, f"Unknown part: {target}. Create it with part() first.")
+        if len(item["shapes"]) >= MODEL_SHAPE_LIMIT:
+            raise HTTPException(422, f"Part {target} has reached the {MODEL_SHAPE_LIMIT}-shape limit")
+        shape = {"type": shape_type}
+        for key in ("at", "to", "size"):
+            if key in kwargs:
+                shape[key] = _safe_model_vector(kwargs[key], key, [0, 0, 0] if key != "size" else [1, 1, 1])
+        for key in ("radius", "end_radius", "tube_radius", "blend", "round"):
+            if key in kwargs and kwargs[key] is not None:
+                try:
+                    value = float(kwargs[key])
+                except (TypeError, ValueError, OverflowError):
+                    raise HTTPException(422, f"{key} must be a finite number")
+                if not math.isfinite(value):
+                    raise HTTPException(422, f"{key} must be a finite number")
+                shape[key] = max(0, min(1000, value))
+        color = kwargs.get("color")
+        if color is not None:
+            if not isinstance(color, str) or not __import__("re").fullmatch(r"#[0-9a-fA-F]{6}", color):
+                raise HTTPException(422, "Shape color must be a six-digit hex value")
+            shape["color"] = color.lower()
+        if kwargs.get("operation") == "cut":
+            shape["operation"] = "cut"
+        item["shapes"].append(shape)
+        return len(item["shapes"])
+
+    def ellipsoid(target, at=(0, 0, 0), size=(1, 1, 1), color=None, blend=0):
+        return add_shape(target, "ellipsoid", at=at, size=size, color=color, blend=blend)
+    def capsule(target, at=(0, 0, 0), to=(0, 1, 0), radius=.2, end_radius=None, color=None, blend=0):
+        return add_shape(target, "capsule", at=at, to=to, radius=radius, end_radius=end_radius, color=color, blend=blend)
+    def limb(target, at=(0, 0, 0), to=(0, 1, 0), radius=.2, end_radius=None, color=None, blend=0):
+        return capsule(target, at, to, radius, end_radius, color, blend)
+    def box(target, at=(0, 0, 0), size=(1, 1, 1), color=None, blend=0, round=0):
+        return add_shape(target, "box", at=at, size=size, color=color, blend=blend, round=round)
+    def torus(target, at=(0, 0, 0), radius=.5, tube_radius=.1, color=None, blend=0):
+        return add_shape(target, "torus", at=at, radius=radius, tube_radius=tube_radius, color=color, blend=blend)
+    def cut_ellipsoid(target, at=(0, 0, 0), size=(1, 1, 1)):
+        return add_shape(target, "ellipsoid", at=at, size=size, operation="cut")
+
+    safe_builtins = {
+        "range": safe_range, "len": len, "min": min, "max": max, "abs": abs,
+        "round": round, "sum": sum, "enumerate": enumerate, "zip": zip,
+        "int": int, "float": float, "str": str, "bool": bool, "print": lambda *v: printed.append(" ".join(map(str, v))),
+        "__import__": safe_import,
+    }
+    scope = {"__builtins__": safe_builtins, "math": math, "part": part, "ellipsoid": ellipsoid,
+             "capsule": capsule, "limb": limb, "box": box, "torus": torus,
+             "cut_ellipsoid": cut_ellipsoid}
+    try:
+        exec(compile(tree, "<radinVFX-model-script>", "exec"), scope, scope)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, f"Python modeling script failed: {type(exc).__name__}: {str(exc)[:240]}")
+    if not objects:
+        raise HTTPException(422, "The script ran but did not create any parts. Use part() and add geometry with ellipsoid(), limb(), capsule(), box() or torus().")
+    for item in objects:
+        if not item["shapes"] or not any(shape.get("operation") != "cut" for shape in item["shapes"]):
+            raise HTTPException(422, f"Part {item['name']} needs at least one additive shape")
+    return {"ok": True, "engine": "radinVFX Python modeling sandbox", "object_count": len(objects),
+            "shape_count": sum(len(item["shapes"]) for item in objects), "objects": objects,
+            "printed": printed[:100], "sandbox": {"network": False, "filesystem": False, "imports": ["math"], "range_iterations": range_budget["used"]}}
 
 
 def _graph_order(nodes: list[dict], links: list[dict]) -> list[dict]:
@@ -161,6 +355,11 @@ def _mesh_metrics(payload: dict) -> dict:
     }
 
 
+@app.post("/v1/modeling/run")
+def run_modeling_script(payload: dict):
+    return _run_modeling_script(payload)
+
+
 @app.post("/v1/mesh/analyze")
 def analyze_mesh(payload: dict):
     return _mesh_metrics(payload)
@@ -248,6 +447,67 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                     v[0] += _number(node.get("x"), 0, -50, 50, "Force.x") * dt
                     v[1] += _number(node.get("y"), 0, -50, 50, "Force.y") * dt
                     v[2] += _number(node.get("z"), 0, -50, 50, "Force.z") * dt
+                elif kind == "Gravity":
+                    v[0] += _number(node.get("x"), 0, -50, 50, "Gravity.x") * dt
+                    v[1] += _number(node.get("y"), -9.81, -50, 50, "Gravity.y") * dt
+                    v[2] += _number(node.get("z"), 0, -50, 50, "Gravity.z") * dt
+                elif kind == "Wind":
+                    v[0] += _number(node.get("x"), 1, -50, 50, "Wind.x") * dt
+                    v[1] += _number(node.get("y"), 0, -50, 50, "Wind.y") * dt
+                    v[2] += _number(node.get("z"), 0, -50, 50, "Wind.z") * dt
+                elif kind == "SineForce":
+                    amp = _number(node.get("amplitude"), 1, -50, 50, "SineForce.amplitude")
+                    freq = _number(node.get("frequency"), 1, 0, 100, "SineForce.frequency")
+                    force = math.sin(particle["age"] * freq * math.tau) * amp * dt
+                    axis = str(node.get("axis", "y")).lower()
+                    if axis in ("x", "all"): v[0] += force
+                    if axis in ("y", "all"): v[1] += force
+                    if axis in ("z", "all"): v[2] += force
+                elif kind == "Spring":
+                    delta = [_number(node.get(k), 0, -100, 100, "Spring."+k) - p[i] for i,k in enumerate(("x","y","z"))]
+                    stiffness = _number(node.get("stiffness"), 4, 0, 100, "Spring.stiffness")
+                    damping = _number(node.get("damping"), .4, 0, 20, "Spring.damping")
+                    for i in range(3): v[i] += (delta[i] * stiffness - v[i] * damping) * dt
+                elif kind == "VelocityOverLife":
+                    a = _number(node.get("startScale"), 1, 0, 10, "VelocityOverLife.startScale")
+                    b = _number(node.get("endScale"), 1, 0, 10, "VelocityOverLife.endScale")
+                    ratio = max(0.0, min(1.0, particle["age"] / max(particle["life"], 1e-6)))
+                    factor = max(0.0, a + (b-a)*ratio) ** dt
+                    v[:] = [component*factor for component in v]
+                elif kind in ("Repulsor", "RadialForce"):
+                    dx = p[0] - _number(node.get("x"), 0, -100, 100, kind+".x")
+                    dy = p[1] - _number(node.get("y"), 0, -100, 100, kind+".y")
+                    dz = p[2] - _number(node.get("z"), 0, -100, 100, kind+".z")
+                    distance = math.sqrt(dx*dx+dy*dy+dz*dz)
+                    radius = _number(node.get("radius"), 8, .1, 200, kind+".radius")
+                    strength = _number(node.get("strength"), 5, -100, 100, kind+".strength")
+                    if 1e-6 < distance < radius:
+                        amount = strength * max(0,1-distance/radius) * dt / distance
+                        v[0] += dx*amount; v[1] += dy*amount; v[2] += dz*amount
+                elif kind in ("Tornado", "Orbit", "Vortex"):
+                    dx = p[0] - _number(node.get("x"), 0, -100, 100, kind+".x")
+                    dz = p[2] - _number(node.get("z"), 0, -100, 100, kind+".z")
+                    distance = math.sqrt(dx*dx+dz*dz)
+                    radius = _number(node.get("radius"), 8, .1, 200, kind+".radius")
+                    strength = _number(node.get("strength"), 3, -100, 100, kind+".strength")
+                    if 1e-6 < distance < radius:
+                        amount = strength * max(0,1-distance/radius) * dt / distance
+                        v[0] += -dz*amount; v[2] += dx*amount
+                        if kind == "Tornado": v[1] += _number(node.get("lift"), 1, -30, 30, "Tornado.lift") * dt
+                elif kind == "CurlNoise":
+                    strength = _number(node.get("strength"), 1, 0, 50, "CurlNoise.strength")
+                    frequency = _number(node.get("frequency"), 1, .05, 30, "CurlNoise.frequency")
+                    x,y,z = [q*frequency for q in p]
+                    v[0] += math.sin(y+particle["age"])*math.cos(z)*strength*dt
+                    v[1] += math.sin(z+particle["age"])*math.cos(x)*strength*dt
+                    v[2] += math.sin(x+particle["age"])*math.cos(y)*strength*dt
+                elif kind == "Dampen":
+                    factor = math.exp(-_number(node.get("amount"), .5, 0, 20, "Dampen.amount") * dt)
+                    v[:] = [component*factor for component in v]
+                elif kind == "SpeedLimit":
+                    maximum = _number(node.get("maxSpeed"), 10, .01, 500, "SpeedLimit.maxSpeed")
+                    current_speed = math.sqrt(sum(component*component for component in v))
+                    if current_speed > maximum: v[:] = [component*maximum/current_speed for component in v]
                 elif kind == "Turbulence":
                     strength = _number(node.get("strength"), 0, 0, 50, "Turbulence.strength")
                     v[0] += rng.uniform(-1, 1) * strength * dt
@@ -291,9 +551,9 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                     v[2] += math.sin(phase * 1.31 + p[0]) * strength * dt
             p[:] = [p[i] + v[i] * dt for i in range(3)]
             for node in graph:
-                if node.get("enabled") is False or node.get("type") != "Collision":
+                if node.get("enabled") is False or node.get("type") not in ("Collision", "PlaneCollision"):
                     continue
-                floor = _number(node.get("floorY"), 0, -100, 100, "Collision.floorY")
+                floor = _number(node.get("floorY", node.get("planeY")), 0, -100, 100, "PlaneCollision.floorY")
                 if p[1] < floor:
                     p[1] = floor
                     restitution = _number(node.get("restitution"), 0, 0, 1, "Collision.restitution")
@@ -303,6 +563,8 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
             age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
             rgb = color
             particle_size = size
+            particle_rotation = particle.get("rotation", 0.0)
+            particle_alpha = 1.0
             for node in graph:
                 if node.get("enabled") is False:
                     continue
@@ -313,8 +575,16 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                     a = _number(node.get("startSize"), size, 0.001, 4, "SizeOverLife.startSize")
                     b = _number(node.get("endSize"), 0, 0, 4, "SizeOverLife.endSize")
                     particle_size = a + (b - a) * age_ratio
+                elif node.get("type") == "RotationOverLife":
+                    a = _number(node.get("startRotation"), 0, -3600, 3600, "RotationOverLife.startRotation")
+                    b = _number(node.get("endRotation"), 360, -3600, 3600, "RotationOverLife.endRotation")
+                    particle_rotation = math.radians(a + (b-a)*age_ratio)
+                elif node.get("type") == "AlphaOverLife":
+                    a = _number(node.get("startAlpha"), 1, 0, 1, "AlphaOverLife.startAlpha")
+                    b = _number(node.get("endAlpha"), 0, 0, 1, "AlphaOverLife.endAlpha")
+                    particle_alpha = a + (b-a)*age_ratio
             if len(samples) < 180:
-                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb, "size": round(particle_size, 4), "life": round(1 - age_ratio, 4)})
+                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb, "size": round(particle_size, 4), "rotation": round(particle_rotation, 5), "alpha": round(particle_alpha, 4), "life": round(1 - age_ratio, 4)})
             next_live.append(particle)
         live = next_live
         frames.append({"time": round(t, 4), "particles": samples, "count": len(live)})
