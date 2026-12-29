@@ -75,6 +75,11 @@ assert.equal(engineRadial.report.closed, true, 'radial array must preserve each 
 const engineSkin = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'skin',bones:[{id:0,name:'Root',head:[-1,0,0],tail:[1,0,0],radius:2}],poses:[{translation:[1,0,0],rotation:[0,0,0]}]}]});
 assert.equal(engineSkin.ok, true, 'WASM engine must compute automatic skin weights and deform the mesh');
 assert.ok(Math.abs(engineSkin.mesh.vertices[0][0] - 0.5) < 1e-4, 'skeletal pose must translate the weighted mesh');
+const hierarchyWeights={vertices:Array.from({length:engineCube.mesh.vertices.length},()=>[{bone:2,weight:1},{bone:0,weight:0},{bone:0,weight:0},{bone:0,weight:0}])};
+const engineHierarchySkin=engineCall({action:'skin_mesh',mesh:engineCube.mesh,bones:[{id:1,name:'Root',head:[0,0,0],tail:[0,1,0],radius:2},{id:2,name:'Child',parent:1,head:[0,1,0],tail:[0,2,0],radius:2}],weights:hierarchyWeights,poses:[{translation:[0,0,0],rotation:[0,0,1.57079632679]},{}]});
+assert.equal(engineHierarchySkin.ok,true,'WASM skinning must evaluate hierarchical bone transforms');
+assert.ok(Math.abs(engineHierarchySkin.mesh.vertices[0][0]-0.5)<1e-4,'parent rotation must propagate to child-bone vertex influences');
+
 const engineExtrude = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'extrude',distance:0.1}]});
 assert.equal(engineExtrude.ok,true,'WASM engine must extrude an entire polygon region');
 assert.equal(engineExtrude.report.closed,true,'region extrusion must preserve closed topology');
