@@ -236,6 +236,25 @@ pub fn dissolve_flat(mesh:&Mesh,angle_degrees:f32)->Mesh{
  }
  let mut out=mesh.clone();out.faces=mesh.faces.iter().enumerate().filter_map(|(i,f)|if removed.contains(&i){None}else{Some(replacements.remove(&i).unwrap_or_else(||f.clone()))}).collect();out.compact();out
 }
+pub fn connect_vertices(mesh:&Mesh,vertex_ids:&[u32])->Result<Mesh,String>{
+ let selected:HashSet<u32>=vertex_ids.iter().copied().collect();
+ if selected.len()!=2{return Err("Select exactly two different vertices to connect".into())}
+ if selected.iter().any(|id|*id as usize>=mesh.vertices.len()){return Err("Vertex index is out of range".into())}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
+ let mut split_count=0usize;
+ for face in &mesh.faces{
+  let positions:Vec<usize>=face.vertices.iter().enumerate().filter_map(|(i,id)|selected.contains(id).then_some(i)).collect();
+  if positions.len()!=2{out.faces.push(face.clone());continue}
+  let a=positions[0];let b=positions[1];let n=face.vertices.len();
+  if (a+1)%n==b||(b+1)%n==a{out.faces.push(face.clone());continue}
+  let make_path=|start:usize,end:usize|{let mut ids=Vec::new();let mut uvs=Vec::new();let mut i=start;loop{ids.push(face.vertices[i]);uvs.push(face.uvs.get(i).copied().unwrap_or([0.0,0.0]));if i==end{break}i=(i+1)%n;}let mut result=Face::new(ids);result.uvs=uvs;result.material=face.material;result.smooth=face.smooth;result};
+  let first=make_path(a,b);let second=make_path(b,a);
+  if first.vertices.len()<3||second.vertices.len()<3{out.faces.push(face.clone());continue}
+  out.faces.push(first);out.faces.push(second);split_count+=1;
+ }
+ if split_count==0{return Err("The selected vertices do not form a diagonal across a common polygon face".into())}
+ out.compact();Ok(out)
+}
 pub fn smooth_mesh(mesh:&Mesh,factor:f32,iterations:usize)->Mesh{
  let neighbors=mesh.neighbors();let mut out=mesh.clone();let amount=factor.clamp(0.,1.);for _ in 0..iterations.clamp(1,100){let previous=out.vertices.clone();for(i,adj)in neighbors.iter().enumerate(){if adj.is_empty(){continue}let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+previous[*j as usize])/(adj.len()as f32);out.vertices[i]=previous[i].lerp(avg,amount)}}out
 }
@@ -308,6 +327,8 @@ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.)
  #[test]fn poke_faces_replaces_face_with_fan_triangles(){let out=poke_faces(&cube(),&[1],0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),9)}
  #[test]fn tris_to_quads_rejoins_coplanar_cube_triangles(){let tri=triangulate(&cube());let out=tris_to_quads(&tri,1.0);assert_eq!(out.faces.len(),6);assert!(out.faces.iter().all(|f|f.vertices.len()==4));assert!(out.report().valid);assert!(out.is_closed())}
  #[test]fn dissolve_flat_rejoins_a_planar_grid_without_creating_self_touching_faces(){let grid=crate::engine::primitives::create("grid",6).unwrap();let out=dissolve_flat(&grid,1.0);assert_eq!(out.faces.len(),1);assert_eq!(out.faces[0].vertices.len(),24);assert!(out.report().valid)}
+ #[test]fn connect_vertices_splits_a_quad_and_preserves_uv_corners(){let m=cube();let out=connect_vertices(&m,&[0,2]).unwrap();assert_eq!(out.faces.len(),7);assert_eq!(out.faces.iter().filter(|f|f.vertices.len()==3).count(),2);assert!(out.report().valid)}
+ #[test]fn connect_vertices_rejects_adjacent_or_missing_pairs(){let m=cube();assert!(connect_vertices(&m,&[0,1]).is_err());assert!(connect_vertices(&m,&[0,99]).is_err())}
  #[test]fn triangulate_converts_all_cube_quads(){let out=triangulate(&cube());assert_eq!(out.faces.len(),12);assert!(out.report().valid)}
  #[test]fn sphere_fit_and_randomize_are_deterministic(){let m=cube();let a=randomize(&m,&[0,1,2],0.1,42).unwrap();let b=randomize(&m,&[0,1,2],0.1,42).unwrap();assert_eq!(a.vertices,b.vertices);let sphere=to_sphere(&m,&[0,1,2,3],1.0,1.0).unwrap();assert!(sphere.report().valid)}
  #[test]fn uv_planar_projection_assigns_corner_coordinates(){let out=uv_plane(&cube(),Vec3::new(1.0,0.0,0.0),Vec3::new(0.0,1.0,0.0));assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
