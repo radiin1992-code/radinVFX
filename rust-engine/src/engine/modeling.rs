@@ -90,6 +90,31 @@ pub fn loop_cut(mesh:&Mesh,edge:[u32;2],cuts_count:usize,slide:f32)->Result<Mesh
  for e in &mesh.loose_edges{let key=edge_key(e[0],e[1]);if cut_points.contains_key(&key){let path=edge_path(key,e[0],&cut_points);for pair in path.windows(2){out.loose_edges.push([pair[0],pair[1]])}}else{out.loose_edges.push(*e)}}
  out.compact();if !out.report().valid{return Err("Loop cut generated invalid mesh topology".into())}Ok(out)
 }
+pub fn bisect_plane(mesh:&Mesh,point:Vec3,normal:Vec3,keep_positive:bool,fill:bool)->Result<Mesh,String>{
+ let n=normal.normalized();if n.length()<1e-6{return Err("Bisect plane normal cannot be zero".into())}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:Vec::new()};let mut cuts=HashMap::<[u32;2],u32>::new();let mut cut_segments=Vec::<[u32;2]>::new();
+ for f in &mesh.faces{let count=f.vertices.len();if count<3{continue}let mut ids=Vec::new();let mut uvs=Vec::new();let mut intersections=Vec::new();
+  for i in 0..count{let j=(i+1)%count;let a=f.vertices[i];let b=f.vertices[j];let pa=mesh.vertices[a as usize];let pb=mesh.vertices[b as usize];let mut da=(pa-point).dot(n);let mut db=(pb-point).dot(n);if !keep_positive{da=-da;db=-db}let inside_a=da>=-1e-6;let inside_b=db>=-1e-6;
+   if inside_a{ids.push(a);if f.uvs.len()==count{uvs.push(f.uvs[i])}}
+   if inside_a!=inside_b{let key=edge_key(a,b);let id=*cuts.entry(key).or_insert_with(||{let t=(da/(da-db)).clamp(0.0,1.0);out.add_vertex(pa.lerp(pb,t))});ids.push(id);if f.uvs.len()==count{let t=(da/(da-db)).clamp(0.0,1.0);let ua=f.uvs[i];let ub=f.uvs[j];uvs.push([ua[0]+(ub[0]-ua[0])*t,ua[1]+(ub[1]-ua[1])*t])}intersections.push(id)}
+  }
+  if intersections.len()==2&&intersections[0]!=intersections[1]{cut_segments.push([intersections[0],intersections[1]])}
+  ids.dedup();if ids.len()>=3{let mut q=Face::new(ids);if f.uvs.len()==count{q.uvs=uvs}q.material=f.material;q.smooth=f.smooth;out.faces.push(q)}
+ }
+ if out.faces.is_empty(){return Err("Bisect plane removed the entire mesh".into())}
+ for edge in &mesh.loose_edges{let a=mesh.vertices[edge[0]as usize];let b=mesh.vertices[edge[1]as usize];let da=(a-point).dot(n)*(if keep_positive{1.0}else{-1.0});let db=(b-point).dot(n)*(if keep_positive{1.0}else{-1.0});if da>=-1e-6&&db>=-1e-6{out.loose_edges.push(*edge)}else if (da>=-1e-6)!=(db>=-1e-6){let key=edge_key(edge[0],edge[1]);let id=*cuts.entry(key).or_insert_with(||out.add_vertex(a.lerp(b,(da/(da-db)).clamp(0.0,1.0))));let kept=if da>=-1e-6{edge[0]}else{edge[1]};out.loose_edges.push([kept,id])}}
+ out.compact();if fill{let(capped,_)=fill_holes(&out)?;out=capped}
+ if !out.report().valid{return Err("Bisect produced invalid mesh topology".into())}Ok(out)
+}
+pub fn recalculate_normals(mesh:&Mesh,inside:bool)->Result<Mesh,String>{
+ let adjacency=mesh.edges();let mut links=vec![Vec::<(usize,bool)>::new();mesh.faces.len()];
+ for(edge,faces)in &adjacency{if faces.len()!=2{continue}let direction=|fi:usize|{let f=&mesh.faces[fi];(0..f.vertices.len()).find_map(|i|{let a=f.vertices[i];let b=f.vertices[(i+1)%f.vertices.len()];if edge_key(a,b)==*edge{Some(a==edge[0])}else{None}}).unwrap_or(true)};let same=direction(faces[0])==direction(faces[1]);links[faces[0]].push((faces[1],same));links[faces[1]].push((faces[0],same))}
+ let mut flips=vec![None;mesh.faces.len()];for start in 0..mesh.faces.len(){if flips[start].is_some(){continue}flips[start]=Some(false);let mut queue=vec![start];while let Some(fi)=queue.pop(){let base=flips[fi].unwrap_or(false);for(next,same)in &links[fi]{let wanted=base^*same;if flips[*next].is_none(){flips[*next]=Some(wanted);queue.push(*next)}}}}
+ let mut out=mesh.clone();for(i,flip)in flips.iter().enumerate(){if flip.unwrap_or(false){out.faces[i].vertices.reverse();out.faces[i].uvs.reverse()}}
+ let mut volume=0.0;for f in &out.faces{if f.vertices.len()<3{continue}let a=out.vertices[f.vertices[0]as usize];for i in 1..f.vertices.len()-1{let b=out.vertices[f.vertices[i]as usize];let c=out.vertices[f.vertices[i+1]as usize];volume+=a.dot(b.cross(c))/6.0}}
+ if (volume<0.0&&!inside)||(volume>0.0&&inside){for f in &mut out.faces{f.vertices.reverse();f.uvs.reverse()}}
+ if !out.report().valid{return Err("Normal recalculation produced invalid mesh data".into())}Ok(out)
+}
 pub fn fill_holes(mesh:&Mesh)->Result<(Mesh,usize),String>{
  let edges=mesh.edges();let mut next=HashMap::<u32,u32>::new();for(edge,faces)in &edges{if faces.len()!=1{continue}let f=&mesh.faces[faces[0]];for(a,b)in f.edges(){if edge_key(a,b)==*edge{next.insert(b,a);break}}}
  let mut out=mesh.clone();let mut filled=0;let mut visited=HashSet::new();
@@ -184,6 +209,8 @@ pub fn transform_selected(mesh:&Mesh,ids:&[u32],translation:Vec3,pivot:Vec3,scal
  #[cfg(test)]mod advanced_tests{
  use super::*;
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
+ #[test]fn bisect_clips_cube_and_caps_cut_surface(){let out=bisect_plane(&cube(),Vec3::ZERO,Vec3::new(1.,0.,0.),true,true).unwrap();assert!(out.report().valid);assert!(out.report().closed);assert!(out.vertices.iter().all(|p|p.x()>=-1e-5))}
+ #[test]fn recalculate_normals_keeps_cube_closed(){let mut m=cube();m.faces[0].vertices.reverse();let out=recalculate_normals(&m,false).unwrap();assert!(out.report().valid);assert!(out.report().closed)}
  #[test]fn loop_cut_keeps_all_indices_valid(){let out=loop_cut(&cube(),[0,1],2,0.0).unwrap();assert!(out.report().valid);assert!(out.vertices.len()>8);assert!(out.faces.len()>=6)}
  #[test]fn hole_fill_caps_a_removed_cube_face(){let mut m=cube();m.faces.pop();let(out,count)=fill_holes(&m).unwrap();assert_eq!(count,1);assert!(out.report().valid);assert!(out.report().closed)}
  #[test]fn bridge_connects_equal_boundary_loops(){let mut m=Mesh::default();for z in [0.0,1.0]{for i in 0..4{let a=std::f32::consts::TAU*i as f32/4.0;m.add_vertex(Vec3::new(a.cos(),a.sin(),z));}}let out=bridge_loops(&m,&[0,1,2,3],&[4,5,6,7],0).unwrap();assert_eq!(out.faces.len(),4);assert!(out.report().valid)}
