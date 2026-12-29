@@ -994,7 +994,7 @@ function tickParticles(dt){
   });
 }
 let mcpToken=localStorage.getItem('radinvfx-mcp-token')||'',lastSyncSnapshot=null,syncBusy=false;if(mcpToken)window.radinMcpEndpoint=API_BASE+'/mcp/'+encodeURIComponent(mcpToken);async function syncScene(){if(!mcpToken||syncBusy||document.hidden)return;syncBusy=true;try{const headers={Authorization:'Bearer '+mcpToken,'Content-Type':'application/json'};const get=await fetch(api('/api/scene'),{headers});if(!get.ok)throw Error('MCP token expired');const remote=(await get.json()).objects||[],local=objects;const remoteFp=JSON.stringify(remote),localFp=JSON.stringify(local);if(lastSyncSnapshot===null){if(remote.length===0&&local.length){await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});lastSyncSnapshot=localFp}else{applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}else if(remoteFp!==lastSyncSnapshot&&localFp===lastSyncSnapshot){applyRemoteScene(remote);localStorage.setItem('radinvfx-project',JSON.stringify(projectData()));lastSyncSnapshot=remoteFp}else if(localFp!==lastSyncSnapshot&&remoteFp===lastSyncSnapshot){const put=await fetch(api('/api/scene'),{method:'PUT',headers,body:JSON.stringify({objects:local})});if(!put.ok)throw Error('Scene upload failed');lastSyncSnapshot=localFp}else if(remoteFp!==localFp){applyRemoteScene(remote);lastSyncSnapshot=remoteFp}}catch(e){if(e.message.includes('expired')){window.radinSetMcpVisual(false);const status=document.querySelector('#mcpStatus');if(status)status.textContent='MCP token could not be verified. Existing key was preserved; use New link only if you want to rotate it.'}}finally{syncBusy=false}}setInterval(()=>{if(!document.hidden)syncScene()},3500);
-let viewportCaptureBusy=false;
+let viewportCaptureBusy=false,lastViewportSnapshotAt=0;
 async function pollViewportCapture(){
  if(!mcpToken||viewportCaptureBusy||document.hidden||viewportContextLost)return;
  viewportCaptureBusy=true;
@@ -1002,14 +1002,17 @@ async function pollViewportCapture(){
   const headers={Authorization:'Bearer '+mcpToken,'Content-Type':'application/json'};
   const pending=await fetch(api('/api/viewport'),{headers,cache:'no-store'});
   if(!pending.ok)return;
-  const data=await pending.json(),request=data.request;
-  if(!request?.id)return;
+  const data=await pending.json(),request=data.request,snapshotOnly=!request?.id;
+  if(snapshotOnly&&Date.now()-lastViewportSnapshotAt<4000)return;
   if(postProcessingEnabled&&sanitizeEffectComposerPasses(composer))composer.render();else renderer.render(scene,camera);
   let source=canvas,width=canvas.width,height=canvas.height;
-  if(width>1600||height>1600){const scale=Math.min(1600/width,1600/height),scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(width*scale));scaled.height=Math.max(1,Math.round(height*scale));scaled.getContext('2d',{alpha:false}).drawImage(canvas,0,0,scaled.width,scaled.height);source=scaled;width=scaled.width;height=scaled.height}
-  const dataUrl=source.toDataURL('image/jpeg',.76),imageData=dataUrl.slice(dataUrl.indexOf(',')+1);
-  const uploaded=await fetch(api('/api/viewport'),{method:'POST',headers,body:JSON.stringify({request_id:request.id,image_data:imageData,mime_type:'image/jpeg',width,height}),cache:'no-store'});
+  const maxSide=snapshotOnly?960:1600;
+  if(width>maxSide||height>maxSide){const scale=Math.min(maxSide/width,maxSide/height),scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(width*scale));scaled.height=Math.max(1,Math.round(height*scale));scaled.getContext('2d',{alpha:false}).drawImage(canvas,0,0,scaled.width,scaled.height);source=scaled;width=scaled.width;height=scaled.height}
+  const dataUrl=source.toDataURL('image/jpeg',snapshotOnly?.58:.76),imageData=dataUrl.slice(dataUrl.indexOf(',')+1);
+  const body={...(snapshotOnly?{snapshot:true}:{request_id:request.id}),image_data:imageData,mime_type:'image/jpeg',width,height};
+  const uploaded=await fetch(api('/api/viewport'),{method:'POST',headers,body:JSON.stringify(body),cache:'no-store'});
   if(!uploaded.ok){const detail=await uploaded.json().catch(()=>({}));console.warn('Viewport MCP capture upload failed',detail.error||uploaded.status)}
+  else if(snapshotOnly)lastViewportSnapshotAt=Date.now();
  }catch(error){console.warn('Viewport MCP capture failed',error?.message||error)}
  finally{viewportCaptureBusy=false}
 }
