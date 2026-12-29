@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,renderSfxComplete,encodeWav} from '../src/sfx-engine.js';
+import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,renderSfxComplete,encodeWav,SFX_PHYSICAL_KINDS} from '../src/sfx-engine.js';
 const p=createSfxProject('test');p.duration=.2;p.layers=[createSfxLayer('tone',{frequency:440,pitchEnd:880,gain:.5,attack:.01,release:.03})];
 const normalized=normalizeSfxProject(p);assert.equal(normalized.layers.length,1);assert.equal(normalized.layers[0].waveform,'sine');
 const rendered=renderSfx(normalized);assert.equal(rendered.channels,2);assert.equal(rendered.sampleRate,22050);assert.equal(rendered.left.length,4410);assert.ok(rendered.peak>0.01);assert.ok(rendered.left.some(x=>x!==0));
@@ -33,6 +33,7 @@ assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rat
 
 
 const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,20,'SFX design can store long multi-segment sound designs');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer returns one bounded segment from a long SFX design');const directSegment=renderSfx({...p,duration:20});assert.equal(directSegment.duration,12,'default render is bounded to one 12-second WAV segment');const secondSegment=renderSfx({...p,duration:20},{startSeconds:12,maxSeconds:12});assert.equal(secondSegment.duration,8,'long SFX designs can render their remaining segment');
+for(const physicalKind of SFX_PHYSICAL_KINDS){const layer=createSfxLayer('physical '+physicalKind,{type:'physical',physicalKind,physicalMaterial:'metal',frequency:180,pitchEnd:90,duration:.2,attack:.001,release:.03,physicalRepeat:2,physicalGap:.03});const result=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[layer]}));assert.equal(result.frames,4410);assert.ok(result.peak>0.001,'physical '+physicalKind+' must render audible samples')}
 console.log('SFX engine tests passed');
 
 const detuneBase=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune base',{frequency:440,pitchEnd:440,gain:.5,duration:.2,attack:.001,release:.02})]}));
