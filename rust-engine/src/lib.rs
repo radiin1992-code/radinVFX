@@ -297,6 +297,46 @@ mod tests {
     }
 
     #[test]
+    fn exported_rbxm_ffi_returns_verified_binary_bytes() {
+        let xml = br#"<roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_FFI_Test</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        unsafe {
+            let input = radinvfx_alloc_bytes(xml.len());
+            let output_capacity = 1024 * 1024;
+            let output = radinvfx_alloc_bytes(output_capacity);
+            assert!(!input.is_null() && !output.is_null());
+            core::ptr::copy_nonoverlapping(xml.as_ptr(), input, xml.len());
+            let written = radinvfx_rbxm_export(input, xml.len(), output, output_capacity);
+            assert!(written > 8, "RBXM FFI export returned {written}");
+            let bytes = core::slice::from_raw_parts(output, written as usize);
+            assert_eq!(&bytes[..8], b"<roblox!");
+            let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("FFI RBXM output must decode");
+            assert!(!decoded.root().children().is_empty());
+            radinvfx_free_bytes(input, xml.len());
+            radinvfx_free_bytes(output, output_capacity);
+        }
+    }
+
+    #[test]
+    fn exported_rbxl_ffi_returns_verified_binary_bytes() {
+        let xml = br#"<roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        unsafe {
+            let input = radinvfx_alloc_bytes(xml.len());
+            let output_capacity = 1024 * 1024;
+            let output = radinvfx_alloc_bytes(output_capacity);
+            assert!(!input.is_null() && !output.is_null());
+            core::ptr::copy_nonoverlapping(xml.as_ptr(), input, xml.len());
+            let written = radinvfx_rbxl_export(input, xml.len(), output, output_capacity);
+            assert!(written > 8, "RBXL FFI export returned {written}");
+            let bytes = core::slice::from_raw_parts(output, written as usize);
+            assert_eq!(&bytes[..8], b"<roblox!");
+            let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("FFI RBXL output must decode");
+            assert!(!decoded.root().children().is_empty());
+            radinvfx_free_bytes(input, xml.len());
+            radinvfx_free_bytes(output, output_capacity);
+        }
+    }
+
+    #[test]
     fn handles_multiple_particles() {
         let mut p = [0.0; 12];
         p[3] = 1.0;
