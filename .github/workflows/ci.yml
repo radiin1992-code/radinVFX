@@ -92,7 +92,7 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen
-          version: 0.2.130
+          version: 0.2.131
       - name: Generate WebAssembly JavaScript bindings
         run: |
           mkdir -p public/wasm
