@@ -1,3 +1,4 @@
+import { validateExportCompatibility } from './export/engine-profiles.js';
 import { initStudioSettings } from './studio-settings.js';
 import { initCommandPalette } from './command-palette.js';
 import { convertMcpClipToTimeline, convertTimelineToMcpClip, selectMcpAnimationClip } from './mcp-animation-sync.js';
@@ -857,6 +858,16 @@ document.querySelectorAll('[data-export-format]').forEach(button=>button.addEven
 document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING & SAVING…';try{const result=selectedExportFormat==='rbxl'?buildRBXLXML():buildRBXMX();if(result)await exportRobloxBinary(result,selectedExportFormat)}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='CONFIRM & SAVE'}});
 for(const modal of [exportModal,storageModal])modal?.addEventListener('click',event=>{if(event.target===modal)modal.hidden=true});
 async function exportRobloxBinary(result,format,filenameOverride=null){
+ const featureCheck=validateExportCompatibility('roblox','rbxm',{
+  animation:Object.values(tracks||{}).some(keys=>Array.isArray(keys)&&keys.length>0),
+  lights:objects.some(o=>['PointLight','SpotLight','SurfaceLight'].includes(o.className)),
+  effects:objects.some(o=>['ParticleEmitter','Beam','Trail'].includes(o.className)),
+  materials:objects.some(o=>o.color||o.properties?.material),
+  textures:objects.some(o=>o.properties?.textureData||o.properties?.textureId)
+ });
+ if(!featureCheck.valid){alert('Export compatibility check failed: '+featureCheck.issues.filter(x=>x.level==='error').map(x=>x.message).join('\\n'));return}
+ const compatibilityWarnings=featureCheck.issues.filter(x=>x.level==='warning').map(x=>x.message);
+ if(compatibilityWarnings.length)result.warnings=[...(result.warnings||[]),...compatibilityWarnings];
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
  const input=new TextEncoder().encode(result.xml);
