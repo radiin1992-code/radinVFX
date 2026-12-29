@@ -234,7 +234,7 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
    }
   }
  }
- return{positions:p,indices,vertexCount:p.length/3,triangleCount:indices.length/3};
+ return finishEdited(input,p,indices);
 }
 
 
