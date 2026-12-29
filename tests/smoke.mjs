@@ -118,6 +118,7 @@ assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.in
 const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
 assert.ok(!html.includes('window.RadinMesh.blockifyMeshData') && !html.includes('function blockifyMeshData') && !html.includes('studCount:studs'), 'standalone viewport renders original continuous geometry without LEGO studs');
 assert.ok(html.includes('id="exportEngineProfile"') && html.includes('data-export-format="stl"') && html.includes('buildBinaryStl'), 'standalone export workspace bundles engine profiles and binary STL export');
+assert.ok(html.includes('id="exportIncludeHidden"') && html.includes('Include hidden objects') && html.includes('Engine compatibility profile'), 'export controls expose visibility filtering and clearly label compatibility profiles');
 for(const api of ['meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
 assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMesh[name], 'function'"),'Cloudflare Pages build must smoke-test triangle editing APIs');
 
