@@ -19,9 +19,20 @@ export function toPolygonMesh(data){
 }
 export function fromPolygonMesh(mesh,palette=[],original={}){
  if(!mesh||!Array.isArray(mesh.vertices)||!Array.isArray(mesh.faces))throw new Error('Rust engine returned malformed polygon mesh');
- const positions=mesh.vertices.flatMap(p=>{if(!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(Number(v))))throw new Error('Rust engine returned invalid vertex data');return p.map(Number)});
- const indices=[],uvs=Array(positions.length/3*2).fill(0),uvSet=Array(positions.length/3).fill(false),faceColors=[];let triCount=0;
- for(const face of mesh.faces){const ids=face.vertices||[];if(ids.length<3)continue;for(let j=1;j<ids.length-1;j++){const corners=[0,j,j+1];for(const k of corners){const id=Number(ids[k]);if(!Number.isInteger(id)||id<0||id>=positions.length/3)throw new Error('Rust engine returned an out-of-range face index');indices.push(id);const uv=face.uvs?.[k];if(!uvSet[id]){uvs[id*2]=finite(uv?.[0]);uvs[id*2+1]=finite(uv?.[1]);uvSet[id]=true}}faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++}}
+ const positions=[],indices=[],uvs=[],faceColors=[],vertexMap=new Map();let triCount=0;
+ const cornerIndex=(vertexId,uv)=>{
+  const id=Number(vertexId),p=mesh.vertices[id];if(!Number.isInteger(id)||id<0||id>=mesh.vertices.length||!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(Number(v))))throw new Error('Rust engine returned invalid vertex data');
+  const u=[finite(uv?.[0]),finite(uv?.[1])],key=id+':'+u[0]+':'+u[1];if(vertexMap.has(key))return vertexMap.get(key);
+  const index=positions.length/3;positions.push(...p.map(Number));uvs.push(...u);vertexMap.set(key,index);return index;
+ };
+ for(const face of mesh.faces){
+  const ids=face.vertices||[];if(ids.length<3)continue;
+  const corners=ids.map((id,i)=>cornerIndex(id,face.uvs?.[i]));
+  for(let j=1;j<corners.length-1;j++){
+   indices.push(corners[0],corners[j],corners[j+1]);
+   faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++;
+  }
+ }
  return{positions,indices,uvs,faceColors,vertexCount:positions.length/3,triangleCount:triCount,blockified:!!original.blockified};
 }
 function invokeEngine(core,request){
