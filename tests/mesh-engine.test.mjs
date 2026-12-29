@@ -11,7 +11,8 @@ try {
   const mesh=M.createMeshData(type,16);
   assert.ok(mesh.vertexCount>0,type+" has vertices");
   assert.ok(mesh.triangleCount>0,type+" has triangles");
-  assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+" is blockified with square raised studs");
+  assert.equal(mesh.blockified,undefined,type+" keeps its original continuous geometry");
+  assert.equal(mesh.studCount,undefined,type+" has no generated studs");
   assert.equal(mesh.positions.length,mesh.vertexCount*3,type+" position buffer is valid");
   assert.ok(mesh.positions.every(Number.isFinite),type+" positions are finite");
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount),type+" indices are in range");
@@ -20,12 +21,12 @@ try {
 const browserSandbox={window:{},console,Math,Set,Map,Number,Array,Float32Array,Uint32Array,Date};
 vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'});
 const BrowserMesh=browserSandbox.window.RadinMesh;
-const browserBlockifiedColor=BrowserMesh.blockifyMeshData({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],faceColors:['#ff0000','#00ff00']},8);assert.equal(browserBlockifiedColor.faceColors.length,browserBlockifiedColor.triangleCount,'browser blockification retains face colors');
+assert.equal(typeof BrowserMesh.blockifyMeshData,'undefined','browser mesh engine does not expose automatic voxel/stud conversion');
 const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
-for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
+for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.equal(mesh.blockified,undefined,type+' browser geometry is not voxelized');assert.equal(mesh.studCount,undefined,type+' browser geometry has no LEGO studs');assert.ok(mesh.vertexCount>0&&mesh.triangleCount>0,type+' browser mesh retains generated geometry');}
 const browserToggleBase=BrowserMesh.createMeshData("Cube",12);
 const browserToggleOff=BrowserMesh.deform(browserToggleBase,[{type:"subdivide",amount:1,enabled:false}]);
 assert.deepEqual(browserToggleOff.positions,browserToggleBase.positions,"browser engine skips disabled modifiers");
@@ -147,7 +148,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
   else {assert.equal(changed.vertexCount,base.vertexCount,op+" preserves vertex count");assert.equal(changed.triangleCount,base.triangleCount,op+" preserves topology")}
  }
  const bounded=M.createMeshData("Sphere",1000);
- assert.ok(bounded.blockCount<=10000&&bounded.vertexCount<200000,"detail and generated block geometry are safely capped");
+ assert.ok(bounded.vertexCount<200000&&bounded.triangleCount<200000,"high-detail procedural geometry remains within the mobile mesh safety cap");
  const deterministic=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  const repeat=M.createMeshData("Crystal",18,[{type:"noise",amount:.1,seed:7}]);
  assert.deepEqual(deterministic.positions,repeat.positions,"seeded mesh noise is deterministic");
