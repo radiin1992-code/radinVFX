@@ -50,7 +50,7 @@ assert.ok(appSource.includes('primitiveShapes={Cube:1,Box:1,Brick:1,Sphere:0,UVS
 assert.ok(appSource.includes("new T.Euler().setFromQuaternion(root.getWorldQuaternion(new T.Quaternion()),'XYZ').toArray()"), 'top-level Attachment rotation must convert world quaternion through THREE.Euler');
 assert.ok(appSource.includes('?>\\n<roblox version="4">'), 'RBXMX XML prolog must contain a real newline, not a literal backslash-n');
 assert.ok(!appSource.includes('?>\\\\n<roblox version="4">'), 'RBXMX XML must not contain a literal backslash-n outside the root element');
-assert.ok(appSource.includes("id='saveProjectJson'"), 'project shell must expose an explicit source JSON backup action');
+assert.ok(appSource.includes("document.querySelector('#saveProjectJson')"), 'project shell must expose an explicit source JSON backup action');
 
 console.log('Roblox export conversion and validation tests passed.');
 
