@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import { buildBinaryStl } from '../src/export/stl-exporter.js';
+const source={id:'one',name:'Triangle',visible:true,position:[1,2,3],rotation:[0,0,0],size:[2,2,2],properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]}}};
+const meshResolver=o=>o.properties?.customMeshData||null;
+const result=buildBinaryStl([source],{meshResolver,unitScale:.5});
+assert.equal(result.format,'stl');
+assert.equal(result.stats.triangles,1);
+assert.equal(result.bytes.length,134);
+const view=new DataView(result.bytes.buffer,result.bytes.byteOffset,result.bytes.byteLength);
+assert.equal(view.getUint32(80,true),1);
+assert.equal(view.getFloat32(96,true),.5,'object translation and unit scale are applied to the first STL vertex');
+assert.equal(view.getFloat32(100,true),1);
+assert.equal(view.getFloat32(104,true),1.5);
+assert.ok(Number.isFinite(view.getFloat32(84,true)),'triangle normal is finite');
+assert.throws(()=>buildBinaryStl([source],{meshResolver,unitScale:0}),/unit scale/);
+assert.throws(()=>buildBinaryStl([source],{meshResolver,onlyIds:['missing']}),/Nothing to export/);
+assert.throws(()=>buildBinaryStl([{...source,properties:{customMeshData:{positions:[0,0,0],indices:[0,1,2]}}}],{meshResolver}),/out-of-range/);
+console.log('Binary STL export tests passed.');
