@@ -1,4 +1,4 @@
-use super::{mesh::{Face,Mesh,Vec3},modeling};
+use super::{mesh::{Face,Mesh,Vec3},modeling,sculpt};
 use serde::{Deserialize,Serialize};
 
 #[derive(Clone,Debug,Serialize,Deserialize)]
@@ -8,6 +8,7 @@ pub enum Modifier{
  Array{count:usize,offset:Vec3},
  Solidify{thickness:f32},
  Bevel{width:f32},
+ Sculpt{brush:String,center:Vec3,radius:f32,strength:f32,#[serde(default)]delta:Vec3},
  Smooth{factor:f32,iterations:usize},
  Decimate{ratio:f32},
  Subdivide{levels:usize},
@@ -20,6 +21,7 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Array{count,offset}=>array(mesh,*count,*offset),
  Modifier::Solidify{thickness}=>solidify(mesh,*thickness),
  Modifier::Bevel{width}=>modeling::bevel(mesh,*width),
+ Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
  Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
  Modifier::Subdivide{levels}=>{let mut o=mesh.clone();for _ in 0..(*levels).clamp(1,3){o=modeling::subdivide(&o)?}Ok(o)}
@@ -66,6 +68,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
  #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
+ #[test]fn sculpt_modifier_changes_mesh_without_breaking_topology(){let out=apply(&cube(),&Modifier::Sculpt{brush:"inflate".into(),center:Vec3::new(0.5,0.5,0.5),radius:2.0,strength:0.25,delta:Vec3::ZERO}).unwrap();assert!(out.report().valid);assert_ne!(out.vertices,cube().vertices)}
  #[test]fn bevel_chamfers_cube_edges_and_keeps_closed_topology(){let out=apply(&cube(),&Modifier::Bevel{width:0.15}).unwrap();assert!(out.report().valid);assert!(out.is_closed());assert_eq!(out.faces.len(),14)}
  #[test]fn solidify_closes_open_plane(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,1.,0.)];m.add_face(vec![0,1,2,3]);let out=apply(&m,&Modifier::Solidify{thickness:0.1}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
  #[test]fn modifier_stack_keeps_geometry_valid(){let out=apply_stack(&cube(),&[Modifier::Subdivide{levels:1},Modifier::Smooth{factor:0.1,iterations:2}]).unwrap();assert!(out.report().valid);assert!(out.faces.len()>6)}
