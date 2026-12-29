@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageDraw, ImageFilter
+from script_runtime import ScriptError, run_scene_script
 
 app = FastAPI(title="radinVFX Python Engine", version="0.1.0")
 app.add_middleware(
@@ -36,7 +37,7 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis"],
+        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis", "safe_python_scene_scripting"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
         "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
@@ -166,6 +167,16 @@ def analyze_mesh(payload: dict):
     return _mesh_metrics(payload)
 
 
+
+
+@app.post("/v1/script/execute")
+def execute_scene_script(payload: dict):
+    if not isinstance(payload, dict) or not isinstance(payload.get("script"), str):
+        raise HTTPException(422, "script must be a string")
+    try:
+        return run_scene_script(payload["script"])
+    except ScriptError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
     if not isinstance(payload, dict):
