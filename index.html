@@ -279,6 +279,27 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 .timeline-event-editor>button{width:100%;padding:7px;background:#176c78;border:1px solid #58d4dc;border-radius:7px;color:#eaffff;font-size:9px;font-weight:800}
 @media(max-width:760px){.timeline-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* Dedicated Blender-style modeling workspace */
+.blender-workspace{margin:12px 0;padding:12px;border:1px solid #3a526f;border-radius:12px;background:linear-gradient(145deg,#142238,#101827);box-shadow:0 10px 28px #0004}
+.blender-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.blender-workspace-head strong{display:block;color:#d9e8ff;font-size:11px;letter-spacing:.1em}
+.blender-workspace-head small{display:block;color:#87a5c9;font-size:8px;letter-spacing:.08em;margin-top:4px}
+#blenderEngineState{color:#7fe3c0;font-size:8px;text-align:right}
+.blender-workspace-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.blender-workspace label{display:block;color:#a9bdd8;font-size:10px}
+.blender-workspace input,.blender-workspace select{display:block;width:100%;margin-top:5px;min-width:0;background:#0b1524;color:#edf4ff;border:1px solid #344d6c;border-radius:7px;padding:7px}
+.blender-workspace output{float:right;color:#9be7dc}
+.blender-workspace button{font-size:9px;letter-spacing:.05em}
+.blender-workspace>button{width:100%;margin:5px 0}
+.blender-workspace-divider{height:1px;background:#344a65;margin:12px 0}
+.blender-workspace-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.blender-modifier-stack{display:grid;gap:5px;margin:9px 0;color:#9fb4d0;font-size:9px}
+.blender-modifier-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid #2c405b;border-radius:7px;background:#0c1726}
+.blender-modifier-row button{padding:5px 7px;color:#ffb1b1}
+.blender-mesh-stats{padding:9px;border-radius:8px;background:#0a1422;border:1px solid #314763;color:#7fe3c0;font-size:9px;line-height:1.6}
+.blender-workspace-note{font-size:9px;line-height:1.6;color:#849bb8;margin:9px 0 0}
+@media(max-width:760px){.blender-workspace{padding:10px}.blender-workspace-grid{grid-template-columns:1fr 1fr}}
+
 </style>
 <style data-bundled-from="styles/mobile-shell.css">
 /* radinVFX / MOBILE NATIVE SHELL
@@ -31738,9 +31759,11 @@ function choose(id) {
   if (!o) {
     transform.detach();
     p.textContent = "Select an object.";
+    refreshBlenderWorkspace(null);
     return;
   }
   attachTransform(o);
+  refreshBlenderWorkspace(o);
   function field(label, key2, val, type = "text", target = o) {
     const w = document.createElement("div");
     w.className = "field";
@@ -34317,21 +34340,148 @@ document.querySelector("#toolSelect").onclick = () => setTool("select");
 document.querySelector("#toolMove").onclick = () => setTool("translate");
 document.querySelector("#toolRotate").onclick = () => setTool("rotate");
 document.querySelector("#toolScale").onclick = () => setTool("scale");
-document.querySelector("#blenderLabBtn").onclick = () => {
-  let mesh = objects.find((o) => o.id === selected && ["MeshPart", "SpecialMesh"].includes(o.className));
-  if (!mesh) {
+function blenderSelectedMesh() {
+  return objects.find((o) => o.id === selected && ["MeshPart", "SpecialMesh"].includes(o.className)) || null;
+}
+function blenderMeshData(o) {
+  if (!o || !window.RadinMesh) return null;
+  const p = o.properties || {};
+  if (p.customMeshData?.positions && p.customMeshData?.indices) return p.customMeshData;
+  const type = p.proceduralType || (p.meshType && p.meshType !== "FileMesh" ? p.meshType : p.meshId ? "" : "Cube");
+  if (!type) return null;
+  return window.RadinMesh.createMeshData(type, p.meshDetail || 24, p.meshModifiers || []);
+}
+function refreshBlenderWorkspace(o = blenderSelectedMesh()) {
+  const state = document.querySelector("#blenderEngineState"), statsHost = document.querySelector("#blenderMeshStats"), stackHost = document.querySelector("#blenderModifierStack");
+  if (!state || !statsHost || !stackHost) return;
+  if (!o || !["MeshPart", "SpecialMesh"].includes(o.className)) {
+    state.textContent = "SELECT A MESH OBJECT";
+    statsHost.textContent = "No mesh selected. Create a mesh to inspect topology.";
+    stackHost.textContent = "No modifier stack.";
+    return;
+  }
+  const p = o.properties || {}, data = blenderMeshData(o);
+  state.textContent = "EDITING \xB7 " + o.name.toUpperCase();
+  if (data && window.RadinMesh?.meshStats) {
+    const s = window.RadinMesh.meshStats(data);
+    statsHost.textContent = s.vertices.toLocaleString() + " VERTICES  \xB7  " + s.edges.toLocaleString() + " EDGES  \xB7  " + s.faces.toLocaleString() + " FACES  \xB7  " + s.triangles.toLocaleString() + " TRIANGLES";
+  } else statsHost.textContent = "Mesh geometry is not available.";
+  stackHost.replaceChildren();
+  const mods = Array.isArray(p.meshModifiers) ? p.meshModifiers : [];
+  if (!mods.length) {
+    stackHost.textContent = "No modifiers \xB7 non-destructive stack is empty";
+    return;
+  }
+  mods.forEach((modifier, index) => {
+    const row = document.createElement("div");
+    row.className = "blender-modifier-row";
+    const label = document.createElement("span");
+    label.textContent = index + 1 + ". " + String(modifier.type || "Modifier") + " \xB7 " + Number(modifier.amount ?? 0.2).toFixed(2);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "REMOVE";
+    remove.onclick = () => {
+      captureHistory();
+      p.meshModifiers.splice(index, 1);
+      rebuildAfterProperty(o);
+      persistLocalProject();
+    };
+    row.append(label, remove);
+    stackHost.append(row);
+  });
+}
+function blenderCreateMesh() {
+  let o = blenderSelectedMesh();
+  if (!o) {
     add("MeshPart");
-    mesh = objects.find((o) => o.id === selected && ["MeshPart", "SpecialMesh"].includes(o.className));
+    o = blenderSelectedMesh();
+  }
+  if (!o || !window.RadinMesh) {
+    alert("Mesh engine is not ready.");
+    return;
+  }
+  const type = document.querySelector("#blenderPrimitiveSelect")?.value || "Cube", detail = clamp6(Number(document.querySelector("#blenderMeshDetail")?.value) || 24, 6, 64);
+  captureHistory();
+  o.properties = o.properties || {};
+  o.properties.proceduralType = type;
+  o.properties.meshType = type;
+  o.properties.meshDetail = detail;
+  o.properties.meshModifiers = [];
+  delete o.properties.customMeshData;
+  rebuildAfterProperty(o);
+  choose(o.id);
+  focusObject(o);
+  persistLocalProject();
+}
+function blenderAddModifier() {
+  let o = blenderSelectedMesh();
+  if (!o) {
+    blenderCreateMesh();
+    o = blenderSelectedMesh();
+  }
+  if (!o) return;
+  const type = document.querySelector("#blenderModifierSelect")?.value || "subdivide", amount = clamp6(Number(document.querySelector("#blenderModifierAmount")?.value) || 0.2, -4, 4);
+  captureHistory();
+  o.properties = o.properties || {};
+  o.properties.meshModifiers = Array.isArray(o.properties.meshModifiers) ? o.properties.meshModifiers : [];
+  if (o.properties.meshModifiers.length >= 24) {
+    alert("Modifier stack limit is 24. Apply or remove some modifiers first.");
+    return;
+  }
+  o.properties.meshModifiers.push({ type, amount, seed: Math.floor(Math.random() * 2147483647) });
+  rebuildAfterProperty(o);
+  persistLocalProject();
+}
+function blenderApplyModifiers() {
+  const o = blenderSelectedMesh();
+  if (!o || !window.RadinMesh) {
+    alert("Select a procedural mesh first.");
+    return;
+  }
+  const p = o.properties || {}, type = p.proceduralType || (p.meshType && p.meshType !== "FileMesh" ? p.meshType : p.meshId ? "" : "Cube"), detail = clamp6(Number(p.meshDetail) || 24, 6, 64), mods = Array.isArray(p.meshModifiers) ? p.meshModifiers : [];
+  if (!type) {
+    alert("This mesh has no editable local geometry. Import or create editable geometry before applying modifiers.");
+    return;
+  }
+  if (!mods.length) {
+    alert("The modifier stack is empty.");
+    return;
+  }
+  try {
+    captureHistory();
+    p.customMeshData = window.RadinMesh.createMeshData(type, detail, mods);
+    p.proceduralType = type;
+    p.meshModifiers = [];
+    rebuildAfterProperty(o);
+    persistLocalProject();
+  } catch (error) {
+    alert("Could not apply mesh modifiers: " + error.message);
+  }
+}
+function openBlenderWorkspace() {
+  let mesh = blenderSelectedMesh();
+  if (!mesh) {
+    blenderCreateMesh();
+    mesh = blenderSelectedMesh();
   }
   if (mesh) {
     choose(mesh.id);
+    refreshBlenderWorkspace(mesh);
     setTimeout(() => document.querySelector("#blenderWorkspace")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     if (window.matchMedia("(max-width:760px)").matches) {
       document.querySelector("#right").style.display = "block";
       document.querySelector("#left").style.display = "none";
     }
   }
-};
+}
+document.querySelector("#blenderCreateMesh")?.addEventListener("click", blenderCreateMesh);
+document.querySelector("#blenderAddModifier")?.addEventListener("click", blenderAddModifier);
+document.querySelector("#blenderApplyModifiers")?.addEventListener("click", blenderApplyModifiers);
+document.querySelector("#blenderMeshDetail")?.addEventListener("input", (event) => {
+  const out = document.querySelector("#blenderDetailValue");
+  if (out) out.textContent = event.target.value;
+});
+document.querySelector("#blenderLabBtn").onclick = openBlenderWorkspace;
 document.querySelector("#vfxLabBtn").onclick = () => {
   let emitter = objects.find((o) => o.id === selected && o.className === "ParticleEmitter");
   if (!emitter) {
