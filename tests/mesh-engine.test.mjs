@@ -116,12 +116,13 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const faceColored=M.setFaceColor(sharedMesh,1,"#12abef");
  assert.deepEqual(faceColored.faceColors,["#ffffff","#12abef"],"individual triangles retain separate editable colors");
  assert.throws(()=>M.setFaceVertices(sharedMesh,0,[[0,0,0],[1,0,0]]),/exactly three/,"triangle editor rejects incomplete corner data");
- const blockifiedColored=M.blockifyMeshData({...sharedMesh,faceColors:['#ff0000','#00ff00']},8);
- assert.equal(blockifiedColored.faceColors.length,blockifiedColored.triangleCount,"blockification maps source face colors onto every generated triangle");
- assert.ok(blockifiedColored.faceColors.every(color=>color==='#ff0000'||color==='#00ff00'),"blockified faces retain their source triangle color");
- assert.equal(blockifiedColored.uvs.length,blockifiedColored.vertexCount*2,"blockified colored meshes keep valid UVs");
+ assert.equal(typeof M.blockifyMeshData,'undefined',"mesh engine no longer exposes voxel or stud conversion");
+ const smoothColored={...sharedMesh,faceColors:['#ff0000','#00ff00']};
+ assert.equal(smoothColored.faceColors.length,smoothColored.triangleCount,"continuous mesh keeps its original per-face colors");
+ assert.deepEqual(smoothColored.positions,sharedMesh.positions,"removing the block effect preserves the source vertex positions");
+ assert.equal(smoothColored.uvs.length,smoothColored.vertexCount*2,"continuous colored meshes keep valid UVs");
 
- const coloredExtrude=M.extrudeFace(faceColored,0,.2);
+const coloredExtrude=M.extrudeFace(faceColored,0,.2);
  assert.equal(coloredExtrude.faceColors.length,coloredExtrude.triangleCount,"triangle extrusion carries face colors to every generated triangle");
  assert.equal(coloredExtrude.uvs.length,coloredExtrude.vertexCount*2,"triangle extrusion preserves valid UVs");
  const coloredInset=M.insetFace(faceColored,0,.25);
