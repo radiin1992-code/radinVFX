@@ -3,7 +3,7 @@ const finiteVec=(v,fallback)=>Array.isArray(v)&&v.length===3&&v.every(Number.isF
 const len=v=>Math.hypot(v[0],v[1],v[2]);
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const smoothMin=(a,b,k)=>{if(k<=1e-6)return Math.min(a,b);const h=clamp(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)};
+const smoothMin=(a,b,k)=>{if(!Number.isFinite(a))return b;if(!Number.isFinite(b))return a;if(k<=1e-6)return Math.min(a,b);const h=clamp(.5+.5*(b-a)/k,0,1);return b*(1-h)+a*h-k*h*(1-h)};
 function shapeDistance(shape,p){
  const type=shape.type||'ellipsoid',at=finiteVec(shape.at,[0,0,0]);
  if(type==='capsule'||type==='limb'){
