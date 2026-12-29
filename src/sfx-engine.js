@@ -21,7 +21,7 @@ export function renderSfx(project,{maxSeconds=12,startSeconds=0}={}){const p=nor
   else if(kind==='blast'){const sweep=freq*(.22+.78*Math.exp(-pulseTime*(4+rough*8)));raw=(noiseValue*.85+Math.sin(2*Math.PI*sweep*pulseTime)*.65)*Math.exp(-pulseTime*(1.6+rough*3.5))}
   else if(kind==='crackle'){raw=Math.abs(noiseValue)>(.94-rough*.3)?noiseValue*(.4+bright)*Math.exp(-pulseTime*(8+bright*22)):0}
   else if(kind==='water'){const bubble=freq*(.45+1.6*Math.exp(-pulseTime*(1.5+rough*2)));raw=(Math.sin(2*Math.PI*bubble*pulseTime)+noiseValue*.12*rough)*Math.exp(-pulseTime*(2+rough*3))}
-  else if(kind==='engine'){const phase=phase-Math.floor(phase);raw=((phase<.18?1:-.35)*.6+noiseValue*.25*rough)*(.65+.35*Math.sin(2*Math.PI*freq*.08*pulseTime))}
+  else if(kind==='engine'){const phaseFrac=phase-Math.floor(phase);raw=((phaseFrac<.18?1:-.35)*.6+noiseValue*.25*rough)*(.65+.35*Math.sin(2*Math.PI*freq*.08*pulseTime))}
   else if(kind==='growl'){raw=(Math.sin(tone)+.35*Math.sin(tone*2.03)+.18*Math.sin(tone*3.91)+noiseValue*rough*.35)*(.7+.3*Math.sin(2*Math.PI*(2+rough*7)*pulseTime))}
   else{raw=noiseValue*(.3+Math.abs(Math.sin(tone*2.1))*.7)*(1+rough*.8)}
   if(kind==='crackle')raw*=Math.min(1,density/120);else raw*=tail;
