@@ -194,15 +194,15 @@ class SceneRuntime:
             left = self.eval_expr(node.left, child)
             for op, comparator in zip(node.ops, node.comparators):
                 right = self.eval_expr(comparator, child)
-                checks = {
-                    ast.Eq: left == right, ast.NotEq: left != right,
-                    ast.Lt: left < right, ast.LtE: left <= right,
-                    ast.Gt: left > right, ast.GtE: left >= right,
-                    ast.In: left in right, ast.NotIn: left not in right,
-                }
-                result = checks.get(type(op))
-                if result is None:
-                    raise ScriptError("Unsupported comparison")
+                if isinstance(op, ast.Eq): result = left == right
+                elif isinstance(op, ast.NotEq): result = left != right
+                elif isinstance(op, ast.Lt): result = left < right
+                elif isinstance(op, ast.LtE): result = left <= right
+                elif isinstance(op, ast.Gt): result = left > right
+                elif isinstance(op, ast.GtE): result = left >= right
+                elif isinstance(op, ast.In): result = left in right
+                elif isinstance(op, ast.NotIn): result = left not in right
+                else: raise ScriptError("Unsupported comparison")
                 if not result:
                     return False
                 left = right
