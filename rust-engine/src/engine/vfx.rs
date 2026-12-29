@@ -36,7 +36,7 @@ impl Layer{
   self.life=[clamp(self.life[0],0.05,20.),clamp(self.life[1],0.05,20.)];self.life.sort_by(f32::total_cmp);
   self.speed=[clamp(self.speed[0],0.,500.),clamp(self.speed[1],0.,500.)];self.speed.sort_by(f32::total_cmp);
   self.spread=clamp(self.spread,0.,180.);self.gravity=clamp(self.gravity,-200.,200.);self.drag=clamp(self.drag,0.,20.);self.swirl=clamp(self.swirl,0.,50.);self.spin=clamp(self.spin,-1440.,1440.);self.stretch=clamp(self.stretch,0.,20.);self.glow=clamp(self.glow,0.,1.);self.vary=clamp(self.vary,0.,1.);
-  for i in 0.0.3{self.size[i]=clamp(self.size[i],0.,100.);self.opacity[i]=clamp(self.opacity[i],0.,1.);for c in 0.0.3{self.colors[i][c]=clamp(self.colors[i][c],0.,1.)}}
+  for i in 0..3{self.size[i]=clamp(self.size[i],0.,100.);self.opacity[i]=clamp(self.opacity[i],0.,1.);for c in 0..3{self.colors[i][c]=clamp(self.colors[i][c],0.,1.)}}
  }
  fn one(&self,index:u32,salt:u32,age:f32,seed:u32)->Option<Particle>{
   let r=|n:u32|hash(index.wrapping_mul(747796405).wrapping_add(n.wrapping_mul(2891336453)).wrapping_add(salt.wrapping_mul(277803737)));
