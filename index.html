@@ -24087,6 +24087,80 @@ function result(issues) {
   return { ok: count("ERROR") === 0, errors: count("ERROR"), warnings: count("WARNING"), infos: count("INFO"), issues };
 }
 
+// src/export/roblox/roblox-hierarchy.js
+var xmlEscape = (value) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&apos;"
+})[ch]);
+function renameRootInstance(xml, name) {
+  const replacement = '<string name="Name">' + xmlEscape(name) + "</string>";
+  return String(xml).replace(/<string\s+name=["']Name["']\s*>[\s\S]*?<\/string>/, replacement);
+}
+function appendRootChildren(xml, children) {
+  if (!children) return xml;
+  const end = String(xml).lastIndexOf("</Item>");
+  if (end < 0) throw new Error("Roblox export item has no closing Item element");
+  return xml.slice(0, end) + children + xml.slice(end);
+}
+function modelGroup(name, inner, index) {
+  return '<Item class="Model" referent="RBX_RADINVFX_GROUP_' + index + '"><Properties><string name="Name">' + xmlEscape(name) + "</string></Properties>" + inner + "</Item>";
+}
+function nestRobloxInstances(entries) {
+  if (!Array.isArray(entries)) throw new TypeError("Roblox hierarchy entries must be an array");
+  const byId = /* @__PURE__ */ new Map();
+  const records = [];
+  for (const entry of entries) {
+    if (!entry || entry.id == null || typeof entry.xml !== "string" || !entry.xml.trim()) {
+      throw new Error("Every Roblox hierarchy entry needs an ID and XML");
+    }
+    const id = String(entry.id);
+    if (byId.has(id)) throw new Error("Duplicate Roblox hierarchy entry ID: " + id);
+    const rawName = String(entry.name || "Object");
+    const segments = rawName.split("/").map((part) => part.trim()).filter(Boolean).slice(0, 12);
+    const path = segments.length ? segments : ["Object"];
+    const record = {
+      id,
+      parentId: entry.parentId == null || entry.parentId === "" ? null : String(entry.parentId),
+      path,
+      xml: renameRootInstance(entry.xml, path[path.length - 1]),
+      children: []
+    };
+    byId.set(id, record);
+    records.push(record);
+  }
+  const roots = [];
+  const warnings = [];
+  for (const record of records) {
+    if (record.parentId && byId.has(record.parentId)) {
+      if (record.parentId === record.id) throw new Error("Roblox hierarchy contains a self-parent cycle");
+      byId.get(record.parentId).children.push(record);
+    } else {
+      if (record.parentId) warnings.push("Parent " + record.parentId + " was not exported; " + record.path.join("/") + " was placed at the model root.");
+      roots.push(record);
+    }
+  }
+  const active = /* @__PURE__ */ new Set();
+  const rendered = /* @__PURE__ */ new Set();
+  let groupIndex = 0;
+  function render(record) {
+    if (active.has(record.id)) throw new Error("Roblox hierarchy contains a parent cycle at " + record.path.join("/"));
+    active.add(record.id);
+    rendered.add(record.id);
+    let xml2 = appendRootChildren(record.xml, record.children.map(render).join(""));
+    active.delete(record.id);
+    for (const groupName of record.path.slice(0, -1).reverse()) {
+      xml2 = modelGroup(groupName, xml2, ++groupIndex);
+    }
+    return xml2;
+  }
+  const xml = roots.map(render).join("");
+  if (rendered.size !== records.length) throw new Error("Roblox hierarchy contains a parent cycle or unreachable parent chain");
+  return { xml, warnings, objectCount: records.length, groupCount: groupIndex };
+}
+
 // src/export/roblox/roblox-material-converter.js
 var ROBLOX_MATERIAL_VALUES = Object.freeze({ Plastic: 256, SmoothPlastic: 272, Neon: 288, Wood: 512, Marble: 784, Concrete: 816, Granite: 832, Brick: 848, CorrodedMetal: 1040, DiamondPlate: 1056, Foil: 1072, Metal: 1088, Grass: 1280, Sand: 1296, Fabric: 1312, Ice: 1536, Glass: 1568, ForceField: 1584 });
 var clamp2 = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
@@ -33029,7 +33103,7 @@ function buildRBXMX() {
     if (emitted.has(o.id)) continue;
     if (o.className === "Part") {
       const children = partChildren(o);
-      parts.push(partXml(o, children, false, byRef.get(String(o.id))));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml(o, children, false, byRef.get(String(o.id))) });
       emitted.add(o.id);
       supported++;
       continue;
@@ -33058,21 +33132,21 @@ function buildRBXMX() {
           group += partXml(piece, "", false, "RBX_" + crypto.randomUUID().replace(/-/g, ""), geometry.className);
         }
         group += "</Item>";
-        parts.push(group);
+        parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: group });
         supported++;
         meshNotes.push(o.name + ": custom mesh converted into " + converted.partCount + " Roblox parts (" + converted.rectangles.length + " rectangular Parts + " + converted.wedges.length + " WedgeParts; " + converted.exportedTriangles + "/" + converted.triangleCount + " valid triangles). UV textures and smooth shading are not retained in RBXM.");
         emitted.add(o.id);
         continue;
       }
       const children = partChildren(o);
-      parts.push(meshPartXml(o, byRef.get(String(o.id)), children));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: meshPartXml(o, byRef.get(String(o.id)), children) });
       emitted.add(o.id);
       supported++;
       continue;
     }
     if (o.className === "SpecialMesh") {
       const parent = parentOf(o), host = { ...o, name: o.name + "_Host", rotation: o.rotation || [0, 0, 0] }, mesh = specialMeshXml(o, byRef.get(String(o.id)));
-      parts.push(partXml(host, mesh, true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml(host, mesh, true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()) });
       emitted.add(o.id);
       supported++;
       continue;
@@ -33081,20 +33155,20 @@ function buildRBXMX() {
       const parent = parentOf(o), root = visuals.get(o.id);
       root?.updateMatrixWorld(true);
       const world = root?.getWorldPosition(new Vector3()).toArray() || o.position || [0, 0, 0], worldRotation = root?.getWorldQuaternion(new Quaternion()).toEuler(new Euler()).toArray() || o.rotation || [0, 0, 0], host = { ...o, name: o.name + "_Host", position: world, rotation: [0, 0, 0] };
-      parts.push(partXml(host, attachmentXml(o, byRef.get(String(o.id)), [0, 0, 0], worldRotation), true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml(host, attachmentXml(o, byRef.get(String(o.id)), [0, 0, 0], worldRotation), true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()) });
       emitted.add(o.id);
       supported++;
       continue;
     }
     if (o.className === "ParticleEmitter") {
-      parts.push(partXml({ ...o, name: o.name + "_Host" }, emitterXml(o), true, byRef.get(String(o.id))));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml({ ...o, name: o.name + "_Host" }, emitterXml(o), true, byRef.get(String(o.id))) });
       emitted.add(o.id);
       supported++;
       continue;
     }
     if (["Beam", "Trail"].includes(o.className)) {
       const parent = { ...o, name: o.name + "_Host", rotation: [0, 0, 0] };
-      parts.push(partXml(parent, beamTrailXml(o, attachmentRefs), true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml(parent, beamTrailXml(o, attachmentRefs), true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()) });
       emitted.add(o.id);
       supported++;
       continue;
@@ -33102,7 +33176,7 @@ function buildRBXMX() {
     if (["PointLight", "SpotLight", "SurfaceLight"].includes(o.className)) {
       const p = o.properties || {}, faceMap = { Right: 0, Top: 1, Back: 2, Left: 3, Bottom: 4, Front: 5 }, cone = ["SpotLight", "SurfaceLight"].includes(o.className) ? '<float name="Angle">' + Math.max(0, Math.min(180, Number(p.angle) || 90)) + '</float><token name="Face">' + (faceMap[p.face] ?? 5) + "</token>" : "";
       const light = '<Item class="' + o.className + '" referent="' + byRef.get(String(o.id)) + '"><Properties><string name="Name">' + xmlEsc(o.name) + '</string><float name="Brightness">' + (Number(p.brightness) || 2) + '</float><float name="Range">' + (Number(p.range) || 12) + "</float>" + xmlColor3(o.color || "#ffffff") + '<bool name="Enabled">' + (p.enabled === false ? "false" : "true") + '</bool><bool name="Shadows">' + (p.shadows === true ? "true" : "false") + "</bool>" + cone + "</Properties></Item>";
-      parts.push(partXml({ ...o, name: o.name + "_Host" }, light, true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()));
+      parts.push({ id: o.id, parentId: parentOf(o)?.id ?? null, name: o.name, xml: partXml({ ...o, name: o.name + "_Host" }, light, true, "RBX_" + crypto.randomUUID().replace(/-/g, "").toUpperCase()) });
       emitted.add(o.id);
       supported++;
       continue;
@@ -33110,7 +33184,9 @@ function buildRBXMX() {
     skipped.push(o.name + " (" + o.className + ")");
     emitted.add(o.id);
   }
-  const xml = '<?xml version="1.0" encoding="utf-8"?>\\n<roblox version="4"><Meta name="ExplicitAutoJoints">true</Meta><Item class="Model" referent="RBX_RADINVFX_ROOT"><Properties><string name="Name">radinVFX_Export</string></Properties>' + parts.join("") + "</Item></roblox>";
+  const hierarchy = nestRobloxInstances(parts);
+  meshNotes.push(...hierarchy.warnings);
+  const xml = '<?xml version="1.0" encoding="utf-8"?>\\n<roblox version="4"><Meta name="ExplicitAutoJoints">true</Meta><Item class="Model" referent="RBX_RADINVFX_ROOT"><Properties><string name="Name">radinVFX_Export</string></Properties>' + hierarchy.xml + "</Item></roblox>";
   const parsed = new DOMParser().parseFromString(xml, "application/xml");
   if (parsed.querySelector("parsererror")) {
     alert("Export cancelled: generated XML is malformed.");
@@ -33345,6 +33421,14 @@ async function exportRobloxBinary(result2, format) {
     const blob = new Blob([bytes], { type: "application/octet-stream" });
     const record = { id: crypto.randomUUID(), name: modelFile, format, blob, size: bytes.byteLength, createdAt: Date.now(), projectId: activeProjectId || "", projectName: currentRobloxProjectName(), serializer: "radinvfx-rust-wasm" };
     await saveExportRecordToDB(record);
+    const fileUrl = URL.createObjectURL(blob), fileLink = document.createElement("a");
+    fileLink.href = fileUrl;
+    fileLink.download = modelFile;
+    fileLink.style.display = "none";
+    document.body.append(fileLink);
+    fileLink.click();
+    fileLink.remove();
+    setTimeout(() => URL.revokeObjectURL(fileUrl), 3e4);
     closeExportModal();
     await openStorageModal();
     const status = document.querySelector("#autosaveStatus");
