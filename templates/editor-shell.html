@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111019"><title>radinVFX Studio</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23171421'/%3E%3Cpath d='M7 8h14v8h8V8h12v14h-8v8h8v10H27V29h-8v11H7V26h8v-8H7z' fill='%23b79dff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles/editor.css">
-<link rel="stylesheet" href="/styles/mobile-shell.css"><link rel="stylesheet" href="/styles/visual-overhaul.css">
+<link rel="stylesheet" href="/styles/mobile-shell.css"><link rel="stylesheet" href="/styles/visual-overhaul.css"><link rel="stylesheet" href="/styles/studio-hub.css">
 
 </head><body>
 <div id="lobby" class="lobby">
@@ -221,7 +221,7 @@
  <div id="sfxDesignList" class="sfx-inline-layer-list"></div>
  <div class="sfx-inline-grid sfx-global-grid">
   <label>Design name<input id="sfxDesignName" type="text" data-sfx-design="name" maxlength="100"></label>
-  <label>Duration · sec<input id="sfxDuration" type="number" min=".05" max="12" step=".05" data-sfx-global="duration"></label>
+  <label>Duration · sec<input id="sfxDuration" type="number" min=".05" max="60" step=".05" data-sfx-global="duration"></label>
   <label>Sample rate<select id="sfxSampleRate" data-sfx-global="sampleRate"><option value="22050">22.05 kHz</option><option value="44100">44.1 kHz</option><option value="48000">48 kHz</option></select></label>
   <label>Master gain<input id="sfxMasterGain" type="range" min="0" max="2" step=".01" data-sfx-global="masterGain"></label>
   <label>Master pan<input id="sfxMasterPan" type="range" min="-1" max="1" step=".01" data-sfx-global="masterPan"></label>
@@ -251,8 +251,8 @@
   <label class="sfx-check"><input id="sfxEnabled" type="checkbox" data-sfx-layer="enabled"> Enabled</label>
   <label>Frequency · Hz<input id="sfxFrequency" type="number" min="1" max="20000" step="1" data-sfx-layer="frequency"></label>
   <label>Pitch end · Hz<input id="sfxPitchEnd" type="number" min="1" max="20000" step="1" data-sfx-layer="pitchEnd"></label>
-  <label>Start · sec<input id="sfxStart" type="number" min="0" max="12" step=".01" data-sfx-layer="start"></label>
-  <label>Duration · sec<input id="sfxLayerDuration" type="number" min=".01" max="12" step=".01" data-sfx-layer="duration"></label>
+  <label>Start · sec<input id="sfxStart" type="number" min="0" max="60" step=".01" data-sfx-layer="start"></label>
+  <label>Duration · sec<input id="sfxLayerDuration" type="number" min=".01" max="60" step=".01" data-sfx-layer="duration"></label>
   <label>Gain<input id="sfxGain" type="range" min="0" max="2" step=".01" data-sfx-layer="gain"></label>
   <label>Pan L/R<input id="sfxPan" type="range" min="-1" max="1" step=".01" data-sfx-layer="pan"></label>
   <label>Attack · sec<input id="sfxAttack" type="number" min="0" max="5" step=".001" data-sfx-layer="attack"></label>
@@ -280,7 +280,7 @@
  <div class="sfx-inline-row sfx-layer-heading"><strong>AUTOMATION</strong><span id="sfxKeyCount">0 automation keys</span></div>
  <div class="sfx-inline-grid">
   <label>Parameter<select id="sfxKeyParameter"><option value="frequency">Frequency</option><option value="pitchEnd">Pitch end</option><option value="gain">Gain</option><option value="pan">Pan</option><option value="lowpass">Low-pass</option><option value="highpass">High-pass</option><option value="detune">Detune</option><option value="frequencyMod">Frequency modulation</option><option value="frequencyModRate">Modulation rate</option><option value="tremolo">Tremolo</option><option value="delayMix">Delay mix</option><option value="reverb">Reverb</option></select></label>
-  <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="12" step=".01" value="0"></label>
+  <label>Key time · sec<input id="sfxKeyTime" type="number" min="0" max="60" step=".01" value="0"></label>
   <label>Key value<input id="sfxKeyValue" type="number" step=".01" value="440"></label>
   <button id="sfxAddKey" type="button">＋ ADD KEY</button>
  </div>
@@ -543,6 +543,7 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
 
 
 <script src="/src/mobile-shell.js" defer></script>
+<script src="/src/studio-hub.js"></script>
 <style id="radinvfx-minimal-ui">
 /* RADINVFX MINIMAL UI — compact, quiet, utility-first */
 :root{--rv-bg:#0d1016;--rv-paper:#141922;--rv-line:#252d39;--rv-accent:#8c9cff;--rv-muted:#8993a3}

@@ -74,3 +74,69 @@ export function createStoredZip(inputFiles) {
   output.set(end, offset);
   return output;
 }
+
+
+// Package a real RBXM together with source OBJ files for custom meshes that
+// Roblox cannot embed as MeshPart geometry without a published asset ID.
+// The RBXM retains its native Part/WedgePart fallback; the companion ZIP
+// preserves editable source geometry for Import 3D in Roblox Studio.
+export function createRobloxAssetBundle({ modelBytes, meshes = [], projectName = 'radinVFX' } = {}) {
+  const binary = asBytes(modelBytes);
+  const signature = new TextDecoder().decode(binary.slice(0, 8));
+  if (binary.length < 32 || signature !== '<roblox!') throw new Error('A valid binary RBXM model is required');
+  if (!Array.isArray(meshes)) throw new Error('Mesh assets must be an array');
+  if (meshes.length > 256) throw new Error('Roblox asset bundle supports at most 256 custom meshes');
+  const clean = value => String(value || 'Mesh').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'Mesh';
+  const used = new Set();
+  const files = [{ name: 'model.rbxm', data: binary }];
+  const assets = [];
+  for (let i = 0; i < meshes.length; i++) {
+    const mesh = meshes[i] || {};
+    const source = asBytes(mesh.data);
+    if (!source.length) throw new Error('Mesh asset ' + (i + 1) + ' has no OBJ data');
+    const base = String(i + 1).padStart(3, '0') + '-' + clean(mesh.name);
+    let filename = base + '.obj', suffix = 2;
+    while (used.has(filename.toLowerCase())) filename = base + '-' + suffix++ + '.obj';
+    used.add(filename.toLowerCase());
+    const path = 'assets/' + filename;
+    files.push({ name: path, data: source });
+    assets.push({
+      objectId: mesh.objectId == null ? null : String(mesh.objectId),
+      objectName: String(mesh.name || 'Mesh'),
+      file: path,
+      triangles: Number.isFinite(Number(mesh.triangles)) ? Number(mesh.triangles) : null,
+      transform: mesh.transform && typeof mesh.transform === 'object' ? mesh.transform : null,
+      requiresRobloxAssetUpload: true,
+      reason: 'RBXM cannot embed arbitrary MeshPart vertex buffers as a valid Roblox MeshId.'
+    });
+  }
+  const manifest = {
+    format: 'radinVFX-roblox-asset-bundle',
+    version: 1,
+    projectName: String(projectName || 'radinVFX'),
+    modelFile: 'model.rbxm',
+    meshAssets: assets,
+    workflow: [
+      'Open model.rbxm in Roblox Studio. It contains Roblox-native geometry fallbacks and supported effects.',
+      'For each OBJ in assets/, use Roblox Studio Import 3D to create a MeshPart.',
+      'Publish each imported mesh and assign its real MeshId to the matching object listed in manifest.json.',
+      'Replace the matching fallback geometry with the uploaded MeshPart when you need the original high-detail surface.'
+    ],
+    limitations: [
+      'The RBXM file itself does not contain uploaded Roblox asset IDs.',
+      'OBJ files preserve source mesh vertices and UV coordinates where available; texture images are separate dependencies.',
+      'No MeshId is fabricated and no asset is uploaded automatically.'
+    ]
+  };
+  files.push({ name: 'manifest.json', data: JSON.stringify(manifest, null, 2) });
+  files.push({ name: 'README.txt', data: [
+    'radinVFX Roblox Asset Bundle',
+    '',
+    'Open model.rbxm in Roblox Studio for the native model and supported effects.',
+    'Custom OBJ meshes are included under assets/. Import them with Studio Import 3D, publish them,',
+    'then assign the real MeshId values to the matching objects listed in manifest.json.',
+    '',
+    'This package never invents asset IDs or claims that local OBJ geometry is already a Roblox MeshPart.'
+  ].join('\\n') + '\\n' });
+  return { bytes: createStoredZip(files), manifest, fileCount: files.length, meshCount: assets.length };
+}
