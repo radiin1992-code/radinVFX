@@ -10,7 +10,7 @@ impl Easing{pub fn sample(self,t:f32)->f32{let x=t.clamp(0.0,1.0);match self{Sel
 pub struct Keyframe{pub frame:f32,#[serde(default)]pub position:Vec3,#[serde(default)]pub rotation:Vec3,#[serde(default="one")]pub scale:Vec3,#[serde(default)]pub easing:Easing}
 fn one()->Vec3{Vec3::new(1.0,1.0,1.0)}
 #[derive(Clone,Debug,Serialize,Deserialize)]
-pub struct Track{pub object_id:u64,#[serde(default)]pub keys:Vec<Keyframe,>}
+pub struct Track{pub object_id:u64,#[serde(default)]pub keys:Vec<Keyframe>}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 pub struct AnimationClip{pub name:String,#[serde(default="fps")]pub fps:u32,#[serde(default="duration")]pub duration_frames:u32,#[serde(default)]pub looped:bool,#[serde(default)]pub tracks:Vec<Track>}
 fn fps()->u32{30}fn duration()->u32{120}
@@ -27,8 +27,8 @@ impl AnimationClip{
 }
 #[cfg(test)]mod tests{
  use super::*;
- #[test]fn inserts_and_sorts_keys(){let mut t=Track{object_id:1,keys:vec![]};t.insert(Keyframe{frame:20.,..key(20.)});t.insert(Keyframe{frame:0.,..key(0.)});assert_eq!(t.keys[0].frame,0.);assert_eq!(t.keys.len(),2)}
- #[test]fn interpolates_position_rotation_and_scale(){let mut t=Track{object_id:1,keys:vec![Keyframe{frame:0.,easing:Easing::Linear,..key(0.)},Keyframe{frame:10.,easing:Easing::Linear,..key(10.)}]};let p=t.sample(5.).unwrap();assert!((p.position.x()-5.).abs()<1e-5);assert!((p.scale.x()-1.5).abs()<1e-5)}
+ #[test]fn inserts_and_sorts_keys(){let mut t=Track{object_id:1,keys:vec![]};t.insert(key(20.));t.insert(key(0.));assert_eq!(t.keys[0].frame,0.);assert_eq!(t.keys.len(),2)}
+ #[test]fn interpolates_position_rotation_and_scale(){let mut a=key(0.);a.easing=Easing::Linear;let mut b=key(10.);b.easing=Easing::Linear;let t=Track{object_id:1,keys:vec![a,b]};let p=t.sample(5.).unwrap();assert!((p.position.x()-5.).abs()<1e-5);assert!((p.scale.x()-1.5).abs()<1e-5)}
  #[test]fn hold_easing_stays_at_start_until_end(){assert_eq!(Easing::Hold.sample(.8),0.0);assert_eq!(Easing::Hold.sample(1.0),1.0)}
  fn key(x:f32)->Keyframe{Keyframe{frame:x,position:Vec3::new(x,0.,0.),rotation:Vec3::ZERO,scale:Vec3::new(1.+x*.1,1.,1.),easing:Easing::Linear}}
 }
