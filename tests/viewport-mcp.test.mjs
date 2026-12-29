@@ -33,7 +33,7 @@ assert.match(mcp, /name:'python_particle_bake'/);
 assert.match(mcp, /name:'vfx_create_effect'/);
 assert.match(mcp, /createCompositeEffect/);
 assert.match(mcp, /effect_create/);
-assert.match(mcp, /scene\.effect/);
+assert.match(mcp, /effectRoot:true/);
 assert.match(mcp, /composite multi-layer VFX/);
 assert.match(app, /autoPreview!==false/);
 assert.match(app, /shapeMode:\{value:\(\{Soft:1,Spark:8/);
