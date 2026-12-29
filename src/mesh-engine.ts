@@ -144,7 +144,7 @@ export function blockifyMeshData(mesh:MeshData,resolution=16):MeshData{
  return{...finish(positions,indices),uvs,...(sourceFaceColors?{faceColors}:{}),blockified:true,blockCount:cells.size,studCount:studs,blockPitch:pitch};
 }
 
-export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[]):MeshData{
+export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[],options:{blockify?:boolean}={}):MeshData{
  const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
  let data:MeshData;
  switch(type){
@@ -177,7 +177,7 @@ export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModi
  case "Brick":data=finish([-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);break;
  default:data=sphere(detail);break;
  }
- const modified=modifiers.length?deform(data,modifiers):data;return blockifyMeshData(modified,Math.min(18,Math.max(10,detail)));
+ const modified=modifiers.length?deform(data,modifiers):data;return options.blockify===false?modified:blockifyMeshData(modified,Math.min(18,Math.max(10,detail)));
 }
 export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  const report=validateMeshData(input);if(!report.valid)throw Error('Cannot deform invalid mesh data: '+JSON.stringify({invalidVertices:report.invalidVertices,invalidIndices:report.invalidIndices}));
