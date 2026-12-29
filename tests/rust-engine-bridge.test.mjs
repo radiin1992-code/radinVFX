@@ -3,6 +3,8 @@ import {createRustEngineBridge,toPolygonMesh,fromPolygonMesh} from '../src/rust-
 const source={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],faceColors:['#ff0000','#00ff00'],blockified:true};
 const polygon=toPolygonMesh(source);assert.equal(polygon.mesh.vertices.length,4);assert.equal(polygon.mesh.faces.length,2);assert.equal(polygon.mesh.faces[1].material,1);assert.deepEqual(polygon.triangleToFace,[0,1]);
 const coplanar=toPolygonMesh({...source,faceColors:['#ffffff','#ffffff']});assert.equal(coplanar.mesh.faces.length,1);assert.equal(coplanar.mesh.faces[0].vertices.length,4);assert.deepEqual(coplanar.triangleToFace,[0,0]);
+const seamMesh={vertices:[[0,0,0],[1,0,0],[1,1,0],[0,1,0]],faces:[{vertices:[0,1,2],uvs:[[0,0],[1,0],[1,1]],material:0},{vertices:[0,2,3],uvs:[[0.25,0],[1,1],[0,1]],material:0}]};
+const seamOut=fromPolygonMesh(seamMesh,['#ffffff']);assert.equal(seamOut.vertexCount,5,'UV seam must duplicate only the affected corner');assert.equal(seamOut.indices.length,6);assert.deepEqual(seamOut.uvs.slice(0,2),[0,0]);assert.ok(seamOut.uvs.some((v,i)=>i%2===0&&v===0.25));
 const roundtrip=fromPolygonMesh({vertices:polygon.mesh.vertices,faces:polygon.mesh.faces},polygon.palette,source);assert.equal(roundtrip.triangleCount,2);assert.deepEqual(roundtrip.faceColors,source.faceColors);assert.equal(roundtrip.blockified,true);
 const memory={buffer:new ArrayBuffer(16*1024*1024)};let nextPtr=8,lastRequest=null;
 const core={
