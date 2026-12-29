@@ -40,7 +40,15 @@ async function call(method,params={}) {
 const list=await call('tools/list');
 const names=list.tools.map(t=>t.name);
 assert.ok(names.includes('animation_create_walk_cycle'),'one-call procedural walk cycle tool is exposed over MCP');
+assert.ok(names.includes('animation_create_float_cycle'),'one-call float and hover animation tool is exposed over MCP');
 for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','animation_create','animation_add_event','animation_update_event','animation_remove_event','animation_list_events','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_add_triangle_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
+const floatResult=await call('tools/call',{name:'animation_create_float_cycle',arguments:{name:'Hover',targets:['obj-1'],duration:2,height:.6,sway:.2,drift:0}});
+const floatClip=JSON.parse(floatResult.content[0].text);
+assert.equal(floatClip.track_count,2);
+assert.equal(floatClip.keyframe_count,34);
+assert.ok(floatClip.tracks.some(track=>track.target==='obj-1'&&track.property==='position'));
+assert.ok(floatClip.tracks.some(track=>track.target==='obj-1'&&track.property==='rotation'));
+assert.equal(floatClip.loop_mode,'loop');
 const walkResult=await call('tools/call',{name:'animation_create_walk_cycle',arguments:{name:'Kitsune Walk',duration:1.2,fps:30,left_leg:'left-leg',right_leg:'right-leg',torso:'torso',head:'head',tail:'tail',stride:.5,lift:.2,bob:.06,tail_sway:.3}});
 const walkClip=JSON.parse(walkResult.content[0].text);
 assert.equal(walkClip.name,'Kitsune Walk');
