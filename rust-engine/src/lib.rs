@@ -108,6 +108,16 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
 const MAX_RBX_XML_BYTES: usize = 8 * 1024 * 1024;
 const MAX_RBXM_BYTES: usize = 32 * 1024 * 1024;
 
+// Compare the complete exported instance inventory after the binary round-trip.
+// This catches serializers that return a readable file but silently drop classes or names.
+fn instance_signature(dom: &rbx_dom_weak::WeakDom) -> Vec<(String, String)> {
+    let mut signature: Vec<_> = dom.descendants()
+        .map(|instance| (instance.class.as_str().to_owned(), instance.name.clone()))
+        .collect();
+    signature.sort();
+    signature
+}
+
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc_bytes(byte_count: usize) -> *mut u8 {
     if byte_count == 0 || byte_count > MAX_RBX_XML_BYTES.max(MAX_RBXM_BYTES) {
@@ -173,6 +183,9 @@ pub unsafe extern "C" fn radinvfx_rbxm_export(
     if verified.root().children().is_empty() {
         return -8;
     }
+    if instance_signature(&dom) != instance_signature(&verified) {
+        return -10;
+    }
 
     core::ptr::copy_nonoverlapping(binary.as_ptr(), output_ptr, binary.len());
     binary.len() as isize
@@ -229,6 +242,9 @@ pub unsafe extern "C" fn radinvfx_rbxl_export(
     if verified.root().children().is_empty() {
         return -8;
     }
+    if instance_signature(&dom) != instance_signature(&verified) {
+        return -10;
+    }
 
     core::ptr::copy_nonoverlapping(binary.as_ptr(), output_ptr, binary.len());
     binary.len() as isize
@@ -265,6 +281,7 @@ mod tests {
         let mut bytes = Vec::new();
         rbx_binary::to_writer(&mut bytes, &dom, &roots).expect("RBXM serialization should succeed");
         assert!(bytes.len() > 32);
+        assert!(bytes.starts_with(b"<roblox!\\x89\\xFF\\r\\n\\x1A\\n"), "binary RBXM must have the Roblox file signature");
         let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXM should decode");
         assert!(!decoded.root().children().is_empty());
     }
