@@ -1,6 +1,8 @@
 use super::{mesh::{Face,Mesh,Vec3},modeling};
+use serde::{Deserialize,Serialize};
 
-#[derive(Clone,Debug)]
+#[derive(Clone,Debug,Serialize,Deserialize)]
+#[serde(tag="type",rename_all="snake_case")]
 pub enum Modifier{
  Mirror{axis:usize,merge:f32},
  Array{count:usize,offset:Vec3},
