@@ -127,8 +127,30 @@ pub fn inset_individual(mesh:&Mesh,face_ids:&[usize],amount:f32,depth:f32)->Resu
 pub fn poke_faces(mesh:&Mesh,face_ids:&[usize],offset:f32)->Result<Mesh,String>{
  let selected:HashSet<usize>=face_ids.iter().copied().collect();if selected.is_empty(){return Err("Select at least one face".into())}if selected.iter().any(|i|*i>=mesh.faces.len()){return Err("Face index is out of range".into())}
  let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
- for(fi,f)in mesh.faces.iter().enumerate(){if !selected.contains(&fi)||f.vertices.len()<3{out.faces.push(f.clone());continue}let center=mesh.add_dummy_center(f,offset);let id=out.add_vertex(center);for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let mut tri=Face::new(vec![f.vertices[i],f.vertices[j],id]);tri.material=f.material;tri.smooth=f.smooth;out.faces.push(tri)}}
+ for(fi,f)in mesh.faces.iter().enumerate(){if !selected.contains(&fi)||f.vertices.len()<3{out.faces.push(f.clone());continue}let center=mesh.face_center(f)+mesh.face_normal(f)*offset;let id=out.add_vertex(center);for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let mut tri=Face::new(vec![f.vertices[i],f.vertices[j],id]);tri.material=f.material;tri.smooth=f.smooth;out.faces.push(tri)}}
  out.compact();if !out.report().valid{return Err("Poke faces produced invalid topology".into())}Ok(out)
+}
+pub fn triangulate(mesh:&Mesh)->Mesh{
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
+ for f in &mesh.faces{for tri in mesh.triangulate_face(f){let mut q=Face::new(tri.to_vec());q.material=f.material;q.smooth=f.smooth;if f.uvs.len()==f.vertices.len(){q.uvs=tri.iter().map(|id|f.vertices.iter().position(|v|v==id).map(|i|f.uvs[i]).unwrap_or([0.,0.])).collect()}out.faces.push(q)}}out
+}
+pub fn smooth_mesh(mesh:&Mesh,factor:f32,iterations:usize)->Mesh{
+ let neighbors=mesh.neighbors();let mut out=mesh.clone();let amount=factor.clamp(0.,1.);for _ in 0..iterations.clamp(1,100){let previous=out.vertices.clone();for(i,adj)in neighbors.iter().enumerate(){if adj.is_empty(){continue}let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+previous[*j as usize])/(adj.len()as f32);out.vertices[i]=previous[i].lerp(avg,amount)}}out
+}
+pub fn shrink_fatten(mesh:&Mesh,distance:f32)->Mesh{let normals=mesh.vertex_normals();let mut out=mesh.clone();for(i,p)in out.vertices.iter_mut().enumerate(){*p=*p+normals[i]*distance}out}
+pub fn to_sphere(mesh:&Mesh,ids:&[u32],factor:f32,radius:f32)->Result<Mesh,String>{
+ let selected:HashSet<u32>=ids.iter().copied().collect();if selected.is_empty(){return Err("Select vertices before converting to sphere".into())}if selected.iter().any(|i|*i as usize>=mesh.vertices.len()){return Err("Vertex index is out of range".into())}
+ let center=selected.iter().fold(Vec3::ZERO,|a,i|a+mesh.vertices[*i as usize])/(selected.len()as f32);let r=if radius>0.{radius}else{selected.iter().map(|i|mesh.vertices[*i as usize].distance(center)).sum::<f32>()/selected.len()as f32};let mut out=mesh.clone();for id in selected{let p=out.vertices[id as usize];let direction=(p-center).normalized();out.vertices[id as usize]=p.lerp(center+direction*r,factor.clamp(0.,1.))}Ok(out)
+}
+pub fn randomize(mesh:&Mesh,ids:&[u32],amount:f32,seed:u32)->Result<Mesh,String>{
+ let selected:HashSet<u32>=ids.iter().copied().collect();if selected.iter().any(|i|*i as usize>=mesh.vertices.len()){return Err("Vertex index is out of range".into())}let mut out=mesh.clone();for id in selected{let i=id.wrapping_add(seed.wrapping_mul(7919));let r=|n:u32|{let mut x=i.wrapping_add(n.wrapping_mul(104729));x^=x<<13;x^=x>>17;x^=x<<5;x as f32/u32::MAX as f32*2.-1.};out.vertices[id as usize]=out.vertices[id as usize]+Vec3::new(r(1),r(2),r(3))*amount}Ok(out)
+}
+pub fn uv_plane(mesh:&Mesh,right:Vec3,up:Vec3)->Mesh{
+ let mut out=mesh.clone();let r=right.normalized();let u=up.normalized();for f in &mut out.faces{f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[p.dot(r),p.dot(u)]}).collect()}out
+}
+pub fn uv_round(mesh:&Mesh,sphere:bool)->Mesh{
+ let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};let center=(lo+hi)*0.5;let size=hi-lo;
+ for f in &mut out.faces{f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize]-center;let (u,v)=if sphere{let n=p.normalized();(0.5+n.z().atan2(n.x())/std::f32::consts::TAU,0.5-n.y().clamp(-1.,1.).asin()/std::f32::consts::PI)}else{(0.5+p.z().atan2(p.x())/std::f32::consts::TAU,0.5-p.y()/size.y().abs().max(1e-6))};[u,v]}).collect()}out
 }
 pub fn uv_box_project(mesh:&Mesh)->Mesh{
  let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};
