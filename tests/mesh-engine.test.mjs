@@ -46,7 +46,10 @@ const brushInput={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],uvs:[0,0,1,0,0,1
 const brushGrab=BrowserMesh.deform(brushInput,[{type:'displace',amount:1,radius:2,brush:'grab',center:[0,0,0],offsetX:1,offsetY:0,offsetZ:0}]);
 assert.equal(brushGrab.positions[0],1,'localized grab applies horizontal displacement at brush center');
 assert.equal(brushGrab.positions[1],0,'zero vertical grab displacement remains zero');
-const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
+const paramSphere=M.createMeshData('Sphere',24,[],{segments:40,rings:10});assert.equal(paramSphere.vertexCount,41*11,'sphere segment and ring counts are configurable');
+ const paramTorus=M.createMeshData('Torus',24,[],{segments:60,rings:12,thickness:.12});assert.equal(paramTorus.vertexCount,61*13,'torus major and tube segments are configurable');
+ const browserParamTorus=BrowserMesh.createMeshData('Torus',24,[],{segments:36,rings:10,thickness:.1});assert.equal(browserParamTorus.vertexCount,37*11,'browser torus uses the same parametric controls');
+ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
  assert.ok(validReport.vertexCount>0&&validReport.triangleCount>0,"mesh validation reports geometry counts");
  assert.ok(validReport.bounds.min.every(Number.isFinite)&&validReport.bounds.max.every(Number.isFinite),"mesh validation reports finite bounds");
