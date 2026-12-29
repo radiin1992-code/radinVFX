@@ -11,16 +11,16 @@ function validateScript(src){
  if(lines.length>500)throw Error('500 command limit');
  const known=new Map();(B()?.getObjects()||[]).forEach(o=>{known.set(o.name,o.id);known.set(o.id,o.id)});
  const resolve=t=>{const key=String(t??'');if(!known.has(key))throw Error('Unknown object: '+key);return known.get(key)};
- const parsed=[];
+ const parsed=[];let duration=S.duration;
  for(const x of lines){let c;try{c=JSON.parse(x.s);if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Command must be a JSON object');
   if(c.op==='create'){if(!['Part','MeshPart','SpecialMesh','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment','HairSystem'].includes(c.type))throw Error('Unsupported type');V(c.position||[0,1,0]);V(c.rotation||[0,0,0]);V(c.size||[2,2,2]);if(c.properties!==undefined&&(!c.properties||typeof c.properties!=='object'||Array.isArray(c.properties)))throw Error('properties must be an object');known.set(String(c.name||c.type), 'new:'+parsed.length)}
   else if(c.op==='set'){const targetId=resolve(c.target);if(!['name','position','rotation','size','color','transparency','properties'].includes(c.property))throw Error('Unsupported property');if(['position','rotation','size'].includes(c.property))V(c.value);if(c.property==='transparency')C(N(c.value),0,1);if(c.property==='properties'&&(!c.value||typeof c.value!=='object'||Array.isArray(c.value)))throw Error('properties must be an object');if(c.property==='name'){known.set(String(c.value),targetId)}}
   else if(c.op==='duplicate'){const id=resolve(c.target),source=(B()?.getObjects()||[]).find(o=>o.id===id),src=source?.name||String(c.target),name=String(c.name||src+'_Copy');known.set(name,'new:'+parsed.length);if(c.offset!==undefined)V(c.offset)}
   else if(c.op==='delete'){const id=resolve(c.target);for(const [key,value] of known)if(value===id)known.delete(key)}
-  else if(c.op==='keyframe'){resolve(c.target);if(!['position','rotation','size'].includes(c.property))throw Error('Only position, rotation and size can be keyed');V(c.value);C(N(c.time??0),0,S.duration)}
-  else if(c.op==='camera'){V(c.position);V(c.target||[0,0,0]);C(N(c.fov??55),20,100);C(N(c.time??0),0,S.duration)}
-  else if(c.op==='marker'){C(N(c.time??0),0,S.duration)}
-  else if(c.op==='duration')C(N(c.seconds),.1,600)
+  else if(c.op==='keyframe'){resolve(c.target);if(!['position','rotation','size'].includes(c.property))throw Error('Only position, rotation and size can be keyed');V(c.value);C(N(c.time??0),0,duration)}
+  else if(c.op==='camera'){V(c.position);V(c.target||[0,0,0]);C(N(c.fov??55),20,100);C(N(c.time??0),0,duration)}
+  else if(c.op==='marker'){C(N(c.time??0),0,duration)}
+  else if(c.op==='duration'){duration=C(N(c.seconds),.1,600)}
   else if(c.op==='fps')C(Math.round(N(c.value)),1,60)
   else if(c.op==='grid'){const rows=Math.round(C(N(c.rows),1,20)),cols=Math.round(C(N(c.columns),1,20));if(rows*cols>400)throw Error('Grid limit is 400 Parts');V(c.origin||[0,1,0]);V(c.spacing||[2,0,2]);V(c.size||[1,1,1]);if(c.type&&c.type!=='Part')throw Error('Grid currently creates Part objects only');for(let r=0;r<rows;r++)for(let col=0;col<cols;col++)known.set(String(c.name||'Grid')+'_'+(r+1)+'_'+(col+1),'new:'+parsed.length+':'+r+':'+col)}
   else if(c.op==='ring'){const count=Math.round(C(N(c.count),3,256));C(N(c.radius),.1,10000);V(c.center||[0,1,0]);V(c.size||[1,1,1]);if(c.type&&c.type!=='Part')throw Error('Ring currently creates Part objects only');for(let i=0;i<count;i++)known.set(String(c.name||'Ring')+'_'+(i+1),'new:'+parsed.length+':'+i)}
