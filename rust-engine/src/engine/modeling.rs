@@ -103,6 +103,33 @@ pub fn bridge_loops(mesh:&Mesh,a:&[u32],b:&[u32],twist:usize)->Result<Mesh,Strin
  if a.iter().chain(b.iter()).any(|i|*i as usize>=mesh.vertices.len()){return Err("Bridge loop contains an invalid vertex index".into())}
  let n=a.len();let best=twist%n;let mut out=mesh.clone();for i in 0..n{let j=(i+1)%n;let f=Face::new(vec![a[i],a[j],b[(j+best)%n],b[(i+best)%n]]);out.faces.push(f)}out.compact();if !out.report().valid{return Err("Bridge generated invalid mesh data".into())}Ok(out)
 }
+pub fn extrude_individual(mesh:&Mesh,face_ids:&[usize],distance:f32)->Result<Mesh,String>{
+ let selected:HashSet<usize>=face_ids.iter().copied().collect();if selected.is_empty(){return Err("Select at least one face".into())}
+ if selected.iter().any(|i|*i>=mesh.faces.len()){return Err("Face index is out of range".into())}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
+ for(fi,f)in mesh.faces.iter().enumerate(){if !selected.contains(&fi){out.faces.push(f.clone());continue}if f.vertices.len()<3{continue}
+  let n=mesh.face_normal(f);let mut top=Vec::new();for id in &f.vertices{top.push(out.add_vertex(mesh.vertices[*id as usize]+n*distance))}
+  let mut cap=Face::new(top.clone());cap.material=f.material;cap.smooth=f.smooth;cap.uvs=f.uvs.clone();out.faces.push(cap);
+  for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let mut side=Face::new(vec![f.vertices[i],f.vertices[j],top[j],top[i]]);side.material=f.material;side.uvs=vec![[0.,0.],[1.,0.],[1.,1.],[0.,1.]];out.faces.push(side)}
+ }
+ out.compact();if !out.report().valid{return Err("Individual extrusion produced invalid topology".into())}Ok(out)
+}
+pub fn inset_individual(mesh:&Mesh,face_ids:&[usize],amount:f32,depth:f32)->Result<Mesh,String>{
+ let selected:HashSet<usize>=face_ids.iter().copied().collect();if selected.is_empty(){return Err("Select at least one face".into())}if selected.iter().any(|i|*i>=mesh.faces.len()){return Err("Face index is out of range".into())}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};let k=amount.clamp(0.001,0.49);
+ for(fi,f)in mesh.faces.iter().enumerate(){if !selected.contains(&fi)||f.vertices.len()<3{out.faces.push(f.clone());continue}
+  let center=mesh.face_center(f);let normal=mesh.face_normal(f);let mut inner=Vec::new();for id in &f.vertices{let p=mesh.vertices[*id as usize];inner.push(out.add_vertex(center+(p-center)*(1.-2.*k)+normal*depth))}
+  for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let mut side=Face::new(vec![f.vertices[i],f.vertices[j],inner[j],inner[i]]);side.material=f.material;out.faces.push(side)}
+  let mut cap=Face::new(inner);cap.material=f.material;cap.smooth=f.smooth;cap.uvs=f.uvs.clone();out.faces.push(cap)
+ }
+ out.compact();if !out.report().valid{return Err("Individual inset produced invalid topology".into())}Ok(out)
+}
+pub fn poke_faces(mesh:&Mesh,face_ids:&[usize],offset:f32)->Result<Mesh,String>{
+ let selected:HashSet<usize>=face_ids.iter().copied().collect();if selected.is_empty(){return Err("Select at least one face".into())}if selected.iter().any(|i|*i>=mesh.faces.len()){return Err("Face index is out of range".into())}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
+ for(fi,f)in mesh.faces.iter().enumerate(){if !selected.contains(&fi)||f.vertices.len()<3{out.faces.push(f.clone());continue}let center=mesh.add_dummy_center(f,offset);let id=out.add_vertex(center);for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let mut tri=Face::new(vec![f.vertices[i],f.vertices[j],id]);tri.material=f.material;tri.smooth=f.smooth;out.faces.push(tri)}}
+ out.compact();if !out.report().valid{return Err("Poke faces produced invalid topology".into())}Ok(out)
+}
 pub fn uv_box_project(mesh:&Mesh)->Mesh{
  let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};
  for f in &mut out.faces{let n=mesh.face_normal(f);let axis=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};let(a,b)=match axis{0=>(1,2),1=>(0,2),_=>(0,1)};let span_a=(hi.0[a]-lo.0[a]).max(1e-6);let span_b=(hi.0[b]-lo.0[b]).max(1e-6);f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[(p.0[a]-lo.0[a])/span_a,(p.0[b]-lo.0[b])/span_b]}).collect()}out
