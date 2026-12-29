@@ -21,6 +21,7 @@ assert.ok(scene.every(o=>o.properties.customMeshData?.blockified===undefined));
 assert.ok(scene.every(o=>o.properties.customMeshData?.studCount===undefined));
 assert.ok(scene.every(o=>o.properties.customMeshData?.indices?.length>0));
 assert.ok(scene.every(o=>o.properties.anchored===true));
+assert.ok(scene.every(o=>o.properties.meshOptions&&scene[0].properties.meshOptions.segments===48),'assembly objects persist their procedural shape options');
 assert.throws(()=>buildAssembly([],{parts:[]}),/At least one/);
 assert.throws(()=>buildAssembly([],{parts:[{size:[0,1,1]}]}),/size values/);
 assert.throws(()=>buildAssembly([],{parts:[{shape:'unknown-shape'}]}),/unsupported shape/);
