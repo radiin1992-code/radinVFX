@@ -35,6 +35,13 @@ export function booleanMesh(core,a,b,operation='union'){
 const supported=(m)=>{
  const a=finite(m.amount,.25),count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
  switch(m.type){
+ case'merge':return{type:'weld',distance:Math.max(1e-7,a)};
+ case'relax':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
+ case'radialArray':return{type:'radial_array',count,axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2)))),center:Array.isArray(m.center)?m.center:[0,0,0]};
+ case'flipNormals':return{type:'flip_normals'};
+ case'center':return{type:'center'};
+ case'normalize':return{type:'normalize'};
+ case'spherize':return{type:'spherize',amount:Math.max(0,Math.min(1,a))};
  case'mirrorX':return{type:'mirror',axis:0,merge:.0001};
  case'mirrorY':return{type:'mirror',axis:1,merge:.0001};
  case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
