@@ -971,7 +971,7 @@ async function runSelectedExport(){
  const exportTracks=Object.fromEntries(exportObjects.filter(o=>Array.isArray(tracks?.[o.id])).map(o=>[o.id,tracks[o.id]]));
  let result,filename,mime;
  if(format==='fbx'){
-  result=buildAsciiFbx(exportObjects,{meshResolver,maxTriangles:featureCheck.profile.maxTriangles,sceneName:projectTitle(),tracks:exportTracks});
+  result=buildAsciiFbx(exportObjects,{meshResolver,maxTriangles:featureCheck.profile.maxTriangles,sceneName:projectTitle(),tracks:exportTracks,includeHidden:document.querySelector('#exportIncludeHidden')?.checked===true});
   filename=projectExportFilename(projectTitle(),'fbx');mime='application/octet-stream';
  }else if(format==='stl'){
   result=buildBinaryStl(source,{meshResolver,unitScale,maxTriangles:featureCheck.profile.maxTriangles});
