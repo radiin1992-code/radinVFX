@@ -42,12 +42,12 @@ impl Layer{
   let r=|n:u32|hash(index.wrapping_mul(747796405).wrapping_add(n.wrapping_mul(2891336453)).wrapping_add(salt.wrapping_mul(277803737)));
   let life=self.life[0]+(self.life[1]-self.life[0])*r(0);if age<0.||age>=life{return None}let u=age/life;
   let angle=r(1)*TAU;let h=self.area*0.5;
-  let start=match self.source{Source::Point=>Vec3::ZERO,Source::Disc=>Vec3::new(angle.cos()*r(2).sqrt(),angle.sin()*r(2).sqrt(),0.).component_mul(h),Source::Ring=>Vec3::new(angle.cos(),angle.sin(),0.).component_mul(h),Source::Ball=>{let z=r(2)*2.-1.;let q=(1.-z*z).max(0.).sqrt();Vec3::new(angle.cos()*q,angle.sin()*q,z).component_mul(h)*r(3).cbrt()},Source::Box=>Vec3::new((r(1)*2.-1.)*h.x(),(r(2)*2.-1.)*h.y(),(r(3)*2.-1.)*h.z())};
-  let cos_min=self.spread.to_radians().cos();let z=1.-r(4)*(1.-cos_min);let q=(1.-z*z).max(0.).sqrt();let a=r(5)*TAU;let speed=self.speed[0]+(self.speed[1]-self.speed[0])*r(6);let v=Vec3::new(a.cos()*q,a.sin()*q,z)*speed;
+  let start=match self.source{Source::Point=>Vec3::ZERO,Source::Disc=>Vec3::new(angle.cos()*r(2).sqrt(),0.,angle.sin()*r(2).sqrt()).component_mul(h),Source::Ring=>Vec3::new(angle.cos(),0.,angle.sin()).component_mul(h),Source::Ball=>{let z=r(2)*2.-1.;let q=(1.-z*z).max(0.).sqrt();Vec3::new(angle.cos()*q,z,angle.sin()*q).component_mul(h)*r(3).cbrt()},Source::Box=>Vec3::new((r(1)*2.-1.)*h.x(),(r(2)*2.-1.)*h.y(),(r(3)*2.-1.)*h.z())};
+  let cos_min=self.spread.to_radians().cos();let z=1.-r(4)*(1.-cos_min);let q=(1.-z*z).max(0.).sqrt();let a=r(5)*TAU;let speed=self.speed[0]+(self.speed[1]-self.speed[0])*r(6);let v=Vec3::new(a.cos()*q,z,a.sin()*q)*speed;
   let d=self.drag;let e=if d<1e-4{age}else{(1.-(-d*age).exp())/d};let gravity=if d<1e-4{0.5*self.gravity*age*age}else{self.gravity*(age-e)/d};
   let wob=Vec3::new((age*2.3+r(7)*TAU).sin(),(age*1.9+r(8)*TAU).sin(),(age*1.5+r(9)*TAU).sin())*self.swirl*0.08;
-  let pos=start+v*e+wob+Vec3::new(0.,0.,gravity);
-  let vel=v*(-d*age).exp()+Vec3::new(0.,0.,self.gravity*e)+wob;
+  let pos=start+v*e+wob+Vec3::new(0.,gravity,0.);
+  let vel=v*(-d*age).exp()+Vec3::new(0.,self.gravity*e,0.)+wob;
   let color=rgb(self.colors[0],self.colors[1],(u*2.).min(1.));let color=if u>0.5{rgb(self.colors[1],self.colors[2],(u-0.5)*2.)}else{color};
   let variation=(r(10)-0.5)*self.vary*0.12;let color=color.map(|c|clamp(c+variation,0.,1.));
   Some(Particle{position:pos,velocity:vel,size:curve(self.size,u)*(0.8+0.4*r(11)),color:[color[0],color[1],color[2],curve(self.opacity,u)],rotation:r(12)*TAU+self.spin.to_radians()*age,look:self.look,glow:self.glow,stretch:self.stretch,seed:r(13)+seed as f32*1e-9})
