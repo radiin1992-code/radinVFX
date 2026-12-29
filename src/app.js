@@ -1077,6 +1077,8 @@ window.radinProductionBridge=Object.freeze({
  applyPose:(id,pose={})=>{const o=objects.find(x=>x.id===id),v=visuals.get(id);if(!o||!v)return false;for(const key of ['position','rotation','size'])if(Array.isArray(pose[key])&&pose[key].length===3)o[key]=pose[key].map(Number);v.position.fromArray(o.position);v.rotation.set(...o.rotation);v.scale.set(...o.size);return true},
  getCameraPose:()=>({position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov}),
  setCameraPose:(pose={})=>{if(Array.isArray(pose.position))camera.position.fromArray(pose.position);if(Array.isArray(pose.target))controls.target.fromArray(pose.target);if(Number.isFinite(Number(pose.fov)))camera.fov=Math.max(20,Math.min(100,Number(pose.fov)));camera.updateProjectionMatrix();controls.update();return true},
+ getSoundDesigns:()=>objects.filter(o=>o.className==='SoundEffect').map(o=>({id:o.id,name:o.name||'Sound Effect',duration:Number(o.properties?.sfx?.duration)||0})),
+ renderSound:(id)=>{const o=objects.find(x=>x.id===id&&x.className==='SoundEffect');if(!o)throw new Error('Sound design not found');const d=o.properties?.sfx||{};const design=normalizeSfxProject({name:o.name||'Sound Effect',description:d.description,duration:d.duration,sampleRate:d.sample_rate,masterGain:d.master_gain,masterPan:d.master_pan,normalize:d.normalize,limiter:d.limiter,effects:d.effects,position:o.position,layers:d.layers||[]});return encodeWav(renderSfxComplete(design))},
  persist:()=>persistLocalProject()
 });
 window.dispatchEvent(new Event('radinvfx:production-bridge'));
