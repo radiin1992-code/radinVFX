@@ -184,7 +184,7 @@ pub fn tris_to_quads(mesh:&Mesh,angle_degrees:f32)->Mesh{
  let edges=out.edges();let mut pairs:Vec<_>=edges.into_iter().filter_map(|(edge,faces)|(faces.len()==2).then_some((edge,faces[0],faces[1]))).collect();
  pairs.sort_by_key(|(_,a,b)|(*a.min(b),*a.max(b)));
  let mut removed=HashSet::new();
- for(edge,a,b)in pairs{if removed.contains(&a)||removed.contains(&b){continue}if let Some(face)=merge_face_pair(&out,a,b,edge,cos_limit,true){out.faces[a]=face;removed.insert(b)}}
+ for(edge,a,b)in pairs{if removed.contains(&a)||removed.contains(&b){continue}if let Some(face)=merge_face_pair(&out,a,b,edge,cos_limit,true){out.faces[a]=face;removed.insert(b);}}
  out.faces=out.faces.into_iter().enumerate().filter_map(|(i,f)|(!removed.contains(&i)).then_some(f)).collect();out.compact();out
 }
 pub fn dissolve_flat(mesh:&Mesh,angle_degrees:f32)->Mesh{
