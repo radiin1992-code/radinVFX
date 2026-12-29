@@ -7,6 +7,7 @@ import { convertMaterial } from './export/roblox/roblox-material-converter.js';
 import { convertLighting, lightingToXml } from './export/roblox/roblox-lighting-converter.js';
 import { projectExportFilename } from './export/roblox/roblox-filename.js';
 import { createStoredZip } from './export/roblox/roblox-package.js';
+import { beginDeviceSave, saveBlobToDevice } from './export/roblox/device-save.js';
 import { buildPortableGltf } from './export/roblox/portable-gltf.js';
 import { createSfxProject, createSfxLayer, normalizeSfxProject, renderSfx, renderSfxComplete, encodeWav, importSfxSample } from './sfx-engine.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -610,7 +611,7 @@ const exportModal=document.querySelector('#exportModal'),storageModal=document.q
 function openExportModal(format='rbxm'){selectedExportFormat=format;document.querySelectorAll('[data-export-format]').forEach(b=>b.classList.toggle('is-selected',b.dataset.exportFormat===format));if(exportModal)exportModal.hidden=false}
 function closeExportModal(){if(exportModal)exportModal.hidden=true}
 function closeStorageModal(){if(storageModal)storageModal.hidden=true}
-async function renderStorageRecords(){const host=document.querySelector('#storageFileList'),usage=document.querySelector('#storageUsage');if(!host)return;host.replaceChildren();try{const records=await readExportRecordsFromDB();const total=records.reduce((n,r)=>n+(Number(r.size)||0),0);if(usage)usage.textContent=records.length+' FILES · '+(total/1024/1024).toFixed(2)+' MB · SAVED ON THIS DEVICE';if(!records.length){const empty=document.createElement('div');empty.className='rv-storage-empty';empty.textContent='🎄 No exports saved yet. Your next RBXM or RBXL export will appear here.';host.append(empty);return}for(const record of records){const card=document.createElement('article');card.className='rv-storage-file';const icon=document.createElement('span');icon.className='rv-storage-file-icon';icon.textContent=record.format==='rbxm'?'▣':'▤';const info=document.createElement('div');info.className='rv-storage-file-info';const name=document.createElement('strong');name.textContent=record.name;const meta=document.createElement('small');meta.textContent=record.format.toUpperCase()+' · '+(record.size/1024).toFixed(1)+' KB · '+new Date(record.createdAt).toLocaleString();info.append(name,meta);const actions=document.createElement('div');actions.className='rv-storage-file-actions';const save=document.createElement('button');save.type='button';save.textContent='DOWNLOAD';save.addEventListener('click',()=>{const url=URL.createObjectURL(record.blob);const a=document.createElement('a');a.href=url;a.download=record.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});const remove=document.createElement('button');remove.type='button';remove.className='rv-storage-delete';remove.textContent='DELETE';remove.addEventListener('click',async()=>{if(!confirm('Delete '+record.name+' from this app storage?'))return;await deleteExportRecordFromDB(record.id);await renderStorageRecords()});actions.append(save,remove);card.append(icon,info,actions);host.append(card)}}catch(error){if(usage)usage.textContent='STORAGE ERROR';const msg=document.createElement('div');msg.className='rv-storage-empty';msg.textContent='Could not open local storage: '+(error?.message||String(error));host.append(msg)}}
+async function renderStorageRecords(){const host=document.querySelector('#storageFileList'),usage=document.querySelector('#storageUsage');if(!host)return;host.replaceChildren();try{const records=await readExportRecordsFromDB();const total=records.reduce((n,r)=>n+(Number(r.size)||0),0);if(usage)usage.textContent=records.length+' FILES · '+(total/1024/1024).toFixed(2)+' MB · SAVED ON THIS DEVICE';if(!records.length){const empty=document.createElement('div');empty.className='rv-storage-empty';empty.textContent='🎄 No exports saved yet. Your next RBXM or RBXL export will appear here.';host.append(empty);return}for(const record of records){const card=document.createElement('article');card.className='rv-storage-file';const icon=document.createElement('span');icon.className='rv-storage-file-icon';icon.textContent=record.format==='rbxm'?'▣':'▤';const info=document.createElement('div');info.className='rv-storage-file-info';const name=document.createElement('strong');name.textContent=record.name;const meta=document.createElement('small');meta.textContent=record.format.toUpperCase()+' · '+(record.size/1024).toFixed(1)+' KB · '+new Date(record.createdAt).toLocaleString();info.append(name,meta);const actions=document.createElement('div');actions.className='rv-storage-file-actions';const save=document.createElement('button');save.type='button';save.textContent='DOWNLOAD';save.addEventListener('click',()=>{const request=beginDeviceSave(record.name,window);saveBlobToDevice(record.blob,record.name,request,window).then(result=>{const status=document.querySelector('#autosaveStatus');if(status)status.textContent=result.saved?'Device file '+(result.method==='picker'?'saved':'download started')+' · '+record.name:'Device save cancelled · file remains in app Storage'}).catch(error=>alert('Could not save file to device: '+(error?.message||String(error))))});const remove=document.createElement('button');remove.type='button';remove.className='rv-storage-delete';remove.textContent='DELETE';remove.addEventListener('click',async()=>{if(!confirm('Delete '+record.name+' from this app storage?'))return;await deleteExportRecordFromDB(record.id);await renderStorageRecords()});actions.append(save,remove);card.append(icon,info,actions);host.append(card)}}catch(error){if(usage)usage.textContent='STORAGE ERROR';const msg=document.createElement('div');msg.className='rv-storage-empty';msg.textContent='Could not open local storage: '+(error?.message||String(error));host.append(msg)}}
 async function openStorageModal(){if(storageModal)storageModal.hidden=false;await renderStorageRecords()}
 function openStorageForSavedFile(){closeExportModal();openStorageModal()}
 document.querySelector('#export')?.addEventListener('click',()=>openExportModal('rbxm'));
@@ -618,9 +619,9 @@ document.querySelector('#storageTop')?.addEventListener('click',openStorageModal
 document.querySelector('#cancelExport')?.addEventListener('click',closeExportModal);document.querySelector('#closeStorage')?.addEventListener('click',closeStorageModal);
 document.querySelector('#storageExportNew')?.addEventListener('click',()=>{closeStorageModal();openExportModal('rbxm')});
 document.querySelectorAll('[data-export-format]').forEach(button=>button.addEventListener('click',()=>openExportModal(button.dataset.exportFormat)));
-document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING & SAVING…';try{const result=selectedExportFormat==='rbxl'?buildRBXLXML():buildRBXMX();if(result)await exportRobloxBinary(result,selectedExportFormat)}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='CONFIRM & SAVE'}});
+document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING & SAVING…';const format=selectedExportFormat,filename=projectExportFilename(currentRobloxProjectName(),format);const deviceSaveRequest=beginDeviceSave(filename,window);try{const result=format==='rbxl'?buildRBXLXML():buildRBXMX();if(result)await exportRobloxBinary(result,format,deviceSaveRequest)}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='CONFIRM & SAVE'}});
 for(const modal of [exportModal,storageModal])modal?.addEventListener('click',event=>{if(event.target===modal)modal.hidden=true});
-async function exportRobloxBinary(result,format){
+async function exportRobloxBinary(result,format,deviceSaveRequest=Promise.resolve({kind:'download'})){
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
  const input=new TextEncoder().encode(result.xml);
@@ -644,17 +645,15 @@ async function exportRobloxBinary(result,format){
   const blob=new Blob([bytes],{type:'application/octet-stream'});
   const record={id:crypto.randomUUID(),name:modelFile,format,blob,size:bytes.byteLength,createdAt:Date.now(),projectId:activeProjectId||'',projectName:currentRobloxProjectName(),serializer:'radinvfx-rust-wasm'};
   await saveExportRecordToDB(record);
-  // Keep the in-app Storage copy and also send the real RBXM/RBXL file to the device download flow.
-  try{
-   const fileUrl=URL.createObjectURL(blob),fileLink=document.createElement('a');
-   fileLink.href=fileUrl;fileLink.download=modelFile;fileLink.style.display='none';
-   document.body.append(fileLink);fileLink.click();fileLink.remove();
-   setTimeout(()=>URL.revokeObjectURL(fileUrl),30000);
-  }catch(downloadError){console.warn('Device download unavailable; export remains in app Storage.',downloadError)}
+  // Save the real binary to the device. The native picker is requested directly from the user's tap;
+  // Android WebViews without that API use the system/browser Downloads flow.
+  const saveRequest=await deviceSaveRequest;
+  const deviceResult=await saveBlobToDevice(blob,modelFile,saveRequest,window);
   closeExportModal();
   await openStorageModal();
-  const status=document.querySelector('#autosaveStatus');if(status)status.textContent='Export saved to Storage · '+modelFile;
-  if(result.warnings?.length)alert('Saved '+modelFile+' to Storage. Compatibility notes:\\n'+result.warnings.join('\\n'));
+  const status=document.querySelector('#autosaveStatus');
+  if(status)status.textContent=deviceResult.saved?'Device file '+(deviceResult.method==='picker'?'saved':'download started')+' · '+modelFile:'Device save cancelled · copy retained in Storage';
+  if(result.warnings?.length)alert('Export '+(deviceResult.saved?'saved to device':'kept in app Storage')+' as '+modelFile+'. Compatibility notes:\n'+result.warnings.join('\n'));
  }catch(error){alert(format.toUpperCase()+' export failed: '+error.message)}
  finally{if(inPtr)rustCore.radinvfx_free_bytes(inPtr,input.length);if(outPtr)rustCore.radinvfx_free_bytes(outPtr,outCap)}
 }
