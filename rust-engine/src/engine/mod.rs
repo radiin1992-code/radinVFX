@@ -50,6 +50,8 @@ fn execute_value(input:&str)->Result<Value,String>{
   "delete_faces"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::delete_faces(&mesh,&ids);Ok(mesh_result(mesh))},
   "flip_normals"=>{let ids=req.get("faces").and_then(Value::as_array).map(|a|a.iter().filter_map(Value::as_u64).map(|v|v as usize).collect::<Vec<_>>());mesh=modeling::flip_normals(&mesh,ids.as_deref());Ok(mesh_result(mesh))},
   "merge_vertices"=>{let ids=read_u32_list(&req,"vertices")?;mesh=modeling::merge_vertices(&mesh,&ids)?;Ok(mesh_result(mesh))},
+  "bisect_plane"=>{mesh=modeling::bisect_plane(&mesh,read_vec3(&req,"point",Vec3::ZERO),read_vec3(&req,"normal",Vec3::new(0.0,0.0,1.0)),req.get("keep_positive").and_then(Value::as_bool).unwrap_or(true),req.get("fill").and_then(Value::as_bool).unwrap_or(false))?;Ok(mesh_result(mesh))},
+  "recalculate_normals"=>{mesh=modeling::recalculate_normals(&mesh,req.get("inside").and_then(Value::as_bool).unwrap_or(false))?;Ok(mesh_result(mesh))},
   "loop_cut"=>{let e=read_u32_list(&req,"edge")?;if e.len()!=2{return Err("edge must contain exactly two vertex indices".into())}mesh=modeling::loop_cut(&mesh,[e[0],e[1]],number(&req,"cuts",1.0)as usize,number(&req,"slide",0.0))?;Ok(mesh_result(mesh))},
   "fill_holes"=>{let(mesh,count)=modeling::fill_holes(&mesh)?;let mut result=mesh_result(mesh);result["filled"]=json!(count);Ok(result)},
   "bridge_loops"=>{let a=read_u32_list(&req,"loop_a")?;let b=read_u32_list(&req,"loop_b")?;mesh=modeling::bridge_loops(&mesh,&a,&b,number(&req,"twist",0.0)as usize)?;Ok(mesh_result(mesh))},
