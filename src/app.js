@@ -642,15 +642,15 @@ async function exportRobloxBinary(result,format){
   const modelFile=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');
   const blob=new Blob([bytes],{type:'application/octet-stream'});
   const record={id:crypto.randomUUID(),name:modelFile,format,blob,size:bytes.byteLength,createdAt:Date.now(),projectId:activeProjectId||'',projectName:currentRobloxProjectName(),serializer:'radinvfx-rust-wasm'};
-  await saveExportRecordToDB(record);
   if(new TextDecoder().decode(bytes.slice(0,8))!=='<roblox!')throw Error('Serializer output does not have the Roblox binary signature.');
+  await saveExportRecordToDB(record);
   download(modelFile,bytes,'application/octet-stream');
   let companionBundleName='';
   if(format==='rbxm'&&(result.meshUploads||[]).length){
    const bundle=createRobloxAssetBundle({modelBytes:bytes,meshes:result.meshUploads,projectName:record.projectName});
    companionBundleName=modelFile.replace(/\.rbxm$/i,'')+'-assets.zip';
    const bundleBlob=new Blob([bundle.bytes],{type:'application/zip'});
-   await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'rbxm-assets',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle'});
+   await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'rbxm-assets',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle'});download(companionBundleName,bundle.bytes,'application/zip');
   }
   closeExportModal();
   await openStorageModal();
