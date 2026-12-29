@@ -106,8 +106,14 @@ class _ModelScriptValidator(ast.NodeVisitor):
             raise HTTPException(422, "Only approved math.* functions and constants are available")
         self.visit(node.value)
 
+    def visit_BinOp(self, node):
+        if isinstance(node.op, ast.Pow):
+            if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)) or abs(node.right.value) > 8:
+                raise HTTPException(422, "Power operations require a literal exponent between -8 and 8")
+        self.generic_visit(node)
+
     def visit_Import(self, node):
-        if len(node.names) != 1 or node.names[0].name != "math":
+        if len(node.names) != 1 or node.names[0].name != "math" or node.names[0].asname not in (None, "math"):
             raise HTTPException(422, "Only 'import math' is allowed in the modeling sandbox")
 
 
