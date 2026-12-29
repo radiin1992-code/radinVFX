@@ -54,6 +54,21 @@ pub fn subdivide(mesh:&Mesh)->Result<Mesh,String>{
  for edge in &mesh.loose_edges{let key=if edge[0]<edge[1]{*edge}else{[edge[1],edge[0]]};if let Some(mid)=edge_point_ids.get(&key){out.loose_edges.push([edge[0],*mid]);out.loose_edges.push([*mid,edge[1]])}}
  out.compact();let r=out.report();if !r.valid{return Err("Catmull-Clark subdivision produced invalid mesh topology".into())}Ok(out)
 }
+fn bevel_cut(mesh:&Mesh,out:&mut Mesh,cache:&mut HashMap<(u32,u32),u32>,a:u32,b:u32,width:f32)->u32{
+ if let Some(id)=cache.get(&(a,b)){return *id}let pa=mesh.vertices[a as usize];let pb=mesh.vertices[b as usize];let t=(width/pa.distance(pb).max(1e-6)).clamp(0.001,0.49);let id=out.add_vertex(pa.lerp(pb,t));cache.insert((a,b),id);id
+}
+pub fn bevel(mesh:&Mesh,width:f32)->Result<Mesh,String>{
+ if width<=0.0{return Ok(mesh.clone())}if mesh.faces.is_empty(){return Err("Bevel requires polygon faces".into())}
+ let width=width.clamp(0.0001,1000.0);let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};let mut cache=HashMap::<(u32,u32),u32>::new();let mut around=vec![HashSet::<u32>::new();mesh.vertices.len()];let mut vertex_material=vec![0u16;mesh.vertices.len()];let mut material_set=vec![false;mesh.vertices.len()];
+ for f in &mesh.faces{
+  if f.vertices.len()<3{continue}let mut q=Face::new(Vec::with_capacity(f.vertices.len()*2));q.material=f.material;q.smooth=f.smooth;
+  for i in 0..f.vertices.len(){let j=(i+1)%f.vertices.len();let a=f.vertices[i];let b=f.vertices[j];let pa=bevel_cut(mesh,&mut out,&mut cache,a,b,width);let pb=bevel_cut(mesh,&mut out,&mut cache,b,a,width);q.vertices.push(pa);q.vertices.push(pb);around[a as usize].insert(pa);around[b as usize].insert(pb);if !material_set[a as usize]{vertex_material[a as usize]=f.material;material_set[a as usize]=true}if !material_set[b as usize]{vertex_material[b as usize]=f.material;material_set[b as usize]=true}
+   if f.uvs.len()==f.vertices.len(){let ua=f.uvs[i];let ub=f.uvs[j];q.uvs.push([ua[0]+(ub[0]-ua[0])*(width/mesh.vertices[a as usize].distance(mesh.vertices[b as usize]).max(1e-6)).clamp(0.001,0.49),ua[1]+(ub[1]-ua[1])*(width/mesh.vertices[a as usize].distance(mesh.vertices[b as usize]).max(1e-6)).clamp(0.001,0.49)]);let t=(width/mesh.vertices[a as usize].distance(mesh.vertices[b as usize]).max(1e-6)).clamp(0.001,0.49);q.uvs.push([ub[0]+(ua[0]-ub[0])*t,ub[1]+(ua[1]-ub[1])*t])}
+  }out.faces.push(q)
+ }
+ let normals=mesh.vertex_normals();for(vi,ids)in around.iter().enumerate(){if ids.len()<3{continue}let n=normals[vi].normalized();let helper=if n.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(1.0,0.0,0.0)};let tangent=n.cross(helper).normalized();let bitangent=n.cross(tangent).normalized();let origin=mesh.vertices[vi];let mut ordered:Vec<u32>=ids.iter().copied().collect();ordered.sort_by(|a,b|{let pa=out.vertices[*a as usize]-origin;let pb=out.vertices[*b as usize]-origin;let aa=pa.dot(bitangent).atan2(pa.dot(tangent));let ab=pb.dot(bitangent).atan2(pb.dot(tangent));aa.total_cmp(&ab)});let mut patch=Face::new(ordered);patch.material=vertex_material[vi];out.faces.push(patch)}
+ out.compact();let report=out.report();if !report.valid{return Err("Bevel produced invalid mesh topology".into())}Ok(out)
+}
 pub fn uv_box_project(mesh:&Mesh)->Mesh{
  let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};
  for f in &mut out.faces{let n=mesh.face_normal(f);let axis=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};let(a,b)=match axis{0=>(1,2),1=>(0,2),_=>(0,1)};let span_a=(hi.0[a]-lo.0[a]).max(1e-6);let span_b=(hi.0[b]-lo.0[b]).max(1e-6);f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[(p.0[a]-lo.0[a])/span_a,(p.0[b]-lo.0[b])/span_b]}).collect()}out
