@@ -62,6 +62,7 @@ const tools = [
  {name:'scene_remove_object',description:'Delete scene object',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']}},
  {name:'scene_clear',description:'Clear scene',inputSchema:schemas.obj},
  {name:'scene_validate',description:'Validate scene',inputSchema:schemas.obj},
+ {name:'animation_create_walk_cycle',description:'Create a complete looping character walk/run cycle directly on the editor timeline. Supply scene object names or IDs for left_leg and right_leg; optionally include left_arm, right_arm, torso, head, tail, left_foot and right_foot. The tool generates synchronized rotation and position keyframes with alternating steps, foot lift, torso bounce, counter-swinging arms, subtle head stabilization and tail sway. It uses each object’s current transform as the rest pose and returns a normal editable animation clip that can be previewed, retimed and exported through the existing animation tools.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number',minimum:.2,maximum:60},fps:{type:'integer',minimum:12,maximum:120},stride:{type:'number',minimum:0,maximum:1.5},lift:{type:'number',minimum:0,maximum:1},bob:{type:'number',minimum:0,maximum:.5},sway:{type:'number',minimum:0,maximum:.5},tail_sway:{type:'number',minimum:0,maximum:1},left_leg:{type:'string'},right_leg:{type:'string'},left_arm:{type:'string'},right_arm:{type:'string'},torso:{type:'string'},head:{type:'string'},tail:{type:'string'},left_foot:{type:'string'},right_foot:{type:'string'}},required:['duration','left_leg','right_leg']}},
  {name:'animation_create',description:'Create a timeline clip with duration, FPS and once, loop or ping-pong playback mode.',inputSchema:{type:'object',properties:{name:{type:'string'},duration:{type:'number'},fps:{type:'number'},loop:{type:'boolean'},loop_mode:{type:'string',enum:['once','loop','pingpong']},priority:{type:'number'}},required:['name','duration']}},
  {name:'animation_list',description:'List animation clips and their tracks/keyframes.',inputSchema:schemas.obj},
  {name:'animation_get',description:'Get one complete animation clip.',inputSchema:{type:'object',properties:{clip_id:{type:'string'}},required:['clip_id']}},
@@ -383,7 +384,29 @@ export async function onRequest({request,env}){
    }
    if(p.name.startsWith('animation_')){
     const state=await loadAnimations(db,tid);const clips=state.clips;let playback=state.playback;const animationSceneRow=await db.prepare('SELECT scene_json FROM scenes WHERE token_id=?').bind(tid).first();let sceneObjects=[];try{sceneObjects=JSON.parse(animationSceneRow?.scene_json||'[]')}catch{}let changed=!['animation_list','animation_get','animation_list_events','animation_validate','animation_sample','animation_export_luau'].includes(p.name);
-    if(p.name==='animation_create'){
+    if(p.name==='animation_create_walk_cycle'){
+     if(!(a.duration>=.2&&a.duration<=60))throw Error('Walk cycle duration must be from 0.2 to 60 seconds');
+     const resolveTarget=value=>{const target=sceneObjects.find(o=>o.id===value||o.name===value);if(!target)throw Error('Walk cycle target not found: '+value);return target};
+     const targets={left_leg:resolveTarget(a.left_leg),right_leg:resolveTarget(a.right_leg)};
+     for(const key of ['left_arm','right_arm','torso','head','tail','left_foot','right_foot'])if(a[key])targets[key]=resolveTarget(a[key]);
+     const clip={id:uid(),name:a.name||'Walk Cycle',duration:a.duration,fps:a.fps||30,loop:true,loop_mode:'loop',priority:1,tracks:[],events:[],created_at:now()};
+     const stride=Math.max(0,Math.min(1.5,Number(a.stride??.55))),lift=Math.max(0,Math.min(1,Number(a.lift??.22))),bob=Math.max(0,Math.min(.5,Number(a.bob??.08))),sway=Math.max(0,Math.min(.5,Number(a.sway??.045))),tailSway=Math.max(0,Math.min(1,Number(a.tail_sway??.3)));
+     const addTrack=(target,property,sample)=>{const track={id:uid(),target:target.id,property,interpolation:'smooth',keyframes:[]};for(let frame=0;frame<=16;frame++){const phase=frame/16*Math.PI*2,time=a.duration*frame/16,value=sample(phase);track.keyframes.push({id:uid(),time:Number(time.toFixed(5)),value,easing:'smooth'})}clip.tracks.push(track)};
+     const baseRot=target=>Array.isArray(target.rotation)&&target.rotation.length===3?target.rotation.map(Number):[0,0,0],basePos=target=>Array.isArray(target.position)&&target.position.length===3?target.position.map(Number):[0,0,0];
+     const legSwing=phase=>Math.sin(phase)*stride;
+     addTrack(targets.left_leg,'rotation',phase=>{const r=baseRot(targets.left_leg);r[0]+=legSwing(phase);return r});
+     addTrack(targets.right_leg,'rotation',phase=>{const r=baseRot(targets.right_leg);r[0]+=legSwing(phase+Math.PI);return r});
+     if(targets.left_arm)addTrack(targets.left_arm,'rotation',phase=>{const r=baseRot(targets.left_arm);r[0]+=legSwing(phase+Math.PI)*.72;return r});
+     if(targets.right_arm)addTrack(targets.right_arm,'rotation',phase=>{const r=baseRot(targets.right_arm);r[0]+=legSwing(phase)*.72;return r});
+     if(targets.torso){addTrack(targets.torso,'position',phase=>{const p=basePos(targets.torso);p[1]+=bob*(.5-.5*Math.cos(phase*2));p[0]+=Math.sin(phase)*sway;return p});addTrack(targets.torso,'rotation',phase=>{const r=baseRot(targets.torso);r[2]+=Math.sin(phase)*sway*.35;return r})}
+     if(targets.head)addTrack(targets.head,'rotation',phase=>{const r=baseRot(targets.head);r[0]-=Math.sin(phase*2)*.035;r[2]-=Math.sin(phase)*sway*.2;return r});
+     if(targets.tail)addTrack(targets.tail,'rotation',phase=>{const r=baseRot(targets.tail);r[1]+=Math.sin(phase)*tailSway;r[2]+=Math.sin(phase+Math.PI/2)*tailSway*.25;return r});
+     if(targets.left_foot)addTrack(targets.left_foot,'position',phase=>{const p=basePos(targets.left_foot);p[1]+=Math.max(0,Math.sin(phase))*lift;return p});
+     if(targets.right_foot)addTrack(targets.right_foot,'position',phase=>{const p=basePos(targets.right_foot);p[1]+=Math.max(0,Math.sin(phase+Math.PI))*lift;return p});
+     clips.push(clip);out={...clip,track_count:clip.tracks.length,keyframe_count:clip.tracks.reduce((n,t)=>n+t.keyframes.length,0),generated_motion:['alternating leg swing','counter-swing arms','foot lift','torso bounce and sway','head stabilization','tail sway'].filter(x=>({['alternating leg swing']:true,'counter-swing arms':!!(targets.left_arm||targets.right_arm),'foot lift':!!(targets.left_foot||targets.right_foot),'torso bounce and sway':!!targets.torso,'head stabilization':!!targets.head,'tail sway':!!targets.tail}[x]))};
+    }
+    else if(p.name==='animation_create'){
+
      if(!(a.duration>0&&a.duration<=3600))throw Error('duration must be 0..3600 seconds');
      const mode=a.loop_mode||((a.loop)?'loop':'once');if(!['once','loop','pingpong'].includes(mode))throw Error('loop_mode must be once, loop or pingpong');out={id:uid(),name:a.name,duration:a.duration,fps:a.fps||60,loop:mode!=='once',loop_mode:mode,priority:a.priority||1,tracks:[],events:[],created_at:now()};clips.push(out);
     }else if(p.name==='animation_list')out=clips;
