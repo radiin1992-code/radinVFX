@@ -1,4 +1,17 @@
 const finite=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+function callRustEngine(core,request){
+ const input=new TextEncoder().encode(JSON.stringify(request));if(input.length>8*1024*1024)throw new Error('Rust engine request exceeds the 8 MB safety limit');
+ const inputPtr=core.radinvfx_alloc_bytes(input.length);if(!inputPtr)throw new Error('Could not allocate Rust engine input memory');
+ let outputPtr=0,outputCapacity=64*1024;
+ try{
+  outputPtr=core.radinvfx_alloc_bytes(outputCapacity);if(!outputPtr)throw new Error('Could not allocate Rust engine output memory');
+  new Uint8Array(core.memory.buffer,inputPtr,input.length).set(input);
+  let written=core.radinvfx_engine_execute(inputPtr,input.length,outputPtr,outputCapacity);
+  if(!written)throw new Error('Rust engine rejected the request or returned no output');
+  if(written>outputCapacity){core.radinvfx_free_bytes(outputPtr,outputCapacity);outputPtr=0;outputCapacity=written;outputPtr=core.radinvfx_alloc_bytes(outputCapacity);if(!outputPtr)throw new Error('Could not allocate the required Rust engine output buffer');written=core.radinvfx_engine_execute(inputPtr,input.length,outputPtr,outputCapacity);if(!written||written>outputCapacity)throw new Error('Rust engine output buffer negotiation failed')}
+  return new TextDecoder().decode(new Uint8Array(core.memory.buffer,outputPtr,written));
+ }finally{if(outputPtr)core.radinvfx_free_bytes(outputPtr,outputCapacity);core.radinvfx_free_bytes(inputPtr,input.length)}
+}
 export function toPolygonMesh(data){
  if(!data||!Array.isArray(data.positions)||!Array.isArray(data.indices)||data.positions.length%3||data.indices.length%3)throw new Error('Mesh buffers are malformed');
  const vertices=[];for(let i=0;i<data.positions.length;i+=3){const p=data.positions.slice(i,i+3).map(Number);if(p.some(v=>!Number.isFinite(v)))throw new Error('Mesh has a non-finite vertex');vertices.push(p)}
@@ -68,7 +81,7 @@ const supported=(m)=>{
  }
 };
 export function createRustEngineBridge(core){
- const ready=!!core&&typeof core.radinvfx_engine_execute==='function';
+ const ready=!!core&&typeof core.radinvfx_engine_execute==='function'&&typeof core.radinvfx_alloc_bytes==='function'&&typeof core.radinvfx_free_bytes==='function'&&!!core.memory;
  const runBoolean=(a,b,operation='union')=>booleanMesh(core,a,b,operation);
  const vfxPreset=name=>execute({action:'vfx_preset',name}).effect;
  const validateVfx=effect=>execute({action:'vfx_validate',effect});
