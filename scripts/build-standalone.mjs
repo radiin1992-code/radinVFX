@@ -44,6 +44,14 @@ assert.equal(typeof rustCore.radinvfx_engine_execute, 'function', 'WASM exports 
 const engineCube = engineCall({action:'create_primitive',kind:'cube',detail:16});
 assert.equal(engineCube.ok, true, 'WASM engine must create a native cube');
 assert.equal(engineCube.report.faces, 6, 'native cube must have six polygon faces');
+const engineIcoSphere = rustEngine.execute({action:'create_primitive',kind:'ico_sphere',detail:64});
+assert.equal(engineIcoSphere.ok, true, 'WASM engine must create a native subdivided icosphere');
+assert.equal(engineIcoSphere.report.faces, 5120, 'four-level icosphere must contain 5120 triangular faces');
+assert.equal(engineIcoSphere.report.closed, true, 'icosphere must be a closed manifold');
+const engineGrid = rustEngine.execute({action:'create_primitive',kind:'grid',detail:8});
+assert.equal(engineGrid.ok, true, 'WASM engine must create an editable quad grid');
+assert.equal(engineGrid.report.faces, 64, '8 by 8 grid must contain 64 quads');
+
 const engineSubdivided = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]});
 assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark subdivision');
 assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
