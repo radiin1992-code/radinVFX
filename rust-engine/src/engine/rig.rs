@@ -12,21 +12,21 @@ pub fn action_clip(bones:&[Bone],kind:&str,fps:u32,duration_frames:u32,amount:f3
  let fps=fps.clamp(1,120);let duration_frames=duration_frames.clamp(2,7200);let strength=if amount.is_finite(){amount.clamp(0.0,4.0)}else{1.0};let name=kind.to_ascii_lowercase();let looped=!matches!(name.as_str(),"jump"|"attack"|"roar");
  let mut tracks=Vec::new();for bone in bones{let n=bone.name.to_ascii_lowercase();let leg=n.contains("leg")||n.contains("foot")||n.contains("thigh");let arm=n.contains("arm")||n.contains("hand");let tail=n.contains("tail");let wing=n.contains("wing");let head=n.contains("head")||n.contains("jaw")||n.contains("neck");let body=n.contains("body")||n.contains("spine")||n.contains("root")||n.contains("torso");
   let mut amplitude=0.0;let axis=if tail||wing{2}else{0};match name.as_str(){
-   "walk"=>{if leg{amplitude=.55}else if arm{amplitude=.25}else if body{amplitude=.035}},
-   "run"=>{if leg{amplitude=1.0}else if arm{amplitude=.65}else if body{amplitude=.08}},
-   "trot"=>{if leg{amplitude=.78}else if arm{amplitude=.18}else if body{amplitude=.05}},
-   "idle"=>{if tail{amplitude=.08}else if head{amplitude=.025}else if body{amplitude=.018}},
-   "jump"=>{if leg{amplitude=.7}else if arm{amplitude=.45}else if body{amplitude=.12}},
-   "fly"=>{if wing{amplitude=1.15}else if tail{amplitude=.22}else if body{amplitude=.08}},
-   "swim"=>{if leg||arm{amplitude=.5}else if tail{amplitude=.35}else if body{amplitude=.06}},
-   "attack"=>{if arm||leg{amplitude=1.3}else if tail{amplitude=.9}else if head{amplitude=.55}},
-   "wave"=>{if arm{amplitude=1.0}else if body{amplitude=.04}},
-   "roar"=>{if head{amplitude=.65}else if body{amplitude=.12}else if tail{amplitude=.2}},
+   "walk"=>{if leg{amplitude=0.55}else if arm{amplitude=0.25}else if body{amplitude=0.035}},
+   "run"=>{if leg{amplitude=1.0}else if arm{amplitude=0.65}else if body{amplitude=0.08}},
+   "trot"=>{if leg{amplitude=0.78}else if arm{amplitude=0.18}else if body{amplitude=0.05}},
+   "idle"=>{if tail{amplitude=0.08}else if head{amplitude=0.025}else if body{amplitude=0.018}},
+   "jump"=>{if leg{amplitude=0.7}else if arm{amplitude=0.45}else if body{amplitude=0.12}},
+   "fly"=>{if wing{amplitude=1.15}else if tail{amplitude=0.22}else if body{amplitude=0.08}},
+   "swim"=>{if leg||arm{amplitude=0.5}else if tail{amplitude=0.35}else if body{amplitude=0.06}},
+   "attack"=>{if arm||leg{amplitude=1.3}else if tail{amplitude=0.9}else if head{amplitude=0.55}},
+   "wave"=>{if arm{amplitude=1.0}else if body{amplitude=0.04}},
+   "roar"=>{if head{amplitude=0.65}else if body{amplitude=0.12}else if tail{amplitude=0.2}},
    _=>{}
   }amplitude*=strength;if amplitude<=1e-5{continue}
   let phase=if n.contains("left")||n.contains("_l"){0.0}else if n.contains("right")||n.contains("_r"){std::f32::consts::PI}else{0.0};
-  let mut keys=Vec::new();for (step,t) in [0.0f32,0.25,0.5,0.75,1.0].into_iter().enumerate(){let wave=match name.as_str(){"jump"=>if t<.5{(t*2.0*std::f32::consts::PI).sin()}else{(1.0-t)*2.0},"attack"=>if t<.25{(t/.25*std::f32::consts::FRAC_PI_2).sin()}else if t<.5{(1.0-(t-.25)/.25)*.35}else{0.0},"wave"=>((t*std::f32::consts::TAU*2.0)+phase).sin(),"roar"=>if t<.25{t/.25}else if t<.65{1.0}else{(1.0-t)/.35},_=>((t*std::f32::consts::TAU)+phase).sin()};
-   let value=wave*amplitude;let rotation=match axis{2=>Vec3::new(0.0,0.0,value),_=>Vec3::new(value,0.0,0.0)};let position=if body&&name=="jump"{Vec3::new(0.0,(t*std::f32::consts::PI).sin()*amplitude*.2,0.0)}else{Vec3::ZERO};
+  let mut keys=Vec::new();for (step,t) in [0.0f32,0.25,0.5,0.75,1.0].into_iter().enumerate(){let wave=match name.as_str(){"jump"=>if t<0.5{(t*2.0*std::f32::consts::PI).sin()}else{(1.0-t)*2.0},"attack"=>if t<0.25{(t/0.25*std::f32::consts::FRAC_PI_2).sin()}else if t<0.5{(1.0-(t-0.25)/0.25)*0.35}else{0.0},"wave"=>((t*std::f32::consts::TAU*2.0)+phase).sin(),"roar"=>if t<0.25{t/0.25}else if t<0.65{1.0}else{(1.0-t)/0.35},_=>((t*std::f32::consts::TAU)+phase).sin()};
+   let value=wave*amplitude;let rotation=match axis{2=>Vec3::new(0.0,0.0,value),_=>Vec3::new(value,0.0,0.0)};let position=if body&&name=="jump"{Vec3::new(0.0,(t*std::f32::consts::PI).sin()*amplitude*0.2,0.0)}else{Vec3::ZERO};
    keys.push(super::animation::Keyframe{frame:t*duration_frames as f32,position,rotation,scale:Vec3::new(1.0,1.0,1.0),easing:super::animation::Easing::Sine,direction:super::animation::Direction::InOut});
    let _=step;
   }
