@@ -30,22 +30,22 @@ function icosphere(detail:number):MeshData{
  }
  return finish(vertices.flat(),faces.flat());
 }
-function sphere(detail:number,icosphere=false):MeshData{
- const seg=icosphere?Math.max(12,detail*2):detail*2,rings=detail;
+function sphere(detail:number,icosphere=false,ringCount=detail,segmentCount=detail*2):MeshData{
+ const seg=icosphere?Math.max(12,segmentCount):Math.max(6,segmentCount),rings=Math.max(3,ringCount);
  const positions:number[]=[],indices:number[]=[];
  for(let y=0;y<=rings;y++){const v=y/rings,phi=v*Math.PI;for(let x=0;x<=seg;x++){const u=x/seg*TAU;positions.push(Math.sin(phi)*Math.cos(u),Math.cos(phi),Math.sin(phi)*Math.sin(u))}}
  const row=seg+1;for(let y=0;y<rings;y++)for(let x=0;x<seg;x++){const a=y*row+x,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
  return finish(positions,indices);
 }
-function torus(detail:number,minor=.28):MeshData{
- const radial=detail, tubular=detail*2,positions:number[]=[],indices:number[]=[];
- for(let i=0;i<=radial;i++){const u=i/radial*TAU;for(let j=0;j<=tubular;j++){const v=j/tubular*TAU;const r=1+minor*Math.cos(v);positions.push(r*Math.cos(u),minor*Math.sin(v),r*Math.sin(u))}}
- const row=tubular+1;for(let i=0;i<radial;i++)for(let j=0;j<tubular;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
+function torus(detail:number,minor=.28,tubular=detail*2):MeshData{
+ const radial=Math.max(6,detail),tubeSegments=Math.max(6,tubular),positions:number[]=[],indices:number[]=[];
+ for(let i=0;i<=radial;i++){const u=i/radial*TAU;for(let j=0;j<=tubeSegments;j++){const v=j/tubeSegments*TAU;const r=1+minor*Math.cos(v);positions.push(r*Math.cos(u),minor*Math.sin(v),r*Math.sin(u))}}
+ const row=tubeSegments+1;for(let i=0;i<radial;i++)for(let j=0;j<tubeSegments;j++){const a=i*row+j,b=a+row;pushQuad(indices,a,b,b+1,a+1)}
  return finish(positions,indices);
 }
-function cylinder(detail:number,top=1,bottom=1):MeshData{
+function cylinder(detail:number,top=1,bottom=1,segments=detail*2):MeshData{
  const profile:[number,number][]=[[0,-.5],[bottom,-.5],[bottom*.96,-.46],[top*.96,.46],[top,.5],[0,.5]];
- return lathe(profile,detail*2);
+ return lathe(profile,segments);
 }
 function plane(detail:number):MeshData{
  const n=detail,positions:number[]=[],indices:number[]=[];
@@ -131,35 +131,35 @@ function arrow(detail:number):MeshData{
 }
 
 
-export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[]):MeshData{
- const detail=clamp(Math.round(finite(requestedDetail,24)),6,64);
+export function createMeshData(type:string,requestedDetail=24,modifiers:MeshModifier[]=[],options:Record<string,number>={}):MeshData{
+ const detail=clamp(Math.round(finite(requestedDetail,24)),6,64),segments=clamp(Math.round(finite(options.segments,detail*2)),6,128),rings=clamp(Math.round(finite(options.rings,detail)),3,96),thickness=clamp(finite(options.thickness,type==='Ring'?.07:.28),.02,.8),topRadius=clamp(finite(options.topRadius,type==='Cone'?0:type==='Crystal'?.05:1),0,1.5),bottomRadius=clamp(finite(options.bottomRadius,1),0,1.5),innerRadius=clamp(finite(options.innerRadius,.34),.02,.49);
  let data:MeshData;
  switch(type){
- case "Sphere":case "Head":case "UVSphere":data=sphere(detail);break;
+ case "Sphere":case "Head":case "UVSphere":data=sphere(detail,false,rings,segments);break;
  case "Icosphere":data=icosphere(detail);break;
- case "Torus":data=torus(detail);break;
+ case "Torus":data=torus(segments,thickness,rings);break;
  case "TorusKnot":data=torusKnot(detail);break
- case "Cylinder":case "Tube":data=cylinder(detail);break;
- case "Cone":data=cylinder(detail,0,1);break;
+ case "Cylinder":case "Tube":data=cylinder(detail,topRadius,bottomRadius,segments);break;
+ case "Cone":data=cylinder(detail,topRadius,bottomRadius,segments);break;
  case "Capsule":{const p:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,.5+Math.cos(a)*.5])}for(let i=0;i<=detail;i++){const a=i/detail*Math.PI;p.push([Math.sin(a)*.5,-.5+Math.cos(a)*.5])}data=lathe(p,detail*2);break}
  case "Plane":case "Grid":data=plane(detail);break;
  case "Pyramid":data=pyramid(detail);break;
  case "Octahedron":case "Diamond":data=pyramid(detail,true);break;
- case "Prism":data=cylinder(detail,1,1);break;
- case "Pipe":data=lathe([[.5,-.5],[.5,.5],[.34,.5],[.34,-.5],[.5,-.5]],detail*2);break;
+ case "Prism":data=cylinder(detail,topRadius,bottomRadius,segments);break;
+ case "Pipe":data=lathe([[.5,-.5],[.5,.5],[innerRadius,.5],[innerRadius,-.5],[.5,-.5]],segments);break;
  case "Dome":{const profile:[number,number][]=[];for(let i=0;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([Math.cos(a),Math.sin(a)*.5])}data=lathe([[0,0],...profile,[0,.5]],detail*2);break}
  case "Bowl":{const profile:[number,number][]=[[0,-.5],[.5,-.5]];for(let i=1;i<=detail;i++){const a=i/detail*Math.PI/2;profile.push([.5*Math.cos(a),-.5+.5*Math.sin(a)])}data=lathe(profile,detail*2);break}
- case "Vase":data=lathe([[.18,-.5],[.24,-.35],[.48,-.05],[.42,.22],[.2,.35],[.28,.5],[.2,.5]],detail*2);break;
+ case "Vase":data=lathe([[.18,-.5],[.24,-.35],[.48,-.05],[.42,.22],[.2,.35],[.28,.5],[.2,.5]],segments);break;
  case "Mobius":data=mobius(detail);break;
  case "Terrain":data=terrain(detail);break;
  case "Stairs":data=stairs(detail);break;
  case "Arrow":data=arrow(detail);break;
- case "Ring":data=torus(detail,.07);break;
+ case "Ring":data=torus(segments,thickness,rings);break;
  case "Helix":data=helix(detail);break;
  case "Gear":data=gear(detail);break;
  case "Star":data=star(detail);break;
  case "Heart":data=heart(detail);break;
- case "Crystal":{data=cylinder(detail,.05,1);data=deform(data,[{type:"taper",amount:.9},{type:"noise",amount:.08,seed:7}]);break}
+ case "Crystal":{data=cylinder(detail,topRadius,bottomRadius,segments);data=deform(data,[{type:"taper",amount:.9},{type:"noise",amount:.08,seed:7}]);break}
  case "Wedge":data=finish([-.5,-.5,-.5,.5,-.5,-.5,-.5,-.5,.5,.5,-.5,.5,-.5,.5,.5,.5,.5,.5],[0,2,1,1,2,3,0,1,5,0,5,4,0,4,2,2,4,5,1,3,5,3,4,5]);break;
  case "Brick":data=finish([-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,1,5,6,1,6,2,2,6,7,2,7,3,3,7,4,3,4,0]);break;
  default:data=sphere(detail);break;
