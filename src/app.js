@@ -440,6 +440,7 @@ function renderMeshControls(o,p,rebuildAfterProperty){
  const typeWrap=document.createElement('div');typeWrap.className='field';typeWrap.id='modeling-tools';
 const typeLabel=document.createElement('label');typeLabel.textContent='Procedural shape';const type=document.createElement('select');
  window.RadinMesh.MESH_TYPES.forEach(v=>{const option=document.createElement('option');option.value=v;option.textContent=v;type.append(option)});
+ if(props.proceduralType==='OrganicSculpt'){const customOption=document.createElement('option');customOption.value='OrganicSculpt';customOption.textContent='Organic Sculpt · custom mesh';customOption.disabled=true;type.append(customOption)}
  type.value=props.proceduralType||(props.meshType&&props.meshType!=='FileMesh'?props.meshType:'Sphere');typeWrap.append(typeLabel,type);section.append(typeWrap);
  const detailWrap=document.createElement('div');detailWrap.className='field';const detailLabel=document.createElement('label');detailLabel.textContent='Mesh detail · 6–64';const detail=document.createElement('input');detail.type='range';detail.min='6';detail.max='64';detail.step='1';detail.value=String(props.meshDetail||24);const detailValue=document.createElement('span');detailValue.textContent=detail.value;detail.oninput=()=>detailValue.textContent=detail.value;detailWrap.append(detailLabel,detail,detailValue);section.append(detailWrap);
 
