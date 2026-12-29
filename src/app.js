@@ -1068,3 +1068,15 @@ document.querySelector('#sfxImportJsonBtn')?.addEventListener('click',()=>docume
 document.querySelector('#sfxImportSample')?.addEventListener('change',async event=>{const file=event.target.files?.[0],layer=sfxSelectedLayer();if(!file||!layer)return;try{const info=await importSfxSample(sfxProject,layer.id,file);sfxSyncToScene();sfxRenderUI();persistLocalProject();sfxSetStatus('Imported sample · '+info.sampleName+' · '+info.duration.toFixed(2)+'s')}catch(error){sfxSetStatus('Sample import failed · '+error.message)}event.target.value=''});
 document.querySelector('#sfxLabBtn')?.addEventListener('click',()=>{document.querySelector('#sfxWorkspace')?.scrollIntoView({behavior:'smooth',block:'start'});if(window.matchMedia('(max-width:760px)').matches){document.querySelector('#right').style.display='block';document.querySelector('#left').style.display='none'}});
 sfxRenderUI();
+
+/* Production Studio bridge: explicit scene commands, no arbitrary code evaluation. */
+window.radinProductionBridge=Object.freeze({
+ getObjects:()=>objects.map(o=>({id:o.id,name:o.name,className:o.className,position:[...(o.position||[0,0,0])],rotation:[...(o.rotation||[0,0,0])],size:[...(o.size||[1,1,1])],color:o.color,transparency:o.transparency})),
+ createObject:(type,patch={})=>{add(type);const o=objects.find(x=>x.id===selected);if(!o)throw new Error('Object creation failed');const props={...(o.properties||{}),...(patch.properties||{})};Object.assign(o,patch,{id:o.id,className:type,properties:props});rebuild();choose(o.id);persistLocalProject();return {id:o.id,name:o.name,className:o.className}},
+ updateObject:(id,patch={})=>{const o=objects.find(x=>x.id===id);if(!o)throw new Error('Object not found');captureHistory();const props=patch.properties?{...(o.properties||{}),...patch.properties}:o.properties;Object.assign(o,patch);if(props)o.properties=props;rebuild();choose(id);persistLocalProject();return true},
+ applyPose:(id,pose={})=>{const o=objects.find(x=>x.id===id),v=visuals.get(id);if(!o||!v)return false;for(const key of ['position','rotation','size'])if(Array.isArray(pose[key])&&pose[key].length===3)o[key]=pose[key].map(Number);v.position.fromArray(o.position);v.rotation.set(...o.rotation);v.scale.set(...o.size);return true},
+ getCameraPose:()=>({position:camera.position.toArray(),target:controls.target.toArray(),fov:camera.fov}),
+ setCameraPose:(pose={})=>{if(Array.isArray(pose.position))camera.position.fromArray(pose.position);if(Array.isArray(pose.target))controls.target.fromArray(pose.target);if(Number.isFinite(Number(pose.fov)))camera.fov=Math.max(20,Math.min(100,Number(pose.fov)));camera.updateProjectionMatrix();controls.update();return true},
+ persist:()=>persistLocalProject()
+});
+window.dispatchEvent(new Event('radinvfx:production-bridge'));
