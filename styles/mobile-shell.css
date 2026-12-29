@@ -336,3 +336,10 @@
  .layout>#left[data-mobile-hidden="true"],.layout>#right[data-mobile-hidden="true"]{display:none!important}
  .layout>#left.mobile-open[data-mobile-hidden="false"],.layout>#right.mobile-open[data-mobile-hidden="false"]{display:block!important}
 }
+
+/* Mobile/compact landscape: the editor sidebars are closed unless the user opens them. */
+@media (max-width:960px),(max-height:600px) and (pointer:coarse),(orientation:landscape) and (max-height:720px) and (max-width:1100px){
+ .layout>#left:not(.mobile-open),.layout>#right:not(.mobile-open){display:none!important;visibility:hidden!important;pointer-events:none!important}
+ .layout>#left.mobile-open,.layout>#right.mobile-open{display:block!important;visibility:visible!important;pointer-events:auto!important}
+ .rv-panel-close{position:sticky!important;top:0!important;float:right!important;z-index:20!important;width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;margin:-5px -3px 8px 8px!important;padding:0!important;display:grid!important;place-items:center!important;font-size:26px!important;line-height:1!important;background:#263c55!important;border:1px solid #6c91b4!important;touch-action:manipulation!important}
+}
