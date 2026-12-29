@@ -103,11 +103,23 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
     (float_count / 6) as u32
 }
 
-/// Execute one deterministic modeling-engine command from JSON.
-/// This entry point is shared by the native test suite and the browser WebAssembly build.
-#[wasm_bindgen::prelude::wasm_bindgen]
-pub fn radinvfx_engine_execute(input: &str) -> String {
-    engine::execute(input)
+/// Execute a JSON engine request through a stable pointer/length ABI for browser WebAssembly.
+#[no_mangle]
+pub extern "C" fn radinvfx_engine_execute(input_ptr: *const u8, input_len: usize, output_ptr: *mut u8, output_capacity: usize) -> usize {
+    const MAX_ENGINE_JSON: usize = 8 * 1024 * 1024;
+    const MAX_ENGINE_OUTPUT: usize = 16 * 1024 * 1024;
+    if input_ptr.is_null() || input_len == 0 || input_len > MAX_ENGINE_JSON { return 0; }
+    let input_bytes = unsafe { core::slice::from_raw_parts(input_ptr, input_len) };
+    let input = match core::str::from_utf8(input_bytes) {
+        Ok(value) => value,
+        Err(_) => r#"{"ok":false,"error":"Engine request is not valid UTF-8"}"#,
+    };
+    let output = engine::execute(input);
+    let bytes = output.as_bytes();
+    if bytes.len() > MAX_ENGINE_OUTPUT { return 0; }
+    if output_ptr.is_null() || output_capacity < bytes.len() { return bytes.len(); }
+    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), output_ptr, bytes.len()); }
+    bytes.len()
 }
 
 // Roblox's official binary model serializer adapter.
