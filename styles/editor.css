@@ -275,3 +275,24 @@ button{border:1px solid #42537b;background:linear-gradient(145deg,#1a2745,#121a3
 .timeline-event-grid input,.timeline-event-grid select{width:100%;min-width:0;min-height:31px;padding:5px 7px;border:1px solid #344d6a;border-radius:7px;background:#111f32;color:#e9f2ff;font-size:10px}
 .timeline-event-editor>button{width:100%;padding:7px;background:#176c78;border:1px solid #58d4dc;border-radius:7px;color:#eaffff;font-size:9px;font-weight:800}
 @media(max-width:760px){.timeline-event-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Dedicated Blender-style modeling workspace */
+.blender-workspace{margin:12px 0;padding:12px;border:1px solid #3a526f;border-radius:12px;background:linear-gradient(145deg,#142238,#101827);box-shadow:0 10px 28px #0004}
+.blender-workspace-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:12px}
+.blender-workspace-head strong{display:block;color:#d9e8ff;font-size:11px;letter-spacing:.1em}
+.blender-workspace-head small{display:block;color:#87a5c9;font-size:8px;letter-spacing:.08em;margin-top:4px}
+#blenderEngineState{color:#7fe3c0;font-size:8px;text-align:right}
+.blender-workspace-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.blender-workspace label{display:block;color:#a9bdd8;font-size:10px}
+.blender-workspace input,.blender-workspace select{display:block;width:100%;margin-top:5px;min-width:0;background:#0b1524;color:#edf4ff;border:1px solid #344d6c;border-radius:7px;padding:7px}
+.blender-workspace output{float:right;color:#9be7dc}
+.blender-workspace button{font-size:9px;letter-spacing:.05em}
+.blender-workspace>button{width:100%;margin:5px 0}
+.blender-workspace-divider{height:1px;background:#344a65;margin:12px 0}
+.blender-workspace-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.blender-modifier-stack{display:grid;gap:5px;margin:9px 0;color:#9fb4d0;font-size:9px}
+.blender-modifier-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px;border:1px solid #2c405b;border-radius:7px;background:#0c1726}
+.blender-modifier-row button{padding:5px 7px;color:#ffb1b1}
+.blender-mesh-stats{padding:9px;border-radius:8px;background:#0a1422;border:1px solid #314763;color:#7fe3c0;font-size:9px;line-height:1.6}
+.blender-workspace-note{font-size:9px;line-height:1.6;color:#849bb8;margin:9px 0 0}
+@media(max-width:760px){.blender-workspace{padding:10px}.blender-workspace-grid{grid-template-columns:1fr 1fr}}
