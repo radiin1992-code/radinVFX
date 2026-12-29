@@ -9,7 +9,7 @@ assert.ok(wasmBytes.length > 10000, 'Fresh Rust WebAssembly binary must exist be
 const wasmBase64 = wasmBytes.toString('base64');
 const wasmModule = new WebAssembly.Module(wasmBytes);
 const wasmExports = new Set(WebAssembly.Module.exports(wasmModule).map(entry => entry.name));
-for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export','radinvfx_rbxl_export']) {
+for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export','radinvfx_rbxl_export','radinvfx_engine_execute']) {
   assert.ok(wasmExports.has(name), 'Fresh Rust WebAssembly is missing export: ' + name);
 }
 
@@ -74,7 +74,7 @@ for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><
     assert.ok(code.includes('__RADINVFX_WASM_BASE64__'), 'Rust WebAssembly embedding placeholder must exist');
     code = code.replace('__RADINVFX_WASM_BASE64__', wasmBase64);
     assert.ok(!code.includes('__RADINVFX_WASM_BASE64__'), 'standalone Rust WebAssembly placeholder must be replaced');
-    assert.ok(code.includes('RADINVFX_EMBEDDED_WASM_BASE64') && code.includes('radinvfx_rbxm_export') && code.includes('radinvfx_rbxl_export'), 'standalone must bundle the current Rust binary serializer');
+    assert.ok(code.includes('RADINVFX_EMBEDDED_WASM_BASE64') && code.includes('radinvfx_rbxm_export') && code.includes('radinvfx_rbxl_export') && code.includes('radinvfx_engine_execute'), 'standalone must bundle the current Rust binary serializer and modeling engine');
     assert.ok(code.includes(wasmBase64), 'standalone app must contain the current compiled Rust WASM bytes');
   }
   assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
