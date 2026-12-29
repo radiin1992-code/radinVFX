@@ -173,9 +173,21 @@ fn merge_face_pair(mesh:&Mesh,a_index:usize,b_index:usize,edge:[u32;2],cos_limit
  let mut boundary:Vec<(u32,u32,[f32;2])>=Vec::new();
  for face in [a,b]{if face.uvs.len()!=face.vertices.len(){return None}for i in 0..face.vertices.len(){let from=face.vertices[i];let to=face.vertices[(i+1)%face.vertices.len()];if (same(from,edge[0])&&same(to,edge[1]))||(same(from,edge[1])&&same(to,edge[0])){continue}boundary.push((from,to,face.uvs[i]));}}
  if boundary.len()<4{return None}
- let (start,first,first_uv)=boundary[0];let mut vertices=vec![start];let mut uvs=vec![first_uv];let mut current=first;let mut used=vec![false;boundary.len()];used[0]=true;
- while current!=start&&vertices.len()<=boundary.len(){vertices.push(current);let next=boundary.iter().enumerate().find(|(i,e)|!used[*i]&&e.0==current);let Some((index,(_,to,uv)))=next else{return None};used[index]=true;uvs.push(*uv);current=*to;}
- if current!=start||used.iter().any(|v|!*v)||vertices.len()<4{return None}
+ // A valid polygon boundary is one directed cycle: exactly one incoming and
+ // outgoing edge per vertex. Reject pinched, branched or self-touching joins.
+ let mut outgoing:HashMap<u32,usize>=HashMap::new();let mut incoming:HashMap<u32,usize>=HashMap::new();
+ for (i,(from,to,_)) in boundary.iter().enumerate(){if outgoing.insert(*from,i).is_some(){return None}*incoming.entry(*to).or_insert(0)+=1;}
+ if outgoing.len()!=boundary.len()||incoming.len()!=boundary.len()||outgoing.keys().any(|v|incoming.get(v)!=Some(&1)){return None}
+ let start=boundary[0].0;let mut vertices=Vec::with_capacity(boundary.len());let mut uvs=Vec::with_capacity(boundary.len());let mut used=HashSet::new();let mut current=start;
+ loop{
+  if !used.insert(current){return None}
+  vertices.push(current);
+  let index=*outgoing.get(&current)?;let(_,to,uv)=boundary[index];
+  uvs.push(uv);current=to;
+  if current==start{break}
+  if vertices.len()>=boundary.len(){return None}
+ }
+ if used.len()!=boundary.len()||vertices.len()<4{return None}
  if triangles_only&&vertices.len()!=4{return None}
  let mut merged=Face::new(vertices);merged.uvs=uvs;merged.material=a.material;merged.smooth=a.smooth&&b.smooth;Some(merged)
 }
