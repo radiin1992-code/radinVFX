@@ -41,6 +41,7 @@ fn execute_value(input:&str)->Result<Value,String>{
   "extrude_individual"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::extrude_individual(&mesh,&ids,number(&req,"distance",0.25))?;Ok(mesh_result(mesh))},
   "inset_individual"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::inset_individual(&mesh,&ids,number(&req,"amount",0.2),number(&req,"depth",0.0))?;Ok(mesh_result(mesh))},
   "poke_faces"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::poke_faces(&mesh,&ids,number(&req,"offset",0.0))?;Ok(mesh_result(mesh))},
+  "connect_vertices"=>{let ids=read_u32_list(&req,"vertices")?;mesh=modeling::connect_vertices(&mesh,&ids)?;Ok(mesh_result(mesh))},
   "triangulate"=>{mesh=modeling::triangulate(&mesh);Ok(mesh_result(mesh))},
   "tris_to_quads"=>{mesh=modeling::tris_to_quads(&mesh,number(&req,"angle",30.0));Ok(mesh_result(mesh))},
   "dissolve_flat"=>{mesh=modeling::dissolve_flat(&mesh,number(&req,"angle",1.0));Ok(mesh_result(mesh))},
