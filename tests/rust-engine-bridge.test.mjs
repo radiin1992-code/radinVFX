@@ -1,11 +1,47 @@
 import assert from 'node:assert/strict';
 import {createRustEngineBridge,toPolygonMesh,fromPolygonMesh} from '../src/rust-engine-bridge.js';
 const source={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],faceColors:['#ff0000','#00ff00'],blockified:true};
-const polygon=toPolygonMesh(source);assert.equal(polygon.mesh.vertices.length,4);assert.equal(polygon.mesh.faces.length,2);assert.equal(polygon.mesh.faces[1].material,1);
-const coplanar=toPolygonMesh({...source,faceColors:['#ffffff','#ffffff']});assert.equal(coplanar.mesh.faces.length,1);assert.equal(coplanar.mesh.faces[0].vertices.length,4);
+const polygon=toPolygonMesh(source);assert.equal(polygon.mesh.vertices.length,4);assert.equal(polygon.mesh.faces.length,2);assert.equal(polygon.mesh.faces[1].material,1);assert.deepEqual(polygon.triangleToFace,[0,1]);
+const coplanar=toPolygonMesh({...source,faceColors:['#ffffff','#ffffff']});assert.equal(coplanar.mesh.faces.length,1);assert.equal(coplanar.mesh.faces[0].vertices.length,4);assert.deepEqual(coplanar.triangleToFace,[0,0]);
 const roundtrip=fromPolygonMesh({vertices:polygon.mesh.vertices,faces:polygon.mesh.faces},polygon.palette,source);assert.equal(roundtrip.triangleCount,2);assert.deepEqual(roundtrip.faceColors,source.faceColors);assert.equal(roundtrip.blockified,true);
-const core={radinvfx_engine_execute(input){const req=JSON.parse(input);if(req.action==='validate_mesh')return JSON.stringify({ok:true,report:{valid:true,faces:req.mesh.faces.length}});if(req.action==='apply_modifier_stack'||req.action==='skin_mesh'||req.action==='boolean'||req.action==='uv_smart_project'||req.action==='uv_box_project'||req.action==='loop_cut'||req.action==='bridge_loops')return JSON.stringify({ok:true,mesh:req.mesh});if(req.action==='fill_holes')return JSON.stringify({ok:true,mesh:req.mesh,filled:1});if(req.action==='auto_weights')return JSON.stringify({ok:true,weights:{vertices:[]}});if(req.action==='animation_sample')return JSON.stringify({ok:true,poses:[{object_id:1}]});if(req.action==='validate_scene')return JSON.stringify({ok:true,issues:[]});if(req.action==='scene_bounds')return JSON.stringify({ok:true,bounds:null});if(req.action==='subdivide')return JSON.stringify({ok:true,mesh:req.mesh});return JSON.stringify({ok:false,error:'unsupported test operation'})}};
-const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'loopCut',edge:[0,1],cuts:1}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'fillHoles'}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'bridgeLoops',loop_a:[0,1,2],loop_b:[3,4,5]}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'boolean',operation:'difference',other_mesh:source}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'skin',bones:[{id:0,name:'Root',head:[0,0,0],tail:[0,1,0]}]}]).triangleCount,2);for(const type of ['merge','radialArray','flipNormals','center','normalize','spherize','relax','displace','wireframe','screw','cast','triangulate','skinSurface','bend','taper'])assert.equal(bridge.modifierStack(source,[{type,amount:0.2}]).triangleCount,2,type+' must map to Rust');assert.equal(bridge.modifierStack(source,[{type:'unsupported'}]),null);assert.equal(bridge.uvProject(source).triangleCount,2);assert.equal(bridge.loopCut(source,[0,1]).triangleCount,2);assert.equal(bridge.fillHoles(source).filled,1);assert.equal(bridge.bridgeLoops(source,[0,1,2],[3,4,5]).triangleCount,2);assert.equal(bridge.booleanMesh(source,source,'union').triangleCount,2);assert.deepEqual(bridge.autoWeights(source,[]),{vertices:[]});assert.equal(bridge.skinMesh(source,[],{vertices:[]}).triangleCount,2);assert.equal(bridge.sampleAnimation({},0)[0].object_id,1);assert.deepEqual(bridge.validateScene({}).issues,[]);assert.equal(bridge.sceneBounds({}),null);assert.throws(()=>bridge.meshAction('unknown',source),/unsupported test operation/);
-assert.equal(createRustEngineBridge(null).ready,false);
-assert.throws(()=>toPolygonMesh({...source,indices:[0,1,99]}),/out of range/);
+const memory={buffer:new ArrayBuffer(16*1024*1024)};let nextPtr=8;
+const core={
+ memory,
+ radinvfx_alloc_bytes(length){const ptr=nextPtr;nextPtr+=length+8;if(nextPtr>memory.buffer.byteLength)throw new Error('test memory exhausted');return ptr},
+ radinvfx_free_bytes(){},
+ radinvfx_engine_execute(inputPtr,inputLength,outputPtr,outputCapacity){
+  const req=JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer,inputPtr,inputLength)));
+  let result;
+  if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
+  else if(['apply_modifier_stack','skin_mesh','boolean','uv_smart_project','uv_box_project','loop_cut','bridge_loops','subdivide','triangulate'].includes(req.action))result={ok:true,mesh:req.mesh};
+  else if(req.action==='fill_holes')result={ok:true,mesh:req.mesh,filled:1};
+  else if(req.action==='auto_weights')result={ok:true,weights:{vertices:[]}};
+  else if(req.action==='animation_sample')result={ok:true,poses:[{object_id:1}]};
+  else if(req.action==='validate_scene')result={ok:true,issues:[]};
+  else if(req.action==='scene_bounds')result={ok:true,bounds:null};
+  else if(req.action==='vfx_preset')result={ok:true,effect:{name:req.name}};
+  else if(req.action==='vfx_validate')result={ok:true,layers:1,length:1};
+  else if(req.action==='vfx_sample')result={ok:true,particles:[{position:[0,0,0]}]};
+  else result={ok:false,error:'unsupported test operation'};
+  const bytes=new TextEncoder().encode(JSON.stringify(result));
+  if(!outputPtr||outputCapacity<bytes.length)return bytes.length;
+  new Uint8Array(memory.buffer,outputPtr,bytes.length).set(bytes);return bytes.length;
+ }
+};
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);
+assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'loopCut',edge:[0,1],cuts:1}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'fillHoles'}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'bridgeLoops',loop_a:[0,1,2],loop_b:[3,4,5]}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'boolean',operation:'difference',other_mesh:source}]).triangleCount,2);
+assert.equal(bridge.modifierStack(source,[{type:'skin',bones:[{id:0,name:'Root',head:[0,0,0],tail:[0,1,0]}]}]).triangleCount,2);
+for(const type of ['merge','radialArray','flipNormals','center','normalize','spherize','relax','displace','wireframe','screw','cast','triangulate','skinSurface','bend','taper'])assert.equal(bridge.modifierStack(source,[{type,amount:0.2}]).triangleCount,2,type+' must map to Rust');
+assert.equal(bridge.modifierStack(source,[{type:'unsupported'}]),null);
+assert.equal(bridge.uvProject(source).triangleCount,2);assert.equal(bridge.loopCut(source,[0,1]).triangleCount,2);assert.equal(bridge.fillHoles(source).filled,1);assert.equal(bridge.bridgeLoops(source,[0,1,2],[3,4,5]).triangleCount,2);assert.equal(bridge.booleanMesh(source,source,'union').triangleCount,2);
+assert.deepEqual(bridge.autoWeights(source,[]),{vertices:[]});assert.equal(bridge.skinMesh(source,[],{vertices:[]}).triangleCount,2);assert.equal(bridge.sampleAnimation({},0)[0].object_id,1);assert.deepEqual(bridge.validateScene({}).issues,[]);assert.equal(bridge.sceneBounds({}),null);
+assert.equal(bridge.vfxPreset('Fire').name,'Fire');assert.equal(bridge.validateVfx({}).layers,1);assert.equal(bridge.sampleVfx({},0).length,1);
+assert.throws(()=>bridge.meshAction('unknown',source),/unsupported test operation/);
+assert.equal(createRustEngineBridge(null).ready,false);assert.throws(()=>toPolygonMesh({...source,indices:[0,1,99]}),/out of range/);
 console.log('Rust engine bridge tests passed.');
