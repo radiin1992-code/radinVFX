@@ -22,6 +22,7 @@ const supported=(m)=>{
  case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
  case'subdivide':return{type:'subdivide',levels:Math.max(1,Math.min(3,Math.round(a)||1))};
  case'solidify':case'shell':return{type:'solidify',thickness:a};
+ case'bevel':return{type:'bevel',width:a};
  case'smooth':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
  case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
  case'arrayX':return{type:'array',count,offset:[spacing,0,0]};
