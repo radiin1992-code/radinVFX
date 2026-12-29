@@ -271,6 +271,18 @@ mod tests {
 
 
     #[test]
+    fn preserves_roblox_wedge_parts_in_binary_rbxm_roundtrip() {
+        let xml = r#"<roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_Mesh</string></Properties><Item class="WedgePart" referent="RBX_WEDGE"><Properties><string name="Name">Mesh_Face_0001</string><Vector3 name="Size"><X>0.05</X><Y>1</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        let dom = rbx_xml::from_str_default(xml).expect("RBXMX with WedgePart should parse");
+        let roots = dom.root().children().to_vec();
+        let mut bytes = Vec::new();
+        rbx_binary::to_writer(&mut bytes, &dom, &roots).expect("WedgePart should serialize to RBXM");
+        let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXM should decode");
+        assert!(decoded.descendants().any(|instance| instance.class.as_str() == "WedgePart"),
+            "decoded RBXM must retain its WedgePart geometry");
+    }
+
+    #[test]
     fn writes_and_reads_real_binary_rbxl_from_workspace_xml() {
         let xml = r#"<?xml version="1.0" encoding="utf-8"?>
 <roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties><Item class="Model" referent="RBX_MODEL"><Properties><string name="Name">radinVFX_Place</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">PlacePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></Item></roblox>"#;
