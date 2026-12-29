@@ -29,7 +29,7 @@ const valid=[{id:'p',name:'Part',className:'Part',position:[0,0,0],rotation:[0,0
 const report=validateRobloxExport(valid);
 assert.equal(report.ok,true);
 assert.ok(report.issues.some(x=>x.code==='MESH_NEEDS_UPLOAD'));
-assert.equal(validateRobloxExport([{id:'x',className:'Script'}]).ok,false);
+const unsupported=validateRobloxExport([{id:'x',className:'Script'}]);assert.equal(unsupported.ok,true);assert.ok(unsupported.issues.some(x=>x.code==='UNSUPPORTED_CLASS'&&x.level==='WARNING'));
 assert.ok(validateRobloxExport([{id:'x',className:'Part',parent:'missing'}]).issues.some(x=>x.code==='MISSING_PARENT'));
 assert.ok(validateRobloxExport([{id:'x',className:'Part',size:[0,1,1]}]).issues.some(x=>x.code==='INVALID_SIZE'));
 const beam=[{id:'a',className:'Attachment'},{id:'b',className:'Beam',properties:{attachment0:'a',attachment1:'missing'}}];
