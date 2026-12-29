@@ -30,7 +30,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
 
 - **Rust → WebAssembly:** batch particle integration in the live preview, compiled by the Cloudflare Pages build script and loaded by the browser editor.
-- **Python → cloud processing:** deterministic effect-graph evaluation and transparent PNG flipbook baking through FastAPI.
+- **Python → cloud processing and procedural modeling:** deterministic effect-graph evaluation, transparent PNG flipbook baking, mesh diagnostics, and a restricted Python modeling sandbox through FastAPI.
 - **TypeScript → editor core:** typed effect-graph validation, cycle detection, link integrity, and deterministic topological ordering. Cloudflare builds compile this module and inline it into the generated HTML; the source HTML keeps a compact JavaScript fallback so the Android HTML-to-APK workflow stays single-file.
 - **JavaScript → editor runtime:** Three.js viewport, interaction, project state, and the WASM/API adapters.
 - **WGSL → GPU shader foundation:** portable point-particle shader source for a future WebGPU renderer. The current Android-compatible preview still uses Three.js WebGL.
@@ -67,6 +67,14 @@ Its 24-operation modifier stack includes Subdivide, Weld/Merge, Extrude, Shell, 
 The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. It reports bounds, vertex/triangle/edge counts, surface area, signed/absolute volume, boundary edges, non-manifold edges, degenerate faces and a watertightness check. Limits: 100,000 vertices and 300,000 triangles. This is a geometry diagnostic endpoint, not a claim that arbitrary meshes are automatically repaired.
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
+
+## AI organic modeling and Python Modeling Lab
+
+The AI MCP toolset now includes `modeling_sculpt_asset`, which creates real editable smooth meshes from blended ellipsoids, tapered capsules/limbs, rounded boxes and torus forms. Additive shapes can melt together with smooth blending, while cut shapes carve sockets and cavities. The tool creates separately editable mesh objects for body parts, heads, ears, legs, paws, horns and tails, stores triangle geometry and UVs in the project, and enforces combined vertex/triangle budgets for mobile-safe scenes. This is a procedural implicit-surface builder, not a neural text-to-3D model or a guarantee of production-ready topology.
+
+The Blender workspace includes a **Python Modeling Lab** with an editable script area, a saved local script, a runnable example, and a cloud **Run Python** action. Its restricted Python API supports `part()`, `ellipsoid()`, `capsule()`, `limb()`, `box()`, `torus()`, and `cut_ellipsoid()`, plus variables, `math`, conditionals and bounded `for` loops. The Python service returns procedural shape descriptions; the browser turns them into editable mesh buffers. The sandbox permits only `math`, has no filesystem or network access, and is intentionally not Blender's full `bpy` API. MCP also exposes `modeling_run_python` so ChatGPT can run the same scripts directly in the connected project.
+
+The MCP animation tools include `animation_create_walk_cycle`, which creates an editable looping timeline clip from named left/right legs and optional arms, torso, head, tail and feet. It generates alternating limb swing, foot lift, torso bounce/sway, head stabilization and tail movement using each part's current transform as its rest pose. The result remains a normal timeline clip that can be inspected, edited, previewed and exported. This is procedural transform animation; it does not automatically infer a complete anatomical rig or foot-contact physics.
 
 ## Animation runtime event synchronization
 
