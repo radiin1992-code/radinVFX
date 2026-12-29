@@ -174,6 +174,13 @@ class SceneRuntime:
                 raise ScriptError("Unsupported math operator")
             if isinstance(node.op, ast.Pow) and (abs(float(a)) > 10_000 or abs(float(b)) > 8):
                 raise ScriptError("Power operation exceeds safe limits")
+            if isinstance(node.op, ast.Add) and (isinstance(a, str) or isinstance(b, str)) and len(str(a)) + len(str(b)) > 10_000:
+                raise ScriptError("Text concatenation limit exceeded")
+            if isinstance(node.op, ast.Mult):
+                if isinstance(a, (str, list, tuple)) and isinstance(b, int) and len(a) * abs(b) > 2_000:
+                    raise ScriptError("Collection multiplication limit exceeded")
+                if isinstance(b, (str, list, tuple)) and isinstance(a, int) and len(b) * abs(a) > 2_000:
+                    raise ScriptError("Collection multiplication limit exceeded")
             try:
                 return _finite(fn())
             except (ArithmeticError, TypeError, ValueError, OverflowError) as exc:
@@ -194,15 +201,18 @@ class SceneRuntime:
             left = self.eval_expr(node.left, child)
             for op, comparator in zip(node.ops, node.comparators):
                 right = self.eval_expr(comparator, child)
-                if isinstance(op, ast.Eq): result = left == right
-                elif isinstance(op, ast.NotEq): result = left != right
-                elif isinstance(op, ast.Lt): result = left < right
-                elif isinstance(op, ast.LtE): result = left <= right
-                elif isinstance(op, ast.Gt): result = left > right
-                elif isinstance(op, ast.GtE): result = left >= right
-                elif isinstance(op, ast.In): result = left in right
-                elif isinstance(op, ast.NotIn): result = left not in right
-                else: raise ScriptError("Unsupported comparison")
+                try:
+                    if isinstance(op, ast.Eq): result = left == right
+                    elif isinstance(op, ast.NotEq): result = left != right
+                    elif isinstance(op, ast.Lt): result = left < right
+                    elif isinstance(op, ast.LtE): result = left <= right
+                    elif isinstance(op, ast.Gt): result = left > right
+                    elif isinstance(op, ast.GtE): result = left >= right
+                    elif isinstance(op, ast.In): result = left in right
+                    elif isinstance(op, ast.NotIn): result = left not in right
+                    else: raise ScriptError("Unsupported comparison")
+                except TypeError as exc:
+                    raise ScriptError("Incompatible values in comparison") from exc
                 if not result:
                     return False
                 left = right
