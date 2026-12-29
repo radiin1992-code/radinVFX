@@ -24,7 +24,7 @@ MAX_PARTICLES = 1200
 MAX_FRAMES = 180
 MAX_GRAPH_NODES = 128
 MAX_GRAPH_LINKS = 512
-SUPPORTED_NODES = {"Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"}
+SUPPORTED_NODES = {"Force", "Gravity", "Spring", "PlaneCollision", "SineForce", "VelocityOverLife", "RotationOverLife", "Turbulence", "VelocityScale", "Drag", "Attractor", "Repulsor", "RadialForce", "Vortex", "Tornado", "Dampen", "SpeedLimit", "Noise", "CurlNoise", "Wind", "Orbit", "Collision", "ColorOverLife", "SizeOverLife", "AlphaOverLife"}
 
 
 @app.get("/health")
@@ -37,7 +37,7 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis", "safe_python_scene_scripting"],
+        "operations": ["particle_simulation", "particle_bake_png", "full_particle_graph", "mesh_analysis", "safe_python_scene_scripting", "composite_vfx_scene_authoring"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
         "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
@@ -241,7 +241,16 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                 origin = [radius * ring * math.cos(angle), radius * sy, radius * ring * math.sin(angle)]
             elif emitter_shape == "Box":
                 origin = [rng.uniform(-shape_radius, shape_radius) for _ in range(3)]
-            live.append({"p": origin, "v": [vx, vy, vz], "age": 0.0, "life": lifetime})
+            elif emitter_shape in ("Disc", "Ring"):
+                angle = rng.random() * math.tau
+                radius = shape_radius * (math.sqrt(rng.random()) if emitter_shape == "Disc" else 1.0)
+                origin = [radius * math.cos(angle), 0.0, radius * math.sin(angle)]
+            elif emitter_shape == "Cylinder":
+                angle = rng.random() * math.tau
+                radius = shape_radius * math.sqrt(rng.random())
+                origin = [radius * math.cos(angle), rng.uniform(-shape_radius, shape_radius), radius * math.sin(angle)]
+            live.append({"p": origin, "v": [vx, vy, vz], "base_v": [vx, vy, vz], "velocity_scale": 1.0,
+                         "age": 0.0, "life": lifetime, "rotation": rng.uniform(0.0, 360.0), "alpha": 1.0})
         samples = []
         next_live = []
         for particle in live:
