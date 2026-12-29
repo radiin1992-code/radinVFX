@@ -1,0 +1,52 @@
+pub mod animation;
+pub mod mesh;
+pub mod modeling;
+pub mod modifiers;
+pub mod primitives;
+pub mod rig;
+pub mod scene;
+pub mod sculpt;
+
+use serde_json::{json,Value};
+use mesh::{Mesh,Vec3};
+use modifiers::Modifier;
+use scene::Scene;
+use std::panic::{catch_unwind,AssertUnwindSafe};
+
+pub fn execute(input:&str)->String{
+ let result=catch_unwind(AssertUnwindSafe(||execute_value(input)));
+ match result{Ok(Ok(v))=>v.to_string(),Ok(Err(e))=>json!({"ok":false,"error":e}).to_string(),Err(_)=>json!({"ok":false,"error":"Engine operation failed safely; the scene was not changed."}).to_string()}
+}
+fn execute_value(input:&str)->Result<Value,String>{
+ let req:Value=serde_json::from_str(input).map_err(|e|format!("Invalid engine request: {e}"))?;
+ let action=req.get("action").and_then(Value::as_str).ok_or("Engine request requires an action")?;
+ if action=="create_primitive"{let kind=req.get("kind").and_then(Value::as_str).unwrap_or("cube");let detail=req.get("detail").and_then(Value::as_u64).unwrap_or(24)as usize;let mesh=primitives::create(kind,detail)?;return Ok(json!({"ok":true,"mesh":mesh,"report":mesh.report()}))}
+ if action=="validate_scene"{let scene:Scene=serde_json::from_value(req.get("scene").cloned().ok_or("Scene payload is missing")?).map_err(|e|format!("Invalid scene: {e}"))?;let issues=scene.validate();return Ok(json!({"ok":issues.is_empty(),"issues":issues,"object_count":scene.objects.len()}))}
+ let mut mesh:Mesh=serde_json::from_value(req.get("mesh").cloned().ok_or("Mesh payload is missing")?).map_err(|e|format!("Invalid mesh: {e}"))?;
+ let initial=mesh.report();if !initial.valid{return Err(format!("Input mesh is invalid: {} bad indices, {} bad faces, {} non-finite vertices",initial.invalid_indices,initial.invalid_faces,initial.non_finite_vertices))}
+ match action{
+  "validate_mesh"|"mesh_stats"=>Ok(json!({"ok":true,"report":initial})),
+  "extrude_faces"=>{let ids=read_usize_list(&req,"faces")?;let d=number(&req,"distance",0.25);mesh=modeling::extrude_faces(&mesh,&ids,d)?;Ok(mesh_result(mesh))},
+  "inset_face"=>{let id=number(&req,"face",0.0).max(0.0)as usize;let amount=number(&req,"amount",0.2);mesh=modeling::inset_face(&mesh,id,amount)?;Ok(mesh_result(mesh))},
+  "subdivide"=>{let levels=number(&req,"levels",1.0).clamp(1.0,3.0)as usize;for _ in 0..levels{mesh=modeling::subdivide(&mesh)?}Ok(mesh_result(mesh))},
+  "delete_faces"=>{let ids=read_usize_list(&req,"faces")?;mesh=modeling::delete_faces(&mesh,&ids);Ok(mesh_result(mesh))},
+  "flip_normals"=>{let ids=req.get("faces").and_then(Value::as_array).map(|a|a.iter().filter_map(Value::as_u64).map(|v|v as usize).collect::<Vec<_>>());mesh=modeling::flip_normals(&mesh,ids.as_deref());Ok(mesh_result(mesh))},
+  "merge_vertices"=>{let ids=read_u32_list(&req,"vertices")?;mesh=modeling::merge_vertices(&mesh,&ids)?;Ok(mesh_result(mesh))},
+  "apply_modifier"=>{let m:Modifier=serde_json::from_value(req.get("modifier").cloned().ok_or("Modifier payload is missing")?).map_err(|e|format!("Invalid modifier: {e}"))?;mesh=modifiers::apply(&mesh,&m)?;Ok(mesh_result(mesh))},
+  "apply_modifier_stack"=>{let stack:Vec<Modifier>=serde_json::from_value(req.get("modifiers").cloned().ok_or("Modifier stack is missing")?).map_err(|e|format!("Invalid modifier stack: {e}"))?;mesh=modifiers::apply_stack(&mesh,&stack)?;Ok(mesh_result(mesh))},
+  "sculpt_dab"=>{let center=read_vec3(&req,"center",Vec3::ZERO);let radius=number(&req,"radius",1.0);let strength=number(&req,"strength",0.2);let delta=read_vec3(&req,"delta",Vec3::ZERO);let brush=req.get("brush").and_then(Value::as_str).unwrap_or("draw");let brush=match brush{"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"mask"=>sculpt::Brush::Mask,_=>return Err("Unknown sculpt brush".into())};let mut mask=req.get("mask").and_then(Value::as_array).map(|a|a.iter().map(|x|x.as_f64().unwrap_or(0.0)as f32).collect()).unwrap_or_default();sculpt::dab(&mut mesh,&mut mask,brush,center,radius,strength,delta);let mut out=mesh_result(mesh);out["mask"]=json!(mask);Ok(out)},
+  _=>Err(format!("Unknown engine action: {action}"))
+ }
+}
+fn mesh_result(mesh:Mesh)->Value{let report=mesh.report();json!({"ok":report.valid,"mesh":mesh,"report":report})}
+fn number(v:&Value,key:&str,default:f32)->f32{v.get(key).and_then(Value::as_f64).map(|n|n as f32).filter(|n|n.is_finite()).unwrap_or(default)}
+fn read_vec3(v:&Value,key:&str,default:Vec3)->Vec3{v.get(key).and_then(Value::as_array).filter(|a|a.len()==3).map(|a|Vec3::new(a[0].as_f64().unwrap_or(default.x()as f64)as f32,a[1].as_f64().unwrap_or(default.y()as f64)as f32,a[2].as_f64().unwrap_or(default.z()as f64)as f32)).unwrap_or(default)}
+fn read_usize_list(v:&Value,key:&str)->Result<Vec<usize>,String>{v.get(key).and_then(Value::as_array).ok_or(format!("{key} must be an array"))?.iter().map(|x|x.as_u64().map(|n|n as usize).ok_or(format!("{key} contains an invalid index"))).collect()}
+fn read_u32_list(v:&Value,key:&str)->Result<Vec<u32>,String>{v.get(key).and_then(Value::as_array).ok_or(format!("{key} must be an array"))?.iter().map(|x|x.as_u64().and_then(|n|u32::try_from(n).ok()).ok_or(format!("{key} contains an invalid index"))).collect()}
+
+#[cfg(test)]mod tests{
+ use super::*;
+ #[test]fn json_api_builds_primitives_and_reports_topology(){let out:Value=serde_json::from_str(&execute(r#"{"action":"create_primitive","kind":"cube","detail":24}"#)).unwrap();assert_eq!(out["ok"],true);assert_eq!(out["report"]["vertices"],8);assert_eq!(out["report"]["faces"],6)}
+ #[test]fn json_api_applies_modeling_and_modifier_stack(){let mesh=primitives::create("cube",12).unwrap();let input=json!({"action":"apply_modifier_stack","mesh":mesh,"modifiers":[{"type":"subdivide","levels":1},{"type":"smooth","factor":0.1,"iterations":1}]});let out:Value=serde_json::from_str(&execute(&input.to_string())).unwrap();assert_eq!(out["ok"],true);assert_eq!(out["report"]["faces"],24)}
+ #[test]fn malformed_requests_return_errors_not_panics(){let out:Value=serde_json::from_str(&execute(r#"{"action":"inset_face","mesh":{"vertices":[],"faces":[]}}"#)).unwrap();assert_eq!(out["ok"],false)}
+}
