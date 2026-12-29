@@ -191,4 +191,10 @@ pub fn transform_selected(mesh:&Mesh,ids:&[u32],translation:Vec3,pivot:Vec3,scal
  #[test]fn bridge_connects_matching_vertex_loops(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,0.),Vec3::new(1.,-1.,0.),Vec3::new(1.,1.,0.),Vec3::new(-1.,1.,0.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];let out=bridge_loops(&m,&[0,1,2,3],&[4,5,6,7],0).unwrap();assert_eq!(out.faces.len(),4);assert!(out.report().valid)}
  #[test]fn smart_uv_projection_creates_bounded_face_islands(){let m=cube();let out=uv_smart_project(&m,0.02);assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()&&f.uvs.iter().flatten().all(|v|*v>=0.0&&*v<=1.0)))}
  #[test]fn box_uv_projection_assigns_each_corner(){let out=uv_box_project(&cube());assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
+ #[test]fn individual_extrude_keeps_closed_mesh(){let out=extrude_individual(&cube(),&[1],0.5).unwrap();assert!(out.report().valid);assert!(out.is_closed());assert_eq!(out.faces.len(),10)}
+ #[test]fn individual_inset_creates_independent_face_rings(){let out=inset_individual(&cube(),&[1],0.2,0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
+ #[test]fn poke_faces_replaces_face_with_fan_triangles(){let out=poke_faces(&cube(),&[1],0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),9)}
+ #[test]fn triangulate_converts_all_cube_quads(){let out=triangulate(&cube());assert_eq!(out.faces.len(),12);assert!(out.report().valid)}
+ #[test]fn sphere_fit_and_randomize_are_deterministic(){let m=cube();let a=randomize(&m,&[0,1,2],0.1,42).unwrap();let b=randomize(&m,&[0,1,2],0.1,42).unwrap();assert_eq!(a.vertices,b.vertices);let sphere=to_sphere(&m,&[0,1,2,3],1.0,1.0).unwrap();assert!(sphere.report().valid)}
+ #[test]fn uv_planar_projection_assigns_corner_coordinates(){let out=uv_plane(&cube(),Vec3::new(1.0,0.0,0.0),Vec3::new(0.0,1.0,0.0));assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
 }
