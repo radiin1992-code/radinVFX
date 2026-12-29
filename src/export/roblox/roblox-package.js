@@ -80,16 +80,30 @@ export function createStoredZip(inputFiles) {
 // Roblox cannot embed as MeshPart geometry without a published asset ID.
 // The RBXM retains its native Part/WedgePart fallback; the companion ZIP
 // preserves editable source geometry for Import 3D in Roblox Studio.
-export function createRobloxAssetBundle({ modelBytes, meshes = [], projectName = 'radinVFX' } = {}) {
+export function createRobloxAssetBundle({
+  modelBytes, meshes = [], projectName = 'radinVFX', modelExtension = 'rbxm',
+  modelXml = '', projectData = null
+} = {}) {
   const binary = asBytes(modelBytes);
-  const signature = new TextDecoder().decode(binary.slice(0, 8));
-  if (binary.length < 32 || signature !== '<roblox!') throw new Error('A valid binary RBXM model is required');
+  if (binary.length < 32 || new TextDecoder().decode(binary.slice(0, 8)) !== '<roblox!') {
+    throw new Error('A verified Roblox binary model or place is required');
+  }
+  const extension = String(modelExtension).toLowerCase().replace(/^\./, '');
+  if (!['rbxm', 'rbxl'].includes(extension)) throw new Error('Model extension must be RBXM or RBXL');
   if (!Array.isArray(meshes)) throw new Error('Mesh assets must be an array');
   if (meshes.length > 256) throw new Error('Roblox asset bundle supports at most 256 custom meshes');
   const clean = value => String(value || 'Mesh').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'Mesh';
-  const used = new Set();
-  const files = [{ name: 'model.rbxm', data: binary }];
+  const modelFile = 'model.' + extension;
+  const sourceXmlFile = extension === 'rbxl' ? 'source/place.rbxlx' : 'source/model.rbxmx';
+  const files = [{ name: modelFile, data: binary }];
   const assets = [];
+  if (modelXml) files.push({ name: sourceXmlFile, data: String(modelXml) });
+  if (projectData && typeof projectData === 'object') {
+    const json = JSON.stringify(projectData);
+    if (json.length > 64 * 1024 * 1024) throw new Error('Source project JSON exceeds the 64 MiB package safety limit');
+    files.push({ name: 'source/radinVFX-project.json', data: JSON.stringify(projectData, null, 2) });
+  }
+  const used = new Set();
   for (let i = 0; i < meshes.length; i++) {
     const mesh = meshes[i] || {};
     const source = asBytes(mesh.data);
@@ -107,36 +121,44 @@ export function createRobloxAssetBundle({ modelBytes, meshes = [], projectName =
       triangles: Number.isFinite(Number(mesh.triangles)) ? Number(mesh.triangles) : null,
       transform: mesh.transform && typeof mesh.transform === 'object' ? mesh.transform : null,
       requiresRobloxAssetUpload: true,
-      reason: 'RBXM cannot embed arbitrary MeshPart vertex buffers as a valid Roblox MeshId.'
+      reason: 'Roblox requires a published asset ID for arbitrary MeshPart geometry.'
     });
   }
   const manifest = {
     format: 'radinVFX-roblox-asset-bundle',
-    version: 1,
+    version: 2,
     projectName: String(projectName || 'radinVFX'),
-    modelFile: 'model.rbxm',
+    modelFile,
+    modelFormat: extension.toUpperCase(),
+    sourceXmlFile: modelXml ? sourceXmlFile : null,
+    sourceProjectFile: projectData ? 'source/radinVFX-project.json' : null,
     meshAssets: assets,
     workflow: [
-      'Open model.rbxm in Roblox Studio. It contains Roblox-native geometry fallbacks and supported effects.',
+      'Open ' + modelFile + ' in Roblox Studio. The file contains the Roblox-native parts and supported effects.',
+      'The source/ folder preserves the editable radinVFX project JSON and readable Roblox XML.',
       'For each OBJ in assets/, use Roblox Studio Import 3D to create a MeshPart.',
       'Publish each imported mesh and assign its real MeshId to the matching object listed in manifest.json.',
       'Replace the matching fallback geometry with the uploaded MeshPart when you need the original high-detail surface.'
     ],
     limitations: [
-      'The RBXM file itself does not contain uploaded Roblox asset IDs.',
-      'OBJ files preserve source mesh vertices and UV coordinates where available; texture images are separate dependencies.',
+      'Arbitrary editor vertex buffers cannot be assigned as a Roblox MeshPart without a Roblox-published asset ID.',
+      'The native model uses Parts and WedgeParts as an editable visual fallback for custom meshes.',
+      'OBJ files preserve source vertices and UV coordinates where available; source project JSON preserves editor-specific data.',
       'No MeshId is fabricated and no asset is uploaded automatically.'
     ]
   };
   files.push({ name: 'manifest.json', data: JSON.stringify(manifest, null, 2) });
   files.push({ name: 'README.txt', data: [
-    'radinVFX Roblox Asset Bundle',
+    'radinVFX Roblox export package',
     '',
-    'Open model.rbxm in Roblox Studio for the native model and supported effects.',
+    'Open ' + modelFile + ' in Roblox Studio.',
+    'The source/ folder contains the editable radinVFX project JSON and readable Roblox XML.',
     'Custom OBJ meshes are included under assets/. Import them with Studio Import 3D, publish them,',
     'then assign the real MeshId values to the matching objects listed in manifest.json.',
     '',
-    'This package never invents asset IDs or claims that local OBJ geometry is already a Roblox MeshPart.'
-  ].join('\\n') + '\\n' });
+    'The binary Roblox file contains native fallback geometry and supported Roblox instances.',
+    'The source project retains the original editable geometry, animation tracks and VFX authoring data.',
+    'MeshIds are never fabricated and no assets are uploaded automatically.'
+  ].join('\n') + '\n' });
   return { bytes: createStoredZip(files), manifest, fileCount: files.length, meshCount: assets.length };
 }
