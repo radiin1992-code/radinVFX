@@ -31,6 +31,9 @@ pub enum Modifier{
  Smooth{factor:f32,iterations:usize},
  Decimate{ratio:f32},
  Subdivide{levels:usize},
+ Extrude{distance:f32},
+ Wave{amplitude:f32,frequency:f32,axis:usize,#[serde(default)]radial:bool},
+ Bulge{strength:f32,radius:f32},
 }
 pub fn apply_stack(source:&Mesh,stack:&[Modifier])->Result<Mesh,String>{
  let mut mesh=source.clone();for m in stack{mesh=apply(&mesh,m)?;let report=mesh.report();if !report.valid{return Err("Modifier stack produced invalid geometry".into())}}Ok(mesh)
@@ -62,7 +65,10 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
  Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
- Modifier::Subdivide{levels}=>{let mut o=mesh.clone();for _ in 0..(*levels).clamp(1,3){o=modeling::subdivide(&o)?}Ok(o)}
+ Modifier::Subdivide{levels}=>{let mut o=mesh.clone();for _ in 0..(*levels).clamp(1,3){o=modeling::subdivide(&o)?}Ok(o)},
+ Modifier::Extrude{distance}=>{let ids:Vec<usize>=(0..mesh.faces.len()).collect();modeling::extrude_faces(mesh,&ids,*distance)},
+ Modifier::Wave{amplitude,frequency,axis,radial}=>wave(mesh,*amplitude,*frequency,*axis,*radial),
+ Modifier::Bulge{strength,radius}=>bulge(mesh,*strength,*radius)
 }}
 
 fn simple_deform(mesh:&Mesh,kind:&str,axis:usize,amount:f32)->Result<Mesh,String>{
@@ -75,6 +81,16 @@ fn simple_deform(mesh:&Mesh,kind:&str,axis:usize,amount:f32)->Result<Mesh,String
   "stretch"=>{p.0[axis]=lo.0[axis]+(p.0[axis]-lo.0[axis])*(1.0+amount*t).clamp(0.01,100.0)},
   _=>return Err(format!("Unknown simple deform mode: {kind}"))
  }}Ok(out)
+}
+fn wave(mesh:&Mesh,amplitude:f32,frequency:f32,axis:usize,radial:bool)->Result<Mesh,String>{
+ if axis>2{return Err("Wave axis must be X, Y or Z".into())}let normals=mesh.vertex_normals();let center=mesh.bounds().map(|(a,b)|(a+b)*0.5).unwrap_or(Vec3::ZERO);let mut out=mesh.clone();
+ for(i,p)in out.vertices.iter_mut().enumerate(){let phase=if radial{let d=*p-center;let a=(axis+1)%3;let b=(axis+2)%3;(d.0[a]*d.0[a]+d.0[b]*d.0[b]).sqrt()*frequency}else{p.0[axis]*frequency};let offset=phase.sin()*amplitude.clamp(-100.0,100.0);*p=if radial{*p+normals[i]*offset}else{let mut q=*p;q.0[axis]+=offset;q}}
+ Ok(out)
+}
+fn bulge(mesh:&Mesh,strength:f32,radius:f32)->Result<Mesh,String>{
+ let center=mesh.bounds().map(|(a,b)|(a+b)*0.5).unwrap_or(Vec3::ZERO);let normals=mesh.vertex_normals();let r=radius.abs().max(1e-5);let mut out=mesh.clone();
+ for(i,p)in out.vertices.iter_mut().enumerate(){let d=p.distance(center)/r;let falloff=(-4.0*d*d).exp();*p=*p+normals[i]*(strength.clamp(-100.0,100.0)*falloff)}
+ Ok(out)
 }
 fn noise3(p:Vec3,seed:u32)->f32{let v=(p.x()*127.1+p.y()*311.7+p.z()*74.7+seed as f32*19.19).sin()*43758.5453;v.fract()*2.0-1.0}
 fn displace(mesh:&Mesh,strength:f32,scale:f32,seed:u32)->Result<Mesh,String>{let normals=mesh.vertex_normals();let mut out=mesh.clone();let freq=scale.abs().max(0.001);for(i,p)in out.vertices.iter_mut().enumerate(){let q=*p/freq;let n=noise3(q,seed)*0.65+noise3(q*2.03,seed.wrapping_add(7))*0.25+noise3(q*4.11,seed.wrapping_add(19))*0.1;*p=*p+normals[i]*(n*strength.clamp(-100.0,100.0))}Ok(out)}
