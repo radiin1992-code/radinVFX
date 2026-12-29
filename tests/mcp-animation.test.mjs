@@ -3,7 +3,7 @@ import { onRequest } from '../functions/mcp.js';
 
 let clipsJson = '[]';
 let playbackJson = '{}';
-const scene = [{id:'obj-1',name:'VOID_CORE',className:'Part'}];
+const scene = [{id:'obj-1',name:'VOID_CORE',className:'Part',position:[0,1,0],rotation:[0,0,0]},{id:'left-leg',name:'Left Leg',className:'MeshPart',position:[-.3,.5,0],rotation:[0,0,0]},{id:'right-leg',name:'Right Leg',className:'MeshPart',position:[.3,.5,0],rotation:[0,0,0]},{id:'torso',name:'Torso',className:'MeshPart',position:[0,1,0],rotation:[0,0,0]},{id:'head',name:'Head',className:'MeshPart',position:[0,2,0],rotation:[0,0,0]},{id:'tail',name:'Tail',className:'MeshPart',position:[0,1,1],rotation:[0,0,0]}];
 let sceneJson=JSON.stringify(scene);
 const db = {
   prepare(sql) {
@@ -39,7 +39,17 @@ async function call(method,params={}) {
 }
 const list=await call('tools/list');
 const names=list.tools.map(t=>t.name);
+assert.ok(names.includes('animation_create_walk_cycle'),'one-call procedural walk cycle tool is exposed over MCP');
 for(const name of ['sfx_create','sfx_generate','sfx_list','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','animation_create','animation_add_event','animation_update_event','animation_remove_event','animation_list_events','animation_list','animation_get','animation_update','animation_delete','animation_add_track','animation_add_keyframe','animation_add_triangle_keyframe','animation_update_keyframe','animation_remove_keyframe','animation_remove_track','animation_duplicate_track','animation_batch_keyframes','animation_retime_clip','animation_validate','animation_sample','animation_play','animation_pause','animation_resume','animation_seek','animation_set_speed','animation_stop','animation_bake_samples','animation_export_luau']) assert.ok(names.includes(name),'missing MCP tool '+name);
+const walkResult=await call('tools/call',{name:'animation_create_walk_cycle',arguments:{name:'Kitsune Walk',duration:1.2,fps:30,left_leg:'left-leg',right_leg:'right-leg',torso:'torso',head:'head',tail:'tail',stride:.5,lift:.2,bob:.06,tail_sway:.3}});
+const walkClip=JSON.parse(walkResult.content[0].text);
+assert.equal(walkClip.name,'Kitsune Walk');
+assert.equal(walkClip.track_count,6);
+assert.equal(walkClip.keyframe_count,102);
+assert.ok(walkClip.tracks.some(track=>track.target==='left-leg'&&track.property==='rotation'));
+assert.ok(walkClip.tracks.some(track=>track.target==='torso'&&track.property==='position'));
+assert.ok(walkClip.tracks.some(track=>track.target==='tail'&&track.property==='rotation'));
+assert.equal(walkClip.loop_mode,'loop');
 const created=await call('tools/call',{name:'animation_create',arguments:{name:'VOID Intro',duration:3,fps:60,loop:false}});
 const clip=JSON.parse(created.content[0].text);
 assert.equal(clip.duration,3);
