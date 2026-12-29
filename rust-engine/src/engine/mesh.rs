@@ -117,8 +117,12 @@ impl Mesh {
         self.vertices=next;
     }
     pub fn weld(&mut self,distance:f32)->usize{
-        let d=distance.clamp(1e-7,1e3);let mut map:Vec<u32>=(0..self.vertices.len() as u32).collect();let mut kept:Vec<Vec3>=Vec::new();let mut removed=0;
-        for(i,p)in self.vertices.iter().copied().enumerate(){if let Some(j)=kept.iter().position(|q|q.distance(p)<=d){map[i]=j as u32;removed+=1}else{map[i]=kept.len() as u32;kept.push(p)}}
+        let d=distance.clamp(1e-7,1e3);let mut map:Vec<u32>=(0..self.vertices.len() as u32).collect();let mut kept:Vec<Vec3>=Vec::new();let mut cells:HashMap<(i64,i64,i64),Vec<u32>>=HashMap::new();let mut removed=0;
+        for(i,p)in self.vertices.iter().copied().enumerate(){
+            let cell=((p.x()/d).floor()as i64,(p.y()/d).floor()as i64,(p.z()/d).floor()as i64);let mut found=None;
+            'search:for x in -1i64..=1{for y in -1i64..=1{for z in -1i64..=1{let key=(cell.0.saturating_add(x),cell.1.saturating_add(y),cell.2.saturating_add(z));if let Some(candidates)=cells.get(&key){for candidate in candidates{if kept[*candidate as usize].distance(p)<=d{found=Some(*candidate);break 'search}}}}}}
+            if let Some(j)=found{map[i]=j;removed+=1}else{let index=kept.len()as u32;map[i]=index;kept.push(p);cells.entry(cell).or_default().push(index)}
+        }
         for f in &mut self.faces{for i in &mut f.vertices{*i=map[*i as usize]}}
         for e in &mut self.loose_edges{e[0]=map[e[0] as usize];e[1]=map[e[1] as usize]}
         self.vertices=kept;self.faces.retain(|f|{let mut s=HashSet::new();f.vertices.iter().all(|i|s.insert(*i))&&f.vertices.len()>=3});self.compact();removed
