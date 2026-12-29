@@ -630,13 +630,14 @@ const selectionModeBox=document.createElement('section');selectionModeBox.style.
   '        limb(leg, at=(0, 0, 0), to=(0, -0.55, -0.08), radius=0.16, end_radius=0.105, blend=0.08)',
   '        ellipsoid(leg, at=(0, -0.55, -0.18), size=(0.32, 0.16, 0.38), color="#f1eee8", blend=0.08)',
   '',
-  'for side in (-1, 1):',
-  '    tail = part("Tail " + str(side), color="#f1eee8", detail=20, position=(side * 0.22, 0.05, 0.58))',
-  '    capsule(tail, at=(0, 0, 0), to=(side * 0.18, 0.38, 0.62), radius=0.24, end_radius=0.19, blend=0.12)',
-  '    capsule(tail, at=(side * 0.18, 0.38, 0.62), to=(side * 0.42, 0.92, 1.28), radius=0.19, end_radius=0.035, blend=0.1)',
-  '    ellipsoid(tail, at=(side * 0.42, 0.92, 1.28), size=(0.12, 0.16, 0.2), color="#d85a36", blend=0.04)',
+  'for i in range(9):',
+  '    angle = -1.0 + i * 0.25',
+  '    tail = part("Tail " + str(i + 1), color="#f1eee8", detail=18, position=(math.sin(angle) * 0.45, 0.05, 0.58 + math.cos(angle) * 0.12))',
+  '    capsule(tail, at=(0, 0, 0), to=(math.sin(angle) * 0.2, 0.38, math.cos(angle) * 0.62), radius=0.22, end_radius=0.18, blend=0.12)',
+  '    capsule(tail, at=(math.sin(angle) * 0.2, 0.38, math.cos(angle) * 0.62), to=(math.sin(angle) * 0.45, 0.92, math.cos(angle) * 1.3), radius=0.18, end_radius=0.035, blend=0.1)',
+  '    ellipsoid(tail, at=(math.sin(angle) * 0.45, 0.92, math.cos(angle) * 1.3), size=(0.12, 0.16, 0.2), color="#d85a36", blend=0.04)',
   '',
-  'print("Kitsune base created: body, head, ears, eyes, four legs and two tails")'
+  'print("Nine-tailed kitsune base created: body, head, ears, eyes, four legs and nine tails")'
  ].join('\n')
  pythonCode.value=localStorage.getItem('radinvfx.python-model-script')||defaultPythonCode;pythonLab.append(pythonCode);
  const pythonActions=document.createElement('div');pythonActions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px';
