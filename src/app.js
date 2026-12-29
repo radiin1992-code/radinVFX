@@ -645,10 +645,12 @@ async function exportRobloxBinary(result,format){
   const record={id:crypto.randomUUID(),name:modelFile,format,blob,size:bytes.byteLength,createdAt:Date.now(),projectId:activeProjectId||'',projectName:currentRobloxProjectName(),serializer:'radinvfx-rust-wasm'};
   await saveExportRecordToDB(record);
   // Keep the in-app Storage copy and also send the real RBXM/RBXL file to the device download flow.
-  const fileUrl=URL.createObjectURL(blob),fileLink=document.createElement('a');
-  fileLink.href=fileUrl;fileLink.download=modelFile;fileLink.style.display='none';
-  document.body.append(fileLink);fileLink.click();fileLink.remove();
-  setTimeout(()=>URL.revokeObjectURL(fileUrl),30000);
+  try{
+   const fileUrl=URL.createObjectURL(blob),fileLink=document.createElement('a');
+   fileLink.href=fileUrl;fileLink.download=modelFile;fileLink.style.display='none';
+   document.body.append(fileLink);fileLink.click();fileLink.remove();
+   setTimeout(()=>URL.revokeObjectURL(fileUrl),30000);
+  }catch(downloadError){console.warn('Device download unavailable; export remains in app Storage.',downloadError)}
   closeExportModal();
   await openStorageModal();
   const status=document.querySelector('#autosaveStatus');if(status)status.textContent='Export saved to Storage · '+modelFile;
