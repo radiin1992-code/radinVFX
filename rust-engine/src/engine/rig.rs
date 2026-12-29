@@ -5,6 +5,36 @@ fn radius()->f32{0.25}
 #[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct Influence{pub bone:u16,pub weight:f32}
 #[derive(Clone,Debug,Serialize,Deserialize)]pub struct SkinWeights{pub vertices:Vec<[Influence;4]>}
 #[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct BonePose{pub translation:Vec3,pub rotation:Vec3}
+pub const ACTS:&[&str]=&["Walk","Run","Trot","Idle","Jump","Fly","Swim","Attack","Wave","Roar"];
+pub fn action_clip(bones:&[Bone],kind:&str,fps:u32,duration_frames:u32,amount:f32)->Result<super::animation::AnimationClip,String>{
+ if bones.is_empty(){return Err("Rig action needs at least one bone".into())}
+ if !ACTS.iter().any(|name|name.eq_ignore_ascii_case(kind)){return Err(format!("Unknown rig action: {kind}"))}
+ let fps=fps.clamp(1,120);let duration_frames=duration_frames.clamp(2,7200);let strength=if amount.is_finite(){amount.clamp(0.0,4.0)}else{1.0};let name=kind.to_ascii_lowercase();let looped=!matches!(name.as_str(),"jump"|"attack"|"roar");
+ let mut tracks=Vec::new();for bone in bones{let n=bone.name.to_ascii_lowercase();let leg=n.contains("leg")||n.contains("foot")||n.contains("thigh");let arm=n.contains("arm")||n.contains("hand");let tail=n.contains("tail");let wing=n.contains("wing");let head=n.contains("head")||n.contains("jaw")||n.contains("neck");let body=n.contains("body")||n.contains("spine")||n.contains("root")||n.contains("torso");
+  let mut amplitude=0.0;let axis=if tail||wing{2}else{0};match name.as_str(){
+   "walk"=>{if leg{amplitude=.55}else if arm{amplitude=.25}else if body{amplitude=.035}},
+   "run"=>{if leg{amplitude=1.0}else if arm{amplitude=.65}else if body{amplitude=.08}},
+   "trot"=>{if leg{amplitude=.78}else if arm{amplitude=.18}else if body{amplitude=.05}},
+   "idle"=>{if tail{amplitude=.08}else if head{amplitude=.025}else if body{amplitude=.018}},
+   "jump"=>{if leg{amplitude=.7}else if arm{amplitude=.45}else if body{amplitude=.12}},
+   "fly"=>{if wing{amplitude=1.15}else if tail{amplitude=.22}else if body{amplitude=.08}},
+   "swim"=>{if leg||arm{amplitude=.5}else if tail{amplitude=.35}else if body{amplitude=.06}},
+   "attack"=>{if arm||leg{amplitude=1.3}else if tail{amplitude=.9}else if head{amplitude=.55}},
+   "wave"=>{if arm{amplitude=1.0}else if body{amplitude=.04}},
+   "roar"=>{if head{amplitude=.65}else if body{amplitude=.12}else if tail{amplitude=.2}},
+   _=>{}
+  }amplitude*=strength;if amplitude<=1e-5{continue}
+  let phase=if n.contains("left")||n.contains("_l"){0.0}else if n.contains("right")||n.contains("_r"){std::f32::consts::PI}else{0.0};
+  let mut keys=Vec::new();for (step,t) in [0.0f32,0.25,0.5,0.75,1.0].into_iter().enumerate(){let wave=match name.as_str(){"jump"=>if t<.5{(t*2.0*std::f32::consts::PI).sin()}else{(1.0-t)*2.0},"attack"=>if t<.25{(t/.25*std::f32::consts::FRAC_PI_2).sin()}else if t<.5{(1.0-(t-.25)/.25)*.35}else{0.0},"wave"=>((t*std::f32::consts::TAU*2.0)+phase).sin(),"roar"=>if t<.25{t/.25}else if t<.65{1.0}else{(1.0-t)/.35},_=>((t*std::f32::consts::TAU)+phase).sin()};
+   let value=wave*amplitude;let rotation=match axis{2=>Vec3::new(0.0,0.0,value),_=>Vec3::new(value,0.0,0.0)};let position=if body&&name=="jump"{Vec3::new(0.0,(t*std::f32::consts::PI).sin()*amplitude*.2,0.0)}else{Vec3::ZERO};
+   keys.push(super::animation::Keyframe{frame:t*duration_frames as f32,position,rotation,scale:Vec3::new(1.0,1.0,1.0),easing:super::animation::Easing::Sine,direction:super::animation::Direction::InOut});
+   let _=step;
+  }
+  tracks.push(super::animation::Track{object_id:bone.id as u64,keys});
+ }
+ if tracks.is_empty(){return Err("No bone names matched the requested action; use names containing leg, arm, tail, wing, head, body or spine".into())}
+ Ok(super::animation::AnimationClip{name:format!("{} · Generated",kind),fps,duration_frames,looped,tracks})
+}
 fn point_segment(p:Vec3,b:&Bone)->f32{let d=b.tail-b.head;let t=((p-b.head).dot(d)/d.dot(d).max(1e-10)).clamp(0.0,1.0);p.distance(b.head+d*t)}
 pub fn auto_weights(mesh:&Mesh,bones:&[Bone])->Result<SkinWeights,String>{
  if bones.is_empty(){return Err("Rig needs at least one bone".into())}
@@ -16,4 +46,5 @@ pub fn skin(mesh:&Mesh,bones:&[Bone],weights:&SkinWeights,poses:&[BonePose])->Re
  for(i,p)in mesh.vertices.iter().enumerate(){let mut result=Vec3::ZERO;let mut total=0.0;for influence in &weights.vertices[i]{if influence.weight<=0.0{continue}let Some(&bi)=by_id.get(&influence.bone)else{continue};let bone=&bones[bi];let pose=poses.get(bi).copied().unwrap_or_default();let local=*p-bone.head;let rotated=super::scene::rotate(local,pose.rotation);result=result+(bone.head+rotated+pose.translation)*influence.weight;total+=influence.weight}if total>1e-6{out.vertices[i]=result/total}}
  Ok(out)
 }
+#[cfg(test)]mod action_tests{use super::*;#[test]fn generates_walk_and_fly_clips_for_named_bones(){let bones=vec![Bone{id:1,name:"LeftLeg".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:.2},Bone{id:2,name:"RightWing".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:.2}];let walk=action_clip(&bones,"Walk",30,60,1.).unwrap();assert_eq!(walk.tracks.len(),1);assert_eq!(walk.tracks[0].object_id,1);let fly=action_clip(&bones,"Fly",30,60,1.).unwrap();assert_eq!(fly.tracks.len(),1);assert_eq!(fly.tracks[0].object_id,2)}#[test]fn rejects_unknown_actions(){assert!(action_clip(&[Bone{id:1,name:"Tail".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:.2}],"Teleport",30,60,1.).is_err())}}
 #[cfg(test)]mod tests{use super::*;#[test]fn automatic_weights_are_normalized(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(0.,1.,0.)];let b=vec![Bone{id:0,name:"Root".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:0.5},Bone{id:1,name:"Tip".into(),parent:Some(0),head:Vec3::new(0.,1.,0.),tail:Vec3::new(0.,2.,0.),radius:0.5}];let w=auto_weights(&m,&b).unwrap();for v in w.vertices{assert!((v.iter().map(|x|x.weight).sum::<f32>()-1.0).abs()<1e-5)}}#[test]fn skin_applies_bone_translation(){let mut m=Mesh::default();m.vertices=vec![Vec3::ZERO];let b=vec![Bone{id:0,name:"Root".into(),parent:None,head:Vec3::ZERO,tail:Vec3::new(0.,1.,0.),radius:1.}];let w=auto_weights(&m,&b).unwrap();let out=skin(&m,&b,&w,&[BonePose{translation:Vec3::new(2.,0.,0.),rotation:Vec3::ZERO}]).unwrap();assert!((out.vertices[0].x()-2.).abs()<1e-5)}}
