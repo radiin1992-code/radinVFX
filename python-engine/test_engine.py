@@ -78,6 +78,12 @@ print("built", len(range(3)), "tails")
         with self.assertRaises(HTTPException):
             _run_modeling_script({"code": "part('Bad', color='red')\\n"})
 
+
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "x = 2 ** 1000000000"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "import math as m"})
+
     def test_graph_order_and_particle_modifiers(self):
         payload = {
             "duration": 0.5,
