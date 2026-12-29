@@ -30,10 +30,10 @@ export function fromPolygonMesh(mesh,palette=[],original={}){
   const corners=ids.map((id,i)=>cornerIndex(id,face.uvs?.[i]));
   for(let j=1;j<corners.length-1;j++){
    indices.push(corners[0],corners[j],corners[j+1]);
-   faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++;
+   if(palette.length)faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++;
   }
  }
- return{positions,indices,uvs,faceColors,vertexCount:positions.length/3,triangleCount:triCount,blockified:!!original.blockified};
+ return{positions,indices,uvs,...(palette.length?{faceColors}:{}),vertexCount:positions.length/3,triangleCount:triCount,blockified:!!original.blockified};
 }
 function invokeEngine(core,request){
  let raw;if(core.radinvfx_engine_execute.length<=1){raw=core.radinvfx_engine_execute(JSON.stringify(request))}
