@@ -29,6 +29,21 @@ assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce
 const engineUv = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02})));
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
 assert.equal(engineUv.report.closed, true, 'UV projection must preserve closed topology');
+const engineBevel = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'bevel',width:0.1}]})));
+assert.equal(engineBevel.ok, true, 'WASM engine must bevel polygon edges');
+assert.equal(engineBevel.report.faces, 14, 'bevelled cube must have face and corner chamfers');
+assert.equal(engineBevel.report.closed, true, 'bevel must preserve manifold topology');
+const engineLoopCut = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'loop_cut',edge:[0,1],cuts:1,slide:0}]})));
+assert.equal(engineLoopCut.ok, true, 'WASM engine must perform an edge loop cut');
+assert.equal(engineLoopCut.report.faces, 10, 'single cube loop cut must split the four quad ring faces');
+assert.equal(engineLoopCut.report.closed, true, 'loop cut must preserve manifold topology');
+const radialSource = JSON.parse(JSON.stringify(engineCube.mesh));
+for (const vertex of radialSource.vertices) vertex[0] += 2;
+const engineRadial = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:radialSource,modifiers:[{type:'radial_array',count:4,axis:2,center:[0,0,0]}]})));
+assert.equal(engineRadial.ok, true, 'WASM engine must evaluate radial array');
+assert.equal(engineRadial.report.faces, 24, 'four-copy radial array must create 24 faces');
+assert.equal(engineRadial.report.closed, true, 'radial array must preserve each solid copy');
+
 const engineCutter = JSON.parse(JSON.stringify(engineCube.mesh));
 for (const vertex of engineCutter.vertices) vertex[0] += 0.5;
 const engineBoolean = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'boolean',mesh:engineCube.mesh,other_mesh:engineCutter,operation:'union'})));
