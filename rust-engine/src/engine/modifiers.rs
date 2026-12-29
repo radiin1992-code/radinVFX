@@ -1,0 +1,67 @@
+use super::{mesh::{Face,Mesh,Vec3},modeling};
+
+#[derive(Clone,Debug)]
+pub enum Modifier{
+ Mirror{axis:usize,merge:f32},
+ Array{count:usize,offset:Vec3},
+ Solidify{thickness:f32},
+ Smooth{factor:f32,iterations:usize},
+ Decimate{ratio:f32},
+ Subdivide{levels:usize},
+}
+pub fn apply_stack(source:&Mesh,stack:&[Modifier])->Result<Mesh,String>{
+ let mut mesh=source.clone();for m in stack{mesh=apply(&mesh,m)?;let report=mesh.report();if !report.valid{return Err("Modifier stack produced invalid geometry".into())}}Ok(mesh)
+}
+pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
+ Modifier::Mirror{axis,merge}=>mirror(mesh,*axis,*merge),
+ Modifier::Array{count,offset}=>array(mesh,*count,*offset),
+ Modifier::Solidify{thickness}=>solidify(mesh,*thickness),
+ Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
+ Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
+ Modifier::Subdivide{levels}=>{let mut o=mesh.clone();for _ in 0..(*levels).clamp(1,3){o=modeling::subdivide(&o)?}Ok(o)}
+}}
+fn mirror(mesh:&Mesh,axis:usize,merge:f32)->Result<Mesh,String>{
+ if axis>2{return Err("Mirror axis must be X, Y or Z".into())}
+ let mut out=mesh.clone();let mut map=Vec::with_capacity(mesh.vertices.len());
+ for p in &mesh.vertices{let mut q=*p;q.0[axis] = -q.0[axis];map.push(out.add_vertex(q))}
+ for f in &mesh.faces{let mut q=f.clone();for i in &mut q.vertices{*i=map[*i as usize]}q.vertices.reverse();q.uvs.reverse();out.faces.push(q)}
+ if merge>0.0{out.weld(merge)}Ok(out)
+}
+fn array(mesh:&Mesh,count:usize,offset:Vec3)->Result<Mesh,String>{
+ let count=count.clamp(1,128);let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};
+ for copy in 0..count{let base=out.vertices.len() as u32;let shift=offset*(copy as f32);out.vertices.extend(mesh.vertices.iter().map(|p|*p+shift));for f in &mesh.faces{let mut q=f.clone();for i in &mut q.vertices{*i+=base}out.faces.push(q)}}
+ if out.vertices.len()>1_000_000||out.faces.len()>1_000_000{return Err("Array modifier exceeds the geometry safety limit".into())}Ok(out)
+}
+fn solidify(mesh:&Mesh,thickness:f32)->Result<Mesh,String>{
+ if mesh.faces.is_empty(){return Err("Solidify requires polygon faces".into())}
+ let t=thickness.clamp(-100.0,100.0);if t.abs()<1e-6{return Ok(mesh.clone())}
+ let normals=mesh.vertex_normals();let n=mesh.vertices.len() as u32;
+ let mut out=mesh.clone();for(i,p)in mesh.vertices.iter().enumerate(){out.vertices.push(*p-normals[i]*(t.abs()))}
+ for f in &mesh.faces{let mut inner=f.clone();for i in &mut inner.vertices{*i+=n}inner.vertices.reverse();inner.uvs.reverse();out.faces.push(inner)}
+ let edges=mesh.edges();for(edge,faces)in edges{if faces.len()==1{let(a,b)= (edge[0],edge[1]);let mut side=Face::new(vec![a,b,b+n,a+n]);side.material=mesh.faces[faces[0]].material;out.faces.push(side)}}
+ if t<0.0{for p in &mut out.vertices[n as usize..]{*p=*p+Vec3::ZERO;}}
+ Ok(out)
+}
+fn smooth(mesh:&Mesh,factor:f32,iterations:usize)->Result<Mesh,String>{
+ let neighbors=mesh.neighbors();let mut out=mesh.clone();let k=factor.clamp(0.0,1.0);for _ in 0..iterations.clamp(1,100){let prev=out.vertices.clone();for(i,adj)in neighbors.iter().enumerate(){if adj.is_empty(){continue}let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+prev[*j as usize])/(adj.len()as f32);out.vertices[i]=prev[i].lerp(avg,k)}}Ok(out)
+}
+fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
+ let target=((mesh.faces.len()as f32)*ratio.clamp(0.02,1.0)).ceil()as usize;if target>=mesh.faces.len(){return Ok(mesh.clone())}
+ let mut out=mesh.clone();let mut guard=0;
+ while out.faces.len()>target&&guard<mesh.faces.len().min(20_000){guard+=1;let edges=out.edges();let mut best=None::<(f32,[u32;2])>;
+  for e in edges.keys(){let d=out.vertices[e[0]as usize].distance(out.vertices[e[1]as usize]);if best.is_none_or(|b|d<b.0){best=Some((d,*e))}}
+  let Some((_,[a,b]))=best else{break};let mid=out.vertices[a as usize].lerp(out.vertices[b as usize],.5);out.vertices[a as usize]=mid;
+  for f in &mut out.faces{for i in &mut f.vertices{if *i==b{*i=a}}}
+  out.faces.retain(|f|{let mut seen=std::collections::HashSet::new();f.vertices.len()>=3&&f.vertices.iter().all(|i|seen.insert(*i))});
+  out.compact();
+ }
+ if out.faces.len()>target*2{return Err("Decimation could not reach the requested polygon budget without unsafe topology collapse".into())}Ok(out)
+}
+#[cfg(test)]mod tests{
+ use super::*;
+ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f)}m}
+ #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
+ #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
+ #[test]fn solidify_closes_open_plane(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,1.,0.)];m.add_face(vec![0,1,2,3]);let out=apply(&m,&Modifier::Solidify{thickness:.1}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
+ #[test]fn modifier_stack_keeps_geometry_valid(){let out=apply_stack(&cube(),&[Modifier::Subdivide{levels:1},Modifier::Smooth{factor:.1,iterations:2}]).unwrap();assert!(out.report().valid);assert!(out.faces.len()>6)}
+}
