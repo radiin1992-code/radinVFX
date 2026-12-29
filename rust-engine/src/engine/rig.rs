@@ -63,4 +63,5 @@ pub fn skin(mesh:&Mesh,bones:&[Bone],weights:&SkinWeights,poses:&[BonePose])->Re
  #[test]fn rejects_duplicate_bone_ids(){assert!(validate_bones(&[bone(1,None),bone(1,None)]).is_err())}
  #[test]fn rejects_cyclic_bone_hierarchies(){assert!(validate_bones(&[bone(1,Some(2)),bone(2,Some(1))]).is_err())}
  #[test]fn accepts_a_valid_parent_chain(){assert!(validate_bones(&[bone(1,None),bone(2,Some(1)),bone(3,Some(2))]).is_ok())}
+ #[test]fn rejects_skin_weights_for_missing_bones(){let mesh=Mesh{vertices:vec![Vec3::ZERO],..Mesh::default()};let bones=vec![bone(1,None)];let weights=SkinWeights{vertices:vec![[Influence{bone:9,weight:1.0},Influence::default(),Influence::default(),Influence::default()]]};assert!(skin(&mesh,&bones,&weights,&[]).is_err())}
 }
