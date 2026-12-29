@@ -145,5 +145,6 @@ mod tests{
  #[test]fn cube_topology_is_manifold(){let m=cube();let r=m.report();assert!(r.valid);assert_eq!(r.vertices,8);assert_eq!(r.edges,12);assert_eq!(r.triangles,12);assert_eq!(r.boundary_edges,0);assert!(m.is_closed());assert!((m.volume()-8.0).abs()<1e-4)}
  #[test]fn concave_ngon_triangulates_without_losing_area(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(2.,0.,0.),Vec3::new(2.,2.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,2.,0.)];m.add_face(vec![0,1,2,3,4]);assert_eq!(m.triangles().len(),3)}
  #[test]fn spatial_weld_checks_adjacent_hash_cells(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.00099,0.,0.),Vec3::new(0.00101,0.,0.)];m.loose_edges.push([0,1]);assert_eq!(m.weld(0.001),1);assert_eq!(m.vertices.len(),1)}
+ #[test]fn report_identifies_degenerate_faces_and_surface_area(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(2.,0.,0.)];m.add_face(vec![0,1,2]);let r=m.report();assert_eq!(r.degenerate_faces,1);assert!((r.surface_area).abs()<1e-8)}
  #[test]fn weld_merges_duplicate_points_and_compacts(){let mut m=cube();m.vertices.push(m.vertices[0]);let before=m.vertices.len();assert_eq!(m.weld(1e-5),1);assert_eq!(m.vertices.len(),before-1)}
 }
