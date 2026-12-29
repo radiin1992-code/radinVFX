@@ -108,7 +108,7 @@ export function createRobloxAssetBundle({
   const audioAssets = [];
   for (let i = 0; i < sounds.length; i++) {
     const sound = sounds[i] || {}, source = asBytes(sound.data);
-    if (source.length < 44 || new TextDecoder().decode(source.slice(0,4)) !== 'RIFF') throw new Error('Audio asset ' + (i + 1) + ' is not a valid WAV file');
+    if (source.length < 44 || new TextDecoder().decode(source.slice(0,4)) !== 'RIFF' || new TextDecoder().decode(source.slice(8,12)) !== 'WAVE') throw new Error('Audio asset ' + (i + 1) + ' is not a valid WAV file');
     const path = 'audio/' + String(i + 1).padStart(3, '0') + '-' + clean(sound.name) + '.wav';
     files.push({ name: path, data: source });
     audioAssets.push({ objectId: sound.objectId == null ? null : String(sound.objectId), objectName: String(sound.name || 'Sound'), file: path, duration: Number.isFinite(Number(sound.duration)) ? Number(sound.duration) : null, requiresRobloxAudioUpload: true });
