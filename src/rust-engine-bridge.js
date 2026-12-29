@@ -87,7 +87,7 @@ const supported=(m)=>{
  case'screw':return{type:'screw',angle:finite(m.angle,360),steps:Math.max(1,Math.min(256,Math.round(finite(m.steps,32)))),height:finite(m.height,0),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2))))};
  case'skinSurface':case'pipeSkin':return{type:'skin_surface',radius:Math.max(.0001,a),sides:Math.max(3,Math.min(16,Math.round(finite(m.sides,8))))};
  case'cast':case'toSphere':return{type:'cast',factor:Math.max(0,Math.min(1,a))};
- case'triangulate':return{type:'triangulate'};
+ case'triangulate':return{type:'triangulate'};case'trisToQuads':return{type:'tris_to_quads',angle:Math.max(0,Math.min(180,finite(m.angle,30)))};case'dissolveFlat':return{type:'dissolve_flat',angle:Math.max(0,Math.min(180,finite(m.angle,1)))};
  case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
  case'arrayX':return{type:'array',count,offset:[spacing,0,0]};
  case'arrayY':return{type:'array',count,offset:[0,spacing,0]};
