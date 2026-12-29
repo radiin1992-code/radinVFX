@@ -93,7 +93,7 @@ async function transcodeMovieToMp4(webmBlob){
   if(!window.FFmpegWASM?.FFmpeg||!window.FFmpegUtil?.toBlobURL||!window.FFmpegUtil?.fetchFile)throw Error('FFmpeg browser libraries did not initialize');
   const {FFmpeg}=window.FFmpegWASM,{toBlobURL,fetchFile}=window.FFmpegUtil,ffmpeg=new FFmpeg();
   ffmpeg.on('log',({message})=>{if(/frame=|time=/.test(message))say('MP4 encoding · '+message.slice(0,100))});
-  const coreBase='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
+  const coreBase='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd';
   await ffmpeg.load({
    classWorkerURL:await toBlobURL(ffmpegBase+'/814.ffmpeg.js','text/javascript'),
    coreURL:await toBlobURL(coreBase+'/ffmpeg-core.js','text/javascript'),
