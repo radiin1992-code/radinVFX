@@ -36,7 +36,7 @@ pub enum Modifier{
  Bulge{strength:f32,radius:f32},
 }
 pub fn apply_stack(source:&Mesh,stack:&[Modifier])->Result<Mesh,String>{
- let mut mesh=source.clone();for m in stack{mesh=apply(&mesh,m)?;let report=mesh.report();if !report.valid{return Err("Modifier stack produced invalid geometry".into())}}Ok(mesh)
+ let mut mesh=source.clone();for m in stack{mesh=apply(&mesh,m)?;if mesh.vertices.len()>80_000||mesh.faces.len()>120_000{return Err("Modifier stack exceeds the 80,000-vertex / 120,000-face engine safety limit".into())}let report=mesh.report();if !report.valid{return Err("Modifier stack produced invalid geometry".into())}}Ok(mesh)
 }
 pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Mirror{axis,merge}=>mirror(mesh,*axis,*merge),
