@@ -1,6 +1,6 @@
 
 import * as T from 'three';
-import initRustWasm, { radinvfx_engine_execute } from '../public/wasm/radinvfx_core.js';
+import initRustWasm from '../public/wasm/radinvfx_core.js';
 import { createRustEngineBridge } from './rust-engine-bridge.js';
 const RADINVFX_EMBEDDED_WASM_BASE64='__RADINVFX_WASM_BASE64__';
 import { validateRobloxExport } from './export/roblox/roblox-validation.js';
@@ -877,8 +877,8 @@ async function initRustCore(){
     if(!RADINVFX_EMBEDDED_WASM_BASE64||RADINVFX_EMBEDDED_WASM_BASE64.startsWith('__'))throw Error('Embedded Rust WebAssembly asset is missing. Rebuild the standalone app.');
     const binary=Uint8Array.from(atob(RADINVFX_EMBEDDED_WASM_BASE64),character=>character.charCodeAt(0));
     const core=await initRustWasm({module_or_path:binary});
-    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_rbxl_export||typeof radinvfx_engine_execute!=='function'||core.radinvfx_version()!==3)throw Error('Unsupported Rust core ABI');
-    rustCore=core;rustCoreReady=true;window.radinEngine=createRustEngineBridge({...core,radinvfx_engine_execute});window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',modeling:'polygon-topology+modifier-stack+sculpt+rig+animation'};
+    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_rbxl_export||!core.radinvfx_engine_execute||core.radinvfx_version()!==3)throw Error('Unsupported Rust core ABI');
+    rustCore=core;rustCoreReady=true;window.radinEngine=createRustEngineBridge(core);window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',modeling:'polygon-topology+modifier-stack+sculpt+rig+animation'};
     if(status){status.textContent='ONLINE · Rust WASM v3 · 3D modeling core + RBXM/RBXL + particle physics';status.style.color='#7ce6b2'}
   }catch(error){
     rustCore=null;rustCoreReady=false;window.radinEngine=null;window.radinRustCore={ready:false,error:error.message};
