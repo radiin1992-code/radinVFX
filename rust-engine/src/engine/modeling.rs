@@ -200,9 +200,41 @@ pub fn tris_to_quads(mesh:&Mesh,angle_degrees:f32)->Mesh{
  out.faces=out.faces.into_iter().enumerate().filter_map(|(i,f)|(!removed.contains(&i)).then_some(f)).collect();out.compact();out
 }
 pub fn dissolve_flat(mesh:&Mesh,angle_degrees:f32)->Mesh{
- let mut out=mesh.clone();let cos_limit=angle_degrees.clamp(0.0,180.0).to_radians().cos();
- for _ in 0..mesh.faces.len().min(4096){let edges=out.edges();let mut merged=false;for(edge,faces)in edges{if faces.len()!=2{continue}let(a,b)=(faces[0],faces[1]);if let Some(face)=merge_face_pair(&out,a,b,edge,cos_limit,false){out.faces[a]=face;out.faces.remove(b);merged=true;break}}if !merged{break}}
- out.compact();out
+ let cos_limit=angle_degrees.clamp(0.0,180.0).to_radians().cos();
+ let normals:Vec<Vec3>=mesh.faces.iter().map(|f|mesh.face_normal(f)).collect();
+ let mut adjacency=vec![Vec::<usize>::new();mesh.faces.len()];
+ let mut internal=HashSet::<[u32;2]>::new();
+ let mut edge_map=HashMap::<[u32;2],Vec<usize>>::new();
+ for(edge,faces)in mesh.edges(){
+  if faces.len()!=2{continue}let(a,b)=(faces[0],faces[1]);
+  if mesh.faces[a].material!=mesh.faces[b].material||normals[a].dot(normals[b])<cos_limit{continue}
+  let uv_at=|face:&Face,id:u32|face.vertices.iter().position(|v|*v==id).and_then(|i|face.uvs.get(i)).copied();
+  let continuous=edge.iter().all(|id|match(uv_at(&mesh.faces[a],*id),uv_at(&mesh.faces[b],*id)){(Some(x),Some(y))=>(x[0]-y[0]).abs()<=1e-4&&(x[1]-y[1]).abs()<=1e-4,(None,None)=>true,_=>false});
+  if continuous{adjacency[a].push(b);adjacency[b].push(a);internal.insert(edge);}
+  edge_map.insert(edge,faces);
+ }
+ let mut seen=HashSet::<usize>::new();let mut replacements=HashMap::<usize,Face>::new();let mut removed=HashSet::<usize>::new();
+ for seed in 0..mesh.faces.len(){
+  if seen.contains(&seed){continue}
+  let mut component=Vec::new();let mut stack=vec![seed];seen.insert(seed);
+  while let Some(face)=stack.pop(){component.push(face);for next in &adjacency[face]{if seen.insert(*next){stack.push(*next)}}}
+  if component.len()<2{continue}
+  let members:HashSet<usize>=component.iter().copied().collect();
+  let mut boundary:Vec<(u32,u32,[f32;2])>=Vec::new();
+  for &face_id in &component{let face=&mesh.faces[face_id];if face.uvs.len()!=face.vertices.len(){boundary.clear();break}
+   for i in 0..face.vertices.len(){let from=face.vertices[i];let to=face.vertices[(i+1)%face.vertices.len()];let key=edge_key(from,to);let is_internal=edge_map.get(&key).is_some_and(|adj|adj.iter().filter(|id|members.contains(id)).count()==2);if !is_internal{boundary.push((from,to,face.uvs[i]));}}
+  }
+  if boundary.len()<4{continue}
+  let mut outgoing=HashMap::<u32,usize>::new();let mut incoming=HashMap::<u32,usize>::new();
+  let mut valid=true;for(i,(from,to,_))in boundary.iter().enumerate(){if outgoing.insert(*from,i).is_some(){valid=false;break}*incoming.entry(*to).or_insert(0)+=1;}
+  if !valid||outgoing.len()!=boundary.len()||incoming.len()!=boundary.len()||outgoing.keys().any(|v|incoming.get(v)!=Some(&1)){continue}
+  let start=boundary[0].0;let mut vertices=Vec::with_capacity(boundary.len());let mut uvs=Vec::with_capacity(boundary.len());let mut used=HashSet::new();let mut current=start;
+  loop{if !used.insert(current){valid=false;break}vertices.push(current);let Some(index)=outgoing.get(&current)else{valid=false;break};let(_,to,uv)=boundary[*index];uvs.push(uv);current=to;if current==start{break}if vertices.len()>=boundary.len(){valid=false;break}}
+  if !valid||used.len()!=boundary.len()||vertices.len()<4{continue}
+  let first=*component.iter().min().unwrap();let mut merged=Face::new(vertices);merged.uvs=uvs;merged.material=mesh.faces[first].material;merged.smooth=component.iter().all(|id|mesh.faces[*id].smooth);
+  replacements.insert(first,merged);for id in component{if id!=first{removed.insert(id);}}
+ }
+ let mut out=mesh.clone();out.faces=mesh.faces.iter().enumerate().filter_map(|(i,f)|if removed.contains(&i){None}else{Some(replacements.remove(&i).unwrap_or_else(||f.clone()))}).collect();out.compact();out
 }
 pub fn smooth_mesh(mesh:&Mesh,factor:f32,iterations:usize)->Mesh{
  let neighbors=mesh.neighbors();let mut out=mesh.clone();let amount=factor.clamp(0.,1.);for _ in 0..iterations.clamp(1,100){let previous=out.vertices.clone();for(i,adj)in neighbors.iter().enumerate(){if adj.is_empty(){continue}let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+previous[*j as usize])/(adj.len()as f32);out.vertices[i]=previous[i].lerp(avg,amount)}}out
@@ -275,7 +307,7 @@ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.)
  #[test]fn individual_inset_creates_independent_face_rings(){let out=inset_individual(&cube(),&[1],0.2,0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
  #[test]fn poke_faces_replaces_face_with_fan_triangles(){let out=poke_faces(&cube(),&[1],0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),9)}
  #[test]fn tris_to_quads_rejoins_coplanar_cube_triangles(){let tri=triangulate(&cube());let out=tris_to_quads(&tri,1.0);assert_eq!(out.faces.len(),6);assert!(out.faces.iter().all(|f|f.vertices.len()==4));assert!(out.report().valid);assert!(out.is_closed())}
- #[test]fn dissolve_flat_rejoins_coplanar_subdivision_patches(){let grid=crate::engine::primitives::create("grid",2).unwrap();let out=dissolve_flat(&grid,1.0);assert_eq!(out.faces.len(),1);assert_eq!(out.faces[0].vertices.len(),8);assert!(out.report().valid)}
+ #[test]fn dissolve_flat_rejoins_a_planar_grid_without_creating_self_touching_faces(){let grid=crate::engine::primitives::create("grid",6).unwrap();let out=dissolve_flat(&grid,1.0);assert_eq!(out.faces.len(),1);assert_eq!(out.faces[0].vertices.len(),24);assert!(out.report().valid)}
  #[test]fn triangulate_converts_all_cube_quads(){let out=triangulate(&cube());assert_eq!(out.faces.len(),12);assert!(out.report().valid)}
  #[test]fn sphere_fit_and_randomize_are_deterministic(){let m=cube();let a=randomize(&m,&[0,1,2],0.1,42).unwrap();let b=randomize(&m,&[0,1,2],0.1,42).unwrap();assert_eq!(a.vertices,b.vertices);let sphere=to_sphere(&m,&[0,1,2,3],1.0,1.0).unwrap();assert!(sphere.report().valid)}
  #[test]fn uv_planar_projection_assigns_corner_coordinates(){let out=uv_plane(&cube(),Vec3::new(1.0,0.0,0.0),Vec3::new(0.0,1.0,0.0));assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
