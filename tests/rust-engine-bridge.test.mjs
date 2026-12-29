@@ -34,6 +34,10 @@ const core={
 };
 const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace({...source,faceColors:['#ffffff','#ffffff']},1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
 assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
+bridge.modifierStack(source,[{type:'wave',amount:.3,frequency:4,axis:1}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.3,frequency:4,axis:1,radial:false});
+bridge.modifierStack(source,[{type:'radialWave',amount:.2,frequency:5,axis:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.2,frequency:5,axis:2,radial:true});
+bridge.modifierStack(source,[{type:'bulge',amount:.4,radius:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'bulge',strength:.4,radius:2});
+bridge.modifierStack(source,[{type:'extrude',amount:.15}]);assert.deepEqual(lastRequest.modifiers[0],{type:'extrude',distance:.15});
 assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'loopCut',edge:[0,1],cuts:1}]).triangleCount,2);
