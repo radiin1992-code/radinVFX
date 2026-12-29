@@ -101,7 +101,8 @@ async function transcodeMovieToMp4(webmBlob){
   });
   return {ffmpeg,fetchFile};
  })();
- const {ffmpeg,fetchFile}=await rvFfmpegPromise;
+ let encoder;try{encoder=await rvFfmpegPromise}catch(error){rvFfmpegPromise=null;throw error}
+ const {ffmpeg,fetchFile}=encoder;
  await ffmpeg.writeFile('radinvfx-input.webm',await fetchFile(webmBlob));
  try{
   await ffmpeg.exec(['-i','radinvfx-input.webm','-map','0:v:0','-map','0:a?','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','radinvfx-output.mp4']);
