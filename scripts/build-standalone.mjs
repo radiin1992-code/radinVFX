@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import { build as esbuild } from 'esbuild';
 
 const root = new URL('../', import.meta.url);
-const read = p => fs.readFile(new URL(p, root), 'utf8');
+const read = (p, encoding = 'utf8') => fs.readFile(new URL(p, root), encoding);
+const wasmBytes = await read('public/wasm/radinvfx_core_bg.wasm', null);
+assert.ok(wasmBytes.length > 10000, 'Fresh Rust WebAssembly binary must exist before building standalone HTML');
+const wasmBase64 = wasmBytes.toString('base64');
 let html = await read('templates/editor-shell.html');
 
 // Bundle Three.js and all editor modules locally. The Android WebView must not
@@ -33,9 +36,10 @@ for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><
   const sourcePath = match[1];
   let code = sourcePath === 'src/app.js' ? bundledApp : await read(sourcePath);
   if (sourcePath === 'src/app.js') {
-    code = code.replace("import('/wasm/radinvfx_core.js')", "import(API_BASE+'/wasm/radinvfx_core.js')");
-    code = code.replace("new URL('/wasm/radinvfx_core_bg.wasm',location.href)", "new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')");
-    assert.ok(code.includes('API_BASE') && code.includes('/wasm/radinvfx_core.js') && code.includes('/wasm/radinvfx_core_bg.wasm'), 'standalone Rust loader must use the Cloudflare gateway');
+    assert.ok(code.includes('__RADINVFX_WASM_BASE64__'), 'Rust WebAssembly embedding placeholder must exist');
+    code = code.replace('__RADINVFX_WASM_BASE64__', wasmBase64);
+    assert.ok(!code.includes('__RADINVFX_WASM_BASE64__'), 'standalone Rust WebAssembly placeholder must be replaced');
+    assert.ok(code.includes('initRustWasm') && code.includes('radinvfx_rbxm_export') && code.includes('radinvfx_rbxl_export'), 'standalone must bundle the current Rust binary serializer');
   }
   assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
   const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\s+src="[^"]+"/, '');
@@ -47,6 +51,7 @@ assert.ok(!/<script\b[^>]*src="\/src\//.test(html), 'standalone HTML must not de
 assert.ok(html.includes('id="v"') && html.includes('id="lobby"') && html.includes('id="export"'), 'complete editor DOM must be present');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('radinvfx-mcp-gateway.radiin1992.workers.dev'), 'Cloudflare MCP UI must be present');
 assert.ok(html.includes('radinvfx_rbxm_export') && html.includes('radinvfx_rbxl_export'), 'real Rust binary export adapter must be present');
+assert.ok(!html.includes('__RADINVFX_WASM_BASE64__') && html.includes('RADINVFX_EMBEDDED_WASM_BASE64'), 'standalone must embed the exact current Rust WebAssembly binary');
 
 assert.ok(!html.includes('cdn.jsdelivr.net/npm/three') && !html.includes('type="importmap"'), 'standalone HTML must bundle Three.js locally without CDN/import-map startup dependencies');
 assert.ok(!bundledApp.includes('from "https://') && !bundledApp.includes("from 'https://"), 'bundled editor must not retain remote static module imports');
