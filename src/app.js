@@ -726,8 +726,7 @@ document.querySelector('#snapToggle').onclick=e=>{snapEnabled=!snapEnabled;trans
 document.querySelector('#toolSelect').onclick=()=>setTool('select');document.querySelector('#toolMove').onclick=()=>setTool('translate');document.querySelector('#toolRotate').onclick=()=>setTool('rotate');document.querySelector('#toolScale').onclick=()=>setTool('scale');function blenderSelectedMesh(){return objects.find(o=>o.id===selected&&['MeshPart','SpecialMesh'].includes(o.className))||null}
 function blenderMeshData(o){
  if(!o||!window.RadinMesh)return null;
- const p=o.properties||{},type=p.proceduralType||(p.meshType&&p.meshType!=='FileMesh'?p.meshType:'Cube');
- return p.customMeshData?.positions&&p.customMeshData?.indices?p.customMeshData:window.RadinMesh.createMeshData(type,p.meshDetail||24,p.meshModifiers||[]);
+ const p=o.properties||{};if(p.customMeshData?.positions&&p.customMeshData?.indices)return p.customMeshData;const type=p.proceduralType||(p.meshType&&p.meshType!=='FileMesh'?p.meshType:(p.meshId?'': 'Cube'));if(!type)return null;return window.RadinMesh.createMeshData(type,p.meshDetail||24,p.meshModifiers||[]);
 }
 function refreshBlenderWorkspace(o=blenderSelectedMesh()){
  const state=document.querySelector('#blenderEngineState'),statsHost=document.querySelector('#blenderMeshStats'),stackHost=document.querySelector('#blenderModifierStack');
@@ -758,7 +757,8 @@ function blenderAddModifier(){
 }
 function blenderApplyModifiers(){
  const o=blenderSelectedMesh();if(!o||!window.RadinMesh){alert('Select a procedural mesh first.');return}
- const p=o.properties||{},type=p.proceduralType||(p.meshType&&p.meshType!=='FileMesh'?p.meshType:'Cube'),detail=clamp(Number(p.meshDetail)||24,6,64),mods=Array.isArray(p.meshModifiers)?p.meshModifiers:[];
+ const p=o.properties||{},type=p.proceduralType||(p.meshType&&p.meshType!=='FileMesh'?p.meshType:(p.meshId?'': 'Cube')),detail=clamp(Number(p.meshDetail)||24,6,64),mods=Array.isArray(p.meshModifiers)?p.meshModifiers:[];
+ if(!type){alert('This mesh has no editable local geometry. Import or create editable geometry before applying modifiers.');return}
  if(!mods.length){alert('The modifier stack is empty.');return}
  try{captureHistory();p.customMeshData=window.RadinMesh.createMeshData(type,detail,mods);p.proceduralType=type;p.meshModifiers=[];rebuildAfterProperty(o);persistLocalProject()}catch(error){alert('Could not apply mesh modifiers: '+error.message)}
 }
