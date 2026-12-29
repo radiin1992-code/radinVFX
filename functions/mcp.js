@@ -313,6 +313,7 @@ export async function onRequest({request,env}){
    if(p.name==='viewport_capture'){
     await db.prepare(`CREATE TABLE IF NOT EXISTS viewport_captures (request_id TEXT PRIMARY KEY, token_id TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', image_data TEXT, mime_type TEXT, width INTEGER, height INTEGER, created_at INTEGER NOT NULL, completed_at INTEGER)`).run();
     const requestId=crypto.randomUUID(),createdAt=Date.now(),waitMs=Math.round(clamp(Number(a.max_wait_seconds??12),3,20)*1000);
+    await db.prepare("DELETE FROM viewport_captures WHERE created_at<?").bind(createdAt-60000).run();
     await db.prepare("INSERT INTO viewport_captures(request_id,token_id,status,created_at) VALUES(?,?,'pending',?)").bind(requestId,tid,createdAt).run();
     let capture=null;const deadline=Date.now()+waitMs;
     while(Date.now()<deadline){capture=await db.prepare("SELECT image_data,mime_type,width,height FROM viewport_captures WHERE request_id=? AND token_id=? AND status='complete'").bind(requestId,tid).first();if(capture?.image_data)break;await new Promise(resolve=>setTimeout(resolve,350))}
@@ -523,7 +524,7 @@ for warning in warnings:
        results.push({index,action,id:o.id});
       }else if(action==='duplicate'){
        const source=working.find(x=>x.id===op.id);if(!source||working.length>=2000)throw Error('Duplicate source missing or scene full at operation '+index);
-       const clone=JSON.parse(JSON.stringify(source));clone.id=uid();clone.name=String(op.name||source.name+'_Copy').slice(0,80);const offset=vec(op.offset,[2,0,0],'offset');clone.position=source.position.map((v,k)=>Number(v||0)+offset[k]);working.push(clone);created.push({id:clone.id,name:clone.name});results.push({index,action,id:clone.id});
+       const clone=JSON.parse(JSON.stringify(source));clone.id=uid();clone.name=String(op.name||source.name+'_Copy').slice(0,80);const offset=vec(op.offset,[2,0,0],'offset');clone.position=(Array.isArray(source.position)&&source.position.length===3?source.position:[0,1,0]).map((v,k)=>Number(v||0)+offset[k]);working.push(clone);created.push({id:clone.id,name:clone.name});results.push({index,action,id:clone.id});
       }else if(action==='delete'){
        const before=working.length;const next=working.filter(x=>x.id!==op.id);if(next.length===before)throw Error('Delete target not found at operation '+index);working.splice(0,working.length,...next);results.push({index,action,id:op.id});
       }else throw Error('Unsupported batch action at operation '+index+': '+action);
