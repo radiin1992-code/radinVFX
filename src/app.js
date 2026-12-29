@@ -730,16 +730,22 @@ async function exportRobloxBinary(result,format){
   await saveExportRecordToDB(record);
   download(modelFile,bytes,'application/octet-stream');
   let companionBundleName='';
-  if(format==='rbxm'&&(result.meshUploads||[]).length){
-   const bundle=createRobloxAssetBundle({modelBytes:bytes,meshes:result.meshUploads,projectName:record.projectName});
-   companionBundleName=modelFile.replace(/\.rbxm$/i,'')+'-assets.zip';
+  try{
+   const bundle=createRobloxAssetBundle({
+    modelBytes:bytes,meshes:result.meshUploads||[],projectName:record.projectName,
+    modelExtension:isPlace?'rbxl':'rbxm',modelXml:result.xml,projectData:projectData()
+   });
+   companionBundleName=modelFile.replace(/\.(rbxm|rbxl)$/i,'')+'-source-assets.zip';
    const bundleBlob=new Blob([bundle.bytes],{type:'application/zip'});
-   await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'rbxm-assets',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle'});download(companionBundleName,bundle.bytes,'application/zip');
-  }
+   await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'roblox-source-package',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle-v2'});
+   download(companionBundleName,bundle.bytes,'application/zip');
+  }catch(bundleError){console.warn('Roblox source package could not be created',bundleError)}
   closeExportModal();
   await openStorageModal();
   const status=document.querySelector('#autosaveStatus');if(status)status.textContent='Export saved to Storage · '+modelFile;
-  if(companionBundleName)alert('Saved '+modelFile+' and '+companionBundleName+' to Storage. The RBXM contains Roblox-native fallback geometry; the ZIP also includes original OBJ meshes and a manifest for Import 3D. MeshIds still require uploading those assets in Roblox Studio.');else if(result.warnings?.length)alert('Saved '+modelFile+' to Storage. Compatibility notes:\\n'+result.warnings.join('\\n'));
+  if(companionBundleName)alert('Saved '+modelFile+' and '+companionBundleName+' to Storage. The ZIP preserves the editable radinVFX project, readable Roblox XML and source OBJ meshes. Custom MeshParts still need their real Roblox asset IDs before they can replace the fallback Parts in Studio.');
+  else alert('Saved '+modelFile+' to Storage. The source ZIP could not be created; use Save Project JSON as a separate backup.');
+  if(result.warnings?.length)console.warn('Roblox export compatibility notes',result.warnings);
  }catch(error){alert(format.toUpperCase()+' export failed: '+error.message)}
  finally{if(inPtr)rustCore.radinvfx_free_bytes(inPtr,input.length);if(outPtr)rustCore.radinvfx_free_bytes(outPtr,outCap)}
 }
