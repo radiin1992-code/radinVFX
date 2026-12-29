@@ -134,7 +134,7 @@ impl Mesh {
 #[cfg(test)]
 mod tests{
  use super::*;
- fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f)}m}
+ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn cube_topology_is_manifold(){let m=cube();let r=m.report();assert!(r.valid);assert_eq!(r.vertices,8);assert_eq!(r.edges,12);assert_eq!(r.triangles,12);assert_eq!(r.boundary_edges,0);assert!(m.is_closed());assert!((m.volume()-8.0).abs()<1e-4)}
  #[test]fn concave_ngon_triangulates_without_losing_area(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(2.,0.,0.),Vec3::new(2.,2.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,2.,0.)];m.add_face(vec![0,1,2,3,4]);assert_eq!(m.triangles().len(),3)}
  #[test]fn weld_merges_duplicate_points_and_compacts(){let mut m=cube();m.vertices.push(m.vertices[0]);let before=m.vertices.len();assert_eq!(m.weld(1e-5),1);assert_eq!(m.vertices.len(),before-1)}
