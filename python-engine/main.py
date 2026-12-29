@@ -110,6 +110,17 @@ class _ModelScriptValidator(ast.NodeVisitor):
         if isinstance(node.op, ast.Pow):
             if not isinstance(node.right, ast.Constant) or not isinstance(node.right.value, (int, float)) or abs(node.right.value) > 8:
                 raise HTTPException(422, "Power operations require a literal exponent between -8 and 8")
+        if isinstance(node.op, ast.Mult):
+            for left, right in ((node.left, node.right), (node.right, node.left)):
+                if isinstance(left, (ast.List, ast.Tuple)) and isinstance(right, ast.Constant) and isinstance(right.value, int) and right.value > 1000:
+                    raise HTTPException(422, "List and tuple repetition is limited to 1,000 items")
+                if isinstance(left, ast.Constant) and isinstance(left.value, str) and isinstance(right, ast.Constant) and isinstance(right.value, int) and right.value > 10000:
+                    raise HTTPException(422, "String repetition is limited to 10,000 characters")
+        self.generic_visit(node)
+
+    def visit_AugAssign(self, node):
+        if isinstance(node.op, ast.Mult):
+            raise HTTPException(422, "In-place multiplication is not available in the modeling sandbox")
         self.generic_visit(node)
 
     def visit_Import(self, node):
