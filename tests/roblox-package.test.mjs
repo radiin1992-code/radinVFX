@@ -24,6 +24,14 @@ const bundleText = new TextDecoder().decode(bundle.bytes);
 for (const entry of ['model.rbxm','source/model.rbxmx','source/radinVFX-project.json','assets/001-Dragon_Body.obj','manifest.json','editable radinVFX project']) assert.ok(bundleText.includes(entry), 'bundle must contain ' + entry);
 assert.equal(bundle.manifest.meshAssets.length, 1);
 assert.equal(bundle.manifest.sourceProjectFile, 'source/radinVFX-project.json');
+const wav = new Uint8Array(64); wav.set(new TextEncoder().encode('RIFF'));
+const audioBundle = createRobloxAssetBundle({modelBytes:model,modelExtension:'rbxm',sounds:[{objectId:'sound-1',name:'Boss Roar',data:wav,duration:2.5}]});
+const audioText = new TextDecoder().decode(audioBundle.bytes);
+assert.ok(audioText.includes('audio/001-Boss_Roar.wav'));
+assert.equal(audioBundle.manifest.audioAssets.length,1);
+assert.equal(audioBundle.manifest.audioAssets[0].requiresRobloxAudioUpload,true);
+assert.throws(()=>createRobloxAssetBundle({modelBytes:model,sounds:[{name:'bad',data:'not wav'}]}),/valid WAV/);
+
 const placeBundle = createRobloxAssetBundle({ modelBytes: model, modelExtension: 'rbxl', modelXml: '<roblox version="4"><Item class="Workspace"/></roblox>', projectData: sourceProject });
 assert.ok(new TextDecoder().decode(placeBundle.bytes).includes('model.rbxl'));
 assert.ok(new TextDecoder().decode(placeBundle.bytes).includes('source/place.rbxlx'));
