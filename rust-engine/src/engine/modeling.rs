@@ -181,7 +181,14 @@ pub fn transform_selected(mesh:&Mesh,ids:&[u32],translation:Vec3,pivot:Vec3,scal
 }
 #[cfg(test)]mod tests{
  use super::*;
+ #[cfg(test)]mod advanced_tests{
+ use super::*;
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
+ #[test]fn loop_cut_keeps_all_indices_valid(){let out=loop_cut(&cube(),[0,1],2,0.0).unwrap();assert!(out.report().valid);assert!(out.vertices.len()>8);assert!(out.faces.len()>=6)}
+ #[test]fn hole_fill_caps_a_removed_cube_face(){let mut m=cube();m.faces.pop();let(out,count)=fill_holes(&m).unwrap();assert_eq!(count,1);assert!(out.report().valid);assert!(out.report().closed)}
+ #[test]fn bridge_connects_equal_boundary_loops(){let mut m=Mesh::default();for z in [0.0,1.0]{for i in 0..4{let a=std::f32::consts::TAU*i as f32/4.0;m.add_vertex(Vec3::new(a.cos(),a.sin(),z));}}let out=bridge_loops(&m,&[0,1,2,3],&[4,5,6,7],0).unwrap();assert_eq!(out.faces.len(),4);assert!(out.report().valid)}
+}
+fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn extrude_one_cube_face_keeps_closed_solid(){let m=cube();let out=extrude_faces(&m,&[1],0.5).unwrap();assert!(out.is_closed());assert!(out.volume()>8.0)}
  #[test]fn inset_preserves_valid_faces(){let out=inset_face(&cube(),1,0.2).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
  #[test]fn subdivision_increases_polygon_resolution(){let out=subdivide(&cube()).unwrap();assert_eq!(out.faces.len(),24);assert!(out.report().valid);assert!(out.is_closed())}
