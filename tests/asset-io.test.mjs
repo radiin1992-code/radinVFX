@@ -86,7 +86,7 @@ assert.equal(new DataView(glb.buffer).getUint32(0,true),0x46546c67);
 assert.equal(new DataView(glb.buffer).getUint32(4,true),2);
 assert.equal(new DataView(glb.buffer).getUint32(8,true),glb.length);
 assert.equal(new DataView(glb.buffer).getUint32(12,true)%4,0);
-const roundtrip = buildPortableGlb([{id:'roundtrip',name:'Triangle',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],color:'#55aa88',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],blockified:true}}}]);
+const roundtrip = buildPortableGlb([{id:'roundtrip',name:'Triangle',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],color:'#55aa88',properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]}}}]);
 const roundtripFile = new File([roundtrip.bytes],'roundtrip.glb',{type:'model/gltf-binary'});
 const roundtripImport = await import3DAssetFiles([roundtripFile]);
 assert.equal(roundtripImport.stats.meshes,1);
