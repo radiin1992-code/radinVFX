@@ -13,6 +13,12 @@ pub enum Modifier{
  FillHoles,
  BridgeLoops{loop_a:Vec<u32>,loop_b:Vec<u32>,twist:usize},
  Boolean{operation:String,other_mesh:Mesh},
+ Weld{distance:f32},
+ FlipNormals,
+ Center,
+ Normalize,
+ Spherize{amount:f32},
+ RadialArray{count:usize,axis:usize,#[serde(default)]center:Vec3},
  Smooth{factor:f32,iterations:usize},
  Decimate{ratio:f32},
  Subdivide{levels:usize},
@@ -29,11 +35,23 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::FillHoles=>modeling::fill_holes(mesh).map(|(m,_)|m),
  Modifier::BridgeLoops{loop_a,loop_b,twist}=>modeling::bridge_loops(mesh,loop_a,loop_b,*twist),
  Modifier::Boolean{operation,other_mesh}=>{let op=match operation.as_str(){"union"=>super::csg::BooleanOp::Union,"difference"=>super::csg::BooleanOp::Difference,"intersection"=>super::csg::BooleanOp::Intersection,_=>return Err("Boolean modifier operation must be union, difference or intersection".into())};super::csg::boolean(mesh,other_mesh,op)},
+ Modifier::Weld{distance}=>{let mut out=mesh.clone();out.weld(*distance);Ok(out)},
+ Modifier::FlipNormals=>Ok(modeling::flip_normals(mesh,None)),
+ Modifier::Center=>{let mut out=mesh.clone();if let Some((lo,hi))=out.bounds(){let center=(lo+hi)*0.5;out.transform(-center,Vec3::new(1.0,1.0,1.0))}Ok(out)},
+ Modifier::Normalize=>{let mut out=mesh.clone();if let Some((lo,hi))=out.bounds(){let size=hi-lo;let max=size.x().max(size.y()).max(size.z()).max(1e-6);out.transform(Vec3::ZERO,Vec3::new(1.0/max,1.0/max,1.0/max))}Ok(out)},
+ Modifier::Spherize{amount}=>{let mut out=mesh.clone();if !out.vertices.is_empty(){let center=out.vertices.iter().fold(Vec3::ZERO,|a,p|a+*p)/(out.vertices.len()as f32);let radius=out.vertices.iter().map(|p|p.distance(center)).sum::<f32>()/(out.vertices.len()as f32);for p in &mut out.vertices{let dir=(*p-center).normalized();*p=p.lerp(center+dir*radius,amount.clamp(0.0,1.0))}}Ok(out)},
+ Modifier::RadialArray{count,axis,center}=>radial_array(mesh,*count,*axis,*center),
  Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
  Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
  Modifier::Subdivide{levels}=>{let mut o=mesh.clone();for _ in 0..(*levels).clamp(1,3){o=modeling::subdivide(&o)?}Ok(o)}
 }}
+
+fn radial_array(mesh:&Mesh,count:usize,axis:usize,center:Vec3)->Result<Mesh,String>{
+ if axis>2{return Err("Radial array axis must be X, Y or Z".into())}let count=count.clamp(2,64);let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};
+ for copy in 0..count{let angle=std::f32::consts::TAU*copy as f32/count as f32;let(s,c)=angle.sin_cos();let base=out.vertices.len()as u32;for p in &mesh.vertices{let v=*p-center;let r=match axis{0=>Vec3::new(v.x(),v.y()*c-v.z()*s,v.y()*s+v.z()*c),1=>Vec3::new(v.x()*c+v.z()*s,v.y(),-v.x()*s+v.z()*c),_=>Vec3::new(v.x()*c-v.y()*s,v.x()*s+v.y()*c,v.z())};out.vertices.push(center+r)}for f in &mesh.faces{let mut q=f.clone();for i in &mut q.vertices{*i+=base}out.faces.push(q)}}
+ if out.vertices.len()>1_000_000||out.faces.len()>1_000_000{return Err("Radial array exceeds geometry safety limits".into())}Ok(out)
+}
 fn mirror(mesh:&Mesh,axis:usize,merge:f32)->Result<Mesh,String>{
  if axis>2{return Err("Mirror axis must be X, Y or Z".into())}
  let mut out=mesh.clone();let mut map=Vec::with_capacity(mesh.vertices.len());
