@@ -172,3 +172,7 @@ The Production workspace now includes an interactive mesh workshop alongside Cod
 - Keep custom mesh buffers, UV data where supported, colors, base geometry and modifier stack inside the saved project.
 
 The editor's current topology tools operate on triangulated faces; they are not yet a full Blender BMesh replacement. Advanced edge-loop selection, loop cut, bridge loops, knife, full UV unwrap/paint, production-grade remeshing and complete rig-weight editing remain future work.
+
+### Python Code Studio
+
+A separate Python workspace now lets creators write procedural scene scripts using variables, bounded loops, conditionals, arithmetic, f-strings and approved math functions. Its scene API can create parts and custom meshes, add modifier/sculpt layers, edit mesh faces and vertices, and create camera and animation keys. The cloud service parses the Python AST with a restricted interpreter and returns scene commands for the editor to validate and apply. It does not use unrestricted eval or exec, and rejects imports, file/network access, dynamic code execution and unbounded loops. The Python script is stored with the project.
