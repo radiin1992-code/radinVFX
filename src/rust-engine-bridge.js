@@ -71,8 +71,15 @@ const supported=(m)=>{
  case'fillHoles':return{type:'fill_holes'};
  case'bridgeLoops':return{type:'bridge_loops',loop_a:Array.isArray(m.loop_a)?m.loop_a:[],loop_b:Array.isArray(m.loop_b)?m.loop_b:[],twist:Math.max(0,Math.floor(finite(m.twist,0)))};
  case'boolean':return{type:'boolean',operation:m.operation||'difference'};
- case'draw':case'clay':case'inflate':case'crease':case'smooth':case'flatten':case'pinch':case'grab':case'displace':case'twist':case'mask':case'sculpt':return{type:'sculpt',brush:m.type==='displace'?'displace':(m.brush||m.type),center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
- case'smooth':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
+ case'sculpt':case'draw':case'clay':case'inflate':case'crease':case'flatten':case'pinch':case'grab':case'mask':return{type:'sculpt',brush:m.brush||m.type,center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
+ case'smooth':case'relax':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
+ case'displace':case'displaceX':case'displaceY':case'displaceZ':return{type:'displace',strength:a,scale:Math.max(.001,finite(m.scale,1)),seed:Math.floor(finite(m.seed,1))};
+ case'twist':case'twistX':case'twistZ':case'bend':case'bendX':case'bendZ':case'taper':case'shearX':case'shearY':case'shearZ':case'squash':return{type:'simple_deform',kind:m.type.startsWith('twist')?'twist':m.type.startsWith('bend')?'bend':m.type==='taper'?'taper':'stretch',axis:m.type.endsWith('X')||m.type==='twistX'||m.type==='bendX'?0:m.type.endsWith('Z')||m.type==='twistZ'||m.type==='bendZ'?2:2,amount:a* (Math.abs(a)<=10?45:1)};
+ case'wireframe':return{type:'wireframe',thickness:Math.max(.0001,a),sides:Math.max(3,Math.min(16,Math.round(finite(m.sides,4))))};
+ case'screw':return{type:'screw',angle:finite(m.angle,360),steps:Math.max(1,Math.min(256,Math.round(finite(m.steps,32)))),height:finite(m.height,0),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2))))};
+ case'skinSurface':case'pipeSkin':return{type:'skin_surface',radius:Math.max(.0001,a),sides:Math.max(3,Math.min(16,Math.round(finite(m.sides,8))))};
+ case'cast':case'toSphere':return{type:'cast',factor:Math.max(0,Math.min(1,a))};
+ case'triangulate':return{type:'triangulate'};
  case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
  case'arrayX':return{type:'array',count,offset:[spacing,0,0]};
  case'arrayY':return{type:'array',count,offset:[0,spacing,0]};
