@@ -1,5 +1,7 @@
-//! radinVFX deterministic low-level particle integration kernel.
-//! The same core compiles natively for tests and to WebAssembly for the Android WebView.
+//! radinVFX portable 3D/VFX engine core.
+
+pub mod engine;
+// The same core compiles natively for tests and to WebAssembly for the Android WebView.
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -99,6 +101,25 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
     integrate_physics_slice(data, dt, ax, ay, az, drag, max_speed);
     if data.iter().any(|value| !value.is_finite()) { return 0; }
     (float_count / 6) as u32
+}
+
+/// Execute a JSON engine request through a stable pointer/length ABI for browser WebAssembly.
+#[no_mangle]
+pub extern "C" fn radinvfx_engine_execute(input_ptr: *const u8, input_len: usize, output_ptr: *mut u8, output_capacity: usize) -> usize {
+    const MAX_ENGINE_JSON: usize = 8 * 1024 * 1024;
+    const MAX_ENGINE_OUTPUT: usize = 16 * 1024 * 1024;
+    if input_ptr.is_null() || input_len == 0 || input_len > MAX_ENGINE_JSON { return 0; }
+    let input_bytes = unsafe { core::slice::from_raw_parts(input_ptr, input_len) };
+    let input = match core::str::from_utf8(input_bytes) {
+        Ok(value) => value,
+        Err(_) => r#"{"ok":false,"error":"Engine request is not valid UTF-8"}"#,
+    };
+    let output = engine::execute(input);
+    let bytes = output.as_bytes();
+    if bytes.len() > MAX_ENGINE_OUTPUT { return 0; }
+    if output_ptr.is_null() || output_capacity < bytes.len() { return bytes.len(); }
+    unsafe { core::ptr::copy_nonoverlapping(bytes.as_ptr(), output_ptr, bytes.len()); }
+    bytes.len()
 }
 
 // Roblox's official binary model serializer adapter.
@@ -236,7 +257,7 @@ pub unsafe extern "C" fn radinvfx_rbxl_export(
 
 #[cfg(test)]
 mod tests {
-    use super::{integrate_slice, integrate_physics_slice};
+    use super::{integrate_slice, integrate_physics_slice, radinvfx_alloc_bytes, radinvfx_free_bytes, radinvfx_rbxm_export, radinvfx_rbxl_export};
     use std::io::Cursor;
 
     #[test]
@@ -294,6 +315,46 @@ mod tests {
         assert!(bytes.len() > 32);
         let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("binary RBXL should decode");
         assert!(!decoded.root().children().is_empty(), "decoded place must contain services");
+    }
+
+    #[test]
+    fn exported_rbxm_ffi_returns_verified_binary_bytes() {
+        let xml = br#"<roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_FFI_Test</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        unsafe {
+            let input = radinvfx_alloc_bytes(xml.len());
+            let output_capacity = 1024 * 1024;
+            let output = radinvfx_alloc_bytes(output_capacity);
+            assert!(!input.is_null() && !output.is_null());
+            core::ptr::copy_nonoverlapping(xml.as_ptr(), input, xml.len());
+            let written = radinvfx_rbxm_export(input, xml.len(), output, output_capacity);
+            assert!(written > 8, "RBXM FFI export returned {written}");
+            let bytes = core::slice::from_raw_parts(output, written as usize);
+            assert_eq!(&bytes[..8], b"<roblox!");
+            let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("FFI RBXM output must decode");
+            assert!(!decoded.root().children().is_empty());
+            radinvfx_free_bytes(input, xml.len());
+            radinvfx_free_bytes(output, output_capacity);
+        }
+    }
+
+    #[test]
+    fn exported_rbxl_ffi_returns_verified_binary_bytes() {
+        let xml = br#"<roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>"#;
+        unsafe {
+            let input = radinvfx_alloc_bytes(xml.len());
+            let output_capacity = 1024 * 1024;
+            let output = radinvfx_alloc_bytes(output_capacity);
+            assert!(!input.is_null() && !output.is_null());
+            core::ptr::copy_nonoverlapping(xml.as_ptr(), input, xml.len());
+            let written = radinvfx_rbxl_export(input, xml.len(), output, output_capacity);
+            assert!(written > 8, "RBXL FFI export returned {written}");
+            let bytes = core::slice::from_raw_parts(output, written as usize);
+            assert_eq!(&bytes[..8], b"<roblox!");
+            let decoded = rbx_binary::from_reader(Cursor::new(bytes)).expect("FFI RBXL output must decode");
+            assert!(!decoded.root().children().is_empty());
+            radinvfx_free_bytes(input, xml.len());
+            radinvfx_free_bytes(output, output_capacity);
+        }
     }
 
     #[test]

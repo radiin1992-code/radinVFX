@@ -1,0 +1,388 @@
+/* radinVFX — RuForma-inspired editor workspace.
+   Independent styling: compact graphite panels, a clear tool ribbon and a neutral 3D viewport. */
+:root{
+  --rf-bg:#17191d;
+  --rf-panel:#22252a;
+  --rf-panel-raised:#292d33;
+  --rf-panel-soft:#1d2025;
+  --rf-border:#3b4048;
+  --rf-border-soft:#30353c;
+  --rf-text:#e6e9ee;
+  --rf-muted:#969da8;
+  --rf-accent:#75a7ef;
+  --rf-accent-strong:#3677ce;
+  --rf-active:#2c4f78;
+  --rf-danger:#c86d70;
+  --rf-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--rf-bg)!important;color:var(--rf-text)!important}
+body{background:linear-gradient(180deg,#1c1e23 0%,#17191d 100%)!important;letter-spacing:0!important}
+header{
+  position:relative!important;height:52px!important;min-height:52px!important;
+  padding:0 12px!important;gap:12px!important;background:#202328!important;color:var(--rf-text)!important;
+  border:0!important;border-bottom:1px solid var(--rf-border)!important;border-radius:0!important;
+  box-shadow:0 2px 8px #0005!important;
+}
+header>strong{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;
+  color:#f0f2f6!important;font-size:13px!important;font-weight:800!important;letter-spacing:.015em!important}
+header>strong>span{width:26px!important;height:26px!important;flex:0 0 26px!important;
+  border-radius:4px!important;background:#3a4655!important;color:#fff!important;box-shadow:none!important}
+header b{color:#9fc6ff!important}
+header strong small{font:9px var(--rf-mono)!important;color:#8f98a5!important;letter-spacing:.04em!important}
+header .actions{gap:4px!important;min-width:0!important}
+header .actions small{color:var(--rf-muted)!important;font:9px var(--rf-mono)!important}
+header .actions button{
+  min-height:31px!important;height:31px!important;padding:5px 9px!important;border-radius:4px!important;
+  background:#2a2e34!important;color:#dfe4eb!important;border:1px solid #444a53!important;
+  box-shadow:none!important;font-size:10px!important;font-weight:600!important;letter-spacing:0!important;
+}
+header .actions button:hover{background:#363c45!important;border-color:#68798e!important;transform:none!important;box-shadow:none!important}
+header .actions button.primary,header #save{
+  background:#355f91!important;border-color:#527eaf!important;color:white!important;box-shadow:none!important
+}
+header #save{background:#3c6b9f!important}
+.layout{
+  height:calc(100dvh - 52px)!important;
+  grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(260px,310px)!important;
+  gap:5px!important;padding:5px!important;background:#17191d!important;
+}
+.panel{
+  min-width:0!important;min-height:0!important;padding:9px!important;overflow:auto!important;
+  background:var(--rf-panel)!important;color:var(--rf-text)!important;
+  border:1px solid var(--rf-border)!important;border-radius:4px!important;
+  box-shadow:0 2px 7px #0003!important;
+}
+.panel.right{border:1px solid var(--rf-border)!important}
+.panel h3{
+  display:flex!important;align-items:center!important;gap:7px!important;
+  margin:7px 0 8px!important;padding:7px 8px!important;
+  background:#2b3037!important;color:#c5d0df!important;
+  border:0!important;border-left:2px solid #6f9fdc!important;border-radius:2px!important;
+  font:700 10px var(--rf-mono)!important;letter-spacing:.055em!important;text-transform:uppercase!important;
+}
+.panel h3::before{content:none!important}
+.panel h3:first-child{margin-top:0!important}
+.panel .tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+.panel .tools button{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;
+  min-height:37px!important;padding:6px 7px!important;text-align:left!important;
+  background:#292d33!important;color:#d8dde5!important;border:1px solid #414750!important;
+  border-radius:3px!important;box-shadow:none!important;font-size:10px!important;font-weight:650!important;
+}
+.panel .tools button:hover{background:#343b44!important;border-color:#6488b1!important;transform:none!important;box-shadow:none!important}
+.panel .tools button:active{background:#3b526c!important;transform:none!important}
+.panel .tool-cube-glyph{display:inline-grid!important;place-items:center!important;width:19px!important;height:19px!important;
+  flex:0 0 19px!important;border-radius:3px!important;background:#394a5f!important;color:#b9d8ff!important;font-size:13px!important}
+.panel .treeActions{display:flex!important;gap:4px!important;margin-bottom:7px!important}
+.panel .treeActions button,.panel>button{
+  min-height:31px!important;padding:6px 8px!important;border-radius:3px!important;
+  background:#2b3037!important;color:#d9dfe8!important;border:1px solid #444b55!important;
+  box-shadow:none!important;font-size:10px!important;font-weight:600!important;
+}
+.panel .treeActions button:hover,.panel>button:hover{background:#38414c!important;border-color:#6e8eb4!important;transform:none!important}
+.panel .treeActions .btn-danger,.panel .btn-danger{background:#432d31!important;color:#f0b6b8!important;border-color:#74484d!important}
+.panel .item{
+  min-height:28px!important;padding:6px 8px!important;margin:1px 0!important;
+  border:1px solid transparent!important;border-radius:2px!important;color:#cbd2dc!important;
+  background:transparent!important;font-size:11px!important;
+}
+.panel .item:hover{background:#2b3037!important}
+.panel .item.active{background:#2b4665!important;border-color:#456b95!important;color:#f2f6fc!important;box-shadow:inset 2px 0 #83b5f5!important}
+.panel #tree{font-size:11px!important}
+.panel .field{margin:8px 0!important;padding:7px!important;background:#1d2025!important;border:1px solid #353b43!important;border-radius:3px!important}
+.panel .field label{display:block!important;margin-bottom:5px!important;color:#aeb8c5!important;font-size:10px!important;font-weight:650!important}
+.panel input:not([type=checkbox]):not([type=range]),.panel select,.panel textarea,
+input:not([type=checkbox]):not([type=range]),select,textarea{
+  min-height:29px!important;padding:5px 7px!important;background:#191c21!important;color:#e3e8ef!important;
+  border:1px solid #454c56!important;border-radius:3px!important;box-shadow:none!important;font-size:11px!important;
+}
+.panel input:focus,.panel select:focus,.panel textarea:focus,input:focus,select:focus,textarea:focus{
+  outline:1px solid #6599d8!important;border-color:#6599d8!important
+}
+input[type=range]{accent-color:#79a9e7!important}
+input[type=checkbox]{accent-color:#79a9e7!important}
+.view{
+  position:relative!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
+  border:1px solid #353a42!important;border-radius:3px!important;
+  background:radial-gradient(ellipse at 50% 45%,#252a31 0%,#1b1f25 55%,#15181d 100%)!important;
+  box-shadow:inset 0 0 0 1px #ffffff08!important;
+}
+.view::after{
+  content:"RADINVFX  /  3D VIEWPORT";position:absolute;z-index:2;right:9px;bottom:8px;
+  padding:4px 6px;border:1px solid #444b55;border-radius:2px;background:#1b1f25d9;color:#9da9b8;
+  font:8px var(--rf-mono);letter-spacing:.06em;pointer-events:none;
+}
+.toolbar{
+  top:7px!important;left:7px!important;right:7px!important;gap:3px!important;
+  width:max-content!important;max-width:calc(100% - 14px)!important;padding:4px!important;
+  border:1px solid #4a505a!important;border-radius:4px!important;
+  background:#252a31ed!important;backdrop-filter:blur(12px)!important;box-shadow:0 3px 12px #0006!important;
+}
+.toolbar button{
+  min-height:29px!important;height:29px!important;padding:5px 8px!important;
+  border-radius:3px!important;background:#30363e!important;color:#dce2eb!important;
+  border:1px solid #49515c!important;box-shadow:none!important;font-size:9px!important;font-weight:650!important;
+}
+.toolbar button:hover{background:#3a4653!important;border-color:#7096c1!important;transform:none!important;box-shadow:none!important}
+.toolbar button.tool-active,.toolbar button.primary,.toolbar #playBtn{
+  background:#365e8c!important;border-color:#6f9fd4!important;color:#fff!important;box-shadow:inset 0 -2px #80b4ed!important;
+}
+.toolbar .tool-sep{width:1px!important;height:19px!important;background:#505864!important}
+.rv-viewport-rail{
+  border:1px solid #454c56!important;border-radius:3px!important;background:#242a31e8!important;
+  box-shadow:0 3px 12px #0006!important;
+}
+.rv-viewport-rail button{background:#303740!important;color:#cdd7e3!important;border:1px solid #49515b!important;border-radius:3px!important;box-shadow:none!important}
+.rv-viewport-rail button.active{background:#355d89!important;color:white!important;border-color:#79a9e7!important}
+.hint,.play-hint{
+  background:#20252bdc!important;color:#bdc8d6!important;border:1px solid #48515c!important;
+  border-radius:3px!important;font:9px var(--rf-mono)!important;box-shadow:0 2px 8px #0006!important;
+}
+.empty-state{background:#242a31f2!important;color:#e5eaf1!important;border:1px solid #4b5663!important;border-radius:4px!important;box-shadow:0 10px 32px #0009!important}
+.empty-state strong{color:#f2f5fa!important}
+.empty-state p{color:#b4bfcd!important}
+#postCompositor,#compositorGraphPanel{
+  background:#20242a!important;color:var(--rf-text)!important;border:1px solid #3c444e!important;border-radius:3px!important;
+}
+#postCompositor h3,#compositorGraphPanel h3{background:#2b3037!important;color:#9fc5f4!important}
+#creativeDock{
+  background:#22262c!important;color:#e3e8ef!important;border:1px solid #4a515b!important;border-radius:4px!important;
+  box-shadow:0 12px 35px #000b!important;
+}
+#creativeDock .dock-tabs{border-bottom:1px solid #454c56!important}
+#creativeDock .dock-tabs button{background:#2a3038!important;color:#c6d0dc!important;border:1px solid #414a55!important;border-radius:3px!important;box-shadow:none!important}
+#creativeDock .dock-tabs button.active{background:#355d89!important;color:#fff!important;border-color:#6f9fd4!important}
+.modal{background:#07090dbb!important;backdrop-filter:blur(5px)!important}
+.modal>div,.modal .dialog,.rv-season-dialog{
+  background:#242930!important;color:#e4e9f0!important;border:1px solid #4a535f!important;border-radius:5px!important;
+  box-shadow:0 18px 55px #000b!important;
+}
+.rv-export-choice{border-radius:4px!important;box-shadow:none!important}
+.rv-export-choice.is-selected{outline:2px solid #7daee9!important;box-shadow:0 0 0 3px #7daee922!important}
+.rv-storage-file{border-radius:4px!important;background:#292f37!important;border-color:#48515d!important}
+.rv-storage-usage{border-radius:3px!important;background:#263a51!important;border-color:#45698e!important;color:#c9e0fb!important}
+.rv-storage-file-actions button{border-radius:3px!important;box-shadow:none!important}
+#animationWorkspace{background:#20242a!important;color:#dfe5ed!important;border-color:#444b55!important}
+#animationWorkspace button{border-radius:3px!important;box-shadow:none!important}
+#animationWorkspace input,#animationWorkspace select{border-radius:3px!important}
+#rustStatus{font:9px var(--rf-mono)!important;color:#9fc5f4!important}
+
+@media (min-width:761px) and (max-width:1100px){
+  .layout{grid-template-columns:minmax(190px,220px) minmax(0,1fr) minmax(230px,260px)!important}
+  .panel{padding:7px!important}
+  header .actions button{padding-inline:6px!important}
+}
+@media (max-width:960px){
+  header{background:#20252c!important;border-bottom-color:#3b4654!important}
+  .layout>.panel{background:#242a31!important;border-color:#536170!important;box-shadow:0 15px 40px #000b!important}
+  .layout>.panel h3{background:#2c333c!important;color:#c9d7e8!important}
+  .layout>.panel .tools button{background:#2c343e!important;border-color:#4b5969!important;color:#e1e8f0!important}
+  .layout>.panel .item{background:#20262e!important;color:#d2dce8!important}
+  .layout>.panel .item.active{background:#304d6d!important;border-color:#6389b5!important}
+  .toolbar{background:#20262eeF!important;border-color:#536170!important}
+  .toolbar button{background:#2b333d!important;border-color:#4d5b6b!important;color:#e4eaf2!important}
+}
+@media (max-width:760px){
+  header{height:54px!important;min-height:54px!important;background:#20252c!important}
+  .layout>.view{background:radial-gradient(ellipse at 50% 45%,#252d37 0%,#1a2028 48%,#12161c 100%)!important}
+  .layout>.panel{border-radius:5px!important}
+  .panel .tools button{min-height:47px!important}
+  .toolbar{border-radius:4px!important}
+}
+
+
+/* Complete RuForma-inspired graphite skin: lobby, production and modal workspaces. */
+.lobby{background:#17191d!important;color:#e6e9ee!important}
+.lobby::before,.lobby::after{opacity:.08!important;filter:grayscale(1)!important}
+.lobby-top,.lobby-bottom{border-color:#3b4048!important;background:#202328!important}
+.brand-name,.lobby-copy h1,.lobby-card h2,.lobby-projects h2{color:#e9edf3!important}
+.brand-name>span,.lobby-copy h1 em{color:#8bb7ed!important}
+.brand-name small,.lobby-status,.lobby-bottom,.eyebrow,.lobby-projects p{color:#9aa3af!important}
+.brand-mark{background:#3a4655!important;color:#f5f7fa!important;border:1px solid #596575!important;border-radius:4px!important;box-shadow:none!important}
+.lobby-copy h1{font-weight:800!important;letter-spacing:-.055em!important}
+.lobby-lead,.lobby-card p,.workspace-card-copy p{color:#aab2bd!important}
+.lobby-primary{background:#355f91!important;color:#fff!important;border:1px solid #668fbd!important;box-shadow:none!important;border-radius:4px!important}
+.lobby-secondary{background:#292d33!important;color:#e2e7ee!important;border:1px solid #454c56!important;box-shadow:none!important;border-radius:4px!important}
+.lobby-card,.main-card,.mcp-card{
+ background:#22262c!important;color:#e6e9ee!important;border:1px solid #414750!important;
+ border-radius:4px!important;box-shadow:0 4px 14px #0004!important;
+}
+.lobby-card h2{font-weight:750!important;letter-spacing:-.02em!important}
+.lobby-card small,.card-top{color:#98a2ae!important}
+.card-live{color:#83c8a4!important}
+.card-link{background:#2b3037!important;border:1px solid #48515c!important;color:#dfe5ed!important;border-radius:3px!important;box-shadow:none!important}
+.card-link:hover{background:#38414c!important;border-color:#7899bf!important}
+.lobby-art{background:radial-gradient(ellipse at 50% 45%,#34404d,#20252c 70%)!important;border:1px solid #454d58!important}
+.art-grid{opacity:.2!important}
+.art-orbit{border-color:#8194aa!important;opacity:.38!important}
+.art-core{background:#425a76!important;border:1px solid #86a7ce!important;box-shadow:0 0 30px #6997cc33!important}
+.art-core span{color:#f3f6fa!important}
+.art-label{background:#252b33!important;border:1px solid #48515c!important;color:#c8d1dc!important;border-radius:2px!important}
+.lobby-metrics>div{border-color:#414750!important}
+.lobby-metrics strong{color:#dce7f5!important}
+.lobby-projects{border-color:#3b4048!important}
+.lobby-projects-head{color:#e4e9ef!important}
+.lobby-projects .project-card,.lobby-projects article{background:#22262c!important;border-color:#414750!important;color:#e6e9ee!important;border-radius:4px!important;box-shadow:none!important}
+.mcp-glyph{background:#252b33!important;border:1px solid #48515c!important}
+.mcp-glyph span{background:#3a4b60!important;color:#d7e8fb!important;border:1px solid #617c9d!important;box-shadow:none!important}
+.mcp-glyph b{color:#8bb7ed!important}
+.lobby-status i{background:#82cda3!important;box-shadow:0 0 0 3px #82cda322!important}
+#rvProductionStudio{background:#080a0dcc!important;backdrop-filter:blur(5px)!important;padding:8px!important}
+.rv-win{background:#22262c!important;border:1px solid #4a515b!important;border-radius:4px!important;box-shadow:0 20px 70px #000a!important}
+.rv-head{background:#292e35!important;border-bottom:1px solid #454c56!important}
+.rv-head>b{background:#405b7a!important;color:#f0f4f9!important;border-radius:3px!important}
+.rv-head strong{color:#e7ebf1!important}
+.rv-head button,.rv-editor button,.rv-controls button,.rv-movie button{
+ background:#303740!important;color:#dce3ec!important;border:1px solid #4b5561!important;border-radius:3px!important;box-shadow:none!important
+}
+.rv-head button.active,.rv-head nav button[data-tab="mesh"]{background:#365e8c!important;border-color:#739dc9!important;color:#fff!important}
+.rv-body{background:#20242a!important;color:#e3e8ef!important}
+.rv-editor h3,.rv-pane aside h3,.rv-movie h2{color:#e2e8ef!important}
+.rv-editor textarea,.rv-pane aside code,#rvMeshReport{background:#191d22!important;color:#d2dfed!important;border:1px solid #444c56!important;border-radius:3px!important}
+.rv-pane aside,.rv-mesh-grid aside{background:#252a30!important;color:#e1e6ed!important;border-color:#414951!important;border-radius:3px!important}
+.rv-pane aside p,.rv-movie p,.rv-movie>small,.rv-mesh-preview p,.rv-mesh-grid aside>p{color:#a3adba!important}
+.rv-controls label,.rv-mesh-grid label{color:#b6c0cd!important}
+.rv-controls input,.rv-controls select,.rv-mesh-grid input,.rv-mesh-grid select{
+ background:#191d22!important;color:#e4e9ef!important;border:1px solid #48515b!important;border-radius:3px!important
+}
+.rv-movie #rvTimeline{background:#191d22!important;border:1px solid #454d57!important;border-radius:3px!important}
+.rv-row{border-color:#343b44!important}
+.rv-row>span{color:#c4cdd8!important}
+.rv-rail{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(12.5% - 1px),#303943 calc(12.5% - 1px),#303943 12.5%)!important}
+.rv-diamond{background:#8fb7e8!important}
+.rv-playhead{background:#d17d7d!important}
+.rv-marker{color:#9ec7ed!important}
+.rv-movie input[type=range]{accent-color:#82aee2!important}
+.rv-warning{background:#3a2d2f!important;border-color:#755052!important;color:#e2bfc0!important;border-radius:3px!important}
+#rvProductionStudio footer{background:#191d22!important;border-color:#414951!important;color:#aab4c0!important}
+#rvStatus[data-kind=ok]{color:#8bc9a6!important}
+#rvStatus[data-kind=error]{color:#e49b9b!important}
+.rv-mesh-grid h2{color:#e7ecf2!important}
+.rv-mesh-grid h3{color:#aebed0!important}
+.rv-mesh-grid .rv-mesh-primary{background:#355f91!important;border-color:#668fbd!important}
+.rv-mesh-preview{background:#1b2026!important;border:1px solid #454d57!important;border-radius:3px!important}
+#rvMeshSelected{color:#a9c9ee!important}
+.rv-mesh-note{background:#ffffff08!important;border-left-color:#739dc9!important}
+.rv-studio-dialog,.rv-studio-card,.rv-intro-hero,.rv-intro-tile{
+ background:#242930!important;color:#e4e9f0!important;border-color:#454d57!important;border-radius:4px!important;box-shadow:none!important
+}
+.rv-studio-title,.rv-intro-hero strong,.rv-studio-card h3{color:#edf1f6!important}
+.rv-studio-kicker,.rv-intro-hero strong span{color:#9fc5f1!important}
+.rv-studio-subtitle,.rv-studio-card p,.rv-intro-hero p,.rv-intro-tile small,.rv-studio-note{color:#a6b0bd!important}
+.rv-studio-actions{border-color:#454d57!important}
+.rv-studio-actions button,.rv-studio-action{background:#303740!important;color:#e2e8ef!important;border-color:#505a66!important;border-radius:3px!important}
+.rv-studio-actions .primary,.rv-studio-action.primary{background:#355f91!important;border-color:#668fbd!important;color:#fff!important}
+.roblox-start-gate{background:#17191d!important;color:#e5e9ef!important}
+.roblox-gate-card{background:#242930!important;color:#e5e9ef!important;border:1px solid #4a515b!important;border-radius:4px!important;box-shadow:0 18px 45px #0008!important}
+.roblox-gate-card h1{color:#edf1f6!important}
+.roblox-gate-card h1 em{color:#9fc5f1!important}
+.roblox-gate-copy,.roblox-gate-security,.roblox-gate-status{color:#a8b2be!important}
+.roblox-gate-primary,.roblox-gate-enter{background:#355f91!important;color:#fff!important;border-color:#668fbd!important;border-radius:3px!important}
+#robloxGateUsername{background:#191d22!important;color:#e5e9ef!important;border-color:#48515b!important}
+@media(max-width:960px){
+ .lobby{background:#17191d!important}
+ .lobby-top,.lobby-bottom{background:#202328!important}
+ .lobby-card,.main-card,.mcp-card{background:#22262c!important}
+ .rv-win{border:0!important;border-radius:0!important}
+}
+
+
+/* Final RuForma-inspired visual pass: monochrome workspace, thin separators,
+   compact tool surfaces and a restrained orange active state. */
+:root{
+  --rf-bg:#050505;
+  --rf-panel:#0b0b0c;
+  --rf-panel-raised:#111113;
+  --rf-panel-soft:#080809;
+  --rf-border:#29292c;
+  --rf-border-soft:#1d1d20;
+  --rf-text:#ededee;
+  --rf-muted:#929296;
+  --rf-accent:#ff8430;
+  --rf-accent-strong:#d9651e;
+  --rf-active:#2a1a10;
+  --rf-danger:#df6666;
+}
+html,body{background:#050505!important;color:#ededee!important}
+body{background:#050505!important}
+header{background:#080809!important;border-bottom:1px solid #29292c!important;box-shadow:none!important}
+header>strong>span{background:#ff8430!important;color:#111!important}
+header b{color:#ff8430!important}
+header .actions button{background:#111113!important;border-color:#303034!important;color:#dedee0!important}
+header .actions button:hover{background:#1b1b1e!important;border-color:#68686e!important}
+header .actions button.primary,header #save{background:#ff8430!important;border-color:#ff9b59!important;color:#111!important}
+header #save{font-weight:800!important}
+.layout{background:#050505!important;gap:3px!important;padding:3px!important}
+.panel{background:#0b0b0c!important;border-color:#29292c!important;border-radius:2px!important;box-shadow:none!important}
+.panel h3{background:#101012!important;border-left:2px solid #ff8430!important;color:#dedee0!important;border-radius:1px!important}
+.panel .tools button,.panel .treeActions button,.panel>button{background:#111113!important;border-color:#303034!important;border-radius:2px!important;color:#dedee0!important}
+.panel .tools button:hover,.panel .treeActions button:hover,.panel>button:hover{background:#1b1b1e!important;border-color:#77777c!important}
+.panel .tool-cube-glyph{background:#1c1c1f!important;color:#ff9b59!important}
+.panel .item{border-radius:1px!important}
+.panel .item:hover{background:#171719!important}
+.panel .item.active{background:#2a1a10!important;border-color:#71401f!important;color:#fff!important;box-shadow:inset 2px 0 #ff8430!important}
+.panel .field{background:#09090a!important;border-color:#28282b!important;border-radius:2px!important}
+.panel input:not([type=checkbox]):not([type=range]),.panel select,.panel textarea,input:not([type=checkbox]):not([type=range]),select,textarea{background:#080809!important;border-color:#333337!important;border-radius:2px!important}
+.panel input:focus,.panel select:focus,.panel textarea:focus,input:focus,select:focus,textarea:focus{outline:1px solid #ff8430!important;border-color:#ff8430!important}
+input[type=range],input[type=checkbox]{accent-color:#ff8430!important}
+.view{border-color:#29292c!important;border-radius:2px!important;background:radial-gradient(ellipse at 50% 45%,#171719 0%,#0d0d0f 58%,#070708 100%)!important;box-shadow:none!important}
+.view::after{border-color:#303034!important;background:#080809e8!important;color:#96969b!important}
+.toolbar{background:#0a0a0bec!important;border-color:#303034!important;border-radius:2px!important;box-shadow:0 3px 12px #000b!important}
+.toolbar button{background:#121214!important;border-color:#343438!important;border-radius:2px!important;color:#e4e4e6!important}
+.toolbar button:hover{background:#222225!important;border-color:#77777d!important}
+.toolbar button.tool-active,.toolbar button.primary,.toolbar #playBtn{background:#ff8430!important;border-color:#ff9b59!important;color:#111!important;box-shadow:none!important}
+.rv-viewport-rail{background:#0a0a0bec!important;border-color:#303034!important;border-radius:2px!important}
+.rv-viewport-rail button{background:#121214!important;border-color:#343438!important;border-radius:2px!important}
+.rv-viewport-rail button.active{background:#ff8430!important;border-color:#ff9b59!important;color:#111!important}
+#rvViewportStatus{color:#a5a5aa!important}
+#rvViewportStatus i{background:#ff8430!important}
+.hint,.play-hint{background:#09090aee!important;border-color:#333337!important;border-radius:2px!important}
+.empty-state{background:#0b0b0cf5!important;border-color:#333337!important;border-radius:2px!important}
+#postCompositor,#compositorGraphPanel,#creativeDock{background:#0b0b0c!important;border-color:#303034!important;border-radius:2px!important;box-shadow:none!important}
+#postCompositor h3,#compositorGraphPanel h3{background:#111113!important;color:#ff9b59!important}
+#creativeDock .dock-tabs button{background:#111113!important;border-color:#303034!important;border-radius:2px!important}
+#creativeDock .dock-tabs button.active{background:#2a1a10!important;border-color:#71401f!important;color:#ffb27b!important}
+.modal{background:#000d!important}
+.modal>div,.modal .dialog,.rv-season-dialog{background:#0d0d0f!important;border-color:#39393d!important;border-radius:3px!important}
+.rv-export-choice{background:#111113!important;border-color:#36363a!important}
+.rv-export-choice.is-selected{outline:2px solid #ff8430!important;box-shadow:none!important}
+.rv-storage-file{background:#111113!important;border-color:#303034!important;border-radius:2px!important}
+.rv-storage-usage{background:#21160f!important;border-color:#75421f!important;color:#ffbf91!important;border-radius:2px!important}
+.rv-storage-file-actions button{border-radius:2px!important}
+#animationWorkspace{background:#0b0b0c!important;border-color:#303034!important}
+#animationWorkspace button{border-radius:2px!important}
+#rustStatus{color:#ff9b59!important}
+
+/* Project hub follows the same clean, neutral studio language. */
+#lobby{background:#050505!important;color:#ededee!important}
+#lobby::before,#lobby::after{opacity:.08!important}
+.lobby-top,.lobby-bottom{border-color:#29292c!important}
+.brand-mark{background:#ff8430!important;color:#111!important;box-shadow:none!important}
+.brand-name span{color:#ff8430!important}
+.lobby-status{background:#0b0b0c!important;border-color:#303034!important}
+.lobby-status i,.card-live{color:#ff8430!important}
+.lobby-copy .eyebrow,.lobby-project-kicker{color:#ff9b59!important}
+.lobby-copy h1 em{color:#ff8430!important}
+.lobby-primary{background:#ff8430!important;color:#111!important;border-color:#ff9b59!important;box-shadow:none!important}
+.lobby-secondary{background:#111113!important;color:#ededee!important;border-color:#36363a!important}
+.lobby-card{background:#0b0b0c!important;border-color:#303034!important;border-radius:3px!important;box-shadow:none!important}
+.lobby-card .card-top,.lobby-projects-head{border-color:#29292c!important}
+.lobby-art{background:#080809!important;border-color:#29292c!important}
+.art-grid{opacity:.2!important}
+.art-core{background:#ff8430!important;color:#111!important;box-shadow:none!important}
+.art-orbit{border-color:#7a4829!important}
+.art-label{background:#080809!important;border-color:#36363a!important;color:#d9d9dc!important}
+.lobby-project-card{background:#0b0b0c!important;border-color:#303034!important;border-radius:2px!important}
+.lobby-project-card:hover,.lobby-project-card.is-current{border-color:#ff8430!important}
+.lobby-project-badge{background:#21160f!important;color:#ffb27b!important}
+.card-link{color:#ff9b59!important;border-color:#303034!important}
+@media(max-width:760px){
+  header{background:#080809!important}
+  .layout>.panel{background:#0b0b0c!important;border-color:#3a3a3f!important}
+  .layout>.panel h3{background:#111113!important}
+  .layout>.panel .tools button{background:#111113!important;border-color:#343438!important}
+  .layout>.panel .item{background:#080809!important}
+  .layout>.panel .item.active{background:#2a1a10!important;border-color:#71401f!important}
+  .toolbar{background:#080809f2!important;border-color:#3a3a3f!important}
+}

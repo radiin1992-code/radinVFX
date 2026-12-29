@@ -1,6 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
-import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
+import {meshToObj,assessMeshPart,getObjectMesh,hairSystemToMesh,isRobloxAssetUri,meshToRobloxWedges,simplifyMeshForRoblox,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
 import {convertMaterial,ROBLOX_MATERIAL_VALUES} from '../src/export/roblox/roblox-material-converter.js';
 import {convertLighting,lightingToXml} from '../src/export/roblox/roblox-lighting-converter.js';
 import {validateRobloxExport} from '../src/export/roblox/roblox-validation.js';
@@ -11,12 +12,22 @@ assert.match(meshToObj(tri,'Test Mesh'),/f 1\/\/1 2\/\/2 3\/\/3/);
 assert.throws(()=>meshToObj({...tri,indices:[0,1,9]}),/indices/);
 assert.equal(assessMeshPart({meshData:tri}).status,'needs-asset-upload');
 assert.equal(assessMeshPart({properties:{meshId:'rbxassetid://12'}}).status,'has-asset');
+
+const hair = hairSystemToMesh({name:'Kitsune Hair',properties:{segmentsPerStrand:12,strands:[{root:[0,0,0],tip:[0,1.5,0],control_points:[[.2,.4,0],[.15,1,0]],radius:.08,tip_radius:.005}]}});
+assert.ok(hair.triangleCount>100);
+assert.equal(hair.uvs.length/2,hair.positions.length/3);
+assert.match(meshToObj(hair,'Kitsune Hair'),/f /);
+assert.equal(validateRobloxExport([{id:'hair',name:'Hair',className:'HairSystem',properties:{strands:[{root:[0,0,0],tip:[0,1,0],control_points:[]}]}}]).ok,true);
+assert.ok(validateRobloxExport([{id:'hair',name:'Hair',className:'HairSystem',properties:{strands:[]}}]).issues.some(x=>x.code==='HAIR_EMPTY'));
+
 const generator={createMeshData:()=>tri};
 assert.equal(getObjectMesh({properties:{proceduralType:'Sphere'}},generator),tri);
 let blockifyCalls=0;const blockifier={createMeshData:()=>tri,blockifyMeshData:(mesh,detail)=>{blockifyCalls++;assert.equal(detail,16);return {...mesh,blockified:true}}};
-assert.equal(getObjectMesh({properties:{proceduralType:'Sphere'}},blockifier).blockified,true);
-assert.equal(getObjectMesh({properties:{customMeshData:tri}},blockifier).blockified,true);
-assert.equal(blockifyCalls,2);
+assert.equal(getObjectMesh({properties:{proceduralType:'Sphere'}},blockifier),tri);
+assert.equal(getObjectMesh({properties:{customMeshData:tri}},blockifier),tri);
+assert.equal(blockifyCalls,0);
+assert.equal(getObjectMesh({properties:{customMeshData:tri}},blockifier,{blockify:true}).blockified,true);
+assert.equal(blockifyCalls,1);
 assert.equal(convertMaterial({properties:{metalness:.9,roughness:.1}}).material,'Metal');
 assert.equal(convertMaterial({emissive:1}).material,'Neon');
 assert.equal(convertMaterial({}).materialValue,ROBLOX_MATERIAL_VALUES.Plastic);
@@ -29,7 +40,7 @@ const valid=[{id:'p',name:'Part',className:'Part',position:[0,0,0],rotation:[0,0
 const report=validateRobloxExport(valid);
 assert.equal(report.ok,true);
 assert.ok(report.issues.some(x=>x.code==='MESH_NEEDS_UPLOAD'));
-assert.equal(validateRobloxExport([{id:'x',className:'Script'}]).ok,false);
+const unsupported=validateRobloxExport([{id:'x',className:'Script'}]);assert.equal(unsupported.ok,true);assert.ok(unsupported.issues.some(x=>x.code==='UNSUPPORTED_CLASS'&&x.level==='WARNING'));
 assert.ok(validateRobloxExport([{id:'x',className:'Part',parent:'missing'}]).issues.some(x=>x.code==='MISSING_PARENT'));
 assert.ok(validateRobloxExport([{id:'x',className:'Part',size:[0,1,1]}]).issues.some(x=>x.code==='INVALID_SIZE'));
 const beam=[{id:'a',className:'Attachment'},{id:'b',className:'Beam',properties:{attachment0:'a',attachment1:'missing'}}];
@@ -42,6 +53,20 @@ assert.equal(projectExportFilename('My Project Name','rbxmx'),'My Project Name.r
 assert.equal(projectExportFilename('  Dragon: Arena/Final?  ','rbxm'),'Dragon Arena Final.rbxm');
 assert.equal(sanitizeProjectFileBaseName('CON'),'_CON');
 assert.throws(()=>projectExportFilename('Project','exe!'),/extension/);
+const appSource = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+assert.ok(appSource.includes('primitiveShapes={Cube:1,Box:1,Brick:1,Sphere:0,UVSphere:0,Cylinder:2}'), 'Roblox Part.Shape enum must map Block=1 and Ball=0');
+assert.ok(appSource.includes("new T.Euler().setFromQuaternion(root.getWorldQuaternion(new T.Quaternion()),'XYZ').toArray()"), 'top-level Attachment rotation must convert world quaternion through THREE.Euler');
+assert.ok(appSource.includes('?>\\n<roblox version="4">'), 'RBXMX XML prolog must contain a real newline, not a literal backslash-n');
+assert.ok(!appSource.includes('?>\\\\n<roblox version="4">'), 'RBXMX XML must not contain a literal backslash-n outside the root element');
+assert.ok(appSource.includes("document.querySelector('#saveProjectJson')"), 'project shell must expose an explicit source JSON backup action');
+assert.ok(appSource.includes("serializer:'radinvfx-project-json-v1'"), 'full editable project backup must be stored in the in-app Files library');
+assert.ok(appSource.includes("format:'project-json'"), 'project backup must appear as a distinct file in Storage');
+assert.ok(appSource.includes("data?.format==='radinVFX'&&Array.isArray(data.objects)"), 'full project backups must use the complete project restore path');
+assert.ok(appSource.includes('loadProjectDataIntoEditor(data);persistLocalProject()'), 'full project import must restore SFX, VFX, animation and environment state');
+assert.ok(appSource.includes('const worldObject=o=>'), 'Roblox export must bake parented objects to world-space transforms');
+assert.ok(appSource.includes('soundUploads.push('), 'procedural SFX must be rendered and packaged for Roblox upload');
+
+
 console.log('Roblox export conversion and validation tests passed.');
 
 
@@ -49,6 +74,12 @@ const wedgeMesh={positions:[0,0,0, 2,0,0, 0,1,0],indices:[0,1,2]};
 const wedgeResult=meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0]});
 assert.equal(wedgeResult.triangleCount,1);
 assert.equal(ROBLOX_WEDGE_TRIANGLE_LIMIT,3000);
+const manyTriangles={positions:[0,0,0,1,0,0,0,1,0],indices:Array.from({length:4000},()=>[0,1,2]).flat()};
+let decimateCalls=0;
+const decimator={deform:(mesh,mods)=>{decimateCalls++;assert.equal(mods[0].type,'decimate');return {...mesh,indices:mesh.indices.filter((_,i)=>Math.floor(i/3)%2===0)}}};
+const reduced=simplifyMeshForRoblox(manyTriangles,decimator);
+assert.equal(reduced.originalTriangles,4000);assert.equal(reduced.triangles,2000);assert.equal(reduced.simplified,true);assert.ok(decimateCalls>0);
+assert.throws(()=>simplifyMeshForRoblox(manyTriangles,null),/no mesh decimator/);
 assert.throws(()=>meshToRobloxWedges({...wedgeMesh,indices:Array.from({length:3001},()=>[0,1,2]).flat()},{rotationFromBasis:()=>[0,0,0]}),/limited to 3000 triangles/);
 assert.equal(wedgeResult.wedges.length,2);
 assert.equal(wedgeResult.rectangles.length,0);

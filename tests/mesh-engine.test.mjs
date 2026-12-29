@@ -16,12 +16,16 @@ try {
   assert.ok(mesh.positions.every(Number.isFinite),type+" positions are finite");
   assert.ok(mesh.indices.every(i=>Number.isInteger(i)&&i>=0&&i<mesh.vertexCount),type+" indices are in range");
  }
+ const smoothTorus=M.createMeshData("Torus",32,[],{blockify:false});
+ assert.ok(smoothTorus.triangleCount>100,"smooth torus retains detailed surface triangles");
+ assert.notEqual(smoothTorus.blockified,true,"smooth procedural geometry skips blockification when requested");
  const browserSource=await readFile(new URL('../src/mesh-engine.js',import.meta.url),'utf8');
 const browserSandbox={window:{},console,Math,Set,Map,Number,Array,Float32Array,Uint32Array,Date};
 vm.runInNewContext(browserSource,browserSandbox,{filename:'src/mesh-engine.js'});
-const BrowserMesh=browserSandbox.window.RadinMesh;
+const BrowserMesh=browserSandbox.window.RadinMesh;const smoothBrowserTorus=BrowserMesh.createMeshData('Torus',32,[],{blockify:false});assert.ok(smoothBrowserTorus.triangleCount>100,'browser smooth torus retains surface detail');assert.notEqual(smoothBrowserTorus.blockified,true,'browser smooth geometry bypasses blockification');
 const browserBlockifiedColor=BrowserMesh.blockifyMeshData({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],faceColors:['#ff0000','#00ff00']},8);assert.equal(browserBlockifiedColor.faceColors.length,browserBlockifiedColor.triangleCount,'browser blockification retains face colors');
-const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
+const uvSource={positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2],uvs:[0,0,1,0,0,1],faceColors:['#abcdef']};const typedUvResult=M.deform(uvSource,[{type:'twist',amount:.1}]);assert.deepEqual(typedUvResult.uvs,uvSource.uvs,'typed non-topology modifiers preserve UV coordinates');assert.deepEqual(typedUvResult.faceColors,uvSource.faceColors,'typed non-topology modifiers preserve face colors');const browserUvResult=BrowserMesh.deform(uvSource,[{type:'twist',amount:.1}]);assert.deepEqual(Array.from(browserUvResult.uvs),uvSource.uvs,'browser non-topology modifiers preserve UV coordinates');assert.deepEqual(Array.from(browserUvResult.faceColors),uvSource.faceColors,'browser non-topology modifiers preserve face colors');
+ const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0,{translation:[0,0,1]});
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");

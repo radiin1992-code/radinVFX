@@ -1,0 +1,25 @@
+use super::mesh::{Mesh,Vec3};
+use std::{f32::consts::TAU,collections::HashMap};
+pub fn create(kind:&str,detail:usize)->Result<Mesh,String>{
+ let n=detail.clamp(6,128);match kind.to_ascii_lowercase().as_str(){
+ "cube"|"box"=>Ok(cube()),"plane"=>Ok(plane()),"uv_sphere"|"sphere"=>Ok(sphere(n)),
+ "cylinder"=>Ok(cylinder(n,1.0)),"cone"=>Ok(cylinder(n,0.0)),"torus"=>Ok(torus(n)),
+ "grid"=>Ok(grid(n)),"ico_sphere"|"icosphere"=>Ok(ico_sphere((detail/16).clamp(1,5))),
+ _=>Err(format!("Unsupported native primitive: {kind}"))
+ }
+}
+fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-0.5,-0.5,-0.5),Vec3::new(0.5,-0.5,-0.5),Vec3::new(0.5,0.5,-0.5),Vec3::new(-0.5,0.5,-0.5),Vec3::new(-0.5,-0.5,0.5),Vec3::new(0.5,-0.5,0.5),Vec3::new(0.5,0.5,0.5),Vec3::new(-0.5,0.5,0.5)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
+fn plane()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-0.5,-0.5,0.),Vec3::new(0.5,-0.5,0.),Vec3::new(0.5,0.5,0.),Vec3::new(-0.5,0.5,0.)];m.add_face(vec![0,1,2,3]);m}
+fn sphere(n:usize)->Mesh{let rings=(n/2).max(3);let seg=n;let mut m=Mesh::default();m.add_vertex(Vec3::new(0.,0.,0.5));for y in 1..rings{let phi=std::f32::consts::PI*y as f32/rings as f32;for x in 0..seg{let theta=TAU*x as f32/seg as f32;m.add_vertex(Vec3::new(phi.sin()*theta.cos()*0.5,phi.sin()*theta.sin()*0.5,phi.cos()*0.5));}}let bottom=m.add_vertex(Vec3::new(0.,0.,-0.5));for x in 0..seg{m.add_face(vec![0,1+((x+1)%seg) as u32,1+x as u32]);}for y in 0..rings-2{let a=1+y*seg;let b=a+seg;for x in 0..seg{let j=(x+1)%seg;m.add_face(vec![(a+x)as u32,(a+j)as u32,(b+j)as u32,(b+x)as u32]);}}let last=1+(rings-2)*seg;for x in 0..seg{m.add_face(vec![(last+x)as u32,(last+(x+1)%seg)as u32,bottom]);}m}
+fn cylinder(n:usize,top_radius:f32)->Mesh{let mut m=Mesh::default();let mut bottom=Vec::new();let mut top=Vec::new();for i in 0..n{let a=TAU*i as f32/n as f32;bottom.push(m.add_vertex(Vec3::new(a.cos()*0.5,a.sin()*0.5,-0.5)));if top_radius>1e-6{top.push(m.add_vertex(Vec3::new(a.cos()*top_radius*0.5,a.sin()*top_radius*0.5,0.5)))}}m.add_face(bottom.iter().rev().copied().collect());if top_radius>1e-6{m.add_face(top.clone());}else{top.push(m.add_vertex(Vec3::new(0.,0.,0.5)))}for i in 0..n{let j=(i+1)%n;if top_radius>1e-6{m.add_face(vec![bottom[i],bottom[j],top[j],top[i]]);}else{m.add_face(vec![bottom[i],bottom[j],*top.last().unwrap()]);}}m}
+fn grid(n:usize)->Mesh{let mut m=Mesh::default();for y in 0..=n{for x in 0..=n{m.add_vertex(Vec3::new(x as f32/n as f32-0.5,y as f32/n as f32-0.5,0.0));}}for y in 0..n{for x in 0..n{let a=(y*(n+1)+x)as u32;let b=a+1;let d=((y+1)*(n+1)+x)as u32;let c=d+1;m.add_face(vec![a,b,c,d]);}}m}
+fn ico_sphere(levels:usize)->Mesh{
+ let t=(1.0+5.0_f32.sqrt())*0.5;
+ let raw=[(-1.,t,0.),(1.,t,0.),(-1.,-t,0.),(1.,-t,0.),(0.,-1.,t),(0.,1.,t),(0.,-1.,-t),(0.,1.,-t),(t,0.,-1.),(t,0.,1.),(-t,0.,-1.),(-t,0.,1.)];
+ let mut m=Mesh::default();for (x,y,z) in raw{m.add_vertex(Vec3::new(x,y,z).normalized()*0.5);}
+ let mut faces:Vec<[u32;3]>=vec![[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+ for _ in 0..levels{let mut cache:HashMap<(u32,u32),u32>=HashMap::new();let mut midpoint=|a:u32,b:u32,m:&mut Mesh|{let key=if a<b{(a,b)}else{(b,a)};*cache.entry(key).or_insert_with(||m.add_vertex((m.vertices[a as usize]+m.vertices[b as usize]).normalized()*0.5))};let mut next=Vec::with_capacity(faces.len()*4);for [a,b,c] in faces{let ab=midpoint(a,b,&mut m);let bc=midpoint(b,c,&mut m);let ca=midpoint(c,a,&mut m);next.extend([[a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]]);}faces=next;}
+ for f in faces{m.add_face(f.to_vec());}m
+}
+fn torus(n:usize)->Mesh{let mut m=Mesh::default();let minor=(n/2).max(6);for i in 0..n{let u=TAU*i as f32/n as f32;for j in 0..minor{let v=TAU*j as f32/minor as f32;let r=0.32+0.13*v.cos();m.add_vertex(Vec3::new(r*u.cos(),r*u.sin(),0.13*v.sin()));}}for i in 0..n{for j in 0..minor{let a=i*minor+j;let b=((i+1)%n)*minor+j;let c=((i+1)%n)*minor+(j+1)%minor;let d=i*minor+(j+1)%minor;m.add_face(vec![a as u32,b as u32,c as u32,d as u32]);}}m}
+#[cfg(test)]mod tests{use super::*;#[test]fn solid_primitives_are_closed(){for name in ["cube","sphere","cylinder","torus"]{let m=create(name,16).unwrap();assert!(m.is_closed(),"{name} must be a closed manifold");assert!(m.report().valid)}}#[test]fn ico_sphere_is_closed_and_refines(){let low=create("ico_sphere",16).unwrap();let high=create("ico_sphere",64).unwrap();assert!(low.is_closed());assert!(high.is_closed());assert!(high.faces.len()>low.faces.len());}#[test]fn grid_is_a_connected_open_quad_surface(){let m=create("grid",8).unwrap();assert_eq!(m.faces.len(),64);assert_eq!(m.vertices.len(),81);assert!(!m.is_closed());}#[test]fn cone_is_closed(){assert!(create("cone",24).unwrap().is_closed())}#[test]fn plane_is_open_surface(){let m=create("plane",12).unwrap();assert_eq!(m.faces.len(),1);assert!(!m.is_closed())}}

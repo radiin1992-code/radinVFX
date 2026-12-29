@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image, ImageDraw, ImageFilter
+from script_runtime import ScriptError, run_scene_script
 
 app = FastAPI(title="radinVFX Python Engine", version="0.1.0")
 app.add_middleware(
@@ -23,7 +24,7 @@ MAX_PARTICLES = 1200
 MAX_FRAMES = 180
 MAX_GRAPH_NODES = 128
 MAX_GRAPH_LINKS = 512
-SUPPORTED_NODES = {"Force", "Turbulence", "VelocityScale", "Drag", "Collision", "ColorOverLife", "SizeOverLife", "Attractor", "Vortex", "Noise"}
+SUPPORTED_NODES = {"Force", "Gravity", "Spring", "PlaneCollision", "SineForce", "VelocityOverLife", "RotationOverLife", "Turbulence", "VelocityScale", "Drag", "Attractor", "Repulsor", "RadialForce", "Vortex", "Tornado", "Dampen", "SpeedLimit", "Noise", "CurlNoise", "Wind", "Orbit", "Collision", "ColorOverLife", "SizeOverLife", "AlphaOverLife"}
 
 
 @app.get("/health")
@@ -36,7 +37,7 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis"],
+        "operations": ["particle_simulation", "particle_bake_png", "full_particle_graph", "mesh_analysis", "safe_python_scene_scripting", "composite_vfx_scene_authoring"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
         "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
@@ -167,6 +168,16 @@ def analyze_mesh(payload: dict):
 
 
 
+
+@app.post("/v1/script/execute")
+def execute_scene_script(payload: dict):
+    if not isinstance(payload, dict) or not isinstance(payload.get("script"), str):
+        raise HTTPException(422, "script must be a string")
+    try:
+        return run_scene_script(payload["script"])
+    except ScriptError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
 def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
     if not isinstance(payload, dict):
         raise HTTPException(422, "Request body must be an object")
@@ -230,7 +241,16 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                 origin = [radius * ring * math.cos(angle), radius * sy, radius * ring * math.sin(angle)]
             elif emitter_shape == "Box":
                 origin = [rng.uniform(-shape_radius, shape_radius) for _ in range(3)]
-            live.append({"p": origin, "v": [vx, vy, vz], "age": 0.0, "life": lifetime})
+            elif emitter_shape in ("Disc", "Ring"):
+                angle = rng.random() * math.tau
+                radius = shape_radius * (math.sqrt(rng.random()) if emitter_shape == "Disc" else 1.0)
+                origin = [radius * math.cos(angle), 0.0, radius * math.sin(angle)]
+            elif emitter_shape == "Cylinder":
+                angle = rng.random() * math.tau
+                radius = shape_radius * math.sqrt(rng.random())
+                origin = [radius * math.cos(angle), rng.uniform(-shape_radius, shape_radius), radius * math.sin(angle)]
+            live.append({"p": origin, "v": [vx, vy, vz], "base_v": [vx, vy, vz], "velocity_scale": 1.0,
+                         "age": 0.0, "life": lifetime, "rotation": rng.uniform(0.0, 360.0), "alpha": 1.0})
         samples = []
         next_live = []
         for particle in live:
@@ -244,77 +264,136 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                 if node.get("enabled") is False:
                     continue
                 kind = node.get("type")
-                if kind == "Force":
-                    v[0] += _number(node.get("x"), 0, -50, 50, "Force.x") * dt
-                    v[1] += _number(node.get("y"), 0, -50, 50, "Force.y") * dt
-                    v[2] += _number(node.get("z"), 0, -50, 50, "Force.z") * dt
-                elif kind == "Turbulence":
-                    strength = _number(node.get("strength"), 0, 0, 50, "Turbulence.strength")
-                    v[0] += rng.uniform(-1, 1) * strength * dt
-                    v[1] += rng.uniform(-1, 1) * strength * dt
-                    v[2] += rng.uniform(-1, 1) * strength * dt
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                def val(key, default, low=-200, high=200):
+                    return _number(props.get(key), default, low, high, kind + "." + key)
+                if kind in ("Force", "Gravity", "Wind"):
+                    v[0] += val("x", 1.0 if kind == "Wind" else 0.0) * dt
+                    v[1] += val("y", 0.0) * dt
+                    v[2] += val("z", 0.0) * dt
+                elif kind == "SineForce":
+                    phase = particle["age"] * val("frequency", 1.0, 0.01, 100.0)
+                    strength = val("strength", 1.0, -100.0, 100.0)
+                    v[0] += math.sin(phase) * val("x", 1.0) * strength * dt
+                    v[1] += math.cos(phase) * val("y", 0.0) * strength * dt
+                    v[2] += math.sin(phase + 1.3) * val("z", 0.0) * strength * dt
+                elif kind == "Spring":
+                    stiffness = val("stiffness", 8.0, 0.0, 100.0)
+                    damping = val("damping", 1.5, 0.0, 30.0)
+                    for axis, key in enumerate(("x", "y", "z")):
+                        v[axis] += ((val(key, 0.0) - p[axis]) * stiffness - v[axis] * damping) * dt
+                elif kind in ("Turbulence", "Noise", "CurlNoise"):
+                    strength = val("strength", 1.0, 0.0, 50.0)
+                    frequency = val("frequency", 1.0, 0.01, 100.0)
+                    phase = particle["age"] * frequency
+                    noise = ([rng.uniform(-1.0, 1.0) for _ in range(3)] if kind == "Turbulence" else
+                             [math.sin(phase * 1.17 + p[1]), math.cos(phase * .93 + p[2]), math.sin(phase * 1.31 + p[0])])
+                    v[:] = [v[i] + noise[i] * strength * dt for i in range(3)]
+                elif kind in ("Drag", "Dampen"):
+                    factor = math.exp(-val("amount", 1.0, 0.0, 20.0) * dt)
+                    v[:] = [x * factor for x in v]
                 elif kind == "VelocityScale":
-                    factor = _number(node.get("scale"), 1, 0, 10, "VelocityScale.scale") ** dt
+                    factor = val("scale", 1.0, 0.0, 10.0) ** dt
                     v[:] = [x * factor for x in v]
-                elif kind == "Drag":
-                    factor = math.exp(-_number(node.get("amount"), 0, 0, 20, "Drag.amount") * dt)
-                    v[:] = [x * factor for x in v]
-                elif kind == "Attractor":
-                    dx = _number(node.get("x"), 0, -100, 100, "Attractor.x") - p[0]
-                    dy = _number(node.get("y"), 0, -100, 100, "Attractor.y") - p[1]
-                    dz = _number(node.get("z"), 0, -100, 100, "Attractor.z") - p[2]
-                    radius = _number(node.get("radius"), 8, 0.1, 200, "Attractor.radius")
-                    strength = _number(node.get("strength"), 5, -100, 100, "Attractor.strength")
-                    distance_sq = dx*dx + dy*dy + dz*dz
-                    if distance_sq > 1e-8 and distance_sq < radius*radius:
+                elif kind == "VelocityOverLife":
+                    age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
+                    start_scale = val("startScale", 1.0, 0.0, 10.0)
+                    desired = max(0.0, min(10.0, start_scale + (val("endScale", 0.0, 0.0, 10.0) - start_scale) * age_ratio))
+                    previous = particle.get("velocity_scale", 1.0)
+                    if previous > 1e-6:
+                        v[:] = [x * desired / previous for x in v]
+                    else:
+                        v[:] = [x * desired for x in particle["base_v"]]
+                    particle["velocity_scale"] = desired
+                elif kind in ("Attractor", "Repulsor", "RadialForce"):
+                    delta = [val(key, 0.0) - p[i] for i, key in enumerate(("x", "y", "z"))]
+                    distance_sq = sum(x*x for x in delta)
+                    radius = val("radius", 8.0, .1, 200.0)
+                    strength = val("strength", 5.0, -100.0, 100.0)
+                    if kind == "Repulsor":
+                        strength = -strength
+                    if distance_sq > 1e-8 and distance_sq < radius * radius:
                         distance = math.sqrt(distance_sq)
                         amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
-                        v[0] += dx * amount
-                        v[1] += dy * amount
-                        v[2] += dz * amount
-                elif kind == "Vortex":
-                    dx = p[0] - _number(node.get("x"), 0, -100, 100, "Vortex.x")
-                    dz = p[2] - _number(node.get("z"), 0, -100, 100, "Vortex.z")
-                    radius = _number(node.get("radius"), 8, 0.1, 200, "Vortex.radius")
-                    strength = _number(node.get("strength"), 3, -100, 100, "Vortex.strength")
-                    distance = math.sqrt(dx*dx + dz*dz)
+                        v[:] = [v[i] + delta[i] * amount for i in range(3)]
+                elif kind in ("Vortex", "Tornado", "Orbit"):
+                    dx = p[0] - val("x", 0.0)
+                    dz = p[2] - val("z", 0.0)
+                    radius = val("radius", 8.0, .1, 200.0)
+                    strength = val("strength", 2.0, -100.0, 100.0)
+                    distance = math.hypot(dx, dz)
                     if 1e-6 < distance < radius:
                         amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
                         v[0] += -dz * amount
                         v[2] += dx * amount
-                elif kind == "Noise":
-                    strength = _number(node.get("strength"), 1, 0, 50, "Noise.strength")
-                    frequency = _number(node.get("frequency"), 1, 0.05, 30, "Noise.frequency")
-                    phase = particle["age"] * frequency
-                    v[0] += math.sin(phase * 1.17 + p[1]) * strength * dt
-                    v[1] += math.cos(phase * 0.93 + p[2]) * strength * dt
-                    v[2] += math.sin(phase * 1.31 + p[0]) * strength * dt
+                        if kind == "Tornado":
+                            v[1] += val("lift", 1.0, -100.0, 100.0) * dt
+                elif kind == "SpeedLimit":
+                    maximum = val("maxSpeed", 20.0, 0.0, 200.0)
+                    magnitude = math.sqrt(sum(x*x for x in v))
+                    if magnitude > maximum and magnitude > 1e-8:
+                        v[:] = [x * maximum / magnitude for x in v]
+                elif kind == "RotationOverLife":
+                    age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
+                    start_angle = val("startDegrees", 0.0, -36000, 36000)
+                    particle["rotation"] = start_angle + (val("endDegrees", 360.0, -36000, 36000) - start_angle) * age_ratio
             p[:] = [p[i] + v[i] * dt for i in range(3)]
-            for node in graph:
-                if node.get("enabled") is False or node.get("type") != "Collision":
-                    continue
-                floor = _number(node.get("floorY"), 0, -100, 100, "Collision.floorY")
-                if p[1] < floor:
-                    p[1] = floor
-                    restitution = _number(node.get("restitution"), 0, 0, 1, "Collision.restitution")
-                    v[1] = abs(v[1]) * restitution
-                    v[0] *= 0.82
-                    v[2] *= 0.82
-            age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
-            rgb = color
-            particle_size = size
             for node in graph:
                 if node.get("enabled") is False:
                     continue
-                if node.get("type") == "ColorOverLife":
-                    a, b = _rgb(node.get("startColor"), (255, 255, 255)), _rgb(node.get("endColor"), (255, 77, 157))
+                kind = node.get("type")
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                if kind == "Collision":
+                    floor = _number(props.get("floorY"), 0, -100, 100, "Collision.floorY")
+                    if p[1] < floor:
+                        p[1] = floor
+                        restitution = _number(props.get("restitution"), .55, 0, 1, "Collision.restitution")
+                        v[1] = abs(v[1]) * restitution
+                        friction = _number(props.get("friction"), .18, 0, 1, "Collision.friction")
+                        v[0] *= 1.0 - friction
+                        v[2] *= 1.0 - friction
+                elif kind == "PlaneCollision":
+                    normal = props.get("normal", [props.get("nx", 0), props.get("ny", 1), props.get("nz", 0)])
+                    if not isinstance(normal, list) or len(normal) != 3:
+                        normal = [0, 1, 0]
+                    normal = [float(x) for x in normal]
+                    length = math.sqrt(sum(x*x for x in normal)) or 1.0
+                    normal = [x / length for x in normal]
+                    offset = _number(props.get("offset"), 0, -1000, 1000, "PlaneCollision.offset")
+                    distance = sum(p[i] * normal[i] for i in range(3)) - offset
+                    if distance < 0:
+                        p[:] = [p[i] - normal[i] * distance for i in range(3)]
+                        normal_speed = sum(v[i] * normal[i] for i in range(3))
+                        if normal_speed < 0:
+                            restitution = _number(props.get("restitution"), .55, 0, 1, "PlaneCollision.restitution")
+                            friction = _number(props.get("friction"), .15, 0, 1, "PlaneCollision.friction")
+                            for i in range(3):
+                                tangent = v[i] - normal_speed * normal[i]
+                                v[i] = tangent * (1.0 - friction) - normal_speed * restitution * normal[i]
+            age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
+            rgb = color
+            particle_size = size
+            alpha = 1.0
+            for node in graph:
+                if node.get("enabled") is False:
+                    continue
+                kind = node.get("type")
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                if kind == "ColorOverLife":
+                    a, b = _rgb(props.get("startColor"), (255, 255, 255)), _rgb(props.get("endColor"), (255, 77, 157))
                     rgb = tuple(round(a[i] + (b[i] - a[i]) * age_ratio) for i in range(3))
-                elif node.get("type") == "SizeOverLife":
-                    a = _number(node.get("startSize"), size, 0.001, 4, "SizeOverLife.startSize")
-                    b = _number(node.get("endSize"), 0, 0, 4, "SizeOverLife.endSize")
+                elif kind == "SizeOverLife":
+                    a = _number(props.get("startSize"), size, 0.001, 4, "SizeOverLife.startSize")
+                    b = _number(props.get("endSize"), 0, 0, 4, "SizeOverLife.endSize")
                     particle_size = a + (b - a) * age_ratio
+                elif kind == "AlphaOverLife":
+                    a = _number(props.get("startAlpha"), 1.0, 0, 1, "AlphaOverLife.startAlpha")
+                    b = _number(props.get("endAlpha"), 0.0, 0, 1, "AlphaOverLife.endAlpha")
+                    alpha *= a + (b - a) * age_ratio
             if len(samples) < 180:
-                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb, "size": round(particle_size, 4), "life": round(1 - age_ratio, 4)})
+                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb,
+                                "size": round(particle_size, 4), "life": round((1 - age_ratio) * alpha, 4),
+                                "rotation": round(particle.get("rotation", 0.0), 3)})
             next_live.append(particle)
         live = next_live
         frames.append({"time": round(t, 4), "particles": samples, "count": len(live)})

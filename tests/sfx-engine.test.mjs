@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,renderSfxComplete,encodeWav} from '../src/sfx-engine.js';
+import {createSfxLayer,createSfxProject,normalizeSfxProject,renderSfx,renderSfxComplete,encodeWav,SFX_PHYSICAL_KINDS} from '../src/sfx-engine.js';
 const p=createSfxProject('test');p.duration=.2;p.layers=[createSfxLayer('tone',{frequency:440,pitchEnd:880,gain:.5,attack:.01,release:.03})];
 const normalized=normalizeSfxProject(p);assert.equal(normalized.layers.length,1);assert.equal(normalized.layers[0].waveform,'sine');
 const rendered=renderSfx(normalized);assert.equal(rendered.channels,2);assert.equal(rendered.sampleRate,22050);assert.equal(rendered.left.length,4410);assert.ok(rendered.peak>0.01);assert.ok(rendered.left.some(x=>x!==0));
@@ -33,6 +33,20 @@ assert.ok(gainControlled.peak<.5,'master gain is applied after normalization rat
 
 
 const cappedProject=normalizeSfxProject({...p,duration:20});assert.equal(cappedProject.duration,20,'SFX design can store long multi-segment sound designs');const cappedRender=renderSfx(cappedProject);assert.equal(cappedRender.duration,12,'WAV renderer returns one bounded segment from a long SFX design');const directSegment=renderSfx({...p,duration:20});assert.equal(directSegment.duration,12,'default render is bounded to one 12-second WAV segment');const secondSegment=renderSfx({...p,duration:20},{startSeconds:12,maxSeconds:12});assert.equal(secondSegment.duration,8,'long SFX designs can render their remaining segment');
+for(const physicalKind of SFX_PHYSICAL_KINDS){const layer=createSfxLayer('physical '+physicalKind,{type:'physical',physicalKind,physicalMaterial:'metal',frequency:180,pitchEnd:90,duration:.2,attack:.001,release:.03,physicalRepeat:2,physicalGap:.03});const result=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[layer]}));assert.equal(result.frames,4410);assert.ok(result.peak>0.001,'physical '+physicalKind+' must render audible samples')}
+const pcm=new Int16Array(4410);for(let i=0;i<pcm.length;i++)pcm[i]=Math.round(Math.sin(2*Math.PI*440*i/22050)*24000);let pcmBinary='';for(const sample of pcm)pcmBinary+=String.fromCharCode(sample&255,(sample>>8)&255);const samplePcm16=btoa(pcmBinary);
+const sampleBase=createSfxLayer('trimmed sample',{type:'sample',waveform:'sample',samplePcm16,sampleRate:22050,duration:.2,gain:.7,attack:0,release:0});
+const sampleWhole=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[sampleBase]}));
+const sampleTrimmed=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[{...sampleBase,sampleOffset:.05}]}));
+const sampleReversed=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[{...sampleBase,reverse:true}]}));
+assert.ok(sampleWhole.left.some(x=>Math.abs(x)>.01),'imported sample must render');
+assert.ok(sampleTrimmed.left.some((x,i)=>Math.abs(x-sampleWhole.left[i])>.0001),'sample offset trims the source before playback');
+assert.ok(sampleReversed.left.some((x,i)=>Math.abs(x-sampleWhole.left[i])>.0001),'reverse plays the imported sample from its end');
+const muffled=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[{...sampleBase,muffle:.95}]}));
+assert.ok(muffled.left.some((x,i)=>Math.abs(x-sampleWhole.left[i])>.0001),'muffle applies an additional low-pass filter to imported samples');
+assert.equal(normalizeSfxProject({...p,layers:[{...sampleBase,sampleOffset:99,muffle:2}]}).layers[0].sampleOffset,10);
+assert.equal(normalizeSfxProject({...p,layers:[{...sampleBase,muffle:2}]}).layers[0].muffle,1);
+
 console.log('SFX engine tests passed');
 
 const detuneBase=renderSfx(normalizeSfxProject({...p,duration:.2,layers:[createSfxLayer('detune base',{frequency:440,pitchEnd:440,gain:.5,duration:.2,attack:.001,release:.02})]}));

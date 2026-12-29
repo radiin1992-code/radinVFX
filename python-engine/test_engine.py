@@ -80,6 +80,23 @@ class ParticleEngineTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertTrue(any(frame["count"] for frame in first))
 
+    def test_full_particle_graph_family_is_supported(self):
+        kinds = ["Gravity", "Spring", "PlaneCollision", "SineForce", "VelocityOverLife",
+                 "RotationOverLife", "Repulsor", "RadialForce", "Tornado", "Dampen",
+                 "SpeedLimit", "CurlNoise", "Wind", "Orbit", "AlphaOverLife"]
+        graph = [{"id": str(index), "type": kind} for index, kind in enumerate(kinds)]
+        frames, ordered = simulate({"duration": 0.5, "fps": 12, "rate": 24, "seed": 12,
+                                    "graph": graph, "links": []})
+        self.assertEqual([node["type"] for node in ordered], kinds)
+        self.assertTrue(any(frame["count"] for frame in frames))
+        self.assertTrue(all("rotation" in particle for frame in frames for particle in frame["particles"]))
+
+    def test_disc_ring_and_cylinder_emitter_shapes(self):
+        for shape in ("Disc", "Ring", "Cylinder"):
+            frames, _ = simulate({"duration": 0.5, "fps": 12, "rate": 24, "seed": 9,
+                                  "emitterShape": shape, "shapeRadius": 1.5})
+            self.assertTrue(any(frame["count"] for frame in frames), shape)
+
     def test_unknown_node_type_is_rejected(self):
         payload = {"graph": [{"id": "bad", "type": "ImaginaryNode"}]}
         with self.assertRaises(HTTPException):
