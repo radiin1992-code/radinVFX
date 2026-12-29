@@ -13,8 +13,9 @@
  };
  window.radinCloseMobilePanels=closeSheets;
  const panel=which=>{
-  closeSheets();
   const target=which==='objects'||which==='create'?left:right;
+  if(active===which&&target.classList.contains('mobile-open')){closeSheets();return}
+  closeSheets();
   target.classList.add('mobile-open');target.setAttribute('aria-hidden','false');
   document.body.classList.add('mobile-panel-open');active=which;setActive(which);
   if(which==='create')setTimeout(()=>left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
@@ -54,7 +55,7 @@
  const addClose=p=>{
   if(p.querySelector('.rv-panel-close'))return;
   const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.setAttribute('aria-label','Close panel');b.textContent='×';
-  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});p.prepend(b);
+  b.title='Close Creation Toolkit';b.setAttribute('aria-controls',p.id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{capture:true});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});p.prepend(b);
  };
  allPanels.forEach(addClose);
  if(dock&&!dock.querySelector('.rv-dock-close')){
