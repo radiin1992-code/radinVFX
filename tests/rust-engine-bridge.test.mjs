@@ -26,13 +26,14 @@ const core={
   else if(req.action==='vfx_preset')result={ok:true,effect:{name:req.name}};
   else if(req.action==='vfx_validate')result={ok:true,layers:1,length:1};
   else if(req.action==='vfx_sample')result={ok:true,particles:[{position:[0,0,0]}]};
+  else if(req.action==='large_response')result={ok:true,payload:'x'.repeat(100000)};
   else result={ok:false,error:'unsupported test operation'};
   const bytes=new TextEncoder().encode(JSON.stringify(result));
   if(!outputPtr||outputCapacity<bytes.length)return bytes.length;
   new Uint8Array(memory.buffer,outputPtr,bytes.length).set(bytes);return bytes.length;
  }
 };
-const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace({...source,faceColors:['#ffffff','#ffffff']},1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.execute({action:'large_response'}).payload.length,100000,'Rust bridge must resize the output buffer when the first response-size probe exceeds the default capacity');assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace({...source,faceColors:['#ffffff','#ffffff']},1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
 assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
 bridge.modifierStack(source,[{type:'wave',amount:.3,frequency:4,axis:1}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.3,frequency:4,axis:1,radial:false});
 bridge.modifierStack(source,[{type:'radialWave',amount:.2,frequency:5,axis:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.2,frequency:5,axis:2,radial:true});
