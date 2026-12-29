@@ -1008,7 +1008,7 @@ async function pollViewportCapture(){
   let source=canvas,width=canvas.width,height=canvas.height;
   const maxSide=snapshotOnly?960:1600;
   if(width>maxSide||height>maxSide){const scale=Math.min(maxSide/width,maxSide/height),scaled=document.createElement('canvas');scaled.width=Math.max(1,Math.round(width*scale));scaled.height=Math.max(1,Math.round(height*scale));scaled.getContext('2d',{alpha:false}).drawImage(canvas,0,0,scaled.width,scaled.height);source=scaled;width=scaled.width;height=scaled.height}
-  const dataUrl=source.toDataURL('image/jpeg',snapshotOnly?.58:.76),imageData=dataUrl.slice(dataUrl.indexOf(',')+1);
+  const dataUrl=source.toDataURL('image/jpeg',snapshotOnly ? .58 : .76),imageData=dataUrl.slice(dataUrl.indexOf(',')+1);
   const body={...(snapshotOnly?{snapshot:true}:{request_id:request.id}),image_data:imageData,mime_type:'image/jpeg',width,height};
   const uploaded=await fetch(api('/api/viewport'),{method:'POST',headers,body:JSON.stringify(body),cache:'no-store'});
   if(!uploaded.ok){const detail=await uploaded.json().catch(()=>({}));console.warn('Viewport MCP capture upload failed',detail.error||uploaded.status)}
