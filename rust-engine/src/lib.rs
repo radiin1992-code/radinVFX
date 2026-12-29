@@ -103,6 +103,13 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
     (float_count / 6) as u32
 }
 
+/// Execute one deterministic modeling-engine command from JSON.
+/// This entry point is shared by the native test suite and the browser WebAssembly build.
+#[wasm_bindgen::prelude::wasm_bindgen]
+pub fn radinvfx_engine_execute(input: &str) -> String {
+    engine::execute(input)
+}
+
 // Roblox's official binary model serializer adapter.
 // Input is the validated RBXMX XML already produced by the editor. Parsing it
 // into the shared Roblox DOM and serializing with rbx_binary creates a real
