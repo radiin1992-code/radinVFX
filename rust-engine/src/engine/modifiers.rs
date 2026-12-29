@@ -27,7 +27,7 @@ fn mirror(mesh:&Mesh,axis:usize,merge:f32)->Result<Mesh,String>{
  let mut out=mesh.clone();let mut map=Vec::with_capacity(mesh.vertices.len());
  for p in &mesh.vertices{let mut q=*p;q.0[axis] = -q.0[axis];map.push(out.add_vertex(q))}
  for f in &mesh.faces{let mut q=f.clone();for i in &mut q.vertices{*i=map[*i as usize]}q.vertices.reverse();q.uvs.reverse();out.faces.push(q)}
- if merge>0.0{out.weld(merge)}Ok(out)
+ if merge>0.0{out.weld(merge);}Ok(out)
 }
 fn array(mesh:&Mesh,count:usize,offset:Vec3)->Result<Mesh,String>{
  let count=count.clamp(1,128);let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};
@@ -61,7 +61,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
 }
 #[cfg(test)]mod tests{
  use super::*;
- fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f)}m}
+ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
  #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
  #[test]fn solidify_closes_open_plane(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(1.,0.,0.),Vec3::new(1.,1.,0.),Vec3::new(0.,1.,0.)];m.add_face(vec![0,1,2,3]);let out=apply(&m,&Modifier::Solidify{thickness:0.1}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
