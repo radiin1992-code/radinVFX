@@ -83,6 +83,8 @@ print("built", len(range(3)), "tails")
             _run_modeling_script({"code": "x = 2 ** 1000000000"})
         with self.assertRaises(HTTPException):
             _run_modeling_script({"code": "import math as m"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "x = [0] * 100000000"})
 
     def test_graph_order_and_particle_modifiers(self):
         payload = {
