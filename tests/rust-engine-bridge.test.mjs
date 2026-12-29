@@ -38,7 +38,7 @@ assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
 bridge.modifierStack(source,[{type:'wave',amount:.3,frequency:4,axis:1}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.3,frequency:4,axis:1,radial:false});
 bridge.modifierStack(source,[{type:'radialWave',amount:.2,frequency:5,axis:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.2,frequency:5,axis:2,radial:true});
 bridge.modifierStack(source,[{type:'bulge',amount:.4,radius:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'bulge',strength:.4,radius:2});
-bridge.modifierStack(source,[{type:'extrude',amount:.15}]);assert.deepEqual(lastRequest.modifiers[0],{type:'extrude',distance:.15});
+bridge.modifierStack(source,[{type:'extrude',amount:.15}]);assert.deepEqual(lastRequest.modifiers[0],{type:'extrude',distance:.15});bridge.modifierStack(source,[{type:'displace',brush:'grab',amount:.5,radius:2,center:[1,2,3],offsetY:4}]);assert.deepEqual(lastRequest.modifiers[0],{type:'sculpt',brush:'grab',center:[1,2,3],radius:2,strength:.5,delta:[0,4,0]});
 assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'loopCut',edge:[0,1],cuts:1}]).triangleCount,2);
