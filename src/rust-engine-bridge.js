@@ -31,6 +31,7 @@ const supported=(m)=>{
  case'subdivide':return{type:'subdivide',levels:Math.max(1,Math.min(3,Math.round(a)||1))};
  case'solidify':case'shell':return{type:'solidify',thickness:a};
  case'bevel':return{type:'bevel',width:a};
+ case'draw':case'clay':case'inflate':case'crease':case'smooth':case'flatten':case'pinch':case'grab':case'displace':case'twist':case'mask':case'sculpt':return{type:'sculpt',brush:m.brush||m.type,center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
  case'smooth':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
  case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
  case'arrayX':return{type:'array',count,offset:[spacing,0,0]};
