@@ -44,7 +44,7 @@ pub struct Mesh {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MeshReport {
     pub valid: bool, pub vertices: usize, pub edges: usize, pub faces: usize, pub triangles: usize,
-    pub boundary_edges: usize, pub non_manifold_edges: usize, pub isolated_vertices: usize, pub closed: bool, pub volume: f32,
+    pub boundary_edges: usize, pub non_manifold_edges: usize, pub isolated_vertices: usize, pub degenerate_faces: usize, pub closed: bool, pub volume: f32, pub surface_area: f32,
     pub invalid_indices: usize, pub invalid_faces: usize, pub non_finite_vertices: usize,
     pub bounds_min: [f32;3], pub bounds_max: [f32;3],
 }
@@ -104,9 +104,12 @@ impl Mesh {
         let invalid_indices=self.faces.iter().flat_map(|f|f.vertices.iter()).filter(|i|**i as usize>=self.vertices.len()).count();
         let invalid_faces=self.faces.iter().filter(|f|f.vertices.len()<3||(!f.uvs.is_empty()&&f.uvs.len()!=f.vertices.len())).count();
         let non_finite_vertices=self.vertices.iter().filter(|p|!p.finite()).count();
+        let degenerate_faces=self.faces.iter().filter(|f|f.vertices.len()>=3&&f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())&&{let unique:HashSet<u32>=f.vertices.iter().copied().collect();unique.len()!=f.vertices.len()||self.face_normal(f).length()<1e-8}).count();
+        let triangles:Vec<[u32;3]>=self.faces.iter().filter(|f|f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())).flat_map(|f|self.triangulate_face(f)).collect();
+        let surface_area=triangles.iter().map(|t|{let a=self.vertices[t[0]as usize];let b=self.vertices[t[1]as usize];let c=self.vertices[t[2]as usize];(b-a).cross(c-a).length()*0.5}).sum::<f32>();
         let boundary_edges=edges.values().filter(|f|f.len()==1).count();let non_manifold_edges=edges.values().filter(|f|f.len()>2).count();
         let (lo,hi)=self.bounds().unwrap_or((Vec3::ZERO,Vec3::ZERO));
-        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:self.faces.iter().filter(|f|f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())).map(|f|self.triangulate_face(f).len()).sum(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),closed:self.is_closed(),volume:if invalid_indices==0&&non_finite_vertices==0{self.volume()}else{0.0},invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
+        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:triangles.len(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),degenerate_faces,closed:self.is_closed(),volume:if invalid_indices==0&&non_finite_vertices==0{self.volume()}else{0.0},surface_area,invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
     }
     pub fn compact(&mut self){
         let mut used=vec![false;self.vertices.len()];for f in &self.faces{for i in &f.vertices{if let Some(v)=used.get_mut(*i as usize){*v=true}}}
