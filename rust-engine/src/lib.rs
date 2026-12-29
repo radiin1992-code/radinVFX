@@ -35,7 +35,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 3 }
+pub extern "C" fn radinvfx_version() -> u32 { 4 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -99,6 +99,32 @@ pub unsafe extern "C" fn radinvfx_integrate_physics_batch(
     integrate_physics_slice(data, dt, ax, ay, az, drag, max_speed);
     if data.iter().any(|value| !value.is_finite()) { return 0; }
     (float_count / 6) as u32
+}
+
+// Shared Blender-style mesh validation kernel. Geometry stays editable in the
+// scene model; this ABI checks its indexed triangle buffers before preview/export.
+const MAX_MESH_VERTICES: usize = 200_000;
+const MAX_MESH_INDICES: usize = 600_000;
+
+/// Returns triangle count on success, or a negative validation code:
+/// -1 null pointer, -2 invalid counts, -3 non-finite position, -4 bad index.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_validate(
+    positions_ptr: *const f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() { return -1; }
+    if vertex_count < 3 || vertex_count > MAX_MESH_VERTICES
+        || index_count < 3 || index_count > MAX_MESH_INDICES || index_count % 3 != 0 {
+        return -2;
+    }
+    let positions = core::slice::from_raw_parts(positions_ptr, vertex_count * 3);
+    if positions.iter().any(|v| !v.is_finite()) { return -3; }
+    let indices = core::slice::from_raw_parts(indices_ptr, index_count);
+    if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
+    (index_count / 3) as i32
 }
 
 // Roblox's official binary model serializer adapter.
@@ -270,6 +296,24 @@ mod tests {
         assert!(speed <= 2.00001);
         assert!(p[1] < 2.0);
         assert!(p[0] > 0.0);
+    }
+
+    #[test]
+    fn validates_indexed_mesh_buffers_for_blender_pipeline() {
+        let positions = [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+        let indices = [0u32, 1, 2];
+        let result = unsafe { super::radinvfx_mesh_validate(positions.as_ptr(), 3, indices.as_ptr(), 3) };
+        assert_eq!(result, 1);
+    }
+
+    #[test]
+    fn rejects_bad_mesh_indices_and_non_finite_vertices() {
+        let positions = [0.0f32, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+        let bad_indices = [0u32, 1, 3];
+        assert_eq!(unsafe { super::radinvfx_mesh_validate(positions.as_ptr(), 3, bad_indices.as_ptr(), 3) }, -4);
+        let invalid_positions = [0.0f32, 0.0, 0.0, f32::NAN, 0.0, 0.0, 0.0, 1.0, 0.0];
+        let valid_indices = [0u32, 1, 2];
+        assert_eq!(unsafe { super::radinvfx_mesh_validate(invalid_positions.as_ptr(), 3, valid_indices.as_ptr(), 3) }, -3);
     }
 
     #[test]
