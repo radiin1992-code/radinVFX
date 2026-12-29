@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
-import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges,simplifyMeshForRoblox,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
+import {meshToObj,assessMeshPart,getObjectMesh,hairSystemToMesh,isRobloxAssetUri,meshToRobloxWedges,simplifyMeshForRoblox,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
 import {convertMaterial,ROBLOX_MATERIAL_VALUES} from '../src/export/roblox/roblox-material-converter.js';
 import {convertLighting,lightingToXml} from '../src/export/roblox/roblox-lighting-converter.js';
 import {validateRobloxExport} from '../src/export/roblox/roblox-validation.js';
@@ -12,6 +12,14 @@ assert.match(meshToObj(tri,'Test Mesh'),/f 1\/\/1 2\/\/2 3\/\/3/);
 assert.throws(()=>meshToObj({...tri,indices:[0,1,9]}),/indices/);
 assert.equal(assessMeshPart({meshData:tri}).status,'needs-asset-upload');
 assert.equal(assessMeshPart({properties:{meshId:'rbxassetid://12'}}).status,'has-asset');
+
+const hair = hairSystemToMesh({name:'Kitsune Hair',properties:{segmentsPerStrand:12,strands:[{root:[0,0,0],tip:[0,1.5,0],control_points:[[.2,.4,0],[.15,1,0]],radius:.08,tip_radius:.005}]}});
+assert.ok(hair.triangleCount>100);
+assert.equal(hair.uvs.length/2,hair.positions.length/3);
+assert.match(meshToObj(hair,'Kitsune Hair'),/f /);
+assert.equal(validateRobloxExport([{id:'hair',name:'Hair',className:'HairSystem',properties:{strands:[{root:[0,0,0],tip:[0,1,0],control_points:[]}]}}]).ok,true);
+assert.ok(validateRobloxExport([{id:'hair',name:'Hair',className:'HairSystem',properties:{strands:[]}}]).issues.some(x=>x.code==='HAIR_EMPTY'));
+
 const generator={createMeshData:()=>tri};
 assert.equal(getObjectMesh({properties:{proceduralType:'Sphere'}},generator),tri);
 let blockifyCalls=0;const blockifier={createMeshData:()=>tri,blockifyMeshData:(mesh,detail)=>{blockifyCalls++;assert.equal(detail,16);return {...mesh,blockified:true}}};
