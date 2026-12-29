@@ -1,0 +1,4 @@
+import assert from 'node:assert/strict';import fs from 'node:fs/promises';
+const js=await fs.readFile(new URL('../src/production-studio.js',import.meta.url),'utf8'),css=await fs.readFile(new URL('../styles/production-studio.css',import.meta.url),'utf8'),html=await fs.readFile(new URL('../templates/editor-shell.html',import.meta.url),'utf8'),app=await fs.readFile(new URL('../src/app.js',import.meta.url),'utf8');
+for(const op of ['create','set','keyframe','camera','marker','duration','fps'])assert.ok(js.includes("c.op==="+"'"+op+"'"));
+for(const x of ['MediaRecorder','captureStream','rvCode','rvTimeline'])assert.ok(js.includes(x));assert.ok(js.includes('JSON.parse(x.s)'));assert.ok(html.includes('production-studio.css'));assert.ok(html.includes('production-studio.js'));assert.ok(app.includes('window.radinProductionBridge'));assert.ok(css.includes('#rvProductionStudio.open'));console.log('Production Studio tests passed');
