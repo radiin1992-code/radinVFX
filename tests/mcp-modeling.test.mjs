@@ -15,6 +15,10 @@ assert.equal(init.status,200);
 async function call(method,params={}){const response=await onRequest({request:new Request(endpoint,{method:'POST',headers,body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});const body=await response.json();assert.equal(response.status,200);assert.ok(!body.error,body.error?.message);return body.result}
 async function tool(name,args={}){const result=await call('tools/call',{name,arguments:args});return JSON.parse(result.content[0].text)}
 const listed=await call('tools/list');
+assert.ok(listed.tools.some(x=>x.name==='modeling_sculpt_asset'),'AI organic sculpt asset builder is exposed through MCP');
+const sculpt=await tool('modeling_sculpt_asset',{name:'Kitsune Body',detail:16,objects:[{name:'Kitsune Torso',color:'#c7c9d2',shapes:[{type:'ellipsoid',at:[0,0,0],size:[2,1.3,1],blend:.2,color:'#c7c9d2'},{type:'ellipsoid',at:[0,.55,-.55],size:[.8,.7,.8],blend:.15,color:'#f1f0e9'},{type:'capsule',at:[0,.35,-.8],to:[0,.2,-1.3],radius:.2,end_radius:.08,color:'#20202a'}]}]});
+assert.equal(sculpt.object_count,1);assert.ok(sculpt.vertices>100);assert.ok(sculpt.triangles>100);assert.equal(sculpt.geometry_mode,'smooth-implicit-surface');
+const sculpted=JSON.parse(sceneJson).find(o=>o.name==='Kitsune Torso');assert.ok(sculpted?.properties?.customMeshData?.indices?.length>0,'AI sculpt writes editable geometry into the project scene');assert.ok(sculpted.properties.customMeshData.blockified===undefined,'organic sculpt never creates LEGO block conversion metadata');
 let current;
 assert.ok(listed.tools.some(x=>x.name==='modeling_mesh_edit_edge'),'edge editor is exposed over MCP');
 for (const name of ['modeling_uv_generate','modeling_uv_transform','modeling_uv_get']) {
