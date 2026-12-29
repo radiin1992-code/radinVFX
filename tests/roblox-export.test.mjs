@@ -1,6 +1,6 @@
 import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
-import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges} from '../src/export/roblox/roblox-mesh-converter.js';
+import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
 import {convertMaterial,ROBLOX_MATERIAL_VALUES} from '../src/export/roblox/roblox-material-converter.js';
 import {convertLighting,lightingToXml} from '../src/export/roblox/roblox-lighting-converter.js';
 import {validateRobloxExport} from '../src/export/roblox/roblox-validation.js';
@@ -48,6 +48,8 @@ console.log('Roblox export conversion and validation tests passed.');
 const wedgeMesh={positions:[0,0,0, 2,0,0, 0,1,0],indices:[0,1,2]};
 const wedgeResult=meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0]});
 assert.equal(wedgeResult.triangleCount,1);
+assert.equal(ROBLOX_WEDGE_TRIANGLE_LIMIT,3000);
+assert.throws(()=>meshToRobloxWedges({...wedgeMesh,indices:Array.from({length:3001},()=>[0,1,2]).flat()},{rotationFromBasis:()=>[0,0,0]}),/limited to 3000 triangles/);
 assert.equal(wedgeResult.wedges.length,2);
 assert.equal(wedgeResult.rectangles.length,0);
 const quadMesh={positions:[0,0,0, 1,0,0, 1,1,0, 0,1,0],indices:[0,1,2, 0,2,3],faceColors:['#ff0000','#ff0000']};
