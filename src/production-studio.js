@@ -1,13 +1,55 @@
 (()=>{
 const K='rv-prod-v1',D='{"op":"create","type":"Part","name":"Core","position":[0,1,0],"size":[2,2,2],"color":"#9b83e8"}\n{"op":"keyframe","target":"Core","time":0,"property":"position","value":[0,1,0]}\n{"op":"keyframe","target":"Core","time":2,"property":"position","value":[0,4,0]}\n{"op":"camera","time":0,"position":[7,5,9],"target":[0,1,0]}\n{"op":"camera","time":2,"position":[4,3,7],"target":[0,2,0]}';
 let S={duration:8,fps:30,time:0,tracks:[],camera:[],markers:[],audioTracks:[],script:D,base:new Map(),audioCache:new Map(),audioSession:null,playing:false,rec:null,chunks:[]},root,ed,msg,rows,head,read;
-const B=()=>window.radinProductionBridge,C=(v,a,b)=>Math.max(a,Math.min(b,v)),N=v=>{v=Number(v);if(!Number.isFinite(v))throw Error('Expected number');return v},V=v=>{if(!Array.isArray(v)||v.length!==3)throw Error('Expected [x,y,z]');return v.map(N)},save=()=>{try{localStorage.setItem(K,JSON.stringify({...S,base:undefined,audioCache:undefined,audioSession:undefined,rec:undefined,chunks:undefined}))}catch{}},say=(t,k='')=>{if(msg){msg.textContent=t;msg.dataset.kind=k}};
+const B=()=>window.radinProductionBridge,C=(v,a,b)=>Math.max(a,Math.min(b,v)),N=v=>{v=Number(v);if(!Number.isFinite(v))throw Error('Expected number');return v},V=v=>{if(!Array.isArray(v)||v.length!==3)throw Error('Expected [x,y,z]');return v.map(N)},save=()=>{const data={duration:S.duration,fps:S.fps,time:S.time,tracks:S.tracks,camera:S.camera,markers:S.markers,audioTracks:S.audioTracks,script:S.script};window.radinProductionProjectData=data;try{localStorage.setItem(K,JSON.stringify(data))}catch{}try{B()?.persist?.()}catch{}},say=(t,k='')=>{if(msg){msg.textContent=t;msg.dataset.kind=k}};
 function get(t){const o=B()?.getObjects().find(x=>x.id===t||x.name===t);if(!o)throw Error('Object not found: '+t);return o}
 function addKey(c){const o=get(c.target),p=c.property;if(!['position','rotation','size'].includes(p))throw Error('Only position, rotation and size can be keyed');const t=C(N(c.time||0),0,S.duration),v=V(c.value);let r=S.tracks.find(x=>x.id===o.id&&x.p===p);if(!r)S.tracks.push(r={id:o.id,n:o.name,p,keys:[]});const i=r.keys.findIndex(k=>Math.abs(k.t-t)<1e-5),k={t,v};i<0?r.keys.push(k):r.keys.splice(i,1,k);r.keys.sort((a,b)=>a.t-b.t)}
 function addCam(c){const k={t:C(N(c.time||0),0,S.duration),p:V(c.position),target:V(c.target||[0,0,0]),fov:C(N(c.fov||55),20,100)},i=S.camera.findIndex(x=>Math.abs(x.t-k.t)<1e-5);i<0?S.camera.push(k):S.camera.splice(i,1,k);S.camera.sort((a,b)=>a.t-b.t)}
-function run(src){if(!B())throw Error('3D engine is not ready');const lines=src.split(/\r?\n/).map((s,i)=>({s:s.trim(),n:i+1})).filter(x=>x.s&&!x.s.startsWith('//'));if(lines.length>500)throw Error('500 command limit');let count=0;for(const x of lines){let c;try{c=JSON.parse(x.s);if(c.op==='create'){if(!['Part','MeshPart','SpecialMesh','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment','HairSystem'].includes(c.type))throw Error('Unsupported type');B().createObject(c.type,{name:String(c.name||c.type).slice(0,80),position:V(c.position||[0,1,0]),rotation:V(c.rotation||[0,0,0]),size:V(c.size||[2,2,2]),color:c.color||'#9b83e8',properties:c.properties||{}})}
-else if(c.op==='set'){const o=get(c.target),p=c.property;if(!['name','position','rotation','size','color','transparency','properties'].includes(p))throw Error('Unsupported property');let v=c.value;if(['position','rotation','size'].includes(p))v=V(v);if(p==='transparency')v=C(N(v),0,1);if(p==='name')v=String(v).slice(0,80);B().updateObject(o.id,{[p]:v})}
-else if(c.op==='keyframe')addKey(c);else if(c.op==='camera')addCam(c);else if(c.op==='marker')S.markers.push({t:C(N(c.time||0),0,S.duration),label:String(c.label||'Marker').slice(0,50)});else if(c.op==='duration')S.duration=C(N(c.seconds),.1,600);else if(c.op==='fps')S.fps=C(Math.round(N(c.value)),1,60);else throw Error('Unknown operation '+c.op);count++}catch(e){throw Error('Line '+x.n+': '+e.message)}}base();save();draw();say(count+' commands applied to live scene','ok')}
+function validateScript(src){
+ if(typeof src!=='string'||src.length>250000)throw Error('Script must be text under 250 KB');
+ const lines=src.split(/\r?\n/).map((s,i)=>({s:s.trim(),n:i+1})).filter(x=>x.s&&!x.s.startsWith('//'));
+ if(lines.length>500)throw Error('500 command limit');
+ const known=new Map((B()?.getObjects()||[]).map(o=>[o.name,o.id]));
+ const resolve=t=>{const key=String(t??'');if(!known.has(key))throw Error('Unknown object: '+key);return known.get(key)};
+ const parsed=[];
+ for(const x of lines){let c;try{c=JSON.parse(x.s);if(!c||typeof c!=='object'||Array.isArray(c))throw Error('Command must be a JSON object');
+  if(c.op==='create'){if(!['Part','MeshPart','SpecialMesh','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','Attachment','HairSystem'].includes(c.type))throw Error('Unsupported type');V(c.position||[0,1,0]);V(c.rotation||[0,0,0]);V(c.size||[2,2,2]);if(c.properties!==undefined&&(!c.properties||typeof c.properties!=='object'||Array.isArray(c.properties)))throw Error('properties must be an object');known.set(String(c.name||c.type), 'new:'+parsed.length)}
+  else if(c.op==='set'){resolve(c.target);if(!['name','position','rotation','size','color','transparency','properties'].includes(c.property))throw Error('Unsupported property');if(['position','rotation','size'].includes(c.property))V(c.value);if(c.property==='transparency')C(N(c.value),0,1);if(c.property==='properties'&&(!c.value||typeof c.value!=='object'||Array.isArray(c.value)))throw Error('properties must be an object')}
+  else if(c.op==='duplicate'){resolve(c.target);const src=String(c.target),name=String(c.name||src+'_Copy');known.set(name,'new:'+parsed.length);if(c.offset!==undefined)V(c.offset)}
+  else if(c.op==='delete'){resolve(c.target);known.delete(String(c.target))}
+  else if(c.op==='keyframe'){resolve(c.target);if(!['position','rotation','size'].includes(c.property))throw Error('Only position, rotation and size can be keyed');V(c.value);C(N(c.time??0),0,S.duration)}
+  else if(c.op==='camera'){V(c.position);V(c.target||[0,0,0]);C(N(c.fov??55),20,100);C(N(c.time??0),0,S.duration)}
+  else if(c.op==='marker'){C(N(c.time??0),0,S.duration)}
+  else if(c.op==='duration')C(N(c.seconds),.1,600)
+  else if(c.op==='fps')C(Math.round(N(c.value)),1,60)
+  else if(c.op==='grid'){const rows=Math.round(C(N(c.rows),1,20)),cols=Math.round(C(N(c.columns),1,20));if(rows*cols>400)throw Error('Grid limit is 400 Parts');V(c.origin||[0,1,0]);V(c.spacing||[2,0,2]);V(c.size||[1,1,1]);if(c.type&&c.type!=='Part')throw Error('Grid currently creates Part objects only')}
+  else if(c.op==='ring'){const count=Math.round(C(N(c.count),3,256));C(N(c.radius),.1,10000);V(c.center||[0,1,0]);V(c.size||[1,1,1]);if(c.type&&c.type!=='Part')throw Error('Ring currently creates Part objects only')}
+  else throw Error('Unknown operation '+c.op);
+  parsed.push(c)
+ }catch(e){throw Error('Line '+x.n+': '+e.message)}}
+ return parsed;
+}
+function run(src,dry=false){
+ if(!B())throw Error('3D engine is not ready');
+ const commands=validateScript(src);
+ if(dry){say('VALID · '+commands.length+' commands · no scene changes','ok');return commands.length}
+ let count=0;
+ for(const c of commands){
+  if(c.op==='create')B().createObject(c.type,{name:String(c.name||c.type).slice(0,80),position:V(c.position||[0,1,0]),rotation:V(c.rotation||[0,0,0]),size:V(c.size||[2,2,2]),color:c.color||'#9b83e8',properties:c.properties||{}});
+  else if(c.op==='set'){const o=get(c.target),p=c.property;let v=c.value;if(['position','rotation','size'].includes(p))v=V(v);if(p==='transparency')v=C(N(v),0,1);if(p==='name')v=String(v).slice(0,80);B().updateObject(o.id,{[p]:v})}
+  else if(c.op==='duplicate'){const o=get(c.target);B().duplicateObject(o.id,{name:String(c.name||o.name+'_Copy').slice(0,80),offset:V(c.offset||[2,0,0]),color:c.color})}
+  else if(c.op==='delete'){const o=get(c.target);B().deleteObject(o.id)}
+  else if(c.op==='keyframe')addKey(c);
+  else if(c.op==='camera')addCam(c);
+  else if(c.op==='marker')S.markers.push({t:C(N(c.time??0),0,S.duration),label:String(c.label||'Marker').slice(0,50)});
+  else if(c.op==='duration')S.duration=C(N(c.seconds),.1,600);
+  else if(c.op==='fps')S.fps=C(Math.round(N(c.value)),1,60);
+  else if(c.op==='grid'){const rows=Math.round(C(N(c.rows),1,20)),cols=Math.round(C(N(c.columns),1,20)),origin=V(c.origin||[0,1,0]),spacing=V(c.spacing||[2,0,2]),size=V(c.size||[1,1,1]),items=[];for(let r=0;r<rows;r++)for(let col=0;col<cols;col++)items.push({name:String(c.name||'Grid')+'_'+(r+1)+'_'+(col+1),position:[origin[0]+col*spacing[0],origin[1]+r*spacing[1],origin[2]+r*spacing[2]],size,color:c.color||'#9b83e8'});B().createObjects(items)}
+  else if(c.op==='ring'){const n=Math.round(C(N(c.count),3,256)),radius=C(N(c.radius),.1,10000),center=V(c.center||[0,1,0]),size=V(c.size||[1,1,1]),items=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2;items.push({name:String(c.name||'Ring')+'_'+(i+1),position:[center[0]+Math.cos(a)*radius,center[1],center[2]+Math.sin(a)*radius],size,color:c.color||'#9b83e8'})}B().createObjects(items)}
+  count++;
+ }
+ S.script=src;base();save();draw();say(count+' commands applied to live scene','ok');return count
+}
 function interp(a,t){if(!a.length)return null;if(t<=a[0].t)return a[0].v;if(t>=a.at(-1).t)return a.at(-1).v;let i=0;while(a[i+1].t<t)i++;let x=a[i],y=a[i+1],f=(t-x.t)/(y.t-x.t);return x.v.map((v,j)=>v+(y.v[j]-v)*f)}
 function camAt(t){let a=S.camera;if(!a.length)return null;if(t<=a[0].t){let k=a[0];return{position:k.p,target:k.target,fov:k.fov}}if(t>=a.at(-1).t){let k=a.at(-1);return{position:k.p,target:k.target,fov:k.fov}}let i=0;while(a[i+1].t<t)i++;let x=a[i],y=a[i+1],f=(t-x.t)/(y.t-x.t),m=(u,v)=>u.map((z,j)=>z+(v[j]-z)*f);return{position:m(x.p,y.p),target:m(x.target,y.target),fov:x.fov+(y.fov-x.fov)*f}}
 function base(){S.base.clear();B().getObjects().forEach(o=>S.base.set(o.id,{position:[...o.position],rotation:[...o.rotation],size:[...o.size]}))}
