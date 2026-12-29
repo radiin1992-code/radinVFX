@@ -1,0 +1,192 @@
+/* radinVFX — RuForma-inspired editor workspace.
+   Independent styling: compact graphite panels, a clear tool ribbon and a neutral 3D viewport. */
+:root{
+  --rf-bg:#17191d;
+  --rf-panel:#22252a;
+  --rf-panel-raised:#292d33;
+  --rf-panel-soft:#1d2025;
+  --rf-border:#3b4048;
+  --rf-border-soft:#30353c;
+  --rf-text:#e6e9ee;
+  --rf-muted:#969da8;
+  --rf-accent:#75a7ef;
+  --rf-accent-strong:#3677ce;
+  --rf-active:#2c4f78;
+  --rf-danger:#c86d70;
+  --rf-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Consolas,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--rf-bg)!important;color:var(--rf-text)!important}
+body{background:linear-gradient(180deg,#1c1e23 0%,#17191d 100%)!important;letter-spacing:0!important}
+header{
+  position:relative!important;height:52px!important;min-height:52px!important;
+  padding:0 12px!important;gap:12px!important;background:#202328!important;color:var(--rf-text)!important;
+  border:0!important;border-bottom:1px solid var(--rf-border)!important;border-radius:0!important;
+  box-shadow:0 2px 8px #0005!important;
+}
+header>strong{display:flex!important;align-items:center!important;gap:6px!important;min-width:0!important;
+  color:#f0f2f6!important;font-size:13px!important;font-weight:800!important;letter-spacing:.015em!important}
+header>strong>span{width:26px!important;height:26px!important;flex:0 0 26px!important;
+  border-radius:4px!important;background:#3a4655!important;color:#fff!important;box-shadow:none!important}
+header b{color:#9fc6ff!important}
+header strong small{font:9px var(--rf-mono)!important;color:#8f98a5!important;letter-spacing:.04em!important}
+header .actions{gap:4px!important;min-width:0!important}
+header .actions small{color:var(--rf-muted)!important;font:9px var(--rf-mono)!important}
+header .actions button{
+  min-height:31px!important;height:31px!important;padding:5px 9px!important;border-radius:4px!important;
+  background:#2a2e34!important;color:#dfe4eb!important;border:1px solid #444a53!important;
+  box-shadow:none!important;font-size:10px!important;font-weight:600!important;letter-spacing:0!important;
+}
+header .actions button:hover{background:#363c45!important;border-color:#68798e!important;transform:none!important;box-shadow:none!important}
+header .actions button.primary,header #save{
+  background:#355f91!important;border-color:#527eaf!important;color:white!important;box-shadow:none!important
+}
+header #save{background:#3c6b9f!important}
+.layout{
+  height:calc(100dvh - 52px)!important;
+  grid-template-columns:minmax(220px,260px) minmax(0,1fr) minmax(260px,310px)!important;
+  gap:5px!important;padding:5px!important;background:#17191d!important;
+}
+.panel{
+  min-width:0!important;min-height:0!important;padding:9px!important;overflow:auto!important;
+  background:var(--rf-panel)!important;color:var(--rf-text)!important;
+  border:1px solid var(--rf-border)!important;border-radius:4px!important;
+  box-shadow:0 2px 7px #0003!important;
+}
+.panel.right{border:1px solid var(--rf-border)!important}
+.panel h3{
+  display:flex!important;align-items:center!important;gap:7px!important;
+  margin:7px 0 8px!important;padding:7px 8px!important;
+  background:#2b3037!important;color:#c5d0df!important;
+  border:0!important;border-left:2px solid #6f9fdc!important;border-radius:2px!important;
+  font:700 10px var(--rf-mono)!important;letter-spacing:.055em!important;text-transform:uppercase!important;
+}
+.panel h3::before{content:none!important}
+.panel h3:first-child{margin-top:0!important}
+.panel .tools{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:4px!important}
+.panel .tools button{
+  display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:7px!important;
+  min-height:37px!important;padding:6px 7px!important;text-align:left!important;
+  background:#292d33!important;color:#d8dde5!important;border:1px solid #414750!important;
+  border-radius:3px!important;box-shadow:none!important;font-size:10px!important;font-weight:650!important;
+}
+.panel .tools button:hover{background:#343b44!important;border-color:#6488b1!important;transform:none!important;box-shadow:none!important}
+.panel .tools button:active{background:#3b526c!important;transform:none!important}
+.panel .tool-cube-glyph{display:inline-grid!important;place-items:center!important;width:19px!important;height:19px!important;
+  flex:0 0 19px!important;border-radius:3px!important;background:#394a5f!important;color:#b9d8ff!important;font-size:13px!important}
+.panel .treeActions{display:flex!important;gap:4px!important;margin-bottom:7px!important}
+.panel .treeActions button,.panel>button{
+  min-height:31px!important;padding:6px 8px!important;border-radius:3px!important;
+  background:#2b3037!important;color:#d9dfe8!important;border:1px solid #444b55!important;
+  box-shadow:none!important;font-size:10px!important;font-weight:600!important;
+}
+.panel .treeActions button:hover,.panel>button:hover{background:#38414c!important;border-color:#6e8eb4!important;transform:none!important}
+.panel .treeActions .btn-danger,.panel .btn-danger{background:#432d31!important;color:#f0b6b8!important;border-color:#74484d!important}
+.panel .item{
+  min-height:28px!important;padding:6px 8px!important;margin:1px 0!important;
+  border:1px solid transparent!important;border-radius:2px!important;color:#cbd2dc!important;
+  background:transparent!important;font-size:11px!important;
+}
+.panel .item:hover{background:#2b3037!important}
+.panel .item.active{background:#2b4665!important;border-color:#456b95!important;color:#f2f6fc!important;box-shadow:inset 2px 0 #83b5f5!important}
+.panel #tree{font-size:11px!important}
+.panel .field{margin:8px 0!important;padding:7px!important;background:#1d2025!important;border:1px solid #353b43!important;border-radius:3px!important}
+.panel .field label{display:block!important;margin-bottom:5px!important;color:#aeb8c5!important;font-size:10px!important;font-weight:650!important}
+.panel input:not([type=checkbox]):not([type=range]),.panel select,.panel textarea,
+input:not([type=checkbox]):not([type=range]),select,textarea{
+  min-height:29px!important;padding:5px 7px!important;background:#191c21!important;color:#e3e8ef!important;
+  border:1px solid #454c56!important;border-radius:3px!important;box-shadow:none!important;font-size:11px!important;
+}
+.panel input:focus,.panel select:focus,.panel textarea:focus,input:focus,select:focus,textarea:focus{
+  outline:1px solid #6599d8!important;border-color:#6599d8!important
+}
+input[type=range]{accent-color:#79a9e7!important}
+input[type=checkbox]{accent-color:#79a9e7!important}
+.view{
+  position:relative!important;min-width:0!important;min-height:0!important;overflow:hidden!important;
+  border:1px solid #353a42!important;border-radius:3px!important;
+  background:radial-gradient(ellipse at 50% 45%,#252a31 0%,#1b1f25 55%,#15181d 100%)!important;
+  box-shadow:inset 0 0 0 1px #ffffff08!important;
+}
+.view::after{
+  content:"RADINVFX  /  3D VIEWPORT";position:absolute;z-index:2;right:9px;bottom:8px;
+  padding:4px 6px;border:1px solid #444b55;border-radius:2px;background:#1b1f25d9;color:#9da9b8;
+  font:8px var(--rf-mono);letter-spacing:.06em;pointer-events:none;
+}
+.toolbar{
+  top:7px!important;left:7px!important;right:7px!important;gap:3px!important;
+  width:max-content!important;max-width:calc(100% - 14px)!important;padding:4px!important;
+  border:1px solid #4a505a!important;border-radius:4px!important;
+  background:#252a31ed!important;backdrop-filter:blur(12px)!important;box-shadow:0 3px 12px #0006!important;
+}
+.toolbar button{
+  min-height:29px!important;height:29px!important;padding:5px 8px!important;
+  border-radius:3px!important;background:#30363e!important;color:#dce2eb!important;
+  border:1px solid #49515c!important;box-shadow:none!important;font-size:9px!important;font-weight:650!important;
+}
+.toolbar button:hover{background:#3a4653!important;border-color:#7096c1!important;transform:none!important;box-shadow:none!important}
+.toolbar button.tool-active,.toolbar button.primary,.toolbar #playBtn{
+  background:#365e8c!important;border-color:#6f9fd4!important;color:#fff!important;box-shadow:inset 0 -2px #80b4ed!important;
+}
+.toolbar .tool-sep{width:1px!important;height:19px!important;background:#505864!important}
+.rv-viewport-rail{
+  border:1px solid #454c56!important;border-radius:3px!important;background:#242a31e8!important;
+  box-shadow:0 3px 12px #0006!important;
+}
+.rv-viewport-rail button{background:#303740!important;color:#cdd7e3!important;border:1px solid #49515b!important;border-radius:3px!important;box-shadow:none!important}
+.rv-viewport-rail button.active{background:#355d89!important;color:white!important;border-color:#79a9e7!important}
+.hint,.play-hint{
+  background:#20252bdc!important;color:#bdc8d6!important;border:1px solid #48515c!important;
+  border-radius:3px!important;font:9px var(--rf-mono)!important;box-shadow:0 2px 8px #0006!important;
+}
+.empty-state{background:#242a31f2!important;color:#e5eaf1!important;border:1px solid #4b5663!important;border-radius:4px!important;box-shadow:0 10px 32px #0009!important}
+.empty-state strong{color:#f2f5fa!important}
+.empty-state p{color:#b4bfcd!important}
+#postCompositor,#compositorGraphPanel{
+  background:#20242a!important;color:var(--rf-text)!important;border:1px solid #3c444e!important;border-radius:3px!important;
+}
+#postCompositor h3,#compositorGraphPanel h3{background:#2b3037!important;color:#9fc5f4!important}
+#creativeDock{
+  background:#22262c!important;color:#e3e8ef!important;border:1px solid #4a515b!important;border-radius:4px!important;
+  box-shadow:0 12px 35px #000b!important;
+}
+#creativeDock .dock-tabs{border-bottom:1px solid #454c56!important}
+#creativeDock .dock-tabs button{background:#2a3038!important;color:#c6d0dc!important;border:1px solid #414a55!important;border-radius:3px!important;box-shadow:none!important}
+#creativeDock .dock-tabs button.active{background:#355d89!important;color:#fff!important;border-color:#6f9fd4!important}
+.modal{background:#07090dbb!important;backdrop-filter:blur(5px)!important}
+.modal>div,.modal .dialog,.rv-season-dialog{
+  background:#242930!important;color:#e4e9f0!important;border:1px solid #4a535f!important;border-radius:5px!important;
+  box-shadow:0 18px 55px #000b!important;
+}
+.rv-export-choice{border-radius:4px!important;box-shadow:none!important}
+.rv-export-choice.is-selected{outline:2px solid #7daee9!important;box-shadow:0 0 0 3px #7daee922!important}
+.rv-storage-file{border-radius:4px!important;background:#292f37!important;border-color:#48515d!important}
+.rv-storage-usage{border-radius:3px!important;background:#263a51!important;border-color:#45698e!important;color:#c9e0fb!important}
+.rv-storage-file-actions button{border-radius:3px!important;box-shadow:none!important}
+#animationWorkspace{background:#20242a!important;color:#dfe5ed!important;border-color:#444b55!important}
+#animationWorkspace button{border-radius:3px!important;box-shadow:none!important}
+#animationWorkspace input,#animationWorkspace select{border-radius:3px!important}
+#rustStatus{font:9px var(--rf-mono)!important;color:#9fc5f4!important}
+
+@media (min-width:761px) and (max-width:1100px){
+  .layout{grid-template-columns:minmax(190px,220px) minmax(0,1fr) minmax(230px,260px)!important}
+  .panel{padding:7px!important}
+  header .actions button{padding-inline:6px!important}
+}
+@media (max-width:960px){
+  header{background:#20252c!important;border-bottom-color:#3b4654!important}
+  .layout>.panel{background:#242a31!important;border-color:#536170!important;box-shadow:0 15px 40px #000b!important}
+  .layout>.panel h3{background:#2c333c!important;color:#c9d7e8!important}
+  .layout>.panel .tools button{background:#2c343e!important;border-color:#4b5969!important;color:#e1e8f0!important}
+  .layout>.panel .item{background:#20262e!important;color:#d2dce8!important}
+  .layout>.panel .item.active{background:#304d6d!important;border-color:#6389b5!important}
+  .toolbar{background:#20262eeF!important;border-color:#536170!important}
+  .toolbar button{background:#2b333d!important;border-color:#4d5b6b!important;color:#e4eaf2!important}
+}
+@media (max-width:760px){
+  header{height:54px!important;min-height:54px!important;background:#20252c!important}
+  .layout>.view{background:radial-gradient(ellipse at 50% 45%,#252d37 0%,#1a2028 48%,#12161c 100%)!important}
+  .layout>.panel{border-radius:5px!important}
+  .panel .tools button{min-height:47px!important}
+  .toolbar{border-radius:4px!important}
+}
