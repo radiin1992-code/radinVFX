@@ -882,7 +882,7 @@ async function runSelectedExport(){
  const profileDefaults={generic:1,blender:1,unity:1,unreal:100,godot:1,roblox:1};
  const scaleInput=document.querySelector('#exportUnitScale');
  const unitScale=Math.max(.0001,Math.min(10000,Number(scaleInput?.value)||profileDefaults[profileId]||1));
- const meshResolver=o=>getObjectMesh(o,window.RadinMesh);
+ const meshResolver=o=>getObjectMesh(o,window.RadinMesh)||(o.className==='Part'?window.RadinMesh.createMeshData('Cube',12):null);
  const featureCheck=validateExportCompatibility(profileId,format==='objzip'?'obj':format,exportFeatureSummary(source,meshResolver));
  if(!featureCheck.valid)throw new Error(featureCheck.issues.filter(item=>item.level==='error').map(item=>item.message).join('\n'));
  const warnings=featureCheck.issues.filter(item=>item.level==='warning').map(item=>item.message);
