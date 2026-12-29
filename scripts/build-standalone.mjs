@@ -7,6 +7,11 @@ const read = (p, encoding = 'utf8') => fs.readFile(new URL(p, root), encoding);
 const wasmBytes = await read('public/wasm/radinvfx_core_bg.wasm', null);
 assert.ok(wasmBytes.length > 10000, 'Fresh Rust WebAssembly binary must exist before building standalone HTML');
 const wasmBase64 = wasmBytes.toString('base64');
+const wasmModule = new WebAssembly.Module(wasmBytes);
+const wasmExports = new Set(WebAssembly.Module.exports(wasmModule).map(entry => entry.name));
+for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export','radinvfx_rbxl_export']) {
+  assert.ok(wasmExports.has(name), 'Fresh Rust WebAssembly is missing export: ' + name);
+}
 let html = await read('templates/editor-shell.html');
 
 // Bundle Three.js and all editor modules locally. The Android WebView must not
@@ -39,7 +44,7 @@ for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><
     assert.ok(code.includes('__RADINVFX_WASM_BASE64__'), 'Rust WebAssembly embedding placeholder must exist');
     code = code.replace('__RADINVFX_WASM_BASE64__', wasmBase64);
     assert.ok(!code.includes('__RADINVFX_WASM_BASE64__'), 'standalone Rust WebAssembly placeholder must be replaced');
-    assert.ok(code.includes('initRustWasm') && code.includes('radinvfx_rbxm_export') && code.includes('radinvfx_rbxl_export'), 'standalone must bundle the current Rust binary serializer');
+    assert.ok(code.includes('initRustWasm') && code.includes('radinvfx_rbxm_export') && code.includes('radinvfx_rbxl_export'), 'standalone must bundle the current Rust binary serializer');\n    assert.ok(code.includes(wasmBase64), 'standalone app must contain the current compiled Rust WASM bytes');
   }
   assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
   const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\s+src="[^"]+"/, '');
