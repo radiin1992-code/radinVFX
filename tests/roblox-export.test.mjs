@@ -59,6 +59,8 @@ assert.ok(appSource.includes("new T.Euler().setFromQuaternion(root.getWorldQuate
 assert.ok(appSource.includes('?>\\n<roblox version="4">'), 'RBXMX XML prolog must contain a real newline, not a literal backslash-n');
 assert.ok(!appSource.includes('?>\\\\n<roblox version="4">'), 'RBXMX XML must not contain a literal backslash-n outside the root element');
 assert.ok(appSource.includes("document.querySelector('#saveProjectJson')"), 'project shell must expose an explicit source JSON backup action');
+assert.ok(appSource.includes("serializer:'radinvfx-project-json-v1'"), 'full editable project backup must be stored in the in-app Files library');
+assert.ok(appSource.includes("format:'project-json'"), 'project backup must appear as a distinct file in Storage');
 assert.ok(appSource.includes("data?.format==='radinVFX'&&Array.isArray(data.objects)"), 'full project backups must use the complete project restore path');
 assert.ok(appSource.includes('loadProjectDataIntoEditor(data);persistLocalProject()'), 'full project import must restore SFX, VFX, animation and environment state');
 assert.ok(appSource.includes('const worldObject=o=>'), 'Roblox export must bake parented objects to world-space transforms');
