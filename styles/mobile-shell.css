@@ -331,3 +331,8 @@
   .rv-viewport-status{display:none!important}
   #creativeDock{display:none!important}
 }
+
+@media (max-width:960px),(max-height:600px) and (pointer:coarse){
+ .layout>#left[data-mobile-hidden="true"],.layout>#right[data-mobile-hidden="true"]{display:none!important}
+ .layout>#left.mobile-open[data-mobile-hidden="false"],.layout>#right.mobile-open[data-mobile-hidden="false"]{display:block!important}
+}
