@@ -264,51 +264,79 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                 if node.get("enabled") is False:
                     continue
                 kind = node.get("type")
-                if kind == "Force":
-                    v[0] += _number(node.get("x"), 0, -50, 50, "Force.x") * dt
-                    v[1] += _number(node.get("y"), 0, -50, 50, "Force.y") * dt
-                    v[2] += _number(node.get("z"), 0, -50, 50, "Force.z") * dt
-                elif kind == "Turbulence":
-                    strength = _number(node.get("strength"), 0, 0, 50, "Turbulence.strength")
-                    v[0] += rng.uniform(-1, 1) * strength * dt
-                    v[1] += rng.uniform(-1, 1) * strength * dt
-                    v[2] += rng.uniform(-1, 1) * strength * dt
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                def val(key, default, low=-200, high=200):
+                    return _number(props.get(key), default, low, high, kind + "." + key)
+                if kind in ("Force", "Gravity", "Wind"):
+                    v[0] += val("x", 1.0 if kind == "Wind" else 0.0) * dt
+                    v[1] += val("y", 0.0) * dt
+                    v[2] += val("z", 0.0) * dt
+                elif kind == "SineForce":
+                    phase = particle["age"] * val("frequency", 1.0, 0.01, 100.0)
+                    strength = val("strength", 1.0, -100.0, 100.0)
+                    v[0] += math.sin(phase) * val("x", 1.0) * strength * dt
+                    v[1] += math.cos(phase) * val("y", 0.0) * strength * dt
+                    v[2] += math.sin(phase + 1.3) * val("z", 0.0) * strength * dt
+                elif kind == "Spring":
+                    stiffness = val("stiffness", 8.0, 0.0, 100.0)
+                    damping = val("damping", 1.5, 0.0, 30.0)
+                    for axis, key in enumerate(("x", "y", "z")):
+                        v[axis] += ((val(key, 0.0) - p[axis]) * stiffness - v[axis] * damping) * dt
+                elif kind in ("Turbulence", "Noise", "CurlNoise"):
+                    strength = val("strength", 1.0, 0.0, 50.0)
+                    frequency = val("frequency", 1.0, 0.01, 100.0)
+                    phase = particle["age"] * frequency
+                    noise = ([rng.uniform(-1.0, 1.0) for _ in range(3)] if kind == "Turbulence" else
+                             [math.sin(phase * 1.17 + p[1]), math.cos(phase * .93 + p[2]), math.sin(phase * 1.31 + p[0])])
+                    v[:] = [v[i] + noise[i] * strength * dt for i in range(3)]
+                elif kind in ("Drag", "Dampen"):
+                    factor = math.exp(-val("amount", 1.0, 0.0, 20.0) * dt)
+                    v[:] = [x * factor for x in v]
                 elif kind == "VelocityScale":
-                    factor = _number(node.get("scale"), 1, 0, 10, "VelocityScale.scale") ** dt
+                    factor = val("scale", 1.0, 0.0, 10.0) ** dt
                     v[:] = [x * factor for x in v]
-                elif kind == "Drag":
-                    factor = math.exp(-_number(node.get("amount"), 0, 0, 20, "Drag.amount") * dt)
-                    v[:] = [x * factor for x in v]
-                elif kind == "Attractor":
-                    dx = _number(node.get("x"), 0, -100, 100, "Attractor.x") - p[0]
-                    dy = _number(node.get("y"), 0, -100, 100, "Attractor.y") - p[1]
-                    dz = _number(node.get("z"), 0, -100, 100, "Attractor.z") - p[2]
-                    radius = _number(node.get("radius"), 8, 0.1, 200, "Attractor.radius")
-                    strength = _number(node.get("strength"), 5, -100, 100, "Attractor.strength")
-                    distance_sq = dx*dx + dy*dy + dz*dz
-                    if distance_sq > 1e-8 and distance_sq < radius*radius:
+                elif kind == "VelocityOverLife":
+                    age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
+                    start_scale = val("startScale", 1.0, 0.0, 10.0)
+                    desired = max(0.0, min(10.0, start_scale + (val("endScale", 0.0, 0.0, 10.0) - start_scale) * age_ratio))
+                    previous = particle.get("velocity_scale", 1.0)
+                    if previous > 1e-6:
+                        v[:] = [x * desired / previous for x in v]
+                    else:
+                        v[:] = [x * desired for x in particle["base_v"]]
+                    particle["velocity_scale"] = desired
+                elif kind in ("Attractor", "Repulsor", "RadialForce"):
+                    delta = [val(key, 0.0) - p[i] for i, key in enumerate(("x", "y", "z"))]
+                    distance_sq = sum(x*x for x in delta)
+                    radius = val("radius", 8.0, .1, 200.0)
+                    strength = val("strength", 5.0, -100.0, 100.0)
+                    if kind == "Repulsor":
+                        strength = -strength
+                    if distance_sq > 1e-8 and distance_sq < radius * radius:
                         distance = math.sqrt(distance_sq)
                         amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
-                        v[0] += dx * amount
-                        v[1] += dy * amount
-                        v[2] += dz * amount
-                elif kind == "Vortex":
-                    dx = p[0] - _number(node.get("x"), 0, -100, 100, "Vortex.x")
-                    dz = p[2] - _number(node.get("z"), 0, -100, 100, "Vortex.z")
-                    radius = _number(node.get("radius"), 8, 0.1, 200, "Vortex.radius")
-                    strength = _number(node.get("strength"), 3, -100, 100, "Vortex.strength")
-                    distance = math.sqrt(dx*dx + dz*dz)
+                        v[:] = [v[i] + delta[i] * amount for i in range(3)]
+                elif kind in ("Vortex", "Tornado", "Orbit"):
+                    dx = p[0] - val("x", 0.0)
+                    dz = p[2] - val("z", 0.0)
+                    radius = val("radius", 8.0, .1, 200.0)
+                    strength = val("strength", 2.0, -100.0, 100.0)
+                    distance = math.hypot(dx, dz)
                     if 1e-6 < distance < radius:
                         amount = strength * max(0.0, 1.0 - distance / radius) * dt / distance
                         v[0] += -dz * amount
                         v[2] += dx * amount
-                elif kind == "Noise":
-                    strength = _number(node.get("strength"), 1, 0, 50, "Noise.strength")
-                    frequency = _number(node.get("frequency"), 1, 0.05, 30, "Noise.frequency")
-                    phase = particle["age"] * frequency
-                    v[0] += math.sin(phase * 1.17 + p[1]) * strength * dt
-                    v[1] += math.cos(phase * 0.93 + p[2]) * strength * dt
-                    v[2] += math.sin(phase * 1.31 + p[0]) * strength * dt
+                        if kind == "Tornado":
+                            v[1] += val("lift", 1.0, -100.0, 100.0) * dt
+                elif kind == "SpeedLimit":
+                    maximum = val("maxSpeed", 20.0, 0.0, 200.0)
+                    magnitude = math.sqrt(sum(x*x for x in v))
+                    if magnitude > maximum and magnitude > 1e-8:
+                        v[:] = [x * maximum / magnitude for x in v]
+                elif kind == "RotationOverLife":
+                    age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
+                    start_angle = val("startDegrees", 0.0, -36000, 36000)
+                    particle["rotation"] = start_angle + (val("endDegrees", 360.0, -36000, 36000) - start_angle) * age_ratio
             p[:] = [p[i] + v[i] * dt for i in range(3)]
             for node in graph:
                 if node.get("enabled") is False or node.get("type") != "Collision":
