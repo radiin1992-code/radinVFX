@@ -44,14 +44,14 @@ function specialMeshTransform(object,positions){
  * Exports triangle geometry, normals, UVs, object transforms and basic materials.
  * Unsupported scene systems are reported instead of silently discarded.
  */
-export function buildAsciiFbx(objects=[],{meshResolver=null,unitScale=1,maxTriangles=200000,sceneName='radinVFX Scene',tracks={}}={}){
+export function buildAsciiFbx(objects=[],{meshResolver=null,unitScale=1,maxTriangles=200000,sceneName='radinVFX Scene',tracks={},includeHidden=false}={}){
  if(!Array.isArray(objects))throw Error('FBX export expects a scene object array.');
  const scale=finite(unitScale,1),limit=Math.trunc(finite(maxTriangles,200000));
  if(scale<=0||scale>10000)throw Error('FBX unit scale must be greater than 0 and no more than 10000.');
  if(limit<1||limit>2000000)throw Error('FBX triangle limit must be between 1 and 2,000,000.');
  const rows=[],warnings=[],used=new Set();let totalTriangles=0;
  for(const object of objects){
-  if(!object||object.visible===false||object.properties?.visible===false)continue;
+  if(!object||(!includeHidden&&(object.visible===false||object.properties?.visible===false)))continue;
   if(!['Part','MeshPart','SpecialMesh'].includes(object.className))continue;
   const mesh=meshFor(object,meshResolver);if(!mesh)continue;
   const triangles=mesh.indices.length/3;totalTriangles+=triangles;
@@ -66,7 +66,7 @@ export function buildAsciiFbx(objects=[],{meshResolver=null,unitScale=1,maxTrian
   rows.push({object,name,positions,indices,normals,uvs,position,rotation,size,color,opacity,roughness,metalness,triangles});
  }
  if(!rows.length)throw Error('There are no visible mesh objects with valid local geometry to export.');
- const visible=objects.filter(o=>o&&o.visible!==false&&o.properties?.visible!==false);
+ const visible=includeHidden?objects.filter(Boolean):objects.filter(o=>o&&o.visible!==false&&o.properties?.visible!==false);
  const lights=visible.filter(o=>['PointLight','SpotLight','SurfaceLight'].includes(o.className)).length;
  const effects=visible.filter(o=>['ParticleEmitter','Beam','Trail'].includes(o.className)).length;
  const hasAnimation=Object.values(tracks||{}).some(keys=>Array.isArray(keys)&&keys.length>0);
