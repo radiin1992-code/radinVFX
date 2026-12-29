@@ -748,7 +748,7 @@ async function exportRobloxBinary(result,format){
   try{
    const bundle=createRobloxAssetBundle({
     modelBytes:bytes,meshes:result.meshUploads||[],projectName:record.projectName,
-    modelExtension:isPlace?'rbxl':'rbxm',modelXml:result.xml,projectData:projectData()
+    modelExtension:isPlace?'rbxl':'rbxm',modelXml:result.xml,projectData:projectData(),sounds:result.soundUploads||[]
    });
    companionBundleName=modelFile.replace(/\.(rbxm|rbxl)$/i,'')+'-source-assets.zip';
    const bundleBlob=new Blob([bundle.bytes],{type:'application/zip'});
