@@ -25,7 +25,7 @@ export function buildAssembly(scene,input){
   const rotation=finiteVector(spec.rotation,[0,0,0],partName+' rotation');
   const size=finiteVector(spec.size,[1,1,1],partName+' size');
   if(size.some(n=>n<=0||n>2048))throw new Error(partName+' size values must be greater than 0 and no larger than 2048');
-  const shape=String(spec.shape||'block').toLowerCase();
+  const shape=String(spec.shape||'sphere').toLowerCase();
   const meshType=shape==='block'?'Cube':(MESH_TYPES.find(v=>v.toLowerCase()===shape)||shape[0].toUpperCase()+shape.slice(1));
   if(!['block','sphere','cylinder',...MESH_TYPES.map(v=>v.toLowerCase())].includes(shape))throw new Error(partName+' has an unsupported shape');
   const meshOptions={segments:Math.max(6,Math.min(128,Math.round(Number(spec.segments)||48))),rings:Math.max(3,Math.min(96,Math.round(Number(spec.rings)||24))),thickness:Math.max(.02,Math.min(.8,Number(spec.thickness)||.25)),topRadius:Math.max(0,Math.min(1.5,Number(spec.topRadius??(meshType==='Cone'?0:1)))),bottomRadius:Math.max(0,Math.min(1.5,Number(spec.bottomRadius)||1)),innerRadius:Math.max(.02,Math.min(.49,Number(spec.innerRadius)||.34))};const meshData=createMeshData(meshType,24,meshOptions),meshStats=validateMesh(meshData);
