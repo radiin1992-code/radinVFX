@@ -67,7 +67,7 @@ impl Mesh {
     }
     pub fn neighbors(&self)->Vec<Vec<u32>>{
         let mut out=vec![HashSet::new();self.vertices.len()];
-        for f in &self.faces{for(a,b)in f.edges(){if let(Some(x),Some(y))=(out.get_mut(a as usize),self.vertices.get(b as usize)){let _=y;x.insert(b)}if let Some(x)=out.get_mut(b as usize){x.insert(a)}}}
+        for f in &self.faces{for(a,b)in f.edges(){if let(Some(x),Some(y))=(out.get_mut(a as usize),self.vertices.get(b as usize)){let _=y;x.insert(b);}if let Some(x)=out.get_mut(b as usize){x.insert(a);}}}
         out.into_iter().map(|s|{let mut v:Vec<_>=s.into_iter().collect();v.sort_unstable();v}).collect()
     }
     pub fn vertex_normals(&self)->Vec<Vec3>{
