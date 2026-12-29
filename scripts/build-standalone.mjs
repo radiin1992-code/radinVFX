@@ -55,6 +55,16 @@ assert.equal(engineGrid.report.faces, 64, '8 by 8 grid must contain 64 quads');
 const engineSubdivided = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]});
 assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark subdivision');
 assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
+const engineTriangulated = engineCall({action:'triangulate',mesh:engineCube.mesh});
+assert.equal(engineTriangulated.ok,true,'WASM engine must triangulate editable polygons');
+assert.equal(engineTriangulated.report.faces,12,'cube triangulation must produce twelve triangles');
+const engineQuads = engineCall({action:'tris_to_quads',mesh:engineTriangulated.mesh,angle:1});
+assert.equal(engineQuads.ok,true,'WASM engine must reconstruct coplanar quads');
+assert.equal(engineQuads.report.faces,6,'triangle-to-quad must restore six cube faces');
+const engineDissolved = engineCall({action:'dissolve_flat',mesh:engineSubdivided.mesh,angle:1});
+assert.equal(engineDissolved.ok,true,'WASM engine must dissolve coplanar subdivision edges');
+assert.equal(engineDissolved.report.faces,6,'dissolve-flat must restore six planar cube sides');
+
 const engineUv = engineCall({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02});
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
 const engineVertexTransform=engineCall({action:'transform_selected',mesh:engineCube.mesh,vertices:[0],translation:[1,0,0],pivot:[0,0,0],scale:[2,1,1]});
