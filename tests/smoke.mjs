@@ -79,6 +79,14 @@ assert.ok(appController.includes("document.querySelector('#confirmExport')?.addE
 assert.ok(appController.includes("document.querySelector('#cloudTop')?.addEventListener('click',openVersions)") && appController.includes("document.querySelector('#mobVersions')?.addEventListener('click',openVersions)") && !appController.includes("document.querySelector('#versionsBtn')"), 'cloud version history binds to the real Cloud button and tolerates an absent mobile button');
 assert.ok(html.includes('class="block-tool block-tool-cube"') && html.includes('<span>CUBE</span>') && html.includes('class="block-tool-action"'), 'cube and transform tools use explicit block-style labels and controls');
 
+
+assert.ok(html.includes('id="blenderWorkspace"')&&html.includes('id="blenderPrimitiveSelect"')&&html.includes('id="blenderModifierStack"')&&html.includes('id="blenderMeshStats"'),'dedicated Blender-style workspace exposes primitive, modifier-stack and topology panels');
+assert.ok(appController.includes('function blenderCreateMesh()')&&appController.includes('function blenderAddModifier()')&&appController.includes('function blenderApplyModifiers()')&&appController.includes('refreshBlenderWorkspace(o)'),'Blender workspace creates procedural meshes, maintains non-destructive modifiers and applies modifier stacks to saved geometry');
+assert.ok(appController.includes('function rustValidateEditableMesh(mesh)')&&appController.includes('radinvfx_mesh_validate')&&appController.includes('core.radinvfx_version()!==4'),'Rust WASM v4 validates indexed Blender mesh buffers before Roblox export');
+assert.ok(html.includes('id="baseplateBtn"')&&appController.includes('function addBaseplate()')&&appController.includes('function groundHeightAt')&&appController.includes("p.topSurface")===false,'Baseplate tool is present and scene ground collision is shared with the play preview');
+assert.ok(appController.includes("topSurface:'Studs'")&&appController.includes("bottomSurface:'Inlet'")&&appController.includes("robloxMaterial:'Grass'")&&appController.includes("function robloxSurfaceXml(o)"),'Roblox baseplate stores Grass material and exports native Studs/Inlet surface tokens');
+assert.ok(appController.includes('new T.InstancedMesh(studGeometry,studMaterial,count)'),'Baseplate preview uses instanced stud geometry rather than a flat green placeholder');
+
 assert.ok(html.includes('id="lobbyProjectsGrid"') && html.includes('id="lobbyProjectCount"') && html.includes('PREVIOUS PROJECTS'), 'lobby includes a persistent previous-project gallery');
 assert.ok(appController.includes("const PROJECTS_KEY='radinvfx-projects-v1'") && appController.includes('function openProjectRecord(id)') && appController.includes('function initializeProjectLibrary()'), 'project library supports multiple persistent projects and switching');
 const atmosphereStateIndex=appController.indexOf('let atmosphereEnabled=false,atmosphereColor=');
