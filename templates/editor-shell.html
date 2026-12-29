@@ -70,7 +70,24 @@
 <button type="button" data-rail-action="mobObjects" aria-label="Objects" title="Objects">▤</button>
 <button type="button" data-rail-action="mobProps" aria-label="Properties" title="Properties">◉</button>
 </nav><div id="rvViewportStatus" class="rv-viewport-status"><span><i></i> <b id="rvEngineLabel">ENGINE READY</b></span><span id="rvObjectStatus">0 OBJECTS</span><span>RADINVFX · 3D VIEWPORT</span></div><div id="emptyState" class="empty-state" aria-hidden="true"></div><div id="playHint" class="play-hint">WASD / arrows to move · Space to jump · Stop to return</div><div id="playControls" class="play-controls"><div id="stickBase" class="stick-base"><div id="stickKnob" class="stick-knob"></div></div><div class="play-actions"><button id="sprintBtn" class="sprint-btn" aria-pressed="false">RUN</button><button id="jumpBtn" class="jump-btn">JUMP</button></div></div></section>
-<aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
+<aside class="panel right" id="right"><h3>Properties</h3><div id="props" style="color:#aaa5bc">Select an object.</div>
+<section id="blenderWorkspace" class="blender-workspace" aria-label="Blender-style mesh workspace">
+ <div class="blender-workspace-head"><div><strong>BLENDER · MESH WORKSPACE</strong><small>PROCEDURAL GEOMETRY · MODIFIER STACK · TOPOLOGY</small></div><span id="blenderEngineState">MESH ENGINE READY</span></div>
+ <div class="blender-workspace-grid">
+  <label>Primitive<select id="blenderPrimitiveSelect"><option>Cube</option><option>Sphere</option><option>Icosphere</option><option>UVSphere</option><option>Torus</option><option>TorusKnot</option><option>Cylinder</option><option>Cone</option><option>Capsule</option><option>Plane</option><option>Grid</option><option>Ring</option><option>Helix</option><option>Gear</option><option>Star</option><option>Heart</option><option>Crystal</option><option>Wedge</option><option>Brick</option><option>Pyramid</option><option>Octahedron</option><option>Prism</option><option>Pipe</option><option>Dome</option><option>Bowl</option><option>Vase</option><option>Mobius</option><option>Terrain</option><option>Stairs</option><option>Arrow</option><option>Diamond</option></select></label>
+  <label>Detail <output id="blenderDetailValue">24</output><input id="blenderMeshDetail" type="range" min="6" max="64" step="1" value="24"></label>
+ </div>
+ <button id="blenderCreateMesh" class="primary" type="button">＋ CREATE / REPLACE MESH</button>
+ <div class="blender-workspace-divider"></div>
+ <div class="blender-workspace-grid">
+  <label>Modifier<select id="blenderModifierSelect"><option value="subdivide">Subdivision</option><option value="mirrorX">Mirror X</option><option value="mirrorY">Mirror Y</option><option value="mirrorZ">Mirror Z</option><option value="extrude">Extrude</option><option value="shell">Solidify / Shell</option><option value="smooth">Smooth</option><option value="relax">Relax</option><option value="inflate">Inflate</option><option value="spherize">Spherize</option><option value="flatten">Flatten</option><option value="twist">Twist</option><option value="bend">Bend</option><option value="taper">Taper</option><option value="wave">Wave</option><option value="noise">Noise</option><option value="displace">Displace</option><option value="decimate">Decimate</option><option value="flipNormals">Flip normals</option></select></label>
+  <label>Amount<input id="blenderModifierAmount" type="number" min="-4" max="4" step=".05" value=".2"></label>
+ </div>
+ <div class="blender-workspace-actions"><button id="blenderAddModifier" type="button">＋ ADD MODIFIER</button><button id="blenderApplyModifiers" type="button">APPLY STACK</button></div>
+ <div id="blenderModifierStack" class="blender-modifier-stack">No modifiers on selected mesh.</div>
+ <div id="blenderMeshStats" class="blender-mesh-stats">Select a mesh to inspect topology.</div>
+ <p class="blender-workspace-note">Edits are stored in the selected project mesh. Modifier stacks stay editable until you apply them. Arbitrary custom meshes need a Roblox MeshId upload before Roblox can render them as MeshParts.</p>
+</section><section id="postCompositor" style="margin:10px 0;padding:10px;border:1px solid #554779;border-radius:10px;background:linear-gradient(145deg,#17152a,#101827)">
 <h3 style="margin:0 0 8px;color:#cbbaff">RENDER COMPOSITOR · POST FX</h3>
 <label class="field" style="display:flex;align-items:center;gap:8px"><input id="postEnabled" type="checkbox"> Enable post-processing</label>
 <div class="field"><label for="bloomStrength">Bloom intensity</label><input id="bloomStrength" type="range" min="0" max="3" step=".01" value=".7"></div>
