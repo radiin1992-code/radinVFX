@@ -23,7 +23,7 @@ assert.match(app, /lastViewportSnapshotAt/);
 
 assert.match(app, /pollViewportCapture/);
 assert.match(app, /api\('\/api\/viewport'\)/);
-assert.match(app, /toDataURL\('image\/jpeg',\.76\)/);
+assert.match(app, /source\.toDataURL\('image\/jpeg',snapshotOnly \? \.58 : \.76\)/);
 assert.match(viewport, /const tokenId = await auth\(request, env\)/);
 assert.match(viewport, /imageData\.length > 2200000/);
 assert.match(mcp, /name:'python_execute_scene_script'/);
