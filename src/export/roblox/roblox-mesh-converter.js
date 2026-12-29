@@ -10,7 +10,8 @@ export function meshToObj(m,name='radinVFX_Mesh'){const p=m?.positions,ix=m?.ind
 // surface-shell fallback mirrors the practical strategy used by RuForma Studio.
 // The caller supplies the scene transform and matrix-to-Euler conversion so
 // this module stays independent of Three.js and can be unit-tested.
-export const ROBLOX_WEDGE_TRIANGLE_LIMIT = 20000;
+// The XML staging buffer is capped at 8 MiB; this cap keeps wedge expansion bounded.
+export const ROBLOX_WEDGE_TRIANGLE_LIMIT = 3000;
 
 export function meshToRobloxWedges(mesh, options = {}) {
   const positions = mesh?.positions, indices = mesh?.indices;
