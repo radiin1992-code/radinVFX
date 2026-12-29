@@ -86,15 +86,13 @@ fn wireframe(mesh:&Mesh,thickness:f32,sides:usize)->Result<Mesh,String>{
 fn skin_surface(mesh:&Mesh,radius:f32,sides:usize)->Result<Mesh,String>{
  let edges=mesh.edges();if edges.is_empty(){return Err("Skin surface requires a connected edge skeleton".into())}
  let radius=radius.abs().clamp(0.0001,100.0);let sides=sides.clamp(4,16);
- let mut neighbors=vec![Vec::<u32>::new();mesh.vertices.len()];for[a,b]in edges.keys(){neighbors[*a as usize].push(*b);neighbors[*b as usize].push(*a)}
  let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};
- for(i,p)in mesh.vertices.iter().enumerate(){let mut local=radius;if !neighbors[i].is_empty(){let avg=neighbors[i].iter().map(|n|mesh.vertices[*n as usize].distance(*p)).sum::<f32>()/neighbors[i].len()as f32;local=local.min(avg*0.45).max(radius*0.08)}
-  let base=out.vertices.len()as u32;for k in 0..sides{let a=std::f32::consts::TAU*k as f32/sides as f32;out.add_vertex(*p+Vec3::new(a.cos()*local,a.sin()*local,0.0))}
+ for [a,b] in edges.keys(){let(Some(pa),Some(pb))=(mesh.vertices.get(*a as usize),mesh.vertices.get(*b as usize))else{continue};let axis=(*pb-*pa).normalized();if axis.length()<1e-6{continue}
+  let helper=if axis.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(0.0,1.0,0.0)};let u=axis.cross(helper).normalized();let v=axis.cross(u).normalized();let length=pa.distance(*pb);let ra=radius.min(length*0.45).max(radius*0.08);let base=out.vertices.len()as u32;
+  for (p,r) in [(*pa,ra),(*pb,ra)]{for k in 0..sides{let angle=std::f32::consts::TAU*k as f32/sides as f32;out.add_vertex(p+(u*angle.cos()+v*angle.sin())*r);}}
   for k in 0..sides{let n=(k+1)%sides;out.add_face(vec![base+k as u32,base+n as u32,base+sides as u32+n as u32,base+sides as u32+k as u32]);}
- }
- for [a,b] in edges.keys(){let pa=mesh.vertices[*a as usize];let pb=mesh.vertices[*b as usize];let axis=(pb-pa).normalized();let helper=if axis.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(0.0,1.0,0.0)};let u=axis.cross(helper).normalized();let v=axis.cross(u).normalized();let ra=radius.min(pa.distance(pb)*0.45).max(radius*0.08);let base=out.vertices.len()as u32;
-  for p in [pa,pb]{for k in 0..sides{let a=std::f32::consts::TAU*k as f32/sides as f32;out.add_vertex(p+(u*a.cos()+v*a.sin())*ra);}}
-  for k in 0..sides{let n=(k+1)%sides;out.add_face(vec![base+k as u32,base+n as u32,base+sides as u32+n as u32,base+sides as u32+k as u32]);}
+  out.add_face((0..sides).rev().map(|k|base+k as u32).collect());out.add_face((0..sides).map(|k|base+sides as u32+k as u32).collect());
+  if out.faces.len()>200_000{return Err("Skin surface exceeds geometry safety limits".into())}
  }
  if out.faces.is_empty(){return Err("Skin surface could not create geometry".into())}Ok(out)
 }
