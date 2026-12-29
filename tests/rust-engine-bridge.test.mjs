@@ -15,7 +15,7 @@ const core={
  radinvfx_engine_execute(inputPtr,inputLength,outputPtr,outputCapacity){
   const req=JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer,inputPtr,inputLength)));lastRequest=req;
   let result;
-  if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
+  if(req.action==='create_primitive')result={ok:true,mesh:{name:req.kind,vertices:[[0,0,0],[1,0,0],[0,1,0]],faces:[{vertices:[0,1,2]}]}};\n  else if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
   else if(['apply_modifier_stack','skin_mesh','boolean','uv_smart_project','uv_box_project','loop_cut','bridge_loops','subdivide','triangulate','delete_faces','extrude_faces','inset_face','extrude_individual','inset_individual','poke_faces','smooth_mesh','shrink_fatten','to_sphere','randomize','flip_normals','merge_vertices','uv_plane','uv_round','sculpt_dab','bisect_plane','recalculate_normals'].includes(req.action))result={ok:true,mesh:req.mesh};
   else if(req.action==='fill_holes')result={ok:true,mesh:req.mesh,filled:1};
   else if(req.action==='auto_weights')result={ok:true,weights:{vertices:[]}};
@@ -34,7 +34,7 @@ const core={
   new Uint8Array(memory.buffer,outputPtr,bytes.length).set(bytes);return bytes.length;
  }
 };
-const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.execute({action:'large_response'}).payload.length,100000,'Rust bridge must resize the output buffer when the first response-size probe exceeds the default capacity');assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace({...source,faceColors:['#ffffff','#ffffff']},1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);const nativePrimitive=bridge.createPrimitive('icosphere',64);assert.equal(nativePrimitive.triangleCount,1);assert.equal(nativePrimitive.vertexCount,3);assert.equal(bridge.execute({action:'large_response'}).payload.length,100000,'Rust bridge must resize the output buffer when the first response-size probe exceeds the default capacity');assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');bridge.insetFace({...source,faceColors:['#ffffff','#ffffff']},1,.2);assert.equal(lastRequest.face,0,'single triangle selection must map to its merged Rust polygon face');
 assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
 bridge.modifierStack(source,[{type:'wave',amount:.3,frequency:4,axis:1}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.3,frequency:4,axis:1,radial:false});
 bridge.modifierStack(source,[{type:'radialWave',amount:.2,frequency:5,axis:2}]);assert.deepEqual(lastRequest.modifiers[0],{type:'wave',amplitude:.2,frequency:5,axis:2,radial:true});
