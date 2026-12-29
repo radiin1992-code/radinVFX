@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const lobbyController = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
 const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const baseplateModule = await readFile(new URL('../src/baseplate.js', import.meta.url), 'utf8');
 const quickActions = await readFile(new URL('../src/quick-actions.js', import.meta.url), 'utf8');
 const mobileShell = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
 const mcpServer = await readFile(new URL('../mcp/server.js', import.meta.url), 'utf8');
@@ -83,8 +84,8 @@ assert.ok(html.includes('class="block-tool block-tool-cube"') && html.includes('
 assert.ok(html.includes('id="blenderWorkspace"')&&html.includes('id="blenderPrimitiveSelect"')&&html.includes('id="blenderModifierStack"')&&html.includes('id="blenderMeshStats"'),'dedicated Blender-style workspace exposes primitive, modifier-stack and topology panels');
 assert.ok(appController.includes('function blenderCreateMesh()')&&appController.includes('function blenderAddModifier()')&&appController.includes('function blenderApplyModifiers()')&&appController.includes('refreshBlenderWorkspace(o)'),'Blender workspace creates procedural meshes, maintains non-destructive modifiers and applies modifier stacks to saved geometry');
 assert.ok(appController.includes('function rustValidateEditableMesh(mesh)')&&appController.includes('radinvfx_mesh_validate')&&appController.includes('core.radinvfx_version()!==4'),'Rust WASM v4 validates indexed Blender mesh buffers before Roblox export');
-assert.ok(html.includes('id="baseplateBtn"')&&appController.includes('function addBaseplate()')&&appController.includes('function groundHeightAt')&&appController.includes("p.topSurface")===false,'Baseplate tool is present and scene ground collision is shared with the play preview');
-assert.ok(appController.includes("topSurface:'Studs'")&&appController.includes("bottomSurface:'Inlet'")&&appController.includes("robloxMaterial:'Grass'")&&appController.includes("function robloxSurfaceXml(o)"),'Roblox baseplate stores Grass material and exports native Studs/Inlet surface tokens');
+assert.ok(html.includes('id="baseplateBtn"')&&appController.includes('function addBaseplate()')&&appController.includes('groundHeightAt(objects')&&baseplateModule.includes('export function groundHeightAt'),'Baseplate tool is present and scene ground collision is shared with the play preview');
+assert.ok(baseplateModule.includes("topSurface: 'Studs'")&&baseplateModule.includes("bottomSurface: 'Inlet'")&&baseplateModule.includes("robloxMaterial: 'Grass'")&&appController.includes("function robloxSurfaceXml(o)"),'Roblox baseplate stores Grass material and exports native Studs/Inlet surface tokens');
 assert.ok(appController.includes('new T.InstancedMesh(studGeometry,studMaterial,count)'),'Baseplate preview uses instanced stud geometry rather than a flat green placeholder');
 
 assert.ok(html.includes('id="lobbyProjectsGrid"') && html.includes('id="lobbyProjectCount"') && html.includes('PREVIOUS PROJECTS'), 'lobby includes a persistent previous-project gallery');
