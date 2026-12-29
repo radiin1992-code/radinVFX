@@ -32,7 +32,9 @@ export function meshToRobloxWedges(mesh, options = {}) {
     throw new Error('Mesh contains invalid triangle indices');
   }
   const triangleCount = indices.length / 3;
-  const limit = Math.max(1, Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT, Math.floor(Number(options.maxTriangles) || ROBLOX_WEDGE_TRIANGLE_LIMIT)));
+  const requestedLimit = options.maxTriangles == null ? ROBLOX_WEDGE_TRIANGLE_LIMIT : Math.floor(Number(options.maxTriangles));
+  if (!Number.isFinite(requestedLimit) || requestedLimit < 1) throw new Error('maxTriangles must be a positive integer');
+  const limit = Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT, requestedLimit);
   if (triangleCount > limit) {
     throw new Error('Mesh has ' + triangleCount + ' triangles; Roblox wedge export is limited to ' + limit + ' triangles per object. Simplify the mesh before exporting.');
   }
