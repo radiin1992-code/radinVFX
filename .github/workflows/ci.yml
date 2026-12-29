@@ -15,9 +15,14 @@ on:
     branches: [main]
 jobs:
   smoke:
+    needs: rust-core
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: radinvfx-wasm-assets
+          path: public/wasm
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -71,7 +76,6 @@ jobs:
       - run: python -m unittest discover -s python-engine -p "test_*.py"
 
   rust-core:
-    needs: smoke
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,6 +97,16 @@ jobs:
         run: |
           mkdir -p public/wasm
           wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
+      - name: Upload fresh Rust WebAssembly assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: radinvfx-wasm-assets
+          path: |
+            public/wasm/radinvfx_core.js
+            public/wasm/radinvfx_core_bg.wasm
+            public/wasm/radinvfx_core.d.ts
+          if-no-files-found: error
+          retention-days: 7
       - name: Publish browser WASM asset
         if: github.event_name == 'push'
         run: |
