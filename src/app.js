@@ -431,6 +431,8 @@ const typeLabel=document.createElement('label');typeLabel.textContent='Procedura
   const topologyTitle=document.createElement('h3');topologyTitle.textContent='TOPOLOGY · RUST MESH TOOLS';editBox.append(topologyTitle);
   const topologyActions=document.createElement('div');topologyActions.className='tools';
   const topologyButton=(label,run)=>{const button=document.createElement('button');button.type='button';button.textContent=label;button.onclick=()=>{try{if(!window.radinEngine?.ready)throw Error('Rust mesh engine is still loading');captureHistory();const result=run(editData());if(!result)throw Error('Topology operation returned no mesh');props.customMeshData=result;rebuildAfterProperty(o);persistLocalProject();refreshStats()}catch(error){alert(label+' failed: '+(error?.message||String(error)))}};topologyActions.append(button)};
+  const connectVertexRow=document.createElement('div');connectVertexRow.className='field';const connectVertexLabel=document.createElement('label');connectVertexLabel.textContent='Connect to vertex index';const connectToVertex=document.createElement('input');connectToVertex.type='number';connectToVertex.min='0';connectToVertex.step='1';connectToVertex.value='2';connectVertexRow.append(connectVertexLabel,connectToVertex);editBox.append(connectVertexRow);
+  topologyButton('CONNECT VERTICES',data=>window.radinEngine.connectVertices(data,[Number(vertexIndex.value),Number(connectToVertex.value)]));
   topologyButton('TRIS → QUADS',data=>window.radinEngine.trisToQuads(data,1));
   topologyButton('DISSOLVE FLAT',data=>window.radinEngine.dissolveFlat(data,1));
   topologyButton('TRIANGULATE',data=>window.radinEngine.meshAction('triangulate',data));
