@@ -12,6 +12,36 @@ const wasmExports = new Set(WebAssembly.Module.exports(wasmModule).map(entry => 
 for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_rbxm_export','radinvfx_rbxl_export']) {
   assert.ok(wasmExports.has(name), 'Fresh Rust WebAssembly is missing export: ' + name);
 }
+
+// Exercise the exact freshly compiled WASM before embedding it. The serializer
+// itself parses the output again, so these checks cover real RBXM and RBXL bytes.
+const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
+const rustCore = await initRustWasm({ module_or_path: wasmBytes });
+const serializeFixture = (exportFn, source, label) => {
+  const input = new TextEncoder().encode(source);
+  const outputCapacity = 1024 * 1024;
+  const inputPtr = rustCore.radinvfx_alloc_bytes(input.length);
+  const outputPtr = rustCore.radinvfx_alloc_bytes(outputCapacity);
+  assert.ok(inputPtr && outputPtr, label + ' WASM allocation must succeed');
+  try {
+    new Uint8Array(rustCore.memory.buffer, inputPtr, input.length).set(input);
+    const written = exportFn(inputPtr, input.length, outputPtr, outputCapacity);
+    assert.ok(written > 8, label + ' binary serializer must succeed; code=' + written);
+    const signature = new TextDecoder().decode(new Uint8Array(rustCore.memory.buffer, outputPtr, 8));
+    assert.equal(signature, '<roblox!', label + ' must return a real Roblox binary signature');
+    return written;
+  } finally {
+    rustCore.radinvfx_free_bytes(inputPtr, input.length);
+    rustCore.radinvfx_free_bytes(outputPtr, outputCapacity);
+  }
+};
+const fixtureModel = '<Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_Build_Test</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">TestPart</string><Vector3 name="Size"><X>2</X><Y>2</Y><Z>2</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>1</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item>';
+const fixtureRbxm = '<roblox version="4">' + fixtureModel + '</roblox>';
+const fixtureRbxl = '<roblox version="4"><Item class="Workspace" referent="RBX_WORKSPACE"><Properties><string name="Name">Workspace</string></Properties>' + fixtureModel + '</Item></roblox>';
+const rbxmBytes = serializeFixture(rustCore.radinvfx_rbxm_export, fixtureRbxm, 'RBXM');
+const rbxlBytes = serializeFixture(rustCore.radinvfx_rbxl_export, fixtureRbxl, 'RBXL');
+console.log('Verified embedded Rust serializer: RBXM ' + rbxmBytes + ' bytes; RBXL ' + rbxlBytes + ' bytes.');
+
 let html = await read('templates/editor-shell.html');
 
 // Bundle Three.js and all editor modules locally. The Android WebView must not
