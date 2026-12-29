@@ -75,31 +75,42 @@ function seek(t){stop();if(!S.base.size)base();at(t)}
 async function audioStart(mix=false){if(!S.audioTracks.length)return null;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('Audio playback is unavailable in this WebView');const ctx=new AC();await ctx.resume();const destination=mix?ctx.createMediaStreamDestination():null,sources=[];try{for(const track of S.audioTracks){let buffer=S.audioCache.get(track.soundId);if(!buffer){const raw=await B().renderSound(track.soundId),bytes=raw instanceof Uint8Array?raw:new Uint8Array(raw),copy=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);buffer=await ctx.decodeAudioData(copy);S.audioCache.set(track.soundId,buffer)}const source=ctx.createBufferSource(),gain=ctx.createGain();source.buffer=buffer;gain.gain.value=C(Number(track.gain)||1,0,2);source.connect(gain);if(destination)gain.connect(destination);else gain.connect(ctx.destination);const offset=Math.max(0,S.time-track.start);if(offset<buffer.duration)source.start(ctx.currentTime+Math.max(0,track.start-S.time),offset);sources.push(source)}return{ctx,destination,sources}}catch(e){try{ctx.close()}catch{}throw e}}
 async function play(withAudio=true){if(S.playing)return;S.playing=true;if(!S.base.size)base();if(withAudio&&S.audioTracks.length){try{S.audioSession=await audioStart(false)}catch(e){say('Audio track error · '+e.message,'error')}}if(!S.playing){stopAudio();return}let last=performance.now();const tick=n=>{if(!S.playing)return;let t=S.time+Math.min(.1,(n-last)/1000);last=n;at(t);if(t>=S.duration){if(S.rec?.state==='recording')S.rec.stop();stop()}else S.raf=requestAnimationFrame(tick)};S.raf=requestAnimationFrame(tick)}
 let rvFfmpegPromise=null;
+function loadExternalScript(id,src){
+ const existing=document.getElementById(id);
+ if(existing?.dataset.loaded==='true')return Promise.resolve();
+ if(existing?.dataset.loading==='true')return new Promise((resolve,reject)=>{existing.addEventListener('load',resolve,{once:true});existing.addEventListener('error',()=>reject(Error('Could not load '+src)),{once:true})});
+ const script=existing||document.createElement('script');script.id=id;script.src=src;script.async=true;script.dataset.loading='true';
+ return new Promise((resolve,reject)=>{script.onload=()=>{script.dataset.loaded='true';delete script.dataset.loading;resolve()};script.onerror=()=>{script.remove();reject(Error('Could not load video encoder: '+src))};if(!existing)document.head.append(script)});
+}
 async function transcodeMovieToMp4(webmBlob){
  if(!rvFfmpegPromise)rvFfmpegPromise=(async()=>{
-  const [{FFmpeg},{toBlobURL,fetchFile}]=await Promise.all([
-   import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js'),
-   import('https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/esm/index.js')
+  const ffmpegBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
+  const utilBase='https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd';
+  await Promise.all([
+   loadExternalScript('rv-ffmpeg-wasm',ffmpegBase+'/ffmpeg.js'),
+   loadExternalScript('rv-ffmpeg-util',utilBase+'/index.js')
   ]);
-  const ffmpeg=new FFmpeg();
+  if(!window.FFmpegWASM?.FFmpeg||!window.FFmpegUtil?.toBlobURL||!window.FFmpegUtil?.fetchFile)throw Error('FFmpeg browser libraries did not initialize');
+  const {FFmpeg}=window.FFmpegWASM,{toBlobURL,fetchFile}=window.FFmpegUtil,ffmpeg=new FFmpeg();
   ffmpeg.on('log',({message})=>{if(/frame=|time=/.test(message))say('MP4 encoding · '+message.slice(0,100))});
-  const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
-  const workerBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
+  const coreBase='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/esm';
   await ffmpeg.load({
-   classWorkerURL:await toBlobURL(workerBase+'/814.ffmpeg.js','text/javascript'),
-   coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),
-   wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')
+   classWorkerURL:await toBlobURL(ffmpegBase+'/814.ffmpeg.js','text/javascript'),
+   coreURL:await toBlobURL(coreBase+'/ffmpeg-core.js','text/javascript'),
+   wasmURL:await toBlobURL(coreBase+'/ffmpeg-core.wasm','application/wasm')
   });
   return {ffmpeg,fetchFile};
  })();
  const {ffmpeg,fetchFile}=await rvFfmpegPromise;
  await ffmpeg.writeFile('radinvfx-input.webm',await fetchFile(webmBlob));
- await ffmpeg.exec(['-i','radinvfx-input.webm','-map','0:v:0','-map','0:a?','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','radinvfx-output.mp4']);
- const data=await ffmpeg.readFile('radinvfx-output.mp4');
- if(!data||data.length<16)throw Error('FFmpeg returned an empty MP4 file');
- const mp4=new Blob([data],{type:'video/mp4'});
- for(const name of ['radinvfx-input.webm','radinvfx-output.mp4']){try{await ffmpeg.deleteFile(name)}catch{}}
- return mp4;
+ try{
+  await ffmpeg.exec(['-i','radinvfx-input.webm','-map','0:v:0','-map','0:a?','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','radinvfx-output.mp4']);
+  const data=await ffmpeg.readFile('radinvfx-output.mp4');
+  if(!data||data.length<16)throw Error('FFmpeg returned an empty MP4 file');
+  return new Blob([data],{type:'video/mp4'});
+ }finally{
+  for(const name of ['radinvfx-input.webm','radinvfx-output.mp4']){try{await ffmpeg.deleteFile(name)}catch{}}
+ }
 }
 async function rec(format='webm'){
  seek(0);
