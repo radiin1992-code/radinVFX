@@ -5,7 +5,7 @@ use serde::{Deserialize,Serialize};
 #[serde(rename_all="snake_case")]
 pub enum Easing{Linear,Sine,Quad,Cubic,Expo,Back,Bounce,Hold}
 impl Default for Easing{fn default()->Self{Self::Sine}}
-impl Easing{pub fn sample(self,t:f32)->f32{let x=t.clamp(0.0,1.0);match self{Self::Linear=>x,Self::Sine=>-(std::f32::consts::PI*x).cos()*.5+.5,Self::Quad=>x*x,Self::Cubic=>x*x*x,Self::Expo=>if x<=0.0{0.0}else{2.0_f32.powf(10.0*x-10.0)},Self::Back=>{let c=1.70158;1.0+(c+1.0)*(x-1.0).powi(3)+c*(x-1.0).powi(2)},Self::Bounce=>{let n=7.5625;let d=2.75;if x<1.0/d{n*x*x}else if x<2.0/d{let q=x-1.5/d;n*q*q+.75}else if x<2.5/d{let q=x-2.25/d;n*q*q+.9375}else{let q=x-2.625/d;n*q*q+.984375}},Self::Hold=>if x<1.0{0.0}else{1.0}}}}
+impl Easing{pub fn sample(self,t:f32)->f32{let x=t.clamp(0.0,1.0);match self{Self::Linear=>x,Self::Sine=>-(std::f32::consts::PI*x).cos()*0.5+0.5,Self::Quad=>x*x,Self::Cubic=>x*x*x,Self::Expo=>if x<=0.0{0.0}else{2.0_f32.powf(10.0*x-10.0)},Self::Back=>{let c=1.70158;1.0+(c+1.0)*(x-1.0).powi(3)+c*(x-1.0).powi(2)},Self::Bounce=>{let n=7.5625;let d=2.75;if x<1.0/d{n*x*x}else if x<2.0/d{let q=x-1.5/d;n*q*q+0.75}else if x<2.5/d{let q=x-2.25/d;n*q*q+0.9375}else{let q=x-2.625/d;n*q*q+0.984375}},Self::Hold=>if x<1.0{0.0}else{1.0}}}}
 #[derive(Clone,Debug,Serialize,Deserialize)]
 pub struct Keyframe{pub frame:f32,#[serde(default)]pub position:Vec3,#[serde(default)]pub rotation:Vec3,#[serde(default="one")]pub scale:Vec3,#[serde(default)]pub easing:Easing}
 fn one()->Vec3{Vec3::new(1.0,1.0,1.0)}
@@ -29,6 +29,6 @@ impl AnimationClip{
  use super::*;
  #[test]fn inserts_and_sorts_keys(){let mut t=Track{object_id:1,keys:vec![]};t.insert(key(20.));t.insert(key(0.));assert_eq!(t.keys[0].frame,0.);assert_eq!(t.keys.len(),2)}
  #[test]fn interpolates_position_rotation_and_scale(){let mut a=key(0.);a.easing=Easing::Linear;let mut b=key(10.);b.easing=Easing::Linear;let t=Track{object_id:1,keys:vec![a,b]};let p=t.sample(5.).unwrap();assert!((p.position.x()-5.).abs()<1e-5);assert!((p.scale.x()-1.5).abs()<1e-5)}
- #[test]fn hold_easing_stays_at_start_until_end(){assert_eq!(Easing::Hold.sample(.8),0.0);assert_eq!(Easing::Hold.sample(1.0),1.0)}
- fn key(x:f32)->Keyframe{Keyframe{frame:x,position:Vec3::new(x,0.,0.),rotation:Vec3::ZERO,scale:Vec3::new(1.+x*.1,1.,1.),easing:Easing::Linear}}
+ #[test]fn hold_easing_stays_at_start_until_end(){assert_eq!(Easing::Hold.sample(0.8),0.0);assert_eq!(Easing::Hold.sample(1.0),1.0)}
+ fn key(x:f32)->Keyframe{Keyframe{frame:x,position:Vec3::new(x,0.,0.),rotation:Vec3::ZERO,scale:Vec3::new(1.+x*0.1,1.,1.),easing:Easing::Linear}}
 }
