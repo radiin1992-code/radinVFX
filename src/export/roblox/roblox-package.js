@@ -82,7 +82,7 @@ export function createStoredZip(inputFiles) {
 // preserves editable source geometry for Import 3D in Roblox Studio.
 export function createRobloxAssetBundle({
   modelBytes, meshes = [], projectName = 'radinVFX', modelExtension = 'rbxm',
-  modelXml = '', projectData = null
+  modelXml = '', projectData = null, sounds = []
 } = {}) {
   const binary = asBytes(modelBytes);
   if (binary.length < 32 || new TextDecoder().decode(binary.slice(0, 8)) !== '<roblox!') {
@@ -91,6 +91,8 @@ export function createRobloxAssetBundle({
   const extension = String(modelExtension).toLowerCase().replace(/^\./, '');
   if (!['rbxm', 'rbxl'].includes(extension)) throw new Error('Model extension must be RBXM or RBXL');
   if (!Array.isArray(meshes)) throw new Error('Mesh assets must be an array');
+  if (!Array.isArray(sounds)) throw new Error('Audio assets must be an array');
+  if (sounds.length > 128) throw new Error('Roblox export package supports at most 128 audio assets');
   if (meshes.length > 256) throw new Error('Roblox asset bundle supports at most 256 custom meshes');
   const clean = value => String(value || 'Mesh').normalize('NFKD').replace(/[^A-Za-z0-9_-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 64) || 'Mesh';
   const modelFile = 'model.' + extension;
@@ -102,6 +104,14 @@ export function createRobloxAssetBundle({
     const json = JSON.stringify(projectData);
     if (json.length > 64 * 1024 * 1024) throw new Error('Source project JSON exceeds the 64 MiB package safety limit');
     files.push({ name: 'source/radinVFX-project.json', data: JSON.stringify(projectData, null, 2) });
+  }
+  const audioAssets = [];
+  for (let i = 0; i < sounds.length; i++) {
+    const sound = sounds[i] || {}, source = asBytes(sound.data);
+    if (source.length < 44 || new TextDecoder().decode(source.slice(0,4)) !== 'RIFF') throw new Error('Audio asset ' + (i + 1) + ' is not a valid WAV file');
+    const path = 'audio/' + String(i + 1).padStart(3, '0') + '-' + clean(sound.name) + '.wav';
+    files.push({ name: path, data: source });
+    audioAssets.push({ objectId: sound.objectId == null ? null : String(sound.objectId), objectName: String(sound.name || 'Sound'), file: path, duration: Number.isFinite(Number(sound.duration)) ? Number(sound.duration) : null, requiresRobloxAudioUpload: true });
   }
   const used = new Set();
   for (let i = 0; i < meshes.length; i++) {
@@ -133,10 +143,12 @@ export function createRobloxAssetBundle({
     sourceXmlFile: modelXml ? sourceXmlFile : null,
     sourceProjectFile: projectData ? 'source/radinVFX-project.json' : null,
     meshAssets: assets,
+    audioAssets,
     workflow: [
       'Open ' + modelFile + ' in Roblox Studio. The file contains the Roblox-native parts and supported effects.',
       'The source/ folder preserves the editable radinVFX project JSON and readable Roblox XML.',
       'For each OBJ in assets/, use Roblox Studio Import 3D to create a MeshPart.',
+      'For each WAV in audio/, upload the audio to Roblox and assign its returned asset ID to the matching Sound instance in the model.',
       'Publish each imported mesh and assign its real MeshId to the matching object listed in manifest.json.',
       'Replace the matching fallback geometry with the uploaded MeshPart when you need the original high-detail surface.'
     ],
@@ -144,7 +156,7 @@ export function createRobloxAssetBundle({
       'Arbitrary editor vertex buffers cannot be assigned as a Roblox MeshPart without a Roblox-published asset ID.',
       'The native model uses Parts and WedgeParts as an editable visual fallback for custom meshes.',
       'OBJ files preserve source vertices and UV coordinates where available; source project JSON preserves editor-specific data.',
-      'No MeshId is fabricated and no asset is uploaded automatically.'
+      'No MeshId or SoundId is fabricated and no asset is uploaded automatically.'
     ]
   };
   files.push({ name: 'manifest.json', data: JSON.stringify(manifest, null, 2) });
@@ -154,11 +166,12 @@ export function createRobloxAssetBundle({
     'Open ' + modelFile + ' in Roblox Studio.',
     'The source/ folder contains the editable radinVFX project JSON and readable Roblox XML.',
     'Custom OBJ meshes are included under assets/. Import them with Studio Import 3D, publish them,',
+    'and upload WAV files under audio/ to Roblox. Assign the returned MeshId and SoundId values to the matching instances.',
     'then assign the real MeshId values to the matching objects listed in manifest.json.',
     '',
     'The binary Roblox file contains native fallback geometry and supported Roblox instances.',
     'The source project retains the original editable geometry, animation tracks and VFX authoring data.',
-    'MeshIds are never fabricated and no assets are uploaded automatically.'
+    'MeshIds and SoundIds are never fabricated and no assets are uploaded automatically.'
   ].join('\n') + '\n' });
   return { bytes: createStoredZip(files), manifest, fileCount: files.length, meshCount: assets.length };
 }
