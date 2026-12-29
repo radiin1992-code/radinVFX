@@ -7,15 +7,15 @@ export function toPolygonMesh(data){
  const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a,edgeMap=new Map();
  triangles.forEach((face,fi)=>face.vertices.forEach((a,i)=>{const b=face.vertices[(i+1)%3],key=edgeKey(a,b);if(!edgeMap.has(key))edgeMap.set(key,[]);edgeMap.get(key).push(fi)}));
  const normal=face=>{const a=vertices[face.vertices[0]],b=vertices[face.vertices[1]],c=vertices[face.vertices[2]],u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]);const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1;return n.map(x=>x/len)};
- const used=new Set(),faces=[];
+ const used=new Set(),faces=[],triangleToFace=Array(triangles.length).fill(-1);
  for(const [key,adjacent] of edgeMap){if(adjacent.length!==2)continue;const [ia,ib]=adjacent;if(used.has(ia)||used.has(ib))continue;const a=triangles[ia],b=triangles[ib];if(a.material!==b.material||a.color!==b.color)continue;const na=normal(a),nb=normal(b);if(na.reduce((sum,v,i)=>sum+v*nb[i],0)<0.9999)continue;
   const [ea,eb]=key.split(':').map(Number);const uvFor=(face,id)=>face.uvs[face.vertices.indexOf(id)]||[0,0];if([ea,eb].some(id=>{const x=uvFor(a,id),y=uvFor(b,id);return Math.abs(x[0]-y[0])>1e-4||Math.abs(x[1]-y[1])>1e-4}))continue;
   const boundary=[];for(const face of [a,b])for(let i=0;i<3;i++){const x=face.vertices[i],y=face.vertices[(i+1)%3];if(edgeKey(x,y)!==key)boundary.push({a:x,b:y,uv:face.uvs[i]})}
   if(boundary.length!==4)continue;const ordered=[boundary[0]],seen=new Set([0]);while(ordered.length<4){const last=ordered[ordered.length-1].b;const next=boundary.findIndex((e,i)=>!seen.has(i)&&e.a===last);if(next<0)break;seen.add(next);ordered.push(boundary[next])}if(ordered.length!==4||ordered[3].b!==ordered[0].a)continue;
-  faces.push({vertices:ordered.map(e=>e.a),uvs:ordered.map(e=>e.uv),material:a.material,smooth:false});used.add(ia);used.add(ib);
+  const faceIndex=faces.length;faces.push({vertices:ordered.map(e=>e.a),uvs:ordered.map(e=>e.uv),material:a.material,smooth:false});triangleToFace[ia]=faceIndex;triangleToFace[ib]=faceIndex;used.add(ia);used.add(ib);
  }
- triangles.forEach((face,i)=>{if(!used.has(i))faces.push({vertices:face.vertices,uvs:face.uvs,material:face.material,smooth:false})});
- return{mesh:{name:String(data.name||'Mesh'),vertices,faces,loose_edges:[]},palette,blockified:!!data.blockified};
+ triangles.forEach((face,i)=>{if(!used.has(i)){triangleToFace[i]=faces.length;faces.push({vertices:face.vertices,uvs:face.uvs,material:face.material,smooth:false})}});
+ return{mesh:{name:String(data.name||'Mesh'),vertices,faces,loose_edges:[]},palette,blockified:!!data.blockified,triangleToFace};
 }
 export function fromPolygonMesh(mesh,palette=[],original={}){
  if(!mesh||!Array.isArray(mesh.vertices)||!Array.isArray(mesh.faces))throw new Error('Rust engine returned malformed polygon mesh');
@@ -74,7 +74,7 @@ export function createRustEngineBridge(core){
  const validateVfx=effect=>execute({action:'vfx_validate',effect});
  const sampleVfx=(effect,time,origin=[0,0,0],seed=1)=>execute({action:'vfx_sample',effect,time,origin,seed}).particles;
  const execute=request=>{if(!ready)throw new Error('Rust modeling engine is not initialized');return invokeEngine(core,request)};
- const meshAction=(action,data,args={})=>{const source=toPolygonMesh(data);const result=execute({action,mesh:source.mesh,...args});return fromPolygonMesh(result.mesh,source.palette,data)};
+ const meshAction=(action,data,args={})=>{const source=toPolygonMesh(data),mapped={...args};if(Array.isArray(args.faces))mapped.faces=[...new Set(args.faces.map(index=>source.triangleToFace[Number(index)]??Number(index)))];const result=execute({action,mesh:source.mesh,...mapped});return fromPolygonMesh(result.mesh,source.palette,data)};
  const modifierStack=(data,mods)=>{const source=toPolygonMesh(data),palette=[...source.palette],converted=[];for(const m of mods||[]){const item=supported(m);if(!item)return null;if(item.type==='boolean'){if(!m.other_mesh)return null;const other=toPolygonMesh(m.other_mesh);for(const face of other.mesh.faces)face.material+=palette.length;item.other_mesh=other.mesh;palette.push(...other.palette)}converted.push(item)}const result=execute({action:'apply_modifier_stack',mesh:source.mesh,modifiers:converted});return fromPolygonMesh(result.mesh,palette,data)};
  return Object.freeze({ready,execute,meshAction,modifierStack,vfxPreset,validateVfx,sampleVfx,booleanMesh:runBoolean,validateMesh:data=>{const source=toPolygonMesh(data);return execute({action:'validate_mesh',mesh:source.mesh}).report},autoWeights:(data,bones)=>{const source=toPolygonMesh(data);return execute({action:'auto_weights',mesh:source.mesh,bones}).weights},skinMesh:(data,bones,weights,poses=[])=>{const source=toPolygonMesh(data);const result=execute({action:'skin_mesh',mesh:source.mesh,bones,weights,poses});return fromPolygonMesh(result.mesh,source.palette,data)},sampleAnimation:(clip,frame)=>execute({action:'animation_sample',clip,frame}).poses,validateScene:scene=>execute({action:'validate_scene',scene}),sceneBounds:scene=>execute({action:'scene_bounds',scene}).bounds,uvProject:(data,{smart=true,margin=0.02}={})=>meshAction(smart?'uv_smart_project':'uv_box_project',data,smart?{margin}:{}),loopCut:(data,edge,cuts=1,slide=0)=>meshAction('loop_cut',data,{edge,cuts,slide}),fillHoles:data=>{const source=toPolygonMesh(data);const result=execute({action:'fill_holes',mesh:source.mesh});return{mesh:fromPolygonMesh(result.mesh,source.palette,data),filled:result.filled}},bridgeLoops:(data,loopA,loopB,twist=0)=>meshAction('bridge_loops',data,{loop_a:loopA,loop_b:loopB,twist}),evaluateSceneObject:(scene,objectId)=>{const result=execute({action:'evaluate_scene_object',scene,object_id:objectId});return fromPolygonMesh(result.mesh,[],{})}});
 }
