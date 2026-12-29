@@ -18,12 +18,14 @@ export async function onRequest({ request, env }) {
   const db = env.RADINVFX_DB;
   if (!db) return json({ error: 'Viewport capture storage is unavailable' }, 503);
   try {
-    await ensureTable(db);
     if (request.method === 'GET') {
-      const row = await db.prepare(
-        "SELECT request_id FROM viewport_captures WHERE token_id=? AND status='pending' AND created_at>? ORDER BY created_at ASC LIMIT 1"
-      ).bind(tokenId, Date.now() - 30000).first();
-      return json({ request: row ? { id: row.request_id, action: 'capture_viewport' } : null });
+      try {
+        const row = await db.prepare("SELECT request_id FROM viewport_captures WHERE token_id=? AND status='pending' AND created_at>? ORDER BY created_at ASC LIMIT 1").bind(tokenId, Date.now() - 30000).first();
+        return json({ request: row ? { id: row.request_id, action: 'capture_viewport' } : null });
+      } catch (error) {
+        if (String(error?.message || error).toLowerCase().includes('no such table')) return json({ request: null });
+        throw error;
+      }
     }
     if (request.method === 'POST') {
       let body;
