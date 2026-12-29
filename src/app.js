@@ -646,7 +646,7 @@ async function exportRobloxBinary(result,format){
   let companionBundleName='';
   if(format==='rbxm'&&(result.meshUploads||[]).length){
    const bundle=createRobloxAssetBundle({modelBytes:bytes,meshes:result.meshUploads,projectName:record.projectName});
-   companionBundleName=modelFile.replace(/\\.rbxm$/i,'')+'-assets.zip';
+   companionBundleName=modelFile.replace(/\.rbxm$/i,'')+'-assets.zip';
    const bundleBlob=new Blob([bundle.bytes],{type:'application/zip'});
    await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'rbxm-assets',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle'});
   }
