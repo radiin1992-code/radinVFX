@@ -52,7 +52,7 @@ pub fn auto_weights(mesh:&Mesh,bones:&[Bone])->Result<SkinWeights,String>{
 pub fn skin(mesh:&Mesh,bones:&[Bone],weights:&SkinWeights,poses:&[BonePose])->Result<Mesh,String>{
  validate_bones(bones)?;if poses.len()>256{return Err("Rig pose exceeds the 256-bone safety limit".into())}if poses.iter().any(|p|!p.translation.finite()||!p.rotation.finite()){return Err("Rig pose contains non-finite transforms".into())}
  if weights.vertices.len()!=mesh.vertices.len(){return Err("Skin weights do not match mesh vertex count".into())}
- let by_id:std::collections::HashMap<u16,usize>=bones.iter().enumerate().map(|(i,b)|(b.id,i)).collect();let mut out=mesh.clone();
+ let by_id:std::collections::HashMap<u16,usize>=bones.iter().enumerate().map(|(i,b)|(b.id,i)).collect();for vertex in &weights.vertices{for influence in vertex{if !influence.weight.is_finite()||influence.weight<0.0{return Err("Skin weights must be finite and non-negative".into())}if influence.weight>0.0&&!by_id.contains_key(&influence.bone){return Err(format!("Skin weight references missing bone {}",influence.bone))}}}let mut out=mesh.clone();
  for(i,p)in mesh.vertices.iter().enumerate(){let mut result=Vec3::ZERO;let mut total=0.0;for influence in &weights.vertices[i]{if influence.weight<=0.0{continue}let Some(&bi)=by_id.get(&influence.bone)else{continue};let bone=&bones[bi];let pose=poses.get(bi).copied().unwrap_or_default();let local=*p-bone.head;let rotated=super::scene::rotate(local,pose.rotation);result=result+(bone.head+rotated+pose.translation)*influence.weight;total+=influence.weight}if total>1e-6{out.vertices[i]=result/total}}
  Ok(out)
 }
