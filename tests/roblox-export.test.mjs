@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
 import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges,simplifyMeshForRoblox,ROBLOX_WEDGE_TRIANGLE_LIMIT} from '../src/export/roblox/roblox-mesh-converter.js';
@@ -44,6 +45,13 @@ assert.equal(projectExportFilename('My Project Name','rbxmx'),'My Project Name.r
 assert.equal(projectExportFilename('  Dragon: Arena/Final?  ','rbxm'),'Dragon Arena Final.rbxm');
 assert.equal(sanitizeProjectFileBaseName('CON'),'_CON');
 assert.throws(()=>projectExportFilename('Project','exe!'),/extension/);
+const appSource = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+assert.ok(appSource.includes('primitiveShapes={Cube:1,Box:1,Brick:1,Sphere:0,UVSphere:0,Cylinder:2}'), 'Roblox Part.Shape enum must map Block=1 and Ball=0');
+assert.ok(appSource.includes("new T.Euler().setFromQuaternion(root.getWorldQuaternion(new T.Quaternion()),'XYZ').toArray()"), 'top-level Attachment rotation must convert world quaternion through THREE.Euler');
+assert.ok(appSource.includes('?>\\n<roblox version="4">'), 'RBXMX XML prolog must contain a real newline, not a literal backslash-n');
+assert.ok(!appSource.includes('?>\\\\n<roblox version="4">'), 'RBXMX XML must not contain a literal backslash-n outside the root element');
+assert.ok(appSource.includes("id='saveProjectJson'"), 'project shell must expose an explicit source JSON backup action');
+
 console.log('Roblox export conversion and validation tests passed.');
 
 
