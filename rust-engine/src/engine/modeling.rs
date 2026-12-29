@@ -21,18 +21,39 @@ pub fn inset_face(mesh:&Mesh,face_index:usize,amount:f32)->Result<Mesh,String>{
 }
 
 pub fn subdivide(mesh:&Mesh)->Result<Mesh,String>{
- let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
- let mut mid=HashMap::<[u32;2],u32>::new();
- for f in &mesh.faces{
-  if f.vertices.len()<3{continue}
-  let center=mesh.face_center(f);let ci=out.add_vertex(center);
-  let mut mids=Vec::with_capacity(f.vertices.len());
-  for(a,b)in f.edges(){let key=if a<b{[a,b]}else{[b,a]};let id=*mid.entry(key).or_insert_with(||out.add_vertex(mesh.vertices[a as usize].lerp(mesh.vertices[b as usize],0.5)));mids.push(id)}
-  for i in 0..f.vertices.len(){let j=(i+f.vertices.len()-1)%f.vertices.len();let mut q=Face::new(vec![f.vertices[i],mids[i],ci,mids[j]]);q.material=f.material;q.smooth=f.smooth;out.faces.push(q)}
+ let edge_faces=mesh.edges();let face_points:Vec<Vec3>=mesh.faces.iter().map(|f|mesh.face_center(f)).collect();
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:Vec::new()};
+ let mut face_point_ids=Vec::with_capacity(mesh.faces.len());
+ for p in &face_points{face_point_ids.push(out.add_vertex(*p))}
+ let mut edge_point_ids=HashMap::<[u32;2],u32>::new();
+ for (edge,adjacent) in &edge_faces{
+  let(a,b)=(mesh.vertices[edge[0]as usize],mesh.vertices[edge[1]as usize]);
+  let point=if adjacent.len()==2{(a+b+face_points[adjacent[0]]+face_points[adjacent[1]])*0.25}else{a.lerp(b,0.5)};
+  let id=out.add_vertex(point);edge_point_ids.insert(*edge,id);
  }
- out.compact();let r=out.report();if !r.valid{return Err("Subdivision produced invalid mesh topology".into())}Ok(out)
+ let mut vertex_faces=vec![Vec::<usize>::new();mesh.vertices.len()];
+ let mut vertex_edges=vec![Vec::<[u32;2]>::new();mesh.vertices.len()];
+ for(fi,f)in mesh.faces.iter().enumerate(){for v in &f.vertices{vertex_faces[*v as usize].push(fi)}}
+ for edge in edge_faces.keys(){vertex_edges[edge[0]as usize].push(*edge);vertex_edges[edge[1]as usize].push(*edge)}
+ for vi in 0..mesh.vertices.len(){
+  let p=mesh.vertices[vi];let boundary:Vec<u32>=vertex_edges[vi].iter().filter(|e|edge_faces.get(e).is_some_and(|faces|faces.len()==1)).map(|e|if e[0]==vi as u32{e[1]}else{e[0]}).collect();
+  let next=if boundary.len()==2{(p*6.0+mesh.vertices[boundary[0]as usize]+mesh.vertices[boundary[1]as usize])*0.125}
+  else if boundary.len()>2||vertex_faces[vi].is_empty(){p}
+  else{let n=vertex_faces[vi].len()as f32;let favg=vertex_faces[vi].iter().fold(Vec3::ZERO,|a,fi|a+face_points[*fi])/n;let ravg=vertex_edges[vi].iter().fold(Vec3::ZERO,|a,e|a+mesh.vertices[e[0]as usize].lerp(mesh.vertices[e[1]as usize],0.5))/vertex_edges[vi].len().max(1)as f32;(favg+ravg*2.0+p*(n-3.0))/n};
+  out.vertices[vi]=next;
+ }
+ for f in &mesh.faces{
+  if f.vertices.len()<3{continue}let n=f.vertices.len();let center_uv=if f.uvs.len()==n{f.uvs.iter().fold([0.0,0.0],|a,u|[a[0]+u[0]/n as f32,a[1]+u[1]/n as f32])}else{[0.0,0.0]};
+  for i in 0..n{let j=(i+1)%n;let prev=(i+n-1)%n;let a=f.vertices[i];let b=f.vertices[j];let e1=if a<b{[a,b]}else{[b,a]};let pa=f.vertices[prev];let e0=if pa<a{[pa,a]}else{[a,pa]};
+   let mut q=Face::new(vec![a,edge_point_ids[&e1],face_point_ids[mesh.faces.iter().position(|x|std::ptr::eq(x,f)).unwrap()],edge_point_ids[&e0]]);
+   q.material=f.material;q.smooth=f.smooth;
+   if f.uvs.len()==n{let uv=f.uvs[i];let uv_next=f.uvs[j];let uv_prev=f.uvs[prev];q.uvs=vec![uv,[(uv[0]+uv_next[0])*0.5,(uv[1]+uv_next[1])*0.5],center_uv,[(uv[0]+uv_prev[0])*0.5,(uv[1]+uv_prev[1])*0.5]]}
+   out.faces.push(q)
+  }
+ }
+ for edge in &mesh.loose_edges{let key=if edge[0]<edge[1]{*edge}else{[edge[1],edge[0]]};if let Some(mid)=edge_point_ids.get(&key){out.loose_edges.push([edge[0],*mid]);out.loose_edges.push([*mid,edge[1]])}}
+ out.compact();let r=out.report();if !r.valid{return Err("Catmull-Clark subdivision produced invalid mesh topology".into())}Ok(out)
 }
-
 pub fn delete_faces(mesh:&Mesh,face_ids:&[usize])->Mesh{
  let ids:HashSet<usize>=face_ids.iter().copied().collect();let mut out=mesh.clone();out.faces=out.faces.into_iter().enumerate().filter_map(|(i,f)|(!ids.contains(&i)).then_some(f)).collect();out.compact();out
 }
