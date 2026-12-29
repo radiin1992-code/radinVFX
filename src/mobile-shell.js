@@ -7,7 +7,7 @@
  let active='viewport',ignoreNavUntil=0,lastAngle=screen.orientation?.angle??0;
  const setActive=name=>nav.querySelectorAll('button[data-action]').forEach(b=>{if(b.dataset.action===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  const closeSheets=()=>{
-  allPanels.forEach(p=>{p.classList.remove('mobile-open');p.setAttribute('aria-hidden','true')});
+  allPanels.forEach(p=>{p.classList.remove('mobile-open');p.setAttribute('aria-hidden','true');p.dataset.mobileHidden='true'});
   document.body.classList.remove('mobile-panel-open','mobile-dock-open');
   active='viewport';setActive('viewport');
  };
@@ -16,7 +16,7 @@
   const target=which==='objects'||which==='create'?left:right;
   if(active===which&&target.classList.contains('mobile-open')){closeSheets();return}
   closeSheets();
-  target.classList.add('mobile-open');target.setAttribute('aria-hidden','false');
+  target.dataset.mobileHidden='false';target.hidden=false;target.classList.add('mobile-open');target.setAttribute('aria-hidden','false');
   document.body.classList.add('mobile-panel-open');active=which;setActive(which);
   if(which==='create')setTimeout(()=>left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
  };
@@ -55,9 +55,10 @@
  const addClose=p=>{
   if(p.querySelector('.rv-panel-close'))return;
   const b=document.createElement('button');b.type='button';b.className='rv-panel-close';b.setAttribute('aria-label','Close panel');b.textContent='×';
-  b.title='Close Creation Toolkit';b.setAttribute('aria-controls',p.id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();closeSheets()},{capture:true});b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});p.prepend(b);
+  b.title='Close '+(p.id==='left'?'Creation Toolkit':'Properties');b.setAttribute('aria-controls',p.id);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});p.prepend(b);
  };
  allPanels.forEach(addClose);
+ document.addEventListener('click',e=>{if(e.target.closest('.rv-panel-close')){e.preventDefault();e.stopPropagation();closeSheets()}},true);
  if(dock&&!dock.querySelector('.rv-dock-close')){
   const b=document.createElement('button');b.type='button';b.className='rv-dock-close';b.setAttribute('aria-label','Close workspace');b.textContent='×';
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();closeSheets()});dock.prepend(b);
