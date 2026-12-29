@@ -23854,9 +23854,14 @@ function isRobloxAssetUri(v) {
 }
 function getObjectMesh(o, radinMesh) {
   const p = o?.properties || {}, m = p.customMeshData || o?.meshData;
-  if (m?.positions && m?.indices) return m;
-  const t = p.proceduralType || p.meshType;
-  return radinMesh?.createMeshData && t ? radinMesh.createMeshData(t, p.meshDetail || 24, p.meshModifiers || []) : null;
+  let data = m?.positions && m?.indices ? m : null;
+  if (!data) {
+    const t = p.proceduralType || p.meshType;
+    if (!radinMesh?.createMeshData || !t) return null;
+    data = radinMesh.createMeshData(t, p.meshDetail || 24, p.meshModifiers || []);
+  }
+  if (!data) return null;
+  return data.blockified || typeof radinMesh?.blockifyMeshData !== "function" ? data : radinMesh.blockifyMeshData(data, 16);
 }
 function assessMeshPart(o, radinMesh) {
   const p = o?.properties || {}, meshId = p.meshId || o?.meshId || "", mesh = getObjectMesh(o, radinMesh), triangles = mesh?.indices?.length ? Math.floor(mesh.indices.length / 3) : 0;
@@ -23868,43 +23873,35 @@ function assessMeshPart(o, radinMesh) {
 }
 var ROBLOX_WEDGE_TRIANGLE_LIMIT = 2e4;
 function meshToRobloxWedges(mesh, options = {}) {
-  const positions = mesh?.positions;
-  const indices = mesh?.indices;
-  if (!Array.isArray(positions) && !ArrayBuffer.isView(positions)) {
-    throw new Error("Mesh positions must be an array");
-  }
-  if (!Array.isArray(indices) && !ArrayBuffer.isView(indices)) {
-    throw new Error("Mesh indices must be an array");
+  const positions = mesh?.positions, indices = mesh?.indices;
+  if (!Array.isArray(positions) && !ArrayBuffer.isView(positions) || !Array.isArray(indices) && !ArrayBuffer.isView(indices)) {
+    throw new Error("Mesh positions and indices must be arrays");
   }
   if (positions.length < 9 || positions.length % 3 || indices.length < 3 || indices.length % 3) {
     throw new Error("Mesh must contain complete triangle geometry");
   }
   const vertexCount = positions.length / 3;
-  for (const value of positions) if (!Number.isFinite(Number(value))) {
-    throw new Error("Mesh contains non-finite vertices");
-  }
-  for (const index of indices) if (!Number.isInteger(Number(index)) || index < 0 || index >= vertexCount) {
-    throw new Error("Mesh contains invalid triangle indices");
-  }
+  for (const value of positions) if (!Number.isFinite(Number(value))) throw new Error("Mesh contains non-finite vertices");
+  for (const index of indices) if (!Number.isInteger(Number(index)) || index < 0 || index >= vertexCount) throw new Error("Mesh contains invalid triangle indices");
   const triangleCount = indices.length / 3;
   const requestedLimit = options.maxTriangles == null ? ROBLOX_WEDGE_TRIANGLE_LIMIT : Math.floor(Number(options.maxTriangles));
   if (!Number.isFinite(requestedLimit) || requestedLimit < 1) throw new Error("maxTriangles must be a positive integer");
   const limit = Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT, requestedLimit);
-  if (triangleCount > limit) {
-    throw new Error("Mesh has " + triangleCount + " triangles; Roblox wedge export is limited to " + limit + " triangles per object. Simplify the mesh before exporting.");
-  }
+  if (triangleCount > limit) throw new Error("Mesh has " + triangleCount + " triangles; Roblox part export is limited to " + limit + " triangles per object. Reduce mesh detail or simplify it before exporting.");
   const transformPoint = typeof options.transformPoint === "function" ? options.transformPoint : (point) => point;
   const rotationFromBasis = options.rotationFromBasis;
-  if (typeof rotationFromBasis !== "function") {
-    throw new Error("A rotationFromBasis converter is required for WedgePart export");
-  }
-  const boundsMin = [Infinity, Infinity, Infinity], boundsMax = [-Infinity, -Infinity, -Infinity];
-  const transformed = new Array(vertexCount);
+  if (typeof rotationFromBasis !== "function") throw new Error("A rotationFromBasis converter is required for Roblox part export");
+  const sub = (a, b) => a.map((v, i) => v - b[i]), add2 = (a, b) => a.map((v, i) => v + b[i]);
+  const mul = (a, k) => a.map((v) => v * k), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const length = (a) => Math.hypot(...a), normalize2 = (a) => {
+    const n = length(a);
+    return n > 1e-10 ? mul(a, 1 / n) : [0, 0, 0];
+  };
+  const transformed = new Array(vertexCount), boundsMin = [Infinity, Infinity, Infinity], boundsMax = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < vertexCount; i++) {
     const p = transformPoint([Number(positions[i * 3]), Number(positions[i * 3 + 1]), Number(positions[i * 3 + 2])], i);
-    if (!p || p.length !== 3 || p.some((v) => !Number.isFinite(Number(v)))) {
-      throw new Error("Mesh transform produced invalid coordinates");
-    }
+    if (!p || p.length !== 3 || p.some((v) => !Number.isFinite(Number(v)))) throw new Error("Mesh transform produced invalid coordinates");
     transformed[i] = p.map(Number);
     for (let axis = 0; axis < 3; axis++) {
       boundsMin[axis] = Math.min(boundsMin[axis], transformed[i][axis]);
@@ -23913,52 +23910,82 @@ function meshToRobloxWedges(mesh, options = {}) {
   }
   const maxDimension = Math.max(...boundsMax.map((v, i) => v - boundsMin[i]), 1e-3);
   const thickness = Math.max(1e-3, Math.min(0.05, maxDimension * 0.02));
-  const sub = (a, b) => a.map((v, i) => v - b[i]);
-  const add2 = (a, b) => a.map((v, i) => v + b[i]);
-  const mul = (a, k) => a.map((v) => v * k);
-  const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const length = (a) => Math.hypot(...a);
-  const normalize2 = (a) => {
-    const n = length(a);
-    return n > 1e-10 ? mul(a, 1 / n) : [0, 0, 0];
-  };
-  const wedges = [];
+  const tolerance = Math.max(1e-5, maxDimension * 1e-4);
+  const triangles = [];
   for (let face = 0; face < triangleCount; face++) {
-    const tri = [0, 1, 2].map((corner) => transformed[Number(indices[face * 3 + corner])]);
-    let normal = normalize2(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0])));
+    const ids = [0, 1, 2].map((k) => Number(indices[face * 3 + k])), points = ids.map((i) => transformed[i]);
+    const normal = normalize2(cross(sub(points[1], points[0]), sub(points[2], points[0])));
     if (length(normal) < 1e-8) continue;
-    const q = tri.slice();
-    const edgeLengthSq = (a2, b2) => dot(sub(q[a2], q[b2]), sub(q[a2], q[b2]));
+    triangles.push({ face, ids, points, normal, color: Array.isArray(mesh.faceColors) ? mesh.faceColors[face] : null });
+  }
+  if (!triangles.length) throw new Error("Mesh has no non-degenerate triangles to export");
+  const edgeMap = /* @__PURE__ */ new Map();
+  for (let ti = 0; ti < triangles.length; ti++) {
+    const ids = triangles[ti].ids;
+    for (const [a, b, opposite] of [[ids[0], ids[1], ids[2]], [ids[1], ids[2], ids[0]], [ids[2], ids[0], ids[1]]]) {
+      const key2 = a < b ? a + ":" + b : b + ":" + a, entry = edgeMap.get(key2) || [];
+      entry.push({ triangle: ti, opposite, a, b });
+      edgeMap.set(key2, entry);
+    }
+  }
+  const rectangles = [], wedges = [], consumed = /* @__PURE__ */ new Set();
+  const validRotation = (basis) => {
+    const rotation = rotationFromBasis(...basis);
+    if (!Array.isArray(rotation) || rotation.length < 3 || rotation.slice(0, 3).some((v) => !Number.isFinite(Number(v)))) throw new Error("Rotation conversion returned invalid Euler angles");
+    return rotation.slice(0, 3).map(Number);
+  };
+  for (const adjacent of edgeMap.values()) {
+    if (adjacent.length !== 2) continue;
+    const [left, right] = adjacent, ta = triangles[left.triangle], tb = triangles[right.triangle];
+    if (consumed.has(left.triangle) || consumed.has(right.triangle)) continue;
+    if (dot(ta.normal, tb.normal) < 0.9995) continue;
+    if (ta.color && tb.color && ta.color !== tb.color) continue;
+    const u = left.a, v = left.b, x = left.opposite, y = right.opposite;
+    const candidates = [[transformed[x], transformed[u], transformed[y], transformed[v]], [transformed[x], transformed[v], transformed[y], transformed[u]]];
+    let quad = null;
+    for (const q of candidates) {
+      const a2 = sub(q[1], q[0]), b2 = sub(q[3], q[0]), expected = add2(q[0], add2(a2, b2));
+      if (Math.abs(dot(normalize2(a2), normalize2(b2))) < 1e-3 && length(sub(q[2], expected)) < tolerance * Math.max(1, length(a2), length(b2))) {
+        quad = q;
+        break;
+      }
+    }
+    if (!quad) continue;
+    const normal = ta.normal;
+    let [p0, p1, p2, p3] = quad, a = sub(p1, p0), b = sub(p3, p0);
+    if (dot(cross(a, b), normal) < 0) {
+      [p1, p3] = [p3, p1];
+      a = sub(p1, p0);
+      b = sub(p3, p0);
+    }
+    const xAxis = normalize2(a), zAxis = normalize2(b), yAxis = normalize2(cross(zAxis, xAxis));
+    if (length(yAxis) < 1e-8) continue;
+    const position = sub(mul(add2(p0, p2), 0.5), mul(normal, thickness * 0.5));
+    rectangles.push({ position, rotation: validRotation([xAxis, yAxis, zAxis]), size: [length(a), thickness, length(b)], faceIndices: [ta.face, tb.face], color: ta.color || tb.color || null });
+    consumed.add(left.triangle);
+    consumed.add(right.triangle);
+  }
+  for (let ti = 0; ti < triangles.length; ti++) {
+    if (consumed.has(ti)) continue;
+    const tri = triangles[ti], q = tri.points.slice(), edgeLengthSq = (a2, b2) => dot(sub(q[a2], q[b2]), sub(q[a2], q[b2]));
     for (let turn = 0; turn < 3; turn++) {
       if (edgeLengthSq(1, 2) >= edgeLengthSq(0, 1) && edgeLengthSq(1, 2) >= edgeLengthSq(0, 2)) break;
       q.push(q.shift());
     }
-    const [a, b, c] = q;
-    const edge = normalize2(sub(c, b));
-    const projection = add2(b, mul(edge, dot(sub(a, b), edge)));
-    const altitude = sub(a, projection);
-    const altitudeLength = length(altitude);
+    const [a, b, c] = q, edge = normalize2(sub(c, b)), projection = add2(b, mul(edge, dot(sub(a, b), edge))), altitude = sub(a, projection), altitudeLength = length(altitude);
     if (altitudeLength < 1e-5) continue;
     const yAxis = normalize2(altitude);
     for (const endpoint of [b, c]) {
-      const side = sub(endpoint, projection);
-      const sideLength = length(side);
+      const side = sub(endpoint, projection), sideLength = length(side);
       if (sideLength < 1e-5) continue;
-      const zAxis = mul(normalize2(side), -1);
-      const xAxis = normalize2(cross(yAxis, zAxis));
+      const zAxis = mul(normalize2(side), -1), xAxis = normalize2(cross(yAxis, zAxis));
       if (length(xAxis) < 1e-8) continue;
-      const position = mul(add2(a, endpoint), 0.5).map((v, i) => v - normal[i] * thickness * 0.5);
-      const size = [thickness, altitudeLength, sideLength];
-      const rotation = rotationFromBasis(xAxis, yAxis, zAxis);
-      if (!Array.isArray(rotation) || rotation.length < 3 || rotation.slice(0, 3).some((v) => !Number.isFinite(Number(v)))) {
-        throw new Error("Rotation conversion returned invalid Euler angles");
-      }
-      wedges.push({ position, rotation: rotation.slice(0, 3).map(Number), size, faceIndex: face });
+      const position = sub(mul(add2(a, endpoint), 0.5), mul(tri.normal, thickness * 0.5));
+      wedges.push({ position, rotation: validRotation([xAxis, yAxis, zAxis]), size: [thickness, altitudeLength, sideLength], faceIndex: tri.face, color: tri.color || null });
     }
   }
-  if (!wedges.length) throw new Error("Mesh has no non-degenerate triangles to export");
-  return { wedges, triangleCount, skippedDegenerate: triangleCount - new Set(wedges.map((w) => w.faceIndex)).size, thickness };
+  if (!rectangles.length && !wedges.length) throw new Error("Mesh has no non-degenerate faces to export");
+  return { rectangles, wedges, triangleCount, exportedTriangles: triangles.length, skippedDegenerate: triangleCount - triangles.length, partCount: rectangles.length + wedges.length, thickness };
 }
 
 // src/export/roblox/roblox-validation.js
@@ -33025,14 +33052,15 @@ function buildRBXMX() {
         const children2 = partChildren(o);
         let group = '<Item class="Model" referent="' + byRef.get(String(o.id)) + '"><Properties><string name="Name">' + xmlEsc(o.name) + "</string></Properties>";
         if (children2) group += partXml({ ...o, name: o.name + "_EffectsHost" }, children2, true, "RBX_" + crypto.randomUUID().replace(/-/g, ""));
-        for (let wi = 0; wi < converted.wedges.length; wi++) {
-          const wedge = converted.wedges[wi], faceColor = mesh.faceColors?.[wedge.faceIndex] || o.color || "#9b83e8", piece = { ...o, name: o.name + "_Face_" + String(wi + 1).padStart(4, "0"), position: wedge.position, rotation: wedge.rotation, size: wedge.size, color: faceColor };
-          group += partXml(piece, "", false, "RBX_" + crypto.randomUUID().replace(/-/g, ""), "WedgePart");
+        const geometryPieces = [...converted.rectangles.map((piece) => ({ ...piece, className: "Part" })), ...converted.wedges.map((piece) => ({ ...piece, className: "WedgePart" }))];
+        for (let wi = 0; wi < geometryPieces.length; wi++) {
+          const geometry = geometryPieces[wi], faceColor = geometry.color || mesh.faceColors?.[geometry.faceIndex] || mesh.faceColors?.[geometry.faceIndices?.[0]] || o.color || "#9b83e8", piece = { ...o, name: o.name + "_Face_" + String(wi + 1).padStart(4, "0"), position: geometry.position, rotation: geometry.rotation, size: geometry.size, color: faceColor };
+          group += partXml(piece, "", false, "RBX_" + crypto.randomUUID().replace(/-/g, ""), geometry.className);
         }
         group += "</Item>";
         parts.push(group);
         supported++;
-        meshNotes.push(o.name + ": custom mesh converted into " + converted.wedges.length + " Roblox WedgeParts (" + converted.triangleCount + " triangles); UV textures and smooth shading are not retained in RBXM.");
+        meshNotes.push(o.name + ": custom mesh converted into " + converted.partCount + " Roblox parts (" + converted.rectangles.length + " rectangular Parts + " + converted.wedges.length + " WedgeParts; " + converted.exportedTriangles + "/" + converted.triangleCount + " valid triangles). UV textures and smooth shading are not retained in RBXM.");
         emitted.add(o.id);
         continue;
       }
