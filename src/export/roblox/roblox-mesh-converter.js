@@ -1,6 +1,6 @@
 export const ROBLOX_MESH_TRIANGLE_LIMIT=20000;
 export function isRobloxAssetUri(v){return typeof v==='string'&&(/^rbxasset(?:id)?:\/\/[A-Za-z0-9_./-]+$/.test(v)||/^https:\/\/(www\.)?roblox\.com\/asset\/?\?id=\d+$/i.test(v))}
-export function getObjectMesh(o,radinMesh){const p=o?.properties||{},m=p.customMeshData||o?.meshData;let data=m?.positions&&m?.indices?m:null;if(!data){const t=p.proceduralType||p.meshType;if(!radinMesh?.createMeshData||!t)return null;data=radinMesh.createMeshData(t,p.meshDetail||24,p.meshModifiers||[])}if(!data)return null;return data.blockified||typeof radinMesh?.blockifyMeshData!=='function'?data:radinMesh.blockifyMeshData(data,16)}
+export function getObjectMesh(o,radinMesh,options={}){const p=o?.properties||{},m=p.customMeshData||o?.meshData;let data=m?.positions&&m?.indices?m:null;if(!data){const t=p.proceduralType||p.meshType;if(!radinMesh?.createMeshData||!t)return null;data=radinMesh.createMeshData(t,p.meshDetail||24,p.meshModifiers||[])}if(!data)return null;if(options.blockify===true&&!data.blockified&&typeof radinMesh?.blockifyMeshData==='function')data=radinMesh.blockifyMeshData(data,options.resolution||16);return data}
 export function assessMeshPart(o,radinMesh){const p=o?.properties||{},meshId=p.meshId||o?.meshId||'',mesh=getObjectMesh(o,radinMesh),triangles=mesh?.indices?.length?Math.floor(mesh.indices.length/3):0;if(isRobloxAssetUri(meshId))return{status:'has-asset',meshId,triangles,warnings:[]};if(!triangles)return{status:'no-geometry',meshId:'',triangles:0,warnings:['No valid geometry or Roblox MeshId']};const warnings=['Custom geometry is exported as OBJ; upload it in Roblox Studio and assign the resulting asset ID to MeshId'];if(triangles>ROBLOX_MESH_TRIANGLE_LIMIT)warnings.push('Mesh exceeds the configured 20,000-triangle advisory limit');return{status:'needs-asset-upload',meshId:'',triangles,warnings}}
 export function meshToObj(m,name='radinVFX_Mesh'){const p=m?.positions,ix=m?.indices;if(!p||!ix||p.length<9||p.length%3||ix.length<3||ix.length%3)throw Error('Mesh has no valid triangle geometry');const vc=p.length/3;if([...p].some(v=>!Number.isFinite(v)))throw Error('Mesh contains non-finite vertices');if([...ix].some(i=>!Number.isInteger(i)||i<0||i>=vc))throw Error('Mesh contains invalid triangle indices');const n=new Float64Array(p.length);for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],q=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const k of [a,b,c])for(let j=0;j<3;j++)n[k+j]+=q[j]}for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;for(let j=0;j<3;j++)n[i+j]/=l}const uv=Array.isArray(m.uvs)&&m.uvs.length===vc*2?m.uvs:null;if(uv&&uv.some(v=>!Number.isFinite(v)))throw Error('Mesh contains non-finite UV coordinates');const lines=['# radinVFX OBJ export','o '+String(name).replace(/[^A-Za-z0-9_-]+/g,'_')];for(let i=0;i<p.length;i+=3)lines.push('v '+p[i]+' '+p[i+1]+' '+p[i+2]);if(uv)for(let i=0;i<uv.length;i+=2)lines.push('vt '+uv[i]+' '+uv[i+1]);for(let i=0;i<n.length;i+=3)lines.push('vn '+n[i]+' '+n[i+1]+' '+n[i+2]);for(let i=0;i<ix.length;i+=3)lines.push('f '+[ix[i],ix[i+1],ix[i+2]].map(v=>uv?(v+1)+'/'+(v+1)+'/'+(v+1):(v+1)+'//'+(v+1)).join(' '));return lines.join('\n')+'\n'}
 
@@ -12,6 +12,23 @@ export function meshToObj(m,name='radinVFX_Mesh'){const p=m?.positions,ix=m?.ind
 // this module stays independent of Three.js and can be unit-tested.
 // The XML staging buffer is capped at 8 MiB; this cap keeps wedge expansion bounded.
 export const ROBLOX_WEDGE_TRIANGLE_LIMIT = 3000;
+
+export function simplifyMeshForRoblox(mesh,radinMesh,maxTriangles=ROBLOX_WEDGE_TRIANGLE_LIMIT){
+ const originalTriangles=Math.floor((mesh?.indices?.length||0)/3),limit=Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT,Math.floor(Number(maxTriangles)||ROBLOX_WEDGE_TRIANGLE_LIMIT));
+ if(originalTriangles<=limit)return{mesh,originalTriangles,triangles:originalTriangles,simplified:false};
+ if(typeof radinMesh?.deform!=='function')throw new Error('Mesh has '+originalTriangles+' triangles; Roblox part fallback is limited to '+limit+' triangles and no mesh decimator is available');
+ let reduced=mesh;
+ for(let attempt=0;attempt<6;attempt++){
+  const current=Math.floor((reduced?.indices?.length||0)/3);
+  if(current<=limit)break;
+  const keep=Math.max(.05,Math.min(.95,(limit/current)*.88));
+  reduced=radinMesh.deform(reduced,[{type:'decimate',amount:1-keep,seed:17+attempt}]);
+ }
+ const triangles=Math.floor((reduced?.indices?.length||0)/3);
+ if(!reduced||triangles<1||triangles>limit)throw new Error('Could not simplify mesh to the '+limit+'-triangle Roblox fallback limit; current mesh has '+triangles+' triangles');
+ return{mesh:reduced,originalTriangles,triangles,simplified:true};
+}
+
 
 export function meshToRobloxWedges(mesh, options = {}) {
   const positions = mesh?.positions, indices = mesh?.indices;
