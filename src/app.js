@@ -19,6 +19,7 @@ import { buildPortableGltf } from './export/roblox/portable-gltf.js';
 import { import3DAssetFiles, extractZipModelFiles, resolveRobloxMeshAssets } from './asset-io.js';
 import { importRobloxXml } from './roblox-import.js';
 import { buildPortableGlb } from './export/portable-formats.js';
+import { buildBinaryStl } from './export/stl-exporter.js';
 import { buildObjPackage } from './export/obj-package.js';
 import { buildBlenderSceneScript } from './export/blender-scene.js';
 import { buildRobloxAnimationXml } from './export/roblox-animation.js';
@@ -844,8 +845,70 @@ async function saveExportRecordToDB(record){const db=await openProjectDatabase()
 async function readExportRecordsFromDB(){const db=await openProjectDatabase();const records=await new Promise((resolve,reject)=>{const tx=db.transaction('exports','readonly'),req=tx.objectStore('exports').getAll();req.onsuccess=()=>resolve(Array.isArray(req.result)?req.result:[]);req.onerror=()=>reject(req.error||new Error('Storage read failed'))});db.close();return records.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}
 async function deleteExportRecordFromDB(id){const db=await openProjectDatabase();await new Promise((resolve,reject)=>{const tx=db.transaction('exports','readwrite');tx.objectStore('exports').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Storage delete failed'))});db.close()}
 const exportModal=document.querySelector('#exportModal'),storageModal=document.querySelector('#storageModal');let selectedExportFormat='rbxm';
-function openExportModal(format='rbxm'){selectedExportFormat=format;document.querySelectorAll('[data-export-format]').forEach(b=>b.classList.toggle('is-selected',b.dataset.exportFormat===format));if(exportModal)exportModal.hidden=false}
+function openExportModal(format='rbxm'){selectedExportFormat=format;document.querySelectorAll('[data-export-format]').forEach(b=>b.classList.toggle('is-selected',b.dataset.exportFormat===format));const profile=document.querySelector('#exportEngineProfile'),scale=document.querySelector('#exportUnitScale'),only=document.querySelector('#exportOnlySelected');if(profile){profile.value=['rbxm','rbxl'].includes(format)?'roblox':(profile.value==='roblox'?'blender':profile.value)}if(scale){const defaults={generic:1,blender:1,unity:1,unreal:100,godot:1,roblox:1};scale.value=String(defaults[profile?.value||'blender']||1)}if(only)only.disabled=['rbxm','rbxl','portable'].includes(format);if(scale)scale.disabled=['rbxm','rbxl'].includes(format);if(profile)profile.disabled=['rbxm','rbxl'].includes(format);if(exportModal)exportModal.hidden=false}
 function closeExportModal(){if(exportModal)exportModal.hidden=true}
+
+function selectedExportObjects(){
+ const only=document.querySelector('#exportOnlySelected')?.checked;
+ if(!only)return objects.slice();
+ if(!selected)throw new Error('Select an object first, or turn off Export selected only.');
+ const row=objects.find(o=>String(o.id)===String(selected));
+ if(!row)throw new Error('The selected object is no longer in the scene.');
+ return [row];
+}
+function scaledExportObjects(source,scale){
+ return source.map(o=>({...o,position:(o.position||[0,0,0]).map(v=>(Number(v)||0)*scale),size:(o.size||[1,1,1]).map(v=>(Number(v)||1)*scale)}));
+}
+function exportFeatureSummary(source,meshResolver){
+ const triangles=source.reduce((sum,o)=>sum+Math.floor((meshResolver(o)?.indices?.length||0)/3),0);
+ return {
+  triangles,
+  animation:source.some(o=>Array.isArray(tracks?.[o.id])&&tracks[o.id].length>0),
+  lights:source.some(o=>['PointLight','SpotLight','SurfaceLight'].includes(o.className)),
+  effects:source.some(o=>['ParticleEmitter','Beam','Trail'].includes(o.className)),
+  materials:source.some(o=>!!o.color||!!o.properties?.material),
+  textures:source.some(o=>!!o.properties?.textureData||!!o.properties?.textureId)
+ };
+}
+async function runSelectedExport(){
+ const format=selectedExportFormat;
+ if(format==='rbxm'||format==='rbxl'){
+  const result=format==='rbxl'?buildRBXLXML():buildRBXMX();
+  if(result)await exportRobloxBinary(result,format);
+  return;
+ }
+ if(format==='portable'){closeExportModal();exportPortableAssets();return}
+ const source=selectedExportObjects(),profileId=document.querySelector('#exportEngineProfile')?.value||'blender';
+ const profileDefaults={generic:1,blender:1,unity:1,unreal:100,godot:1,roblox:1};
+ const scaleInput=document.querySelector('#exportUnitScale');
+ const unitScale=Math.max(.0001,Math.min(10000,Number(scaleInput?.value)||profileDefaults[profileId]||1));
+ const meshResolver=o=>getObjectMesh(o,window.RadinMesh);
+ const featureCheck=validateExportCompatibility(profileId,format==='objzip'?'obj':format,exportFeatureSummary(source,meshResolver));
+ if(!featureCheck.valid)throw new Error(featureCheck.issues.filter(item=>item.level==='error').map(item=>item.message).join('\n'));
+ const warnings=featureCheck.issues.filter(item=>item.level==='warning').map(item=>item.message);
+ const exportObjects=scaledExportObjects(source,unitScale);
+ const exportTracks=Object.fromEntries(exportObjects.filter(o=>Array.isArray(tracks?.[o.id])).map(o=>[o.id,tracks[o.id]]));
+ let result,filename,mime;
+ if(format==='stl'){
+  result=buildBinaryStl(source,{meshResolver,unitScale,maxTriangles:featureCheck.profile.maxTriangles});
+  filename=projectExportFilename(projectTitle(),'stl');mime='model/stl';
+ }else if(format==='glb'){
+  result=buildPortableGlb(exportObjects,{sceneName:projectTitle(),meshResolver,tracks:exportTracks});
+  filename=projectExportFilename(projectTitle(),'glb');mime='model/gltf-binary';
+ }else if(format==='gltf'){
+  result=buildPortableGltf(exportObjects,{sceneName:projectTitle(),meshResolver,tracks:exportTracks});
+  filename=projectExportFilename(projectTitle(),'gltf');mime='model/gltf+json';
+ }else if(format==='objzip'){
+  result=buildObjPackage(exportObjects,{meshResolver});
+  filename=projectExportFilename(projectTitle(),'zip');mime='application/zip';
+ }else throw new Error('Unsupported export format: '+format);
+ const bytes=format==='glb'||format==='stl'||format==='objzip'?result.bytes:JSON.stringify(result.gltf,null,2);
+ download(filename,bytes,mime);
+ closeExportModal();
+ const notes=[...warnings,...(result.warnings||[])];
+ alert(format.toUpperCase()+' exported · '+(result.stats?.meshes??result.stats?.triangles??0)+' mesh(es) · '+(result.stats?.triangles??0)+' triangles'+(notes.length?'\n\nCompatibility notes:\n'+notes.join('\n'):''));
+}
+
 function closeStorageModal(){if(storageModal)storageModal.hidden=true}
 async function renderStorageRecords(){const host=document.querySelector('#storageFileList'),usage=document.querySelector('#storageUsage');if(!host)return;host.replaceChildren();try{const records=await readExportRecordsFromDB();const total=records.reduce((n,r)=>n+(Number(r.size)||0),0);if(usage)usage.textContent=records.length+' FILES · '+(total/1024/1024).toFixed(2)+' MB · SAVED ON THIS DEVICE';if(!records.length){const empty=document.createElement('div');empty.className='rv-storage-empty';empty.textContent='🎄 No exports saved yet. Your next RBXM or RBXL export will appear here.';host.append(empty);return}for(const record of records){const card=document.createElement('article');card.className='rv-storage-file';const icon=document.createElement('span');icon.className='rv-storage-file-icon';icon.textContent=record.format==='rbxm'?'▣':'▤';const info=document.createElement('div');info.className='rv-storage-file-info';const name=document.createElement('strong');name.textContent=record.name;const meta=document.createElement('small');meta.textContent=record.format.toUpperCase()+' · '+(record.size/1024).toFixed(1)+' KB · '+new Date(record.createdAt).toLocaleString();info.append(name,meta);const actions=document.createElement('div');actions.className='rv-storage-file-actions';const save=document.createElement('button');save.type='button';save.textContent='DOWNLOAD';save.addEventListener('click',()=>{const url=URL.createObjectURL(record.blob);const a=document.createElement('a');a.href=url;a.download=record.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)});const remove=document.createElement('button');remove.type='button';remove.className='rv-storage-delete';remove.textContent='DELETE';remove.addEventListener('click',async()=>{if(!confirm('Delete '+record.name+' from this app storage?'))return;await deleteExportRecordFromDB(record.id);await renderStorageRecords()});actions.append(save,remove);card.append(icon,info,actions);host.append(card)}}catch(error){if(usage)usage.textContent='STORAGE ERROR';const msg=document.createElement('div');msg.className='rv-storage-empty';msg.textContent='Could not open local storage: '+(error?.message||String(error));host.append(msg)}}
 async function openStorageModal(){if(storageModal)storageModal.hidden=false;await renderStorageRecords()}
@@ -855,7 +918,7 @@ document.querySelector('#storageTop')?.addEventListener('click',openStorageModal
 document.querySelector('#cancelExport')?.addEventListener('click',closeExportModal);document.querySelector('#closeStorage')?.addEventListener('click',closeStorageModal);
 document.querySelector('#storageExportNew')?.addEventListener('click',()=>{closeStorageModal();openExportModal('rbxm')});
 document.querySelectorAll('[data-export-format]').forEach(button=>button.addEventListener('click',()=>openExportModal(button.dataset.exportFormat)));
-document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING & SAVING…';try{const result=selectedExportFormat==='rbxl'?buildRBXLXML():buildRBXMX();if(result)await exportRobloxBinary(result,selectedExportFormat)}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='CONFIRM & SAVE'}});
+document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING…';try{await runSelectedExport()}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='EXPORT'}});
 for(const modal of [exportModal,storageModal])modal?.addEventListener('click',event=>{if(event.target===modal)modal.hidden=true});
 async function exportRobloxBinary(result,format,filenameOverride=null){
  const featureCheck=validateExportCompatibility('roblox','rbxm',{
