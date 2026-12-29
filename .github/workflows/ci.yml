@@ -3,7 +3,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: radinvfx-${{ github.ref }}
+  group: radinvfx-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: true
 
 on:
