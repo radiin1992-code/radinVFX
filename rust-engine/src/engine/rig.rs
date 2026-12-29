@@ -1,13 +1,22 @@
 use super::mesh::{Mesh,Vec3};
 use serde::{Deserialize,Serialize};
+use std::collections::HashSet;
 #[derive(Clone,Debug,Serialize,Deserialize)]pub struct Bone{pub id:u16,pub name:String,#[serde(default)]pub parent:Option<u16>,pub head:Vec3,pub tail:Vec3,#[serde(default="radius")]pub radius:f32}
 fn radius()->f32{0.25}
 #[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct Influence{pub bone:u16,pub weight:f32}
 #[derive(Clone,Debug,Serialize,Deserialize)]pub struct SkinWeights{pub vertices:Vec<[Influence;4]>}
 #[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct BonePose{pub translation:Vec3,pub rotation:Vec3}
+fn validate_bones(bones:&[Bone])->Result<(),String>{
+ if bones.is_empty(){return Err("Rig needs at least one bone".into())}
+ if bones.len()>256{return Err("Rig exceeds the 256-bone safety limit".into())}
+ let mut ids=HashSet::new();
+ for bone in bones{if !ids.insert(bone.id){return Err(format!("Duplicate bone id: {}",bone.id))}if !bone.head.finite()||!bone.tail.finite()||!bone.radius.is_finite()||bone.radius<=0.0{return Err(format!("Bone {} has invalid geometry or radius",bone.name))}}
+ for bone in bones{if let Some(parent)=bone.parent{if parent==bone.id||!ids.contains(&parent){return Err(format!("Bone {} has an invalid parent reference",bone.name))}let mut seen=HashSet::new();let mut current=Some(bone.id);while let Some(id)=current{if !seen.insert(id){return Err("Rig hierarchy contains a parent cycle".into())}current=bones.iter().find(|b|b.id==id).and_then(|b|b.parent)}}}
+ Ok(())
+}
 pub const ACTS:&[&str]=&["Walk","Run","Trot","Idle","Jump","Fly","Swim","Attack","Wave","Roar"];
 pub fn action_clip(bones:&[Bone],kind:&str,fps:u32,duration_frames:u32,amount:f32)->Result<super::animation::AnimationClip,String>{
- if bones.is_empty(){return Err("Rig action needs at least one bone".into())}
+ validate_bones(bones)?;
  if !ACTS.iter().any(|name|name.eq_ignore_ascii_case(kind)){return Err(format!("Unknown rig action: {kind}"))}
  let fps=fps.clamp(1,120);let duration_frames=duration_frames.clamp(2,7200);let strength=if amount.is_finite(){amount.clamp(0.0,4.0)}else{1.0};let name=kind.to_ascii_lowercase();let looped=!matches!(name.as_str(),"jump"|"attack"|"roar");
  let mut tracks=Vec::new();for bone in bones{let n=bone.name.to_ascii_lowercase();let leg=n.contains("leg")||n.contains("foot")||n.contains("thigh")||n.contains("hip")||n.contains("knee")||n.contains("ankle");let arm=n.contains("arm")||n.contains("hand")||n.contains("shoulder")||n.contains("elbow")||n.contains("wrist");let tail=n.contains("tail");let wing=n.contains("wing");let head=n.contains("head")||n.contains("jaw")||n.contains("neck");let body=n.contains("body")||n.contains("spine")||n.contains("root")||n.contains("torso");
@@ -37,10 +46,11 @@ pub fn action_clip(bones:&[Bone],kind:&str,fps:u32,duration_frames:u32,amount:f3
 }
 fn point_segment(p:Vec3,b:&Bone)->f32{let d=b.tail-b.head;let t=((p-b.head).dot(d)/d.dot(d).max(1e-10)).clamp(0.0,1.0);p.distance(b.head+d*t)}
 pub fn auto_weights(mesh:&Mesh,bones:&[Bone])->Result<SkinWeights,String>{
- if bones.is_empty(){return Err("Rig needs at least one bone".into())}
+ validate_bones(bones)?;
  let mut all=Vec::with_capacity(mesh.vertices.len());for p in &mesh.vertices{let mut candidates:Vec<(f32,u16)>=bones.iter().map(|b|((point_segment(*p,b)/b.radius.max(0.001)).max(0.0001),b.id)).collect();candidates.sort_by(|a,b|a.0.total_cmp(&b.0));let chosen=&candidates[..candidates.len().min(4)];let sum=chosen.iter().map(|x|1.0/(x.0*x.0)).sum::<f32>().max(1e-8);let mut weights=[Influence::default();4];for(i,(d,id))in chosen.iter().enumerate(){weights[i]=Influence{bone:*id,weight:(1.0/(d*d))/sum}}all.push(weights)}Ok(SkinWeights{vertices:all})
 }
 pub fn skin(mesh:&Mesh,bones:&[Bone],weights:&SkinWeights,poses:&[BonePose])->Result<Mesh,String>{
+ validate_bones(bones)?;if poses.len()>256{return Err("Rig pose exceeds the 256-bone safety limit".into())}if poses.iter().any(|p|!p.translation.finite()||!p.rotation.finite()){return Err("Rig pose contains non-finite transforms".into())}
  if weights.vertices.len()!=mesh.vertices.len(){return Err("Skin weights do not match mesh vertex count".into())}
  let by_id:std::collections::HashMap<u16,usize>=bones.iter().enumerate().map(|(i,b)|(b.id,i)).collect();let mut out=mesh.clone();
  for(i,p)in mesh.vertices.iter().enumerate(){let mut result=Vec3::ZERO;let mut total=0.0;for influence in &weights.vertices[i]{if influence.weight<=0.0{continue}let Some(&bi)=by_id.get(&influence.bone)else{continue};let bone=&bones[bi];let pose=poses.get(bi).copied().unwrap_or_default();let local=*p-bone.head;let rotated=super::scene::rotate(local,pose.rotation);result=result+(bone.head+rotated+pose.translation)*influence.weight;total+=influence.weight}if total>1e-6{out.vertices[i]=result/total}}
