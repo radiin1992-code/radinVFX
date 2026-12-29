@@ -27,7 +27,6 @@ pub enum Modifier{
  Normalize,
  Spherize{amount:f32},
  RadialArray{count:usize,axis:usize,#[serde(default)]center:Vec3},
- Skin{bones:Vec<super::rig::Bone>,#[serde(default)]poses:Vec<super::rig::BonePose>},
  Smooth{factor:f32,iterations:usize},
  Decimate{ratio:f32},
  Subdivide{levels:usize},
@@ -45,7 +44,7 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Cast{factor}=>cast(mesh,*factor),
  Modifier::Wireframe{thickness,sides}=>wireframe(mesh,*thickness,*sides),
  Modifier::Screw{angle,steps,height,axis}=>screw(mesh,*angle,*steps,*height,*axis),
- Modifier::SkinSurface{radius,sides}=>wireframe(mesh,*radius,*sides),
+ Modifier::SkinSurface{radius,sides}=>skin_surface(mesh,*radius,*sides),
  Modifier::Triangulate=>Ok(modeling::triangulate(mesh)),
  Modifier::LoopCut{edge,cuts,slide}=>modeling::loop_cut(mesh,*edge,*cuts,*slide),
  Modifier::FillHoles=>modeling::fill_holes(mesh).map(|(m,_)|m),
@@ -57,7 +56,6 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Normalize=>{let mut out=mesh.clone();if let Some((lo,hi))=out.bounds(){let size=hi-lo;let max=size.x().max(size.y()).max(size.z()).max(1e-6);out.transform(Vec3::ZERO,Vec3::new(1.0/max,1.0/max,1.0/max))}Ok(out)},
  Modifier::Spherize{amount}=>{let mut out=mesh.clone();if !out.vertices.is_empty(){let center=out.vertices.iter().fold(Vec3::ZERO,|a,p|a+*p)/(out.vertices.len()as f32);let radius=out.vertices.iter().map(|p|p.distance(center)).sum::<f32>()/(out.vertices.len()as f32);for p in &mut out.vertices{let dir=(*p-center).normalized();*p=p.lerp(center+dir*radius,amount.clamp(0.0,1.0))}}Ok(out)},
  Modifier::RadialArray{count,axis,center}=>radial_array(mesh,*count,*axis,*center),
- Modifier::Skin{bones,poses}=>{let weights=super::rig::auto_weights(mesh,bones)?;super::rig::skin(mesh,bones,&weights,poses)},
  Modifier::Skin{bones,poses}=>{let weights=rig::auto_weights(mesh,bones)?;rig::skin(mesh,bones,&weights,poses)},
  Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
@@ -82,6 +80,21 @@ fn wireframe(mesh:&Mesh,thickness:f32,sides:usize)->Result<Mesh,String>{
  let radius=thickness.abs().clamp(0.0001,100.0);let sides=sides.clamp(3,16);let mut edges=std::collections::BTreeSet::<[u32;2]>::new();for e in mesh.edges().keys(){edges.insert(*e);}for e in &mesh.loose_edges{edges.insert(if e[0]<e[1]{*e}else{[e[1],e[0]]});}
  let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};for [a,b] in edges{let Some(pa)=mesh.vertices.get(a as usize).copied()else{continue};let Some(pb)=mesh.vertices.get(b as usize).copied()else{continue};let axis=(pb-pa).normalized();if axis.length()<1e-6{continue}let helper=if axis.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(0.0,1.0,0.0)};let u=axis.cross(helper).normalized();let v=axis.cross(u).normalized();let base=out.vertices.len()as u32;for p in [pa,pb]{for i in 0..sides{let angle=std::f32::consts::TAU*i as f32/sides as f32;out.add_vertex(p+(u*angle.cos()+v*angle.sin())*radius);}}for i in 0..sides{let j=(i+1)%sides;out.add_face(vec![base+i as u32,base+j as u32,base+sides as u32+j as u32,base+sides as u32+i as u32]);}out.add_face((0..sides).rev().map(|i|base+i as u32).collect());out.add_face((0..sides).map(|i|base+sides as u32+i as u32).collect());if out.faces.len()>200_000{return Err("Wireframe exceeds geometry safety limits".into())}}
  if out.faces.is_empty(){return Err("Wireframe requires at least one valid edge".into())}Ok(out)
+}
+fn skin_surface(mesh:&Mesh,radius:f32,sides:usize)->Result<Mesh,String>{
+ let edges=mesh.edges();if edges.is_empty(){return Err("Skin surface requires a connected edge skeleton".into())}
+ let radius=radius.abs().clamp(0.0001,100.0);let sides=sides.clamp(4,16);
+ let mut neighbors=vec![Vec::<u32>::new();mesh.vertices.len()];for[a,b]in edges.keys(){neighbors[*a as usize].push(*b);neighbors[*b as usize].push(*a)}
+ let mut out=Mesh{name:mesh.name.clone(),..Mesh::default()};
+ for(i,p)in mesh.vertices.iter().enumerate(){let mut local=radius;if !neighbors[i].is_empty(){let avg=neighbors[i].iter().map(|n|mesh.vertices[*n as usize].distance(*p)).sum::<f32>()/neighbors[i].len()as f32;local=local.min(avg*0.45).max(radius*0.08)}
+  let base=out.vertices.len()as u32;for k in 0..sides{let a=std::f32::consts::TAU*k as f32/sides as f32;out.add_vertex(*p+Vec3::new(a.cos()*local,a.sin()*local,0.0))}
+  for k in 0..sides{let n=(k+1)%sides;out.add_face(vec![base+k as u32,base+n as u32,base+sides as u32+n as u32,base+sides as u32+k as u32]);}
+ }
+ for [a,b] in edges.keys(){let pa=mesh.vertices[*a as usize];let pb=mesh.vertices[*b as usize];let axis=(pb-pa).normalized();let helper=if axis.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(0.0,1.0,0.0)};let u=axis.cross(helper).normalized();let v=axis.cross(u).normalized();let ra=radius.min(pa.distance(pb)*0.45).max(radius*0.08);let base=out.vertices.len()as u32;
+  for p in [pa,pb]{for k in 0..sides{let a=std::f32::consts::TAU*k as f32/sides as f32;out.add_vertex(p+(u*a.cos()+v*a.sin())*ra);}}
+  for k in 0..sides{let n=(k+1)%sides;out.add_face(vec![base+k as u32,base+n as u32,base+sides as u32+n as u32,base+sides as u32+k as u32]);}
+ }
+ if out.faces.is_empty(){return Err("Skin surface could not create geometry".into())}Ok(out)
 }
 fn screw(mesh:&Mesh,angle:f32,steps:usize,height:f32,axis:usize)->Result<Mesh,String>{
  if axis>2{return Err("Screw axis must be X, Y or Z".into())}let steps=steps.clamp(1,256);let mut edges=mesh.loose_edges.clone();if edges.is_empty(){edges.extend(mesh.edges().keys().copied())}if edges.is_empty(){return Err("Screw requires loose profile edges or mesh edges".into())}
@@ -137,6 +150,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  #[test]fn displacement_is_deterministic(){let a=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();let b=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();assert_eq!(a.vertices,b.vertices)}
  #[test]fn cast_to_sphere_keeps_valid_mesh(){let out=apply(&cube(),&Modifier::Cast{factor:0.5}).unwrap();assert!(out.report().valid)}
  #[test]fn wireframe_generates_closed_edge_tubes(){let out=apply(&cube(),&Modifier::Wireframe{thickness:0.05,sides:4}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
+ #[test]fn skin_surface_builds_geometry_from_edge_skeleton(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(0.,0.,0.),Vec3::new(0.,0.,1.)];m.loose_edges.push([0,1]);let out=apply(&m,&Modifier::SkinSurface{radius:0.2,sides:8}).unwrap();assert!(!out.faces.is_empty());assert!(out.report().valid)}
  #[test]fn screw_revolves_a_profile_edge(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(1.,0.,0.),Vec3::new(1.,0.,1.)];m.loose_edges.push([0,1]);let out=apply(&m,&Modifier::Screw{angle:360.,steps:16,height:0.,axis:2}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),16)}
  #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
  #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
