@@ -57,6 +57,10 @@ assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark
 assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
 const engineUv = engineCall({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02});
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
+const engineVertexTransform=engineCall({action:'transform_selected',mesh:engineCube.mesh,vertices:[0],translation:[1,0,0],pivot:[0,0,0],scale:[2,1,1]});
+assert.equal(engineVertexTransform.ok,true,'WASM engine must transform selected vertices around a pivot');
+assert.ok(Math.abs(engineVertexTransform.mesh.vertices[0][0])<1e-5,'selected vertex transform must apply scale before translation around the pivot');
+
 assert.equal(engineUv.report.closed, true, 'UV projection must preserve closed topology');
 const engineBevel = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'bevel',width:0.1}]});
 assert.equal(engineBevel.ok, true, 'WASM engine must bevel polygon edges');
