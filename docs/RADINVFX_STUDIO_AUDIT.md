@@ -65,7 +65,7 @@ The reference project is GPL-3.0-only. RadinVFX should implement compatible conc
 
 ## Current branch work
 
-The current development branch is `feat/roblox-asset-bundle-export`, attached to draft PR #3. Its RBXM companion bundle work is partial and is not merged or deployed. CI has passed the smoke, Python and Rust/WASM jobs for the recorded PR run; this is not a live Cloudflare MCP end-to-end test.
+The current development branch is `feat/code-movie-studio`, attached to open PR #4. The branch includes the earlier Roblox companion asset bundle work, intro/settings, Code Studio, Movie Studio, and the Geometry Workshop described below. It is not merged or deployed. CI has passed the recorded smoke and Python jobs; Rust/WASM was still being checked on the latest follow-up run at the time of this audit. This is not a live Cloudflare MCP end-to-end test.
 
 ## Important Roblox format constraint
 
@@ -79,3 +79,8 @@ A third-party RBXM writer cannot mint a valid Roblox MeshId for arbitrary embedd
 4. Expand mesh topology tools, UV/material handling, rigging and animation.
 5. Finish Roblox serialization coverage and verify round-trip behavior in Roblox Studio.
 6. Run Android WebView, browser, Rust/WASM, Python, MCP transport and Cloudflare gateway integration tests before declaring a release complete.
+
+
+## Follow-up implementation — Geometry Workshop
+
+The Production workspace now has an interactive Geometry Workshop. It creates editable custom mesh objects from the browser mesh engine, stores their base geometry, supports a non-destructive modifier stack, exposes sculpt brush layers, performs indexed triangle/vertex edits, and calls the Python Engine `/v1/mesh/analyze` endpoint for deeper topology metrics. Code Studio supports matching JSONL commands (`mesh_create`, `mesh_modifier`, `mesh_stack`, `mesh_sculpt`, `mesh_face`, `mesh_vertex`, `mesh_validate`, `mesh_stats`). This is a useful first modeling layer, but it does not yet provide RuForma's full shared-vertex polygon editing, edge-loop tools, full UV editor, or complete rigging/animation system.
