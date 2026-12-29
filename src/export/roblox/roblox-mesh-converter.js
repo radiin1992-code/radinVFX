@@ -5,7 +5,7 @@ export function assessMeshPart(o,radinMesh){const p=o?.properties||{},meshId=p.m
 // Build a bounded, tapered tube mesh from the editor's editable HairSystem strands.
 // This geometry is exported as Roblox-native wedge fallbacks plus the full OBJ source.
 export function hairSystemToMesh(object,options={}){
- const props=object?.properties||{},strands=Array.isArray(props.strands)?props.strands:[],maxStrands=Math.max(1,Math.min(64,Math.floor(Number(options.maxStrands)||32))),segments=Math.max(4,Math.min(128,Math.floor(Number(props.segmentsPerStrand)||48))),sides=6;
+ const props=object?.properties||{},strands=Array.isArray(props.strands)?props.strands:[],maxStrands=Math.max(1,Math.min(64,Math.floor(Number(options.maxStrands)||64))),segments=Math.max(4,Math.min(128,Math.floor(Number(props.segmentsPerStrand)||48))),sides=6;
  if(!strands.length)throw new Error('HairSystem has no strands to export');
  const positions=[],indices=[],uvs=[];
  const vec=(value,fallback)=>Array.isArray(value)&&value.length===3&&value.every(v=>Number.isFinite(Number(v)))?value.map(Number):fallback;
