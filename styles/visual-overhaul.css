@@ -107,7 +107,6 @@ input[type=checkbox]{accent-color:var(--rv-accent)!important}
 .main-card{background:#f8f5ed!important}
 .card-top{color:#77766f!important;font-family:var(--rv-mono)!important}
 .card-live{color:var(--rv-teal)!important}
-.cube-scene{background:#e2e8ff!important}
 .cube{background:var(--rv-accent)!important;box-shadow:7px 7px 0 #1b3196!important}
 .cube-b{background:var(--rv-hot)!important}
 .cube-c{background:var(--rv-lime)!important}
