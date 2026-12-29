@@ -24,7 +24,7 @@ type Q=[f32;4];
 fn quat_from_euler(r:Vec3)->Q{let(sx,cx)=(r.x()*0.5).sin_cos();let(sy,cy)=(r.y()*0.5).sin_cos();let(sz,cz)=(r.z()*0.5).sin_cos();[sx*cy*cz-cx*sy*sz,cx*sy*cz+sx*cy*sz,cx*cy*sz-sx*sy*cz,cx*cy*cz+sx*sy*sz]}
 fn quat_dot(a:Q,b:Q)->f32{a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]}
 fn quat_slerp(mut a:Q,mut b:Q,t:f32)->Q{let mut dot=quat_dot(a,b);if dot<0.0{b=b.map(|v|-v);dot=-dot}if dot>0.9995{let q=std::array::from_fn(|i|a[i]+(b[i]-a[i])*t);let n=quat_dot(q,q).sqrt().max(1e-8);return q.map(|v|v/n)}let theta=dot.clamp(-1.0,1.0).acos();let sin=theta.sin().max(1e-8);let x=((1.0-t)*theta).sin()/sin;let y=(t*theta).sin()/sin;std::array::from_fn(|i|a[i]*x+b[i]*y)}
-fn euler_from_quat(q:Q)->Vec3{let[x,y,z,w]=(q[0],q[1],q[2],q[3]);let sinr=2.0*(w*x+y*z);let cosr=1.0-2.0*(x*x+y*y);let roll=sinr.atan2(cosr);let sinp=2.0*(w*y-z*x);let pitch=if sinp.abs()>=1.0{sinp.signum()*std::f32::consts::FRAC_PI_2}else{sinp.asin()};let siny=2.0*(w*z+x*y);let cosy=1.0-2.0*(y*y+z*z);let yaw=siny.atan2(cosy);Vec3::new(roll,pitch,yaw)}
+fn euler_from_quat(q:Q)->Vec3{let[x,y,z,w]=q;let sinr=2.0*(w*x+y*z);let cosr=1.0-2.0*(x*x+y*y);let roll=sinr.atan2(cosr);let sinp=2.0*(w*y-z*x);let pitch=if sinp.abs()>=1.0{sinp.signum()*std::f32::consts::FRAC_PI_2}else{sinp.asin()};let siny=2.0*(w*z+x*y);let cosy=1.0-2.0*(y*y+z*z);let yaw=siny.atan2(cosy);Vec3::new(roll,pitch,yaw)}
 fn one()->Vec3{Vec3::new(1.0,1.0,1.0)}
 fn fps()->u32{60}
 fn duration()->u32{120}
