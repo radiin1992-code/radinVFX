@@ -31,6 +31,9 @@ const supported=(m)=>{
  case'subdivide':return{type:'subdivide',levels:Math.max(1,Math.min(3,Math.round(a)||1))};
  case'solidify':case'shell':return{type:'solidify',thickness:a};
  case'bevel':return{type:'bevel',width:a};
+ case'loopCut':return{type:'loop_cut',edge:Array.isArray(m.edge)?m.edge:[],cuts:Math.max(1,Math.min(32,Math.round(finite(m.cuts,a)||1))),slide:Math.max(-1,Math.min(1,finite(m.slide,0)))};
+ case'fillHoles':return{type:'fill_holes'};
+ case'bridgeLoops':return{type:'bridge_loops',loop_a:Array.isArray(m.loop_a)?m.loop_a:[],loop_b:Array.isArray(m.loop_b)?m.loop_b:[],twist:Math.max(0,Math.floor(finite(m.twist,0)))};
  case'draw':case'clay':case'inflate':case'crease':case'smooth':case'flatten':case'pinch':case'grab':case'displace':case'twist':case'mask':case'sculpt':return{type:'sculpt',brush:m.type==='displace'?'displace':(m.brush||m.type),center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
  case'smooth':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
  case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
