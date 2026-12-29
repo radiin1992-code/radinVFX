@@ -1,0 +1,38 @@
+const finite=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
+export function toPolygonMesh(data){
+ if(!data||!Array.isArray(data.positions)||!Array.isArray(data.indices)||data.positions.length%3||data.indices.length%3)throw new Error('Mesh buffers are malformed');
+ const vertices=[];for(let i=0;i<data.positions.length;i+=3){const p=data.positions.slice(i,i+3).map(Number);if(p.some(v=>!Number.isFinite(v)))throw new Error('Mesh has a non-finite vertex');vertices.push(p)}
+ const palette=Array.isArray(data.faceColors)?data.faceColors.slice():[];
+ const colorIndex=new Map(palette.map((c,i)=>[c,i]));
+ const faces=[];for(let i=0;i<data.indices.length;i+=3){const ids=data.indices.slice(i,i+3).map(Number);if(ids.some(v=>!Number.isInteger(v)||v<0||v>=vertices.length))throw new Error('Mesh index is out of range');const color=palette[i/3];faces.push({vertices:ids,uvs:data.uvs?ids.map(id=>[finite(data.uvs[id*2]),finite(data.uvs[id*2+1])]):[[0,0],[0,0],[0,0]],material:colorIndex.get(color)||0,smooth:false})}
+ return{mesh:{name:String(data.name||'Mesh'),vertices,faces,loose_edges:[]},palette,blockified:!!data.blockified};
+}
+export function fromPolygonMesh(mesh,palette=[],original={}){
+ if(!mesh||!Array.isArray(mesh.vertices)||!Array.isArray(mesh.faces))throw new Error('Rust engine returned malformed polygon mesh');
+ const positions=[],indices=[],uvs=[],faceColors=[];let triCount=0;
+ for(const face of mesh.faces){const ids=face.vertices||[];if(ids.length<3)continue;for(let j=1;j<ids.length-1;j++){const corners=[0,j,j+1];for(const k of corners){const id=ids[k],p=mesh.vertices[id];if(!Array.isArray(p)||p.length!==3||p.some(v=>!Number.isFinite(Number(v))))throw new Error('Rust engine returned invalid vertex data');positions.push(...p.map(Number));const uv=face.uvs?.[k];uvs.push(finite(uv?.[0]),finite(uv?.[1]));indices.push(indices.length)}faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++}}
+ return{positions,indices,uvs,faceColors,vertexCount:positions.length/3,triangleCount:triCount,blockified:!!original.blockified};
+}
+const supported=(m)=>{
+ const a=finite(m.amount,.25),count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
+ switch(m.type){
+ case'mirrorX':return{type:'mirror',axis:0,merge:.0001};
+ case'mirrorY':return{type:'mirror',axis:1,merge:.0001};
+ case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
+ case'subdivide':return{type:'subdivide',levels:Math.max(1,Math.min(3,Math.round(a)||1))};
+ case'solidify':case'shell':return{type:'solidify',thickness:a};
+ case'smooth':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
+ case'decimate':return{type:'decimate',ratio:Math.max(.02,Math.min(1,a))};
+ case'arrayX':return{type:'array',count,offset:[spacing,0,0]};
+ case'arrayY':return{type:'array',count,offset:[0,spacing,0]};
+ case'arrayZ':return{type:'array',count,offset:[0,0,spacing]};
+ default:return null;
+ }
+};
+export function createRustEngineBridge(core){
+ const ready=!!core&&typeof core.radinvfx_engine_execute==='function';
+ const execute=request=>{if(!ready)throw new Error('Rust modeling engine is not initialized');const raw=core.radinvfx_engine_execute(JSON.stringify(request));const result=JSON.parse(raw);if(!result.ok)throw new Error(result.error||'Rust modeling operation failed');return result};
+ const meshAction=(action,data,args={})=>{const source=toPolygonMesh(data);const result=execute({action,mesh:source.mesh,...args});return fromPolygonMesh(result.mesh,source.palette,data)};
+ const modifierStack=(data,mods)=>{const converted=(mods||[]).map(supported);if(converted.some(x=>!x))return null;const source=toPolygonMesh(data);const result=execute({action:'apply_modifier_stack',mesh:source.mesh,modifiers:converted});return fromPolygonMesh(result.mesh,source.palette,data)};
+ return Object.freeze({ready,execute,meshAction,modifierStack,validateMesh:data=>{const source=toPolygonMesh(data);return execute({action:'validate_mesh',mesh:source.mesh}).report}});
+}
