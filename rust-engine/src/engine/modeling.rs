@@ -137,6 +137,9 @@ pub fn transform_selected(mesh:&Mesh,ids:&[u32],translation:Vec3,pivot:Vec3,scal
  #[test]fn inset_preserves_valid_faces(){let out=inset_face(&cube(),1,0.2).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
  #[test]fn subdivision_increases_polygon_resolution(){let out=subdivide(&cube()).unwrap();assert_eq!(out.faces.len(),24);assert!(out.report().valid);assert!(out.is_closed())}
  #[test]fn merge_selected_vertices_removes_degenerate_faces(){let mut m=cube();m.vertices.push(Vec3::new(1.,1.,1.));let out=merge_vertices(&m,&[6,8]).unwrap();assert!(out.report().valid);assert_eq!(out.vertices.len(),8)}
+ #[test]fn loop_cut_splits_quad_ring_and_keeps_manifold(){let out=loop_cut(&cube(),[0,1],1,0.0).unwrap();assert_eq!(out.faces.len(),10);assert!(out.is_closed());assert!(out.report().valid)}
+ #[test]fn fill_holes_caps_a_deleted_cube_face(){let m=delete_faces(&cube(),&[1]);let(out,count)=fill_holes(&m).unwrap();assert_eq!(count,1);assert!(out.is_closed());assert_eq!(out.faces.len(),6)}
+ #[test]fn bridge_connects_matching_vertex_loops(){let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,0.),Vec3::new(1.,-1.,0.),Vec3::new(1.,1.,0.),Vec3::new(-1.,1.,0.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];let out=bridge_loops(&m,&[0,1,2,3],&[4,5,6,7],0).unwrap();assert_eq!(out.faces.len(),4);assert!(out.report().valid)}
  #[test]fn smart_uv_projection_creates_bounded_face_islands(){let m=cube();let out=uv_smart_project(&m,0.02);assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()&&f.uvs.iter().flatten().all(|v|*v>=0.0&&*v<=1.0)))}
  #[test]fn box_uv_projection_assigns_each_corner(){let out=uv_box_project(&cube());assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
 }
