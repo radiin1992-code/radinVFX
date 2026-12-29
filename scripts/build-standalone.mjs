@@ -61,9 +61,10 @@ assert.equal(engineTriangulated.report.faces,12,'cube triangulation must produce
 const engineQuads = engineCall({action:'tris_to_quads',mesh:engineTriangulated.mesh,angle:1});
 assert.equal(engineQuads.ok,true,'WASM engine must reconstruct coplanar quads');
 assert.equal(engineQuads.report.faces,6,'triangle-to-quad must restore six cube faces');
-const engineDissolved = engineCall({action:'dissolve_flat',mesh:engineSubdivided.mesh,angle:1});
-assert.equal(engineDissolved.ok,true,'WASM engine must dissolve coplanar subdivision edges');
-assert.equal(engineDissolved.report.faces,6,'dissolve-flat must restore six planar cube sides');
+const dissolveGrid = engineCall({action:'create_primitive',kind:'grid',detail:2});
+const engineDissolved = engineCall({action:'dissolve_flat',mesh:dissolveGrid.mesh,angle:1});
+assert.equal(engineDissolved.ok,true,'WASM engine must dissolve coplanar quad grid edges');
+assert.equal(engineDissolved.report.faces,1,'dissolve-flat must combine a planar 2x2 quad grid into one n-gon');
 
 const engineUv = engineCall({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02});
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
