@@ -70,6 +70,8 @@ fn simple_deform(mesh:&Mesh,kind:&str,axis:usize,amount:f32)->Result<Mesh,String
   "twist"=>{let angle=amount.to_radians()*t;let(sn,cs)=angle.sin_cos();let(x,y)=(p.0[a],p.0[b]);p.0[a]=x*cs-y*sn;p.0[b]=x*sn+y*cs},
   "bend"=>{let angle=(amount.to_radians()*t).clamp(-3.0,3.0);let radius=span/amount.to_radians().abs().max(1e-4);let(x,y)=(p.0[a],p.0[axis]-lo.0[axis]);p.0[a]=x+(radius-y)*angle.sin();p.0[axis]=lo.0[axis]+radius*(1.0-angle.cos())+y*angle.cos()},
   "taper"=>{let k=(1.0+amount*t).clamp(0.01,100.0);p.0[a]*=k;p.0[b]*=k},
+  "shear"=>{p.0[a]+=amount*t*span},
+  "squash"=>{let k=(1.0-amount.abs()*t.abs()).clamp(0.05,1.0);p.0[a]*=k;p.0[b]*=k},
   "stretch"=>{p.0[axis]=lo.0[axis]+(p.0[axis]-lo.0[axis])*(1.0+amount*t).clamp(0.01,100.0)},
   _=>return Err(format!("Unknown simple deform mode: {kind}"))
  }}Ok(out)
@@ -148,6 +150,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.),Vec3::new(1.,-1.,-1.),Vec3::new(1.,1.,-1.),Vec3::new(-1.,1.,-1.),Vec3::new(-1.,-1.,1.),Vec3::new(1.,-1.,1.),Vec3::new(1.,1.,1.),Vec3::new(-1.,1.,1.)];for f in [vec![0,3,2,1],vec![4,5,6,7],vec![0,1,5,4],vec![1,2,6,5],vec![2,3,7,6],vec![3,0,4,7]]{m.add_face(f);}m}
  #[test]fn subsurf_runs_multiple_catmull_clark_levels(){let one=apply(&cube(),&Modifier::Subsurf{levels:1}).unwrap();let two=apply(&cube(),&Modifier::Subsurf{levels:2}).unwrap();assert!(one.report().valid&&two.report().valid);assert!(two.faces.len()>one.faces.len())}
  #[test]fn simple_deform_twist_preserves_valid_mesh(){let out=apply(&cube(),&Modifier::SimpleDeform{kind:"twist".into(),axis:2,amount:45.}).unwrap();assert!(out.report().valid);assert_ne!(out.vertices,cube().vertices)}
+ #[test]fn shear_and_squash_simple_deform_are_supported(){let shear=apply(&cube(),&Modifier::SimpleDeform{kind:"shear".into(),axis:2,amount:0.25}).unwrap();let squash=apply(&cube(),&Modifier::SimpleDeform{kind:"squash".into(),axis:2,amount:0.25}).unwrap();assert!(shear.report().valid&&squash.report().valid);assert_ne!(shear.vertices,cube().vertices);assert_ne!(squash.vertices,cube().vertices)}
  #[test]fn displacement_is_deterministic(){let a=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();let b=apply(&cube(),&Modifier::Displace{strength:0.2,scale:1.,seed:7}).unwrap();assert_eq!(a.vertices,b.vertices)}
  #[test]fn cast_to_sphere_keeps_valid_mesh(){let out=apply(&cube(),&Modifier::Cast{factor:0.5}).unwrap();assert!(out.report().valid)}
  #[test]fn wireframe_generates_closed_edge_tubes(){let out=apply(&cube(),&Modifier::Wireframe{thickness:0.05,sides:4}).unwrap();assert!(out.report().valid);assert!(out.is_closed())}
