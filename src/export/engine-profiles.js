@@ -17,7 +17,7 @@ export const EXPORT_FORMATS = Object.freeze({
   gltf: Object.freeze({ extension:'gltf', geometry:true, materials:true, textures:true, animation:true, lights:true, effects:false }),
   obj: Object.freeze({ extension:'obj', geometry:true, materials:'mtl-sidecar', textures:'mtl-sidecar', animation:false, lights:false, effects:false }),
   stl: Object.freeze({ extension:'stl', geometry:true, materials:false, textures:false, animation:false, lights:false, effects:false }),
-  fbx: Object.freeze({ extension:'fbx', geometry:true, materials:'partial', textures:'partial', animation:'backend-dependent', lights:'backend-dependent', effects:false }),
+  fbx: Object.freeze({ extension:'fbx', geometry:true, materials:'partial', textures:false, animation:false, lights:false, effects:false }),
   rbxm: Object.freeze({ extension:'rbxm', geometry:true, materials:'roblox-properties', textures:'asset-reference', animation:false, lights:true, effects:true }),
   rbxmx: Object.freeze({ extension:'rbxmx', geometry:true, materials:'roblox-properties', textures:'asset-reference', animation:false, lights:true, effects:true }),
   luau: Object.freeze({ extension:'luau', geometry:false, materials:false, textures:false, animation:false, lights:false, effects:false })
