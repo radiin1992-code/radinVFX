@@ -339,30 +339,61 @@ def simulate(payload: dict) -> tuple[list[dict], list[dict]]:
                     particle["rotation"] = start_angle + (val("endDegrees", 360.0, -36000, 36000) - start_angle) * age_ratio
             p[:] = [p[i] + v[i] * dt for i in range(3)]
             for node in graph:
-                if node.get("enabled") is False or node.get("type") != "Collision":
+                if node.get("enabled") is False:
                     continue
-                floor = _number(node.get("floorY"), 0, -100, 100, "Collision.floorY")
-                if p[1] < floor:
-                    p[1] = floor
-                    restitution = _number(node.get("restitution"), 0, 0, 1, "Collision.restitution")
-                    v[1] = abs(v[1]) * restitution
-                    v[0] *= 0.82
-                    v[2] *= 0.82
+                kind = node.get("type")
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                if kind == "Collision":
+                    floor = _number(props.get("floorY"), 0, -100, 100, "Collision.floorY")
+                    if p[1] < floor:
+                        p[1] = floor
+                        restitution = _number(props.get("restitution"), .55, 0, 1, "Collision.restitution")
+                        v[1] = abs(v[1]) * restitution
+                        friction = _number(props.get("friction"), .18, 0, 1, "Collision.friction")
+                        v[0] *= 1.0 - friction
+                        v[2] *= 1.0 - friction
+                elif kind == "PlaneCollision":
+                    normal = props.get("normal", [props.get("nx", 0), props.get("ny", 1), props.get("nz", 0)])
+                    if not isinstance(normal, list) or len(normal) != 3:
+                        normal = [0, 1, 0]
+                    normal = [float(x) for x in normal]
+                    length = math.sqrt(sum(x*x for x in normal)) or 1.0
+                    normal = [x / length for x in normal]
+                    offset = _number(props.get("offset"), 0, -1000, 1000, "PlaneCollision.offset")
+                    distance = sum(p[i] * normal[i] for i in range(3)) - offset
+                    if distance < 0:
+                        p[:] = [p[i] - normal[i] * distance for i in range(3)]
+                        normal_speed = sum(v[i] * normal[i] for i in range(3))
+                        if normal_speed < 0:
+                            restitution = _number(props.get("restitution"), .55, 0, 1, "PlaneCollision.restitution")
+                            friction = _number(props.get("friction"), .15, 0, 1, "PlaneCollision.friction")
+                            for i in range(3):
+                                tangent = v[i] - normal_speed * normal[i]
+                                v[i] = tangent * (1.0 - friction) - normal_speed * restitution * normal[i]
             age_ratio = max(0.0, min(1.0, particle["age"] / particle["life"]))
             rgb = color
             particle_size = size
+            alpha = 1.0
             for node in graph:
                 if node.get("enabled") is False:
                     continue
-                if node.get("type") == "ColorOverLife":
-                    a, b = _rgb(node.get("startColor"), (255, 255, 255)), _rgb(node.get("endColor"), (255, 77, 157))
+                kind = node.get("type")
+                props = node.get("properties") if isinstance(node.get("properties"), dict) else node
+                if kind == "ColorOverLife":
+                    a, b = _rgb(props.get("startColor"), (255, 255, 255)), _rgb(props.get("endColor"), (255, 77, 157))
                     rgb = tuple(round(a[i] + (b[i] - a[i]) * age_ratio) for i in range(3))
-                elif node.get("type") == "SizeOverLife":
-                    a = _number(node.get("startSize"), size, 0.001, 4, "SizeOverLife.startSize")
-                    b = _number(node.get("endSize"), 0, 0, 4, "SizeOverLife.endSize")
+                elif kind == "SizeOverLife":
+                    a = _number(props.get("startSize"), size, 0.001, 4, "SizeOverLife.startSize")
+                    b = _number(props.get("endSize"), 0, 0, 4, "SizeOverLife.endSize")
                     particle_size = a + (b - a) * age_ratio
+                elif kind == "AlphaOverLife":
+                    a = _number(props.get("startAlpha"), 1.0, 0, 1, "AlphaOverLife.startAlpha")
+                    b = _number(props.get("endAlpha"), 0.0, 0, 1, "AlphaOverLife.endAlpha")
+                    alpha *= a + (b - a) * age_ratio
             if len(samples) < 180:
-                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb, "size": round(particle_size, 4), "life": round(1 - age_ratio, 4)})
+                samples.append({"position": [round(x, 4) for x in p], "color": "#%02x%02x%02x" % rgb,
+                                "size": round(particle_size, 4), "life": round((1 - age_ratio) * alpha, 4),
+                                "rotation": round(particle.get("rotation", 0.0), 3)})
             next_live.append(particle)
         live = next_live
         frames.append({"time": round(t, 4), "particles": samples, "count": len(live)})
