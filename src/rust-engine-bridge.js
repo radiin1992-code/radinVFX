@@ -2,9 +2,19 @@ const finite=(v,d=0)=>Number.isFinite(Number(v))?Number(v):d;
 export function toPolygonMesh(data){
  if(!data||!Array.isArray(data.positions)||!Array.isArray(data.indices)||data.positions.length%3||data.indices.length%3)throw new Error('Mesh buffers are malformed');
  const vertices=[];for(let i=0;i<data.positions.length;i+=3){const p=data.positions.slice(i,i+3).map(Number);if(p.some(v=>!Number.isFinite(v)))throw new Error('Mesh has a non-finite vertex');vertices.push(p)}
- const palette=Array.isArray(data.faceColors)?data.faceColors.slice():[];
- const colorIndex=new Map(palette.map((c,i)=>[c,i]));
- const faces=[];for(let i=0;i<data.indices.length;i+=3){const ids=data.indices.slice(i,i+3).map(Number);if(ids.some(v=>!Number.isInteger(v)||v<0||v>=vertices.length))throw new Error('Mesh index is out of range');const color=palette[i/3];faces.push({vertices:ids,uvs:data.uvs?ids.map(id=>[finite(data.uvs[id*2]),finite(data.uvs[id*2+1])]):[[0,0],[0,0],[0,0]],material:colorIndex.get(color)||0,smooth:false})}
+ const palette=Array.isArray(data.faceColors)?data.faceColors.slice():[],colorIndex=new Map(palette.map((c,i)=>[c,i]));
+ const triangles=[];for(let i=0;i<data.indices.length;i+=3){const ids=data.indices.slice(i,i+3).map(Number);if(ids.some(v=>!Number.isInteger(v)||v<0||v>=vertices.length))throw new Error('Mesh index is out of range');triangles.push({vertices:ids,uvs:data.uvs?ids.map(id=>[finite(data.uvs[id*2]),finite(data.uvs[id*2+1])]):[[0,0],[0,0],[0,0]],material:colorIndex.get(palette[i/3])||0,color:palette[i/3]||null})}
+ const edgeKey=(a,b)=>a<b?a+':'+b:b+':'+a,edgeMap=new Map();
+ triangles.forEach((face,fi)=>face.vertices.forEach((a,i)=>{const b=face.vertices[(i+1)%3],key=edgeKey(a,b);if(!edgeMap.has(key))edgeMap.set(key,[]);edgeMap.get(key).push(fi)}));
+ const normal=face=>{const a=vertices[face.vertices[0]],b=vertices[face.vertices[1]],c=vertices[face.vertices[2]],u=b.map((v,i)=>v-a[i]),v=c.map((x,i)=>x-a[i]);const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],len=Math.hypot(...n)||1;return n.map(x=>x/len)};
+ const used=new Set(),faces=[];
+ for(const [key,adjacent] of edgeMap){if(adjacent.length!==2)continue;const [ia,ib]=adjacent;if(used.has(ia)||used.has(ib))continue;const a=triangles[ia],b=triangles[ib];if(a.material!==b.material||a.color!==b.color)continue;const na=normal(a),nb=normal(b);if(na.reduce((sum,v,i)=>sum+v*nb[i],0)<0.9999)continue;
+  const [ea,eb]=key.split(':').map(Number);const uvFor=(face,id)=>face.uvs[face.vertices.indexOf(id)]||[0,0];if([ea,eb].some(id=>{const x=uvFor(a,id),y=uvFor(b,id);return Math.abs(x[0]-y[0])>1e-4||Math.abs(x[1]-y[1])>1e-4}))continue;
+  const boundary=[];for(const face of [a,b])for(let i=0;i<3;i++){const x=face.vertices[i],y=face.vertices[(i+1)%3];if(edgeKey(x,y)!==key)boundary.push({a:x,b:y,uv:face.uvs[i]})}
+  if(boundary.length!==4)continue;const ordered=[boundary[0]],seen=new Set([0]);while(ordered.length<4){const last=ordered[ordered.length-1].b;const next=boundary.findIndex((e,i)=>!seen.has(i)&&e.a===last);if(next<0)break;seen.add(next);ordered.push(boundary[next])}if(ordered.length!==4||ordered[3].b!==ordered[0].a)continue;
+  faces.push({vertices:ordered.map(e=>e.a),uvs:ordered.map(e=>e.uv),material:a.material,smooth:false});used.add(ia);used.add(ib);
+ }
+ triangles.forEach((face,i)=>{if(!used.has(i))faces.push({vertices:face.vertices,uvs:face.uvs,material:face.material,smooth:false})});
  return{mesh:{name:String(data.name||'Mesh'),vertices,faces,loose_edges:[]},palette,blockified:!!data.blockified};
 }
 export function fromPolygonMesh(mesh,palette=[],original={}){
