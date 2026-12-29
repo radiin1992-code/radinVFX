@@ -28,6 +28,14 @@ assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark
 assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
 const engineUv = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02})));
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
+assert.equal(engineUv.report.closed, true, 'UV projection must preserve closed topology');
+const engineCutter = JSON.parse(JSON.stringify(engineCube.mesh));
+for (const vertex of engineCutter.vertices) vertex[0] += 0.5;
+const engineBoolean = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'boolean',mesh:engineCube.mesh,other_mesh:engineCutter,operation:'union'})));
+assert.equal(engineBoolean.ok, true, 'WASM engine must evaluate solid Boolean union');
+assert.equal(engineBoolean.report.closed, true, 'Boolean union must remain closed');
+assert.ok(Math.abs(engineBoolean.report.volume - 1.5) < 0.03, 'Boolean union volume must match overlapping cube fixture');
+
 console.log('Verified embedded Rust polygon engine: cube, Catmull-Clark subdivision, and smart UV projection.');
 
 const serializeFixture = (exportFn, source, label) => {
