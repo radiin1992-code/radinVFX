@@ -116,6 +116,7 @@ assert.ok(appController.includes("version:4,duration:timelineDuration")&&appCont
 assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.includes("property:'meshTriangle'")&&edgeMcp.includes('return result}'),'MCP can create and interpolate exact triangle animation tracks');
 
 const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
+assert.ok(!html.includes('blockifyMeshData') && !html.includes('blockified') && !html.includes('studCount'), 'standalone viewport renders original continuous geometry without LEGO studs');
 for(const api of ['meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
 assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMesh[name], 'function'"),'Cloudflare Pages build must smoke-test triangle editing APIs');
 
