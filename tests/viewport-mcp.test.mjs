@@ -13,6 +13,14 @@ assert.match(mcp, /name:'scene_batch_edit'/);
 assert.match(mcp, /atomic:true/);
 assert.match(mcp, /type:'image',data:capture\.image_data,mimeType:capture\.mime_type/);
 assert.match(mcp, /CREATE TABLE IF NOT EXISTS viewport_captures/);
+assert.match(mcp, /CREATE TABLE IF NOT EXISTS viewport_snapshots/);
+assert.match(mcp, /rolling live viewport snapshot/);
+assert.match(viewport, /CREATE TABLE IF NOT EXISTS viewport_snapshots/);
+assert.match(viewport, /body\.snapshot === true/);
+assert.match(viewport, /ON CONFLICT\(token_id\) DO UPDATE/);
+assert.match(app, /snapshot:true/);
+assert.match(app, /lastViewportSnapshotAt/);
+
 assert.match(app, /pollViewportCapture/);
 assert.match(app, /api\('\/api\/viewport'\)/);
 assert.match(app, /toDataURL\('image\/jpeg',\.76\)/);
