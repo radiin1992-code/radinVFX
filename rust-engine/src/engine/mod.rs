@@ -74,6 +74,7 @@ fn read_u32_list(v:&Value,key:&str)->Result<Vec<u32>,String>{v.get(key).and_then
 
 #[cfg(test)]mod tests{
  use super::*;
+ #[test]fn mesh_result_rejects_geometry_above_mobile_budget(){let mut mesh=Mesh::default();mesh.vertices=vec![Vec3::ZERO;MAX_ENGINE_VERTICES+1];let result=mesh_result(mesh);assert_eq!(result["ok"],false);assert!(result["error"].as_str().unwrap().contains("80,000-vertex"))}
  #[test]fn json_api_builds_primitives_and_reports_topology(){let out:Value=serde_json::from_str(&execute(r#"{"action":"create_primitive","kind":"cube","detail":24}"#)).unwrap();assert_eq!(out["ok"],true);assert_eq!(out["report"]["vertices"],8);assert_eq!(out["report"]["faces"],6)}
  #[test]fn json_api_applies_modeling_and_modifier_stack(){let mesh=primitives::create("cube",12).unwrap();let input=json!({"action":"apply_modifier_stack","mesh":mesh,"modifiers":[{"type":"subdivide","levels":1},{"type":"smooth","factor":0.1,"iterations":1}]});let out:Value=serde_json::from_str(&execute(&input.to_string())).unwrap();assert_eq!(out["ok"],true);assert_eq!(out["report"]["faces"],24)}
  #[test]fn malformed_requests_return_errors_not_panics(){let out:Value=serde_json::from_str(&execute(r#"{"action":"inset_face","mesh":{"vertices":[],"faces":[]}}"#)).unwrap();assert_eq!(out["ok"],false)}
