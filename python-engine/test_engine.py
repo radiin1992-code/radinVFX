@@ -4,7 +4,7 @@ import unittest
 
 from fastapi import HTTPException
 
-from main import _mesh_metrics, _sprite_sheet, simulate
+from main import _mesh_metrics, _run_modeling_script, _sprite_sheet, simulate
 
 
 class ParticleEngineTests(unittest.TestCase):
@@ -50,6 +50,33 @@ class ParticleEngineTests(unittest.TestCase):
             _mesh_metrics({"positions": [0,0,0], "indices": [0,1,4]})
         with self.assertRaises(HTTPException):
             _mesh_metrics({"positions": [0,0,float("nan")], "indices": [0,0,0]})
+
+    def test_restricted_python_modeling_builds_smooth_parts(self):
+        result = _run_modeling_script({"code": '''
+import math
+body = part("Kitsune Body", color="#d9dce6", detail=20)
+ellipsoid(body, at=(0, 0, 0), size=(2, 1.2, 1), blend=0.2)
+ellipsoid(body, at=(0, 0.5, -0.5), size=(0.8, 0.7, 0.8), color="#f4eee2", blend=0.15)
+for i in range(3):
+    tail = part(f"Tail {i}", color="#c7c9d2", position=(i * 0.2, 0, 1))
+    capsule(tail, at=(0, 0, 0), to=(0, 0.5, 1), radius=0.16, end_radius=0.05)
+cut_ellipsoid(body, at=(0, 0.1, -0.9), size=(0.2, 0.2, 0.2))
+print("built", len(range(3)), "tails")
+'''})
+        self.assertEqual(result["object_count"], 4)
+        self.assertEqual(result["shape_count"], 6)
+        self.assertEqual(result["objects"][0]["name"], "Kitsune Body")
+        self.assertEqual(result["objects"][0]["shapes"][-1]["operation"], "cut")
+        self.assertEqual(result["sandbox"]["network"], False)
+        self.assertEqual(result["printed"], ["built 3 tails"])
+
+    def test_modeling_sandbox_rejects_network_and_unbounded_loops(self):
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "import os"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "for i in range(100000):\\n    pass"})
+        with self.assertRaises(HTTPException):
+            _run_modeling_script({"code": "part('Bad', color='red')\\n"})
 
     def test_graph_order_and_particle_modifiers(self):
         payload = {
