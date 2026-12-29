@@ -4,7 +4,7 @@ use serde::{Deserialize,Serialize};
 fn radius()->f32{0.25}
 #[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct Influence{pub bone:u16,pub weight:f32}
 #[derive(Clone,Debug,Serialize,Deserialize)]pub struct SkinWeights{pub vertices:Vec<[Influence;4]>}
-#[derive(Clone,Copy,Debug,Default)]pub struct BonePose{pub translation:Vec3,pub rotation:Vec3}
+#[derive(Clone,Copy,Debug,Default,Serialize,Deserialize)]pub struct BonePose{pub translation:Vec3,pub rotation:Vec3}
 fn point_segment(p:Vec3,b:&Bone)->f32{let d=b.tail-b.head;let t=((p-b.head).dot(d)/d.dot(d).max(1e-10)).clamp(0.0,1.0);p.distance(b.head+d*t)}
 pub fn auto_weights(mesh:&Mesh,bones:&[Bone])->Result<SkinWeights,String>{
  if bones.is_empty(){return Err("Rig needs at least one bone".into())}
