@@ -190,3 +190,99 @@ input[type=checkbox]{accent-color:#79a9e7!important}
   .panel .tools button{min-height:47px!important}
   .toolbar{border-radius:4px!important}
 }
+
+
+/* Complete RuForma-inspired graphite skin: lobby, production and modal workspaces. */
+.lobby{background:#17191d!important;color:#e6e9ee!important}
+.lobby::before,.lobby::after{opacity:.08!important;filter:grayscale(1)!important}
+.lobby-top,.lobby-bottom{border-color:#3b4048!important;background:#202328!important}
+.brand-name,.lobby-copy h1,.lobby-card h2,.lobby-projects h2{color:#e9edf3!important}
+.brand-name>span,.lobby-copy h1 em{color:#8bb7ed!important}
+.brand-name small,.lobby-status,.lobby-bottom,.eyebrow,.lobby-projects p{color:#9aa3af!important}
+.brand-mark{background:#3a4655!important;color:#f5f7fa!important;border:1px solid #596575!important;border-radius:4px!important;box-shadow:none!important}
+.lobby-copy h1{font-weight:800!important;letter-spacing:-.055em!important}
+.lobby-lead,.lobby-card p,.workspace-card-copy p{color:#aab2bd!important}
+.lobby-primary{background:#355f91!important;color:#fff!important;border:1px solid #668fbd!important;box-shadow:none!important;border-radius:4px!important}
+.lobby-secondary{background:#292d33!important;color:#e2e7ee!important;border:1px solid #454c56!important;box-shadow:none!important;border-radius:4px!important}
+.lobby-card,.main-card,.mcp-card{
+ background:#22262c!important;color:#e6e9ee!important;border:1px solid #414750!important;
+ border-radius:4px!important;box-shadow:0 4px 14px #0004!important;
+}
+.lobby-card h2{font-weight:750!important;letter-spacing:-.02em!important}
+.lobby-card small,.card-top{color:#98a2ae!important}
+.card-live{color:#83c8a4!important}
+.card-link{background:#2b3037!important;border:1px solid #48515c!important;color:#dfe5ed!important;border-radius:3px!important;box-shadow:none!important}
+.card-link:hover{background:#38414c!important;border-color:#7899bf!important}
+.lobby-art{background:radial-gradient(ellipse at 50% 45%,#34404d,#20252c 70%)!important;border:1px solid #454d58!important}
+.art-grid{opacity:.2!important}
+.art-orbit{border-color:#8194aa!important;opacity:.38!important}
+.art-core{background:#425a76!important;border:1px solid #86a7ce!important;box-shadow:0 0 30px #6997cc33!important}
+.art-core span{color:#f3f6fa!important}
+.art-label{background:#252b33!important;border:1px solid #48515c!important;color:#c8d1dc!important;border-radius:2px!important}
+.lobby-metrics>div{border-color:#414750!important}
+.lobby-metrics strong{color:#dce7f5!important}
+.lobby-projects{border-color:#3b4048!important}
+.lobby-projects-head{color:#e4e9ef!important}
+.lobby-projects .project-card,.lobby-projects article{background:#22262c!important;border-color:#414750!important;color:#e6e9ee!important;border-radius:4px!important;box-shadow:none!important}
+.mcp-glyph{background:#252b33!important;border:1px solid #48515c!important}
+.mcp-glyph span{background:#3a4b60!important;color:#d7e8fb!important;border:1px solid #617c9d!important;box-shadow:none!important}
+.mcp-glyph b{color:#8bb7ed!important}
+.lobby-status i{background:#82cda3!important;box-shadow:0 0 0 3px #82cda322!important}
+#rvProductionStudio{background:#080a0dcc!important;backdrop-filter:blur(5px)!important;padding:8px!important}
+.rv-win{background:#22262c!important;border:1px solid #4a515b!important;border-radius:4px!important;box-shadow:0 20px 70px #000a!important}
+.rv-head{background:#292e35!important;border-bottom:1px solid #454c56!important}
+.rv-head>b{background:#405b7a!important;color:#f0f4f9!important;border-radius:3px!important}
+.rv-head strong{color:#e7ebf1!important}
+.rv-head button,.rv-editor button,.rv-controls button,.rv-movie button{
+ background:#303740!important;color:#dce3ec!important;border:1px solid #4b5561!important;border-radius:3px!important;box-shadow:none!important
+}
+.rv-head button.active,.rv-head nav button[data-tab="mesh"]{background:#365e8c!important;border-color:#739dc9!important;color:#fff!important}
+.rv-body{background:#20242a!important;color:#e3e8ef!important}
+.rv-editor h3,.rv-pane aside h3,.rv-movie h2{color:#e2e8ef!important}
+.rv-editor textarea,.rv-pane aside code,#rvMeshReport{background:#191d22!important;color:#d2dfed!important;border:1px solid #444c56!important;border-radius:3px!important}
+.rv-pane aside,.rv-mesh-grid aside{background:#252a30!important;color:#e1e6ed!important;border-color:#414951!important;border-radius:3px!important}
+.rv-pane aside p,.rv-movie p,.rv-movie>small,.rv-mesh-preview p,.rv-mesh-grid aside>p{color:#a3adba!important}
+.rv-controls label,.rv-mesh-grid label{color:#b6c0cd!important}
+.rv-controls input,.rv-controls select,.rv-mesh-grid input,.rv-mesh-grid select{
+ background:#191d22!important;color:#e4e9ef!important;border:1px solid #48515b!important;border-radius:3px!important
+}
+.rv-movie #rvTimeline{background:#191d22!important;border:1px solid #454d57!important;border-radius:3px!important}
+.rv-row{border-color:#343b44!important}
+.rv-row>span{color:#c4cdd8!important}
+.rv-rail{background:repeating-linear-gradient(90deg,transparent 0,transparent calc(12.5% - 1px),#303943 calc(12.5% - 1px),#303943 12.5%)!important}
+.rv-diamond{background:#8fb7e8!important}
+.rv-playhead{background:#d17d7d!important}
+.rv-marker{color:#9ec7ed!important}
+.rv-movie input[type=range]{accent-color:#82aee2!important}
+.rv-warning{background:#3a2d2f!important;border-color:#755052!important;color:#e2bfc0!important;border-radius:3px!important}
+#rvProductionStudio footer{background:#191d22!important;border-color:#414951!important;color:#aab4c0!important}
+#rvStatus[data-kind=ok]{color:#8bc9a6!important}
+#rvStatus[data-kind=error]{color:#e49b9b!important}
+.rv-mesh-grid h2{color:#e7ecf2!important}
+.rv-mesh-grid h3{color:#aebed0!important}
+.rv-mesh-grid .rv-mesh-primary{background:#355f91!important;border-color:#668fbd!important}
+.rv-mesh-preview{background:#1b2026!important;border:1px solid #454d57!important;border-radius:3px!important}
+#rvMeshSelected{color:#a9c9ee!important}
+.rv-mesh-note{background:#ffffff08!important;border-left-color:#739dc9!important}
+.rv-studio-dialog,.rv-studio-card,.rv-intro-hero,.rv-intro-tile{
+ background:#242930!important;color:#e4e9f0!important;border-color:#454d57!important;border-radius:4px!important;box-shadow:none!important
+}
+.rv-studio-title,.rv-intro-hero strong,.rv-studio-card h3{color:#edf1f6!important}
+.rv-studio-kicker,.rv-intro-hero strong span{color:#9fc5f1!important}
+.rv-studio-subtitle,.rv-studio-card p,.rv-intro-hero p,.rv-intro-tile small,.rv-studio-note{color:#a6b0bd!important}
+.rv-studio-actions{border-color:#454d57!important}
+.rv-studio-actions button,.rv-studio-action{background:#303740!important;color:#e2e8ef!important;border-color:#505a66!important;border-radius:3px!important}
+.rv-studio-actions .primary,.rv-studio-action.primary{background:#355f91!important;border-color:#668fbd!important;color:#fff!important}
+.roblox-start-gate{background:#17191d!important;color:#e5e9ef!important}
+.roblox-gate-card{background:#242930!important;color:#e5e9ef!important;border:1px solid #4a515b!important;border-radius:4px!important;box-shadow:0 18px 45px #0008!important}
+.roblox-gate-card h1{color:#edf1f6!important}
+.roblox-gate-card h1 em{color:#9fc5f1!important}
+.roblox-gate-copy,.roblox-gate-security,.roblox-gate-status{color:#a8b2be!important}
+.roblox-gate-primary,.roblox-gate-enter{background:#355f91!important;color:#fff!important;border-color:#668fbd!important;border-radius:3px!important}
+#robloxGateUsername{background:#191d22!important;color:#e5e9ef!important;border-color:#48515b!important}
+@media(max-width:960px){
+ .lobby{background:#17191d!important}
+ .lobby-top,.lobby-bottom{background:#202328!important}
+ .lobby-card,.main-card,.mcp-card{background:#22262c!important}
+ .rv-win{border:0!important;border-radius:0!important}
+}
