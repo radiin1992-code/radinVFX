@@ -1,7 +1,7 @@
 //! radinVFX portable 3D/VFX engine core.
 
 pub mod engine;
-//! The same core compiles natively for tests and to WebAssembly for the Android WebView.
+// The same core compiles natively for tests and to WebAssembly for the Android WebView.
 
 const MAX_FLOATS: usize = 6 * 4096;
 
