@@ -4,16 +4,16 @@ const source={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0
 const polygon=toPolygonMesh(source);assert.equal(polygon.mesh.vertices.length,4);assert.equal(polygon.mesh.faces.length,2);assert.equal(polygon.mesh.faces[1].material,1);assert.deepEqual(polygon.triangleToFace,[0,1]);
 const coplanar=toPolygonMesh({...source,faceColors:['#ffffff','#ffffff']});assert.equal(coplanar.mesh.faces.length,1);assert.equal(coplanar.mesh.faces[0].vertices.length,4);assert.deepEqual(coplanar.triangleToFace,[0,0]);
 const roundtrip=fromPolygonMesh({vertices:polygon.mesh.vertices,faces:polygon.mesh.faces},polygon.palette,source);assert.equal(roundtrip.triangleCount,2);assert.deepEqual(roundtrip.faceColors,source.faceColors);assert.equal(roundtrip.blockified,true);
-const memory={buffer:new ArrayBuffer(16*1024*1024)};let nextPtr=8;
+const memory={buffer:new ArrayBuffer(16*1024*1024)};let nextPtr=8,lastRequest=null;
 const core={
  memory,
  radinvfx_alloc_bytes(length){const ptr=nextPtr;nextPtr+=length+8;if(nextPtr>memory.buffer.byteLength)throw new Error('test memory exhausted');return ptr},
  radinvfx_free_bytes(){},
  radinvfx_engine_execute(inputPtr,inputLength,outputPtr,outputCapacity){
-  const req=JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer,inputPtr,inputLength)));
+  const req=JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer,inputPtr,inputLength)));lastRequest=req;
   let result;
   if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
-  else if(['apply_modifier_stack','skin_mesh','boolean','uv_smart_project','uv_box_project','loop_cut','bridge_loops','subdivide','triangulate'].includes(req.action))result={ok:true,mesh:req.mesh};
+  else if(['apply_modifier_stack','skin_mesh','boolean','uv_smart_project','uv_box_project','loop_cut','bridge_loops','subdivide','triangulate','delete_faces'].includes(req.action))result={ok:true,mesh:req.mesh};
   else if(req.action==='fill_holes')result={ok:true,mesh:req.mesh,filled:1};
   else if(req.action==='auto_weights')result={ok:true,weights:{vertices:[]}};
   else if(req.action==='animation_sample')result={ok:true,poses:[{object_id:1}]};
@@ -28,7 +28,7 @@ const core={
   new Uint8Array(memory.buffer,outputPtr,bytes.length).set(bytes);return bytes.length;
  }
 };
-const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);bridge.meshAction('delete_faces',{...source,faceColors:['#ffffff','#ffffff']},{faces:[1]});assert.deepEqual(lastRequest.faces,[0],'triangle selection must map to its merged Rust quad face');
 assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'twist'}]).triangleCount,2);
 assert.equal(bridge.modifierStack(source,[{type:'bevel',amount:0.1}]).triangleCount,2);
