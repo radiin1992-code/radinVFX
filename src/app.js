@@ -867,9 +867,11 @@ function closeExportModal(){if(exportModal)exportModal.hidden=true}
 
 function selectedExportObjects(){
  const only=document.querySelector('#exportOnlySelected')?.checked;
- if(!only)return objects.slice();
+ const includeHidden=document.querySelector('#exportIncludeHidden')?.checked===true;
+ const candidates=includeHidden?objects.slice():objects.filter(o=>o.visible!==false&&o.properties?.visible!==false);
+ if(!only)return candidates;
  if(!selected)throw new Error('Select an object first, or turn off Export selected only.');
- const row=objects.find(o=>String(o.id)===String(selected));
+ const row=candidates.find(o=>String(o.id)===String(selected));
  if(!row)throw new Error('The selected object is no longer in the scene.');
  return [row];
 }
