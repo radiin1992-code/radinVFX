@@ -236,7 +236,7 @@ pub unsafe extern "C" fn radinvfx_rbxl_export(
 
 #[cfg(test)]
 mod tests {
-    use super::{integrate_slice, integrate_physics_slice};
+    use super::{integrate_slice, integrate_physics_slice, radinvfx_alloc_bytes, radinvfx_free_bytes, radinvfx_rbxm_export, radinvfx_rbxl_export};
     use std::io::Cursor;
 
     #[test]
