@@ -25,11 +25,8 @@ function shapeDistance(shape,p){
 }
 function fieldAt(shapes,p){
  let value=Infinity;
- for(const shape of shapes){
-  const d=shapeDistance(shape,p),blend=clamp(Number(shape.blend)||0,0,2);
-  if((shape.operation||'add')==='cut')value=Math.max(value,-d);
-  else value=smoothMin(value,d,blend);
- }
+ for(const shape of shapes)if((shape.operation||'add')==='add')value=smoothMin(value,shapeDistance(shape,p),clamp(Number(shape.blend)||0,0,2));
+ for(const shape of shapes)if(shape.operation==='cut')value=Math.max(value,-shapeDistance(shape,p));
  return value;
 }
 function boundsFor(shapes){
@@ -52,7 +49,8 @@ export function buildOrganicMesh(input={}){
  const shapes=Array.isArray(input.shapes)?input.shapes:[];if(!shapes.length||shapes.length>72)throw Error('Organic sculpt needs 1–72 shapes');
  for(const [i,s] of shapes.entries()){
   if(!s||!['ellipsoid','capsule','limb','box','torus'].includes(s.type||'ellipsoid'))throw Error('Shape '+i+' has an unsupported type');
-  if(!finiteVec(s.at,[0,0,0]).every(Number.isFinite)||s.to!==undefined&&!finiteVec(s.to,[0,0,0]).every(Number.isFinite))throw Error('Shape '+i+' has invalid coordinates');
+  if(s.at!==undefined&&(!Array.isArray(s.at)||s.at.length!==3||!s.at.every(Number.isFinite))||s.to!==undefined&&(!Array.isArray(s.to)||s.to.length!==3||!s.to.every(Number.isFinite)))throw Error('Shape '+i+' has invalid coordinates');
+  if(s.size!==undefined&&(!Array.isArray(s.size)||s.size.length!==3||!s.size.every(v=>Number.isFinite(v)&&Math.abs(v)>.001)))throw Error('Shape '+i+' has invalid size');
   if(s.color!==undefined&&!/^#[0-9a-f]{6}$/i.test(s.color))throw Error('Shape '+i+' color must be a six-digit hex value');
   if(s.operation!==undefined&&!['add','cut'].includes(s.operation))throw Error('Shape '+i+' operation must be add or cut');
  }
