@@ -15,7 +15,8 @@ const core={
  radinvfx_engine_execute(inputPtr,inputLength,outputPtr,outputCapacity){
   const req=JSON.parse(new TextDecoder().decode(new Uint8Array(memory.buffer,inputPtr,inputLength)));lastRequest=req;
   let result;
-  if(req.action==='create_primitive')result={ok:true,mesh:{name:req.kind,vertices:[[0,0,0],[1,0,0],[0,1,0]],faces:[{vertices:[0,1,2]}]}};\n  else if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
+  if(req.action==='create_primitive')result={ok:true,mesh:{name:req.kind,vertices:[[0,0,0],[1,0,0],[0,1,0]],faces:[{vertices:[0,1,2]}]}};
+  else if(req.action==='validate_mesh')result={ok:true,report:{valid:true,faces:req.mesh.faces.length}};
   else if(['apply_modifier_stack','skin_mesh','boolean','uv_smart_project','uv_box_project','loop_cut','bridge_loops','subdivide','triangulate','delete_faces','extrude_faces','inset_face','extrude_individual','inset_individual','poke_faces','smooth_mesh','shrink_fatten','to_sphere','randomize','flip_normals','merge_vertices','transform_selected','uv_plane','uv_round','sculpt_dab','bisect_plane','recalculate_normals'].includes(req.action))result={ok:true,mesh:req.mesh};
   else if(req.action==='fill_holes')result={ok:true,mesh:req.mesh,filled:1};
   else if(req.action==='auto_weights')result={ok:true,weights:{vertices:[]}};
