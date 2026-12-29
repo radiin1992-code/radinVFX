@@ -22,6 +22,17 @@ assert.match(mcp, /name:'python_execute_scene_script'/);
 assert.match(mcp, /name:'python_analyze_mesh'/);
 assert.match(mcp, /name:'python_particle_simulate'/);
 assert.match(mcp, /name:'python_particle_bake'/);
+assert.match(mcp, /name:'vfx_create_effect'/);
+assert.match(mcp, /createCompositeEffect/);
+assert.match(mcp, /effect_create/);
+assert.match(mcp, /scene\.effect/);
+assert.match(mcp, /composite multi-layer VFX/);
+assert.match(app, /autoPreview!==false/);
+assert.match(app, /shapeMode:\{value:\(\{Soft:1,Spark:8/);
+assert.match(app, /showSaveFilePicker/);
+assert.match(app, /SAVE TO FILES/);
+assert.match(app, /preserveGeometry\?rawData/);
+
 assert.match(mcp, /type:'image',data:data\.pngBase64,mimeType:'image\/png'/);
 assert.match(mcp, /\/v1\/script\/execute/);
 assert.match(mcp, /\/v1\/mesh\/analyze/);
