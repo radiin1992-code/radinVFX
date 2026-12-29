@@ -15,38 +15,59 @@ for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx
 
 // Exercise the exact freshly compiled WASM before embedding it. The serializer
 // itself parses the output again, so these checks cover real RBXM and RBXL bytes.
-const { default: initRustWasm, radinvfx_engine_execute } = await import(new URL('public/wasm/radinvfx_core.js', root));
+const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
 const rustCore = await initRustWasm({ module_or_path: wasmBytes });
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+function engineCall(request) {
+  const input = encoder.encode(JSON.stringify(request));
+  const inputPtr = rustCore.radinvfx_alloc_bytes(input.length);
+  assert.ok(inputPtr, 'WASM engine input allocation must succeed');
+  let outputPtr = 0, required = 0;
+  try {
+    new Uint8Array(rustCore.memory.buffer, inputPtr, input.length).set(input);
+    required = rustCore.radinvfx_engine_execute(inputPtr, input.length, 0, 0);
+    assert.ok(Number.isInteger(required) && required > 1 && required <= 16 * 1024 * 1024, 'WASM engine response size must be valid');
+    outputPtr = rustCore.radinvfx_alloc_bytes(required);
+    assert.ok(outputPtr, 'WASM engine output allocation must succeed');
+    const written = rustCore.radinvfx_engine_execute(inputPtr, input.length, outputPtr, required);
+    assert.equal(written, required, 'WASM engine must write the complete JSON response');
+    return JSON.parse(decoder.decode(new Uint8Array(rustCore.memory.buffer, outputPtr, written)));
+  } finally {
+    if (outputPtr) rustCore.radinvfx_free_bytes(outputPtr, required);
+    rustCore.radinvfx_free_bytes(inputPtr, input.length);
+  }
+}
 
 // Smoke the real polygon engine inside the freshly compiled WebAssembly module.
-assert.equal(typeof radinvfx_engine_execute, 'function', 'WASM JavaScript bindings must expose the modeling engine API');
-const engineCube = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'create_primitive',kind:'cube',detail:16})));
+assert.equal(typeof rustCore.radinvfx_engine_execute, 'function', 'WASM exports must expose the modeling engine API');
+const engineCube = engineCall({action:'create_primitive',kind:'cube',detail:16});
 assert.equal(engineCube.ok, true, 'WASM engine must create a native cube');
 assert.equal(engineCube.report.faces, 6, 'native cube must have six polygon faces');
-const engineSubdivided = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]})));
+const engineSubdivided = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]});
 assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark subdivision');
 assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
-const engineUv = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02})));
+const engineUv = engineCall({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02});
 assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
 assert.equal(engineUv.report.closed, true, 'UV projection must preserve closed topology');
-const engineBevel = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'bevel',width:0.1}]})));
+const engineBevel = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'bevel',width:0.1}]});
 assert.equal(engineBevel.ok, true, 'WASM engine must bevel polygon edges');
 assert.equal(engineBevel.report.faces, 14, 'bevelled cube must have face and corner chamfers');
 assert.equal(engineBevel.report.closed, true, 'bevel must preserve manifold topology');
-const engineLoopCut = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'loop_cut',edge:[0,1],cuts:1,slide:0}]})));
+const engineLoopCut = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'loop_cut',edge:[0,1],cuts:1,slide:0}]});
 assert.equal(engineLoopCut.ok, true, 'WASM engine must perform an edge loop cut');
 assert.equal(engineLoopCut.report.faces, 10, 'single cube loop cut must split the four quad ring faces');
 assert.equal(engineLoopCut.report.closed, true, 'loop cut must preserve manifold topology');
 const radialSource = JSON.parse(JSON.stringify(engineCube.mesh));
 for (const vertex of radialSource.vertices) vertex[0] += 2;
-const engineRadial = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:radialSource,modifiers:[{type:'radial_array',count:4,axis:2,center:[0,0,0]}]})));
+const engineRadial = engineCall({action:'apply_modifier_stack',mesh:radialSource,modifiers:[{type:'radial_array',count:4,axis:2,center:[0,0,0]}]});
 assert.equal(engineRadial.ok, true, 'WASM engine must evaluate radial array');
 assert.equal(engineRadial.report.faces, 24, 'four-copy radial array must create 24 faces');
 assert.equal(engineRadial.report.closed, true, 'radial array must preserve each solid copy');
 
 const engineCutter = JSON.parse(JSON.stringify(engineCube.mesh));
 for (const vertex of engineCutter.vertices) vertex[0] += 0.5;
-const engineBoolean = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'boolean',mesh:engineCube.mesh,other_mesh:engineCutter,operation:'union'})));
+const engineBoolean = engineCall({action:'boolean',mesh:engineCube.mesh,other_mesh:engineCutter,operation:'union'});
 assert.equal(engineBoolean.ok, true, 'WASM engine must evaluate solid Boolean union');
 assert.equal(engineBoolean.report.closed, true, 'Boolean union must remain closed');
 assert.ok(Math.abs(engineBoolean.report.volume - 1.5) < 0.03, 'Boolean union volume must match overlapping cube fixture');
