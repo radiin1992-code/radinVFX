@@ -34,6 +34,8 @@ assert.ok(text.includes('P: "DiffuseColor", "Color", "", "A", 0.8, 0.5333333, 0.
 assert.equal(result.stats.meshes,1);
 assert.equal(result.stats.triangles,2);
 assert.equal(result.stats.materials,1);
+const withHidden=buildAsciiFbx(objects,{meshResolver:object=>object.properties?.customMeshData||null,includeHidden:true});
+assert.equal(withHidden.stats.meshes,2,'includeHidden exports hidden geometry when explicitly requested');
 assert.ok(result.warnings.some(w=>w.includes('light object')));
 assert.ok(result.warnings.some(w=>w.includes('VFX object')));
 assert.ok(result.warnings.some(w=>w.includes('Animation tracks')));
