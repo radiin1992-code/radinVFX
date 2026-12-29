@@ -162,6 +162,36 @@ pub fn triangulate(mesh:&Mesh)->Mesh{
  let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:mesh.loose_edges.clone()};
  for f in &mesh.faces{for tri in mesh.triangulate_face(f){let mut q=Face::new(tri.to_vec());q.material=f.material;q.smooth=f.smooth;if f.uvs.len()==f.vertices.len(){q.uvs=tri.iter().map(|id|f.vertices.iter().position(|v|v==id).map(|i|f.uvs[i]).unwrap_or([0.,0.])).collect()}out.faces.push(q)}}out
 }
+fn merge_face_pair(mesh:&Mesh,a_index:usize,b_index:usize,edge:[u32;2],cos_limit:f32,triangles_only:bool)->Option<Face>{
+ let a=mesh.faces.get(a_index)?;let b=mesh.faces.get(b_index)?;
+ if a.material!=b.material||triangles_only&&(a.vertices.len()!=3||b.vertices.len()!=3){return None}
+ let na=mesh.face_normal(a);let nb=mesh.face_normal(b);
+ if na.length()<1e-8||nb.length()<1e-8||na.dot(nb)<cos_limit{return None}
+ let uv_at=|face:&Face,id:u32|face.vertices.iter().position(|v|*v==id).and_then(|i|face.uvs.get(i)).copied();
+ for id in edge{let ua=uv_at(a,id)?;let ub=uv_at(b,id)?;if (ua[0]-ub[0]).abs()>1e-4||(ua[1]-ub[1]).abs()>1e-4{return None}}
+ let same=|x:u32,y:u32|x==y;
+ let mut boundary:Vec<(u32,u32,[f32;2])>=Vec::new();
+ for face in [a,b]{if face.uvs.len()!=face.vertices.len(){return None}for i in 0..face.vertices.len(){let from=face.vertices[i];let to=face.vertices[(i+1)%face.vertices.len()];if (same(from,edge[0])&&same(to,edge[1]))||(same(from,edge[1])&&same(to,edge[0])){continue}boundary.push((from,to,face.uvs[i]));}}
+ if boundary.len()<4{return None}
+ let (start,first,first_uv)=boundary[0];let mut vertices=vec![start];let mut uvs=vec![first_uv];let mut current=first;let mut used=vec![false;boundary.len()];used[0]=true;
+ while current!=start&&vertices.len()<=boundary.len(){vertices.push(current);let next=boundary.iter().enumerate().find(|(i,e)|!used[*i]&&e.0==current);let Some((index,(_,to,uv)))=next else{return None};used[index]=true;uvs.push(*uv);current=*to;}
+ if current!=start||used.iter().any(|v|!*v)||vertices.len()<4{return None}
+ if triangles_only&&vertices.len()!=4{return None}
+ let mut merged=Face::new(vertices);merged.uvs=uvs;merged.material=a.material;merged.smooth=a.smooth&&b.smooth;Some(merged)
+}
+pub fn tris_to_quads(mesh:&Mesh,angle_degrees:f32)->Mesh{
+ let mut out=mesh.clone();let cos_limit=angle_degrees.clamp(0.0,180.0).to_radians().cos();
+ let edges=out.edges();let mut pairs:Vec<_>=edges.into_iter().filter_map(|(edge,faces)|(faces.len()==2).then_some((edge,faces[0],faces[1]))).collect();
+ pairs.sort_by_key(|(_,a,b)|(*a.min(b),*a.max(b)));
+ let mut removed=HashSet::new();
+ for(edge,a,b)in pairs{if removed.contains(&a)||removed.contains(&b){continue}if let Some(face)=merge_face_pair(&out,a,b,edge,cos_limit,true){out.faces[a]=face;removed.insert(b)}}
+ out.faces=out.faces.into_iter().enumerate().filter_map(|(i,f)|(!removed.contains(&i)).then_some(f)).collect();out.compact();out
+}
+pub fn dissolve_flat(mesh:&Mesh,angle_degrees:f32)->Mesh{
+ let mut out=mesh.clone();let cos_limit=angle_degrees.clamp(0.0,180.0).to_radians().cos();
+ for _ in 0..mesh.faces.len().min(4096){let edges=out.edges();let mut merged=false;for(edge,faces)in edges{if faces.len()!=2{continue}let(a,b)=(faces[0],faces[1]);if let Some(face)=merge_face_pair(&out,a,b,edge,cos_limit,false){out.faces[a]=face;out.faces.remove(b);merged=true;break}}if !merged{break}}
+ out.compact();out
+}
 pub fn smooth_mesh(mesh:&Mesh,factor:f32,iterations:usize)->Mesh{
  let neighbors=mesh.neighbors();let mut out=mesh.clone();let amount=factor.clamp(0.,1.);for _ in 0..iterations.clamp(1,100){let previous=out.vertices.clone();for(i,adj)in neighbors.iter().enumerate(){if adj.is_empty(){continue}let avg=adj.iter().fold(Vec3::ZERO,|a,j|a+previous[*j as usize])/(adj.len()as f32);out.vertices[i]=previous[i].lerp(avg,amount)}}out
 }
@@ -232,6 +262,8 @@ fn cube()->Mesh{let mut m=Mesh::default();m.vertices=vec![Vec3::new(-1.,-1.,-1.)
  #[test]fn individual_extrude_keeps_closed_mesh(){let out=extrude_individual(&cube(),&[1],0.5).unwrap();assert!(out.report().valid);assert!(out.is_closed());assert_eq!(out.faces.len(),10)}
  #[test]fn individual_inset_creates_independent_face_rings(){let out=inset_individual(&cube(),&[1],0.2,0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),10)}
  #[test]fn poke_faces_replaces_face_with_fan_triangles(){let out=poke_faces(&cube(),&[1],0.0).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),9)}
+ #[test]fn tris_to_quads_rejoins_coplanar_cube_triangles(){let tri=triangulate(&cube());let out=tris_to_quads(&tri,1.0);assert_eq!(out.faces.len(),6);assert!(out.faces.iter().all(|f|f.vertices.len()==4));assert!(out.report().valid);assert!(out.is_closed())}
+ #[test]fn dissolve_flat_rejoins_coplanar_subdivision_patches(){let sub=subdivide(&cube()).unwrap();let out=dissolve_flat(&sub,1.0);assert_eq!(out.faces.len(),6);assert!(out.faces.iter().all(|f|f.vertices.len()==4));assert!(out.report().valid);assert!(out.is_closed())}
  #[test]fn triangulate_converts_all_cube_quads(){let out=triangulate(&cube());assert_eq!(out.faces.len(),12);assert!(out.report().valid)}
  #[test]fn sphere_fit_and_randomize_are_deterministic(){let m=cube();let a=randomize(&m,&[0,1,2],0.1,42).unwrap();let b=randomize(&m,&[0,1,2],0.1,42).unwrap();assert_eq!(a.vertices,b.vertices);let sphere=to_sphere(&m,&[0,1,2,3],1.0,1.0).unwrap();assert!(sphere.report().valid)}
  #[test]fn uv_planar_projection_assigns_corner_coordinates(){let out=uv_plane(&cube(),Vec3::new(1.0,0.0,0.0),Vec3::new(0.0,1.0,0.0));assert!(out.faces.iter().all(|f|f.uvs.len()==f.vertices.len()))}
