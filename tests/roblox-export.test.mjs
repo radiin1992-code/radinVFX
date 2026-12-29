@@ -1,6 +1,6 @@
 import {sanitizeProjectFileBaseName,projectExportFilename} from '../src/export/roblox/roblox-filename.js';
 import assert from 'node:assert/strict';
-import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri} from '../src/export/roblox/roblox-mesh-converter.js';
+import {meshToObj,assessMeshPart,getObjectMesh,isRobloxAssetUri,meshToRobloxWedges} from '../src/export/roblox/roblox-mesh-converter.js';
 import {convertMaterial,ROBLOX_MATERIAL_VALUES} from '../src/export/roblox/roblox-material-converter.js';
 import {convertLighting,lightingToXml} from '../src/export/roblox/roblox-lighting-converter.js';
 import {validateRobloxExport} from '../src/export/roblox/roblox-validation.js';
@@ -39,3 +39,13 @@ assert.equal(projectExportFilename('  Dragon: Arena/Final?  ','rbxm'),'Dragon Ar
 assert.equal(sanitizeProjectFileBaseName('CON'),'_CON');
 assert.throws(()=>projectExportFilename('Project','exe!'),/extension/);
 console.log('Roblox export conversion and validation tests passed.');
+
+
+const wedgeMesh={positions:[0,0,0, 2,0,0, 0,1,0],indices:[0,1,2]};
+const wedgeResult=meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0]});
+assert.equal(wedgeResult.triangleCount,1);
+assert.equal(wedgeResult.wedges.length,2);
+assert.ok(wedgeResult.wedges.every(w=>w.size.every(v=>Number.isFinite(v)&&v>0)));
+assert.ok(wedgeResult.wedges.every(w=>w.position.every(Number.isFinite)));
+assert.throws(()=>meshToRobloxWedges({...wedgeMesh,indices:[0,1,8]},{rotationFromBasis:()=>[0,0,0]}),/indices/);
+assert.throws(()=>meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0],maxTriangles:0}),/triangle geometry|triangles/);
