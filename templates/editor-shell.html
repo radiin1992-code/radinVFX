@@ -802,4 +802,23 @@ header .actions button{min-width:42px!important;min-height:24px!important;paddin
 
 <div id="exportModal" class="rv-season-modal" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle" hidden><div class="rv-season-dialog"><div class="rv-season-kicker">❄ WINTER WORKSHOP · FILE EXPORT ❄</div><h2 id="exportModalTitle">EXPORT TO ROBLOX</h2><p class="rv-season-copy">Choose your Roblox file type. After confirmation, the file is saved in this app's Storage.</p><div class="rv-export-choice-grid"><button type="button" class="rv-export-choice is-selected" data-export-format="rbxm"><span class="rv-file-icon">▣</span><strong>RBXM</strong><small>Model file · .rbxm</small></button><button type="button" class="rv-export-choice" data-export-format="rbxl"><span class="rv-file-icon">▤</span><strong>RBXL</strong><small>Place file · .rbxl</small></button></div><div class="rv-season-note">🎄 Saved locally in this app · You can download it from Storage whenever you need.</div><div class="rv-season-actions"><button type="button" id="cancelExport">CANCEL</button><button type="button" id="confirmExport" class="rv-season-confirm">CONFIRM & SAVE</button></div></div></div>
 <div id="storageModal" class="rv-season-modal" role="dialog" aria-modal="true" aria-labelledby="storageModalTitle" hidden><div class="rv-season-dialog rv-storage-dialog"><div class="rv-season-kicker">🎁 YOUR DEVICE LIBRARY</div><h2 id="storageModalTitle">STORAGE</h2><p class="rv-season-copy">Roblox exports saved inside radinVFX on this device.</p><div id="storageUsage" class="rv-storage-usage">LOCAL STORAGE · LOADING</div><div id="storageFileList" class="rv-storage-list"></div><div class="rv-season-actions"><button type="button" id="closeStorage">CLOSE</button><button type="button" id="storageExportNew" class="rv-season-confirm">＋ NEW EXPORT</button></div></div></div>
-</body></html>
+<style id="rv-premium-shell">
+:root{--rv-glass:#111b29;--rv-edge:#33455d;--rv-accent:#a18cf4}
+header{background:linear-gradient(100deg,#151e2b,#101a29)!important;border-bottom:1px solid #3a4b64!important;box-shadow:0 7px 25px #0005!important}
+header .actions button{border:1px solid #354760!important;background:linear-gradient(180deg,#1d2b3d,#152131)!important;color:#dce7f7!important;border-radius:7px!important;transition:border-color .16s,background .16s!important}
+header .actions button.primary{background:linear-gradient(120deg,#806de0,#3b9fae)!important;border-color:#9c91ef!important;color:#fff!important}
+.panel{background:linear-gradient(160deg,#141f2d,#101823)!important;border:1px solid #2e4056!important;border-radius:9px!important;box-shadow:0 10px 28px #0003!important}
+.panel h3{background:linear-gradient(90deg,#202c40,#172231)!important;border-left:3px solid var(--rv-user-accent,#9b83ff)!important;border-radius:5px!important;color:#d9e3f2!important;padding:7px 8px!important;font-size:9px!important}
+.panel button,.toolbar button{border:1px solid #354860!important;background:linear-gradient(180deg,#1b293b,#141f2e)!important;color:#d9e4f3!important;border-radius:6px!important}
+.panel button:hover,.toolbar button:hover,header .actions button:hover{border-color:#9d8bf0!important;background:#28344b!important}
+.view{border:1px solid #394b65!important;border-radius:9px!important;box-shadow:inset 0 0 0 1px #ffffff08,0 12px 30px #0004!important}
+.toolbar{background:#101a28eF!important;border:1px solid #3a4d66!important;border-radius:8px!important;box-shadow:0 7px 24px #0006!important}
+.lobby{background:radial-gradient(ellipse at 75% 15%,#202c49 0,transparent 38%),radial-gradient(ellipse at 15% 85%,#1b3040 0,transparent 34%),#0b111b!important}
+.lobby-card{background:linear-gradient(145deg,#172437,#101925)!important;border:1px solid #354963!important;border-radius:12px!important;box-shadow:0 12px 34px #0004!important}
+.lobby-card:hover{border-color:#8f82d5!important;transform:translateY(-2px)!important}
+.lobby-primary{background:linear-gradient(120deg,#8873e8,#3b9fac)!important;color:white!important;border:1px solid #a89af2!important}
+.lobby-secondary{background:#1b2b40!important;border:1px solid #435771!important;color:#dce7f6!important}
+input,select,textarea{accent-color:#a18cf4}
+#rvCodeOpen,#rvMovieOpen{color:#dcd4ff!important;border-color:#675c98!important}
+@media(max-width:760px){.lobby-card:hover{transform:none!important}header .actions button{border-radius:5px!important}}
+</style></body></html>
