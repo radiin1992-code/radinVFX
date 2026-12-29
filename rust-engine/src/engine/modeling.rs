@@ -69,6 +69,40 @@ pub fn bevel(mesh:&Mesh,width:f32)->Result<Mesh,String>{
  let normals=mesh.vertex_normals();for(vi,ids)in around.iter().enumerate(){if ids.len()<3{continue}let n=normals[vi].normalized();let helper=if n.z().abs()<0.9{Vec3::new(0.0,0.0,1.0)}else{Vec3::new(1.0,0.0,0.0)};let tangent=n.cross(helper).normalized();let bitangent=n.cross(tangent).normalized();let origin=mesh.vertices[vi];let mut ordered:Vec<u32>=ids.iter().copied().collect();ordered.sort_by(|a,b|{let pa=out.vertices[*a as usize]-origin;let pb=out.vertices[*b as usize]-origin;let aa=pa.dot(bitangent).atan2(pa.dot(tangent));let ab=pb.dot(bitangent).atan2(pb.dot(tangent));aa.total_cmp(&ab)});let mut patch=Face::new(ordered);patch.material=vertex_material[vi];out.faces.push(patch)}
  out.compact();let report=out.report();if !report.valid{return Err("Bevel produced invalid mesh topology".into())}Ok(out)
 }
+fn edge_key(a:u32,b:u32)->[u32;2]{if a<b{[a,b]}else{[b,a]}}
+fn edge_path(edge:[u32;2],from:u32,cuts:&HashMap<[u32;2],Vec<u32>>)->Vec<u32>{let mids=cuts.get(&edge).cloned().unwrap_or_default();if from==edge[0]{std::iter::once(edge[0]).chain(mids).chain(std::iter::once(edge[1])).collect()}else{std::iter::once(edge[1]).chain(mids.into_iter().rev()).chain(std::iter::once(edge[0])).collect()}}
+pub fn loop_cut(mesh:&Mesh,edge:[u32;2],cuts_count:usize,slide:f32)->Result<Mesh,String>{
+ if edge[0]as usize>=mesh.vertices.len()||edge[1]as usize>=mesh.vertices.len()||edge[0]==edge[1]{return Err("Loop cut edge is invalid".into())}
+ let cuts_count=cuts_count.clamp(1,32);let adjacency=mesh.edges();let start=edge_key(edge[0],edge[1]);if !adjacency.contains_key(&start){return Err("Loop cut edge does not exist in the mesh".into())}
+ let mut loop_edges=HashSet::new();let mut queue=vec![start];
+ while let Some(current)=queue.pop(){if !loop_edges.insert(current){continue}if let Some(faces)=adjacency.get(&current){for fi in faces{let f=&mesh.faces[*fi];if f.vertices.len()!=4{continue}for i in 0..4{let a=f.vertices[i];let b=f.vertices[(i+1)%4];if edge_key(a,b)==current{let opposite=edge_key(f.vertices[(i+2)%4],f.vertices[(i+3)%4]);if !loop_edges.contains(&opposite){queue.push(opposite)}break}}}}}
+ let mut out=Mesh{name:mesh.name.clone(),vertices:mesh.vertices.clone(),faces:Vec::new(),loose_edges:Vec::new()};let mut cut_points=HashMap::<[u32;2],Vec<u32>>::new();
+ for e in &loop_edges{let a=mesh.vertices[e[0]as usize];let b=mesh.vertices[e[1]as usize];let mut mids=Vec::new();for i in 1..=cuts_count{let t=(i as f32/(cuts_count+1)as f32+slide.clamp(-1.0,1.0)*0.35/(cuts_count+1)as f32).clamp(0.001,0.999);mids.push(out.add_vertex(a.lerp(b,t)))}cut_points.insert(*e,mids);}
+ for f in &mesh.faces{
+  let n=f.vertices.len();if n<3{continue}
+  let pair=(0..n).find(|i|n==4&&loop_edges.contains(&edge_key(f.vertices[*i],f.vertices[(*i+1)%n]))&&loop_edges.contains(&edge_key(f.vertices[(*i+2)%n],f.vertices[(*i+3)%n])));
+  if let Some(i)=pair{let path1=edge_path(edge_key(f.vertices[i],f.vertices[(i+1)%4]),f.vertices[i],&cut_points);let path2=edge_path(edge_key(f.vertices[(i+2)%4],f.vertices[(i+3)%4]),f.vertices[(i+2)%4],&cut_points);let segments=cuts_count+1;
+   let uv1:Vec<[f32;2]>=(0..=segments).map(|k|{let t=k as f32/segments as f32;let a=f.uvs.get(i).copied().unwrap_or([0.0,0.0]);let b=f.uvs.get((i+1)%4).copied().unwrap_or([0.0,0.0]);[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}).collect();
+   let uv2:Vec<[f32;2]>=(0..=segments).map(|k|{let t=k as f32/segments as f32;let a=f.uvs.get((i+2)%4).copied().unwrap_or([0.0,0.0]);let b=f.uvs.get((i+3)%4).copied().unwrap_or([0.0,0.0]);[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]}).collect();
+   for k in 0..segments{let mut q=Face::new(vec![path1[k],path1[k+1],path2[segments-1-k],path2[segments-k]]);q.material=f.material;q.smooth=f.smooth;if f.uvs.len()==4{q.uvs=vec![uv1[k],uv1[k+1],uv2[segments-1-k],uv2[segments-k]]}out.faces.push(q)}
+  }else{let mut q=Face::new(Vec::new());q.uvs.clear();q.material=f.material;q.smooth=f.smooth;for i in 0..n{let a=f.vertices[i];let b=f.vertices[(i+1)%n];q.vertices.push(a);if let Some(mids)=cut_points.get(&edge_key(a,b)){if a<b{q.vertices.extend(mids.iter().copied())}else{q.vertices.extend(mids.iter().rev().copied())}}if f.uvs.len()==n{let ua=f.uvs[i];let ub=f.uvs[(i+1)%n];if let Some(mids)=cut_points.get(&edge_key(a,b)){for k in 1..=cuts_count{let t=k as f32/(cuts_count+1)as f32;q.uvs.push([ua[0]+(ub[0]-ua[0])*t,ua[1]+(ub[1]-ua[1])*t])}}}}if f.uvs.len()!=n{q.uvs.clear()}out.faces.push(q)}
+ }
+ for e in &mesh.loose_edges{let key=edge_key(e[0],e[1]);if let Some(mids)=cut_points.get(&key){let path=edge_path(key,e[0],&cut_points);for pair in path.windows(2){out.loose_edges.push([pair[0],pair[1]])}}else{out.loose_edges.push(*e)}}
+ out.compact();if !out.report().valid{return Err("Loop cut generated invalid mesh topology".into())}Ok(out)
+}
+pub fn fill_holes(mesh:&Mesh)->Result<(Mesh,usize),String>{
+ let edges=mesh.edges();let mut next=HashMap::<u32,u32>::new();for(edge,faces)in &edges{if faces.len()!=1{continue}let f=&mesh.faces[faces[0]];for(a,b)in f.edges(){if edge_key(a,b)==*edge{next.insert(b,a);break}}}
+ let mut out=mesh.clone();let mut filled=0;let mut visited=HashSet::new();
+ for start in next.keys().copied().collect::<Vec<_>>(){if visited.contains(&start){continue}let mut ring=Vec::new();let mut current=start;for _ in 0..next.len().saturating_add(1){if visited.contains(&current){break}visited.insert(current);ring.push(current);let Some(n)=next.get(&current).copied()else{break};current=n;if current==start{break}}
+  if current==start&&ring.len()>=3{let mut f=Face::new(ring);f.vertices.reverse();f.material=0;out.faces.push(f);filled+=1}
+ }
+ out.compact();if !out.report().valid{return Err("Hole filling produced invalid mesh data".into())}Ok((out,filled))
+}
+pub fn bridge_loops(mesh:&Mesh,a:&[u32],b:&[u32],twist:usize)->Result<Mesh,String>{
+ if a.len()<3||b.len()<3||a.len()!=b.len(){return Err("Bridge requires two loops with the same number of at least three vertices".into())}
+ if a.iter().chain(b.iter()).any(|i|*i as usize>=mesh.vertices.len()){return Err("Bridge loop contains an invalid vertex index".into())}
+ let n=a.len();let mut best=twist%n;let mut out=mesh.clone();for i in 0..n{let j=(i+1)%n;let mut f=Face::new(vec![a[i],a[j],b[(j+best)%n],b[(i+best)%n]]);out.faces.push(f)}out.compact();if !out.report().valid{return Err("Bridge generated invalid mesh data".into())}Ok(out)
+}
 pub fn uv_box_project(mesh:&Mesh)->Mesh{
  let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};
  for f in &mut out.faces{let n=mesh.face_normal(f);let axis=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};let(a,b)=match axis{0=>(1,2),1=>(0,2),_=>(0,1)};let span_a=(hi.0[a]-lo.0[a]).max(1e-6);let span_b=(hi.0[b]-lo.0[b]).max(1e-6);f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[(p.0[a]-lo.0[a])/span_a,(p.0[b]-lo.0[b])/span_b]}).collect()}out
