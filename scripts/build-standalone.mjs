@@ -17,6 +17,19 @@ for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx
 // itself parses the output again, so these checks cover real RBXM and RBXL bytes.
 const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
 const rustCore = await initRustWasm({ module_or_path: wasmBytes });
+
+// Smoke the real polygon engine inside the freshly compiled WebAssembly module.
+assert.equal(typeof rustCore.radinvfx_engine_execute, 'function', 'WASM must export the modeling engine API');
+const engineCube = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'create_primitive',kind:'cube',detail:16})));
+assert.equal(engineCube.ok, true, 'WASM engine must create a native cube');
+assert.equal(engineCube.report.faces, 6, 'native cube must have six polygon faces');
+const engineSubdivided = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'subdivide',levels:1}]})));
+assert.equal(engineSubdivided.ok, true, 'WASM engine must evaluate Catmull-Clark subdivision');
+assert.equal(engineSubdivided.report.faces, 24, 'Catmull-Clark cube must produce 24 quad faces');
+const engineUv = JSON.parse(rustCore.radinvfx_engine_execute(JSON.stringify({action:'uv_smart_project',mesh:engineSubdivided.mesh,margin:0.02})));
+assert.equal(engineUv.ok, true, 'WASM engine must generate smart UV islands');
+console.log('Verified embedded Rust polygon engine: cube, Catmull-Clark subdivision, and smart UV projection.');
+
 const serializeFixture = (exportFn, source, label) => {
   const input = new TextEncoder().encode(source);
   const outputCapacity = 1024 * 1024;
