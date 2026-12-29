@@ -12,13 +12,13 @@ const result=buildAssembly(scene,{
 });
 assert.equal(result.sourcePartCount,3);
 assert.equal(result.name,'Dragon');
-assert.ok(result.studCount>0);
-assert.ok(result.blockCount>0);
+assert.ok(result.triangleCount>0);
+assert.equal(result.geometryMode,'continuous-mesh');
 assert.equal(scene.length,result.generatedObjectCount);
 assert.ok(scene.every(o=>o.properties.internalAssemblyId===result.assemblyId));
 assert.ok(scene.every(o=>o.className==='MeshPart'));
-assert.ok(scene.every(o=>o.properties.customMeshData?.blockified===true));
-assert.ok(scene.every(o=>o.properties.customMeshData?.studCount>0));
+assert.ok(scene.every(o=>o.properties.customMeshData?.blockified===undefined));
+assert.ok(scene.every(o=>o.properties.customMeshData?.studCount===undefined));
 assert.ok(scene.every(o=>o.properties.customMeshData?.indices?.length>0));
 assert.ok(scene.every(o=>o.properties.anchored===true));
 assert.throws(()=>buildAssembly([],{parts:[]}),/At least one/);
@@ -27,7 +27,7 @@ assert.throws(()=>buildAssembly([],{parts:[{shape:'unknown-shape'}]}),/unsupport
 const meshScene=[],meshResult=buildAssembly(meshScene,{name:'Creature',parts:[{name:'Horn',shape:'cone',size:[.5,2,.5]},{name:'Body',shape:'uvsphere',size:[2,1,1]}]});
 assert.equal(meshResult.sourcePartCount,2);
 assert.ok(meshScene.every(o=>o.className==='MeshPart'));
-assert.ok(meshScene.every(o=>o.properties.customMeshData?.blockified));
+assert.ok(meshScene.every(o=>o.properties.customMeshData?.blockified===undefined));
 assert.ok(meshScene.every(o=>o.properties.customMeshData?.indices?.length>0));
 assert.throws(()=>buildAssembly([],{parts:Array.from({length:301},()=>({}))}),/at most 300/);
-console.log('Hidden assembly block-mesh tests passed.');
+console.log('Continuous mesh assembly tests passed.');
