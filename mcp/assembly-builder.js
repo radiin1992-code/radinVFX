@@ -18,7 +18,7 @@ export function buildAssembly(scene,input){
  if(input.parts.length>MAX_SOURCE_PARTS)throw new Error('An assembly can contain at most '+MAX_SOURCE_PARTS+' source parts per build');
  if(scene.length+input.parts.length>MAX_SCENE_OBJECTS)throw new Error('The scene has insufficient capacity for this assembly');
  const assemblyId=randomUUID(),assemblyName=safeName(input.name,'GeneratedAsset'),created=[];
- let studCount=0,blockCount=0;
+ let triangleCount=0;
  for(let index=0;index<input.parts.length;index++){
   const spec=input.parts[index]||{},partName=safeName(spec.name,'Part_'+(index+1));
   const position=finiteVector(spec.position,[0,1,0],partName+' position');
@@ -28,24 +28,24 @@ export function buildAssembly(scene,input){
   const shape=String(spec.shape||'block').toLowerCase();
   const meshType=shape==='block'?'Cube':(MESH_TYPES.find(v=>v.toLowerCase()===shape)||shape[0].toUpperCase()+shape.slice(1));
   if(!['block','sphere','cylinder',...MESH_TYPES.map(v=>v.toLowerCase())].includes(shape))throw new Error(partName+' has an unsupported shape');
-  const meshData=createMeshData(meshType,24),meshStats=validateMesh(meshData);
+  const meshOptions={segments:Math.max(6,Math.min(128,Math.round(Number(spec.segments)||48))),rings:Math.max(3,Math.min(96,Math.round(Number(spec.rings)||24))),thickness:Math.max(.02,Math.min(.8,Number(spec.thickness)||.25)),topRadius:Math.max(0,Math.min(1.5,Number(spec.topRadius??(meshType==='Cone'?0:1)))),bottomRadius:Math.max(0,Math.min(1.5,Number(spec.bottomRadius)||1)),innerRadius:Math.max(.02,Math.min(.49,Number(spec.innerRadius)||.34))};const meshData=createMeshData(meshType,24,meshOptions),meshStats=validateMesh(meshData);
   const color=/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(spec.color||''))?spec.color:'#9b83e8';
   const object={
    id:randomUUID(),name:assemblyName+'_'+partName,className:'MeshPart',
    position,rotation,size,color,transparency:0,
    properties:{
     anchored:true,canCollide:spec.canCollide!==false,canTouch:true,canQuery:true,
-    internalAssemblyId:assemblyId,internalAssemblyRole:'block-mesh',
-    proceduralType:meshType,meshDetail:24,blockified:true,customMeshData:meshData,
+    internalAssemblyId:assemblyId,internalAssemblyRole:'assembly-part',
+    proceduralType:meshType,meshDetail:24,meshOptions,customMeshData:meshData,
     meshValidation:meshStats
    }
   };
   scene.push(object);created.push(object);
-  studCount+=meshData.studCount||0;blockCount+=meshData.blockCount||0;
+  triangleCount+=meshStats.triangles;
  }
  return{
   assemblyId,name:assemblyName,sourcePartCount:input.parts.length,
-  generatedObjectCount:created.length,blockCount,studCount,
-  geometryMode:'block-surface-mesh',objects:created
+  generatedObjectCount:created.length,triangleCount,
+  geometryMode:'continuous-mesh',objects:created
  };
 }
