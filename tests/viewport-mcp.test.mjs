@@ -9,6 +9,8 @@ const [mcp, app, viewport, python] = await Promise.all([
 ]);
 
 assert.match(mcp, /name:'viewport_capture'/);
+assert.match(mcp, /name:'scene_batch_edit'/);
+assert.match(mcp, /atomic:true/);
 assert.match(mcp, /type:'image',data:capture\.image_data,mimeType:capture\.mime_type/);
 assert.match(mcp, /CREATE TABLE IF NOT EXISTS viewport_captures/);
 assert.match(app, /pollViewportCapture/);
