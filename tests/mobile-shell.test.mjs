@@ -6,6 +6,6 @@ assert.ok(js.includes("p.classList.remove('mobile-open')"));
 assert.ok(js.includes("p.dataset.mobileHidden='true'"));
 assert.ok(js.includes("target.dataset.mobileHidden='false'"));
 assert.ok(js.includes("e.target.closest('.rv-panel-close')"));
-assert.ok(js.includes("b.addEventListener('pointerdown'"));
+assert.ok(!js.includes("b.addEventListener('pointerdown'"),'close control must not suppress Android WebView click synthesis');
 assert.ok(js.includes("window.radinCloseMobilePanels=closeSheets"));
 console.log('Mobile panel tests passed');
