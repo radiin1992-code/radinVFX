@@ -52,6 +52,7 @@ const supported=(m)=>{
  case'mirrorY':return{type:'mirror',axis:1,merge:.0001};
  case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
  case'subdivide':return{type:'subdivide',levels:Math.max(1,Math.min(3,Math.round(a)||1))};
+ case'subsurf':case'subdivisionSurface':return{type:'subsurf',levels:Math.max(1,Math.min(3,Math.round(finite(m.levels,a)||1)))};
  case'solidify':case'shell':return{type:'solidify',thickness:a};
  case'bevel':return{type:'bevel',width:a};
  case'loopCut':return{type:'loop_cut',edge:Array.isArray(m.edge)?m.edge:[],cuts:Math.max(1,Math.min(32,Math.round(finite(m.cuts,a)||1))),slide:Math.max(-1,Math.min(1,finite(m.slide,0)))};
