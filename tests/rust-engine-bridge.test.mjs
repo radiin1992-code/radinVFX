@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createRustEngineBridge,toPolygonMesh,fromPolygonMesh} from '../src/rust-engine-bridge.js';
+const source={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],faceColors:['#ff0000','#00ff00'],blockified:true};
+const polygon=toPolygonMesh(source);assert.equal(polygon.mesh.vertices.length,4);assert.equal(polygon.mesh.faces.length,2);assert.equal(polygon.mesh.faces[1].material,1);
+const roundtrip=fromPolygonMesh({vertices:polygon.mesh.vertices,faces:polygon.mesh.faces},polygon.palette,source);assert.equal(roundtrip.triangleCount,2);assert.deepEqual(roundtrip.faceColors,source.faceColors);assert.equal(roundtrip.blockified,true);
+const core={radinvfx_engine_execute(input){const req=JSON.parse(input);if(req.action==='validate_mesh')return JSON.stringify({ok:true,report:{valid:true,faces:req.mesh.faces.length}});if(req.action==='apply_modifier_stack')return JSON.stringify({ok:true,mesh:req.mesh});if(req.action==='subdivide')return JSON.stringify({ok:true,mesh:req.mesh});return JSON.stringify({ok:false,error:'unsupported test operation'})}};
+const bridge=createRustEngineBridge(core);assert.equal(bridge.ready,true);assert.equal(bridge.validateMesh(source).valid,true);assert.equal(bridge.modifierStack(source,[{type:'mirrorX'}]).triangleCount,2);assert.equal(bridge.modifierStack(source,[{type:'twist'}]),null);assert.throws(()=>bridge.meshAction('unknown',source),/unsupported test operation/);
+assert.equal(createRustEngineBridge(null).ready,false);
+assert.throws(()=>toPolygonMesh({...source,indices:[0,1,99]}),/out of range/);
+console.log('Rust engine bridge tests passed.');
