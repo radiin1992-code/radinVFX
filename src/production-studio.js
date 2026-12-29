@@ -83,8 +83,10 @@ async function transcodeMovieToMp4(webmBlob){
   ]);
   const ffmpeg=new FFmpeg();
   ffmpeg.on('log',({message})=>{if(/frame=|time=/.test(message))say('MP4 encoding · '+message.slice(0,100))});
-  const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/umd';
+  const base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+  const workerBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd';
   await ffmpeg.load({
+   classWorkerURL:await toBlobURL(workerBase+'/814.ffmpeg.js','text/javascript'),
    coreURL:await toBlobURL(base+'/ffmpeg-core.js','text/javascript'),
    wasmURL:await toBlobURL(base+'/ffmpeg-core.wasm','application/wasm')
   });
@@ -92,10 +94,12 @@ async function transcodeMovieToMp4(webmBlob){
  })();
  const {ffmpeg,fetchFile}=await rvFfmpegPromise;
  await ffmpeg.writeFile('radinvfx-input.webm',await fetchFile(webmBlob));
- await ffmpeg.exec(['-i','radinvfx-input.webm','-map','0:v:0','-map','0:a?','-c:v','libx264','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','radinvfx-output.mp4']);
+ await ffmpeg.exec(['-i','radinvfx-input.webm','-map','0:v:0','-map','0:a?','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-threads','1','-preset','ultrafast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','160k','-movflags','+faststart','radinvfx-output.mp4']);
  const data=await ffmpeg.readFile('radinvfx-output.mp4');
  if(!data||data.length<16)throw Error('FFmpeg returned an empty MP4 file');
- return new Blob([data],{type:'video/mp4'});
+ const mp4=new Blob([data],{type:'video/mp4'});
+ for(const name of ['radinvfx-input.webm','radinvfx-output.mp4']){try{await ffmpeg.deleteFile(name)}catch{}}
+ return mp4;
 }
 async function rec(format='webm'){
  seek(0);
