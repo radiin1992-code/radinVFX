@@ -51,7 +51,9 @@ export function booleanMesh(core,a,b,operation='union'){
 const supported=(m)=>{
  const a=finite(m.amount,.25),count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
  switch(m.type){
- case'merge':return{type:'weld',distance:Math.max(1e-7,a)};
+ case'merge':case'weld':return{type:'weld',distance:Math.max(1e-7,a)};
+  case'mirror':return{type:'mirror',axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,0)))),merge:Math.max(0,finite(m.merge,.0001))};
+  case'array':return{type:'array',count,offset:Array.isArray(m.offset)?m.offset.map(v=>finite(v)): [spacing,0,0]};
  case'relax':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
  case'radialArray':return{type:'radial_array',count,axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2)))),center:Array.isArray(m.center)?m.center:[0,0,0]};
  case'flipNormals':return{type:'flip_normals'};
@@ -73,7 +75,8 @@ const supported=(m)=>{
  case'sculpt':case'draw':case'clay':case'inflate':case'crease':case'flatten':case'pinch':case'grab':case'mask':return{type:'sculpt',brush:m.brush||m.type,center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
  case'smooth':case'relax':return{type:'smooth',factor:Math.max(0,Math.min(1,a)),iterations:Math.max(1,Math.min(100,Math.round(finite(m.iterations,2))))};
  case'displace':case'displaceX':case'displaceY':case'displaceZ':return{type:'displace',strength:a,scale:Math.max(.001,finite(m.scale,1)),seed:Math.floor(finite(m.seed,1))};
- case'twist':case'twistX':case'twistZ':case'bend':case'bendX':case'bendZ':case'taper':case'shearX':case'shearY':case'shearZ':case'squash':return{type:'simple_deform',kind:m.type.startsWith('twist')?'twist':m.type.startsWith('bend')?'bend':m.type.startsWith('shear')?'shear':m.type==='squash'?'squash':m.type==='taper'?'taper':'stretch',axis:m.type.endsWith('X')||m.type==='twistX'||m.type==='bendX'||m.type==='shearX'?0:m.type.endsWith('Y')||m.type==='shearY'?1:2,amount:(m.type.startsWith('shear')||m.type==='squash'||m.type==='taper')?a:a*(Math.abs(a)<=10?45:1)};
+ case'simpleDeform':return{type:'simple_deform',kind:String(m.kind||'twist'),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2)))),amount:a};
+  case'twist':case'twistX':case'twistZ':case'bend':case'bendX':case'bendZ':case'taper':case'shearX':case'shearY':case'shearZ':case'squash':return{type:'simple_deform',kind:m.type.startsWith('twist')?'twist':m.type.startsWith('bend')?'bend':m.type.startsWith('shear')?'shear':m.type==='squash'?'squash':m.type==='taper'?'taper':'stretch',axis:m.type.endsWith('X')||m.type==='twistX'||m.type==='bendX'||m.type==='shearX'?0:m.type.endsWith('Y')||m.type==='shearY'?1:2,amount:(m.type.startsWith('shear')||m.type==='squash'||m.type==='taper')?a:a*(Math.abs(a)<=10?45:1)};
  case'wireframe':return{type:'wireframe',thickness:Math.max(.0001,a),sides:Math.max(3,Math.min(16,Math.round(finite(m.sides,4))))};
  case'screw':return{type:'screw',angle:finite(m.angle,360),steps:Math.max(1,Math.min(256,Math.round(finite(m.steps,32)))),height:finite(m.height,0),axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,2))))};
  case'skinSurface':case'pipeSkin':return{type:'skin_surface',radius:Math.max(.0001,a),sides:Math.max(3,Math.min(16,Math.round(finite(m.sides,8))))};
