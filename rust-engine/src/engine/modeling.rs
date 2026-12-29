@@ -54,6 +54,15 @@ pub fn subdivide(mesh:&Mesh)->Result<Mesh,String>{
  for edge in &mesh.loose_edges{let key=if edge[0]<edge[1]{*edge}else{[edge[1],edge[0]]};if let Some(mid)=edge_point_ids.get(&key){out.loose_edges.push([edge[0],*mid]);out.loose_edges.push([*mid,edge[1]])}}
  out.compact();let r=out.report();if !r.valid{return Err("Catmull-Clark subdivision produced invalid mesh topology".into())}Ok(out)
 }
+pub fn uv_box_project(mesh:&Mesh)->Mesh{
+ let mut out=mesh.clone();let Some((lo,hi))=mesh.bounds()else{return out};
+ for f in &mut out.faces{let n=mesh.face_normal(f);let axis=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};let(a,b)=match axis{0=>(1,2),1=>(0,2),_=>(0,1)};let span_a=(hi.0[a]-lo.0[a]).max(1e-6);let span_b=(hi.0[b]-lo.0[b]).max(1e-6);f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[(p.0[a]-lo.0[a])/span_a,(p.0[b]-lo.0[b])/span_b]}).collect()}out
+}
+pub fn uv_smart_project(mesh:&Mesh,margin:f32)->Mesh{
+ let mut out=mesh.clone();let count=mesh.faces.len();if count==0{return out}let grid=(count as f32).sqrt().ceil()as usize;let gap=margin.clamp(0.0,0.2);let cell=1.0/grid as f32;let usable=(cell-2.0*gap).max(cell*0.1);
+ for(fi,f)in out.faces.iter_mut().enumerate(){let n=mesh.face_normal(f);let axis=if n.x().abs()>n.y().abs()&&n.x().abs()>n.z().abs(){0}else if n.y().abs()>n.z().abs(){1}else{2};let(a,b)=match axis{0=>(1,2),1=>(0,2),_=>(0,1)};let mut min=[f32::INFINITY;2];let mut max=[f32::NEG_INFINITY;2];for id in &f.vertices{let p=mesh.vertices[*id as usize];for(k,ax)in [a,b].iter().enumerate(){min[k]=min[k].min(p.0[*ax]);max[k]=max[k].max(p.0[*ax])}}let span=[(max[0]-min[0]).max(1e-6),(max[1]-min[1]).max(1e-6)];let scale=usable/span[0].max(span[1]);let col=fi%grid;let row=fi/grid;f.uvs=f.vertices.iter().map(|id|{let p=mesh.vertices[*id as usize];[col as f32*cell+gap+(p.0[a]-min[0])*scale,row as f32*cell+gap+(p.0[b]-min[1])*scale]}).collect()}out
+}
+
 pub fn delete_faces(mesh:&Mesh,face_ids:&[usize])->Mesh{
  let ids:HashSet<usize>=face_ids.iter().copied().collect();let mut out=mesh.clone();out.faces=out.faces.into_iter().enumerate().filter_map(|(i,f)|(!ids.contains(&i)).then_some(f)).collect();out.compact();out
 }
