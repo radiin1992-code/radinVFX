@@ -33186,7 +33186,7 @@ function buildRBXMX() {
   }
   const hierarchy = nestRobloxInstances(parts);
   meshNotes.push(...hierarchy.warnings);
-  const xml = '<?xml version="1.0" encoding="utf-8"?>\\n<roblox version="4"><Meta name="ExplicitAutoJoints">true</Meta><Item class="Model" referent="RBX_RADINVFX_ROOT"><Properties><string name="Name">radinVFX_Export</string></Properties>' + hierarchy.xml + "</Item></roblox>";
+  const xml = '<?xml version="1.0" encoding="utf-8"?>\n<roblox version="4"><Meta name="ExplicitAutoJoints">true</Meta><Item class="Model" referent="RBX_RADINVFX_ROOT"><Properties><string name="Name">radinVFX_Export</string></Properties>' + hierarchy.xml + "</Item></roblox>";
   const parsed = new DOMParser().parseFromString(xml, "application/xml");
   if (parsed.querySelector("parsererror")) {
     alert("Export cancelled: generated XML is malformed.");
@@ -33421,14 +33421,18 @@ async function exportRobloxBinary(result2, format) {
     const blob = new Blob([bytes], { type: "application/octet-stream" });
     const record = { id: crypto.randomUUID(), name: modelFile, format, blob, size: bytes.byteLength, createdAt: Date.now(), projectId: activeProjectId || "", projectName: currentRobloxProjectName(), serializer: "radinvfx-rust-wasm" };
     await saveExportRecordToDB(record);
-    const fileUrl = URL.createObjectURL(blob), fileLink = document.createElement("a");
-    fileLink.href = fileUrl;
-    fileLink.download = modelFile;
-    fileLink.style.display = "none";
-    document.body.append(fileLink);
-    fileLink.click();
-    fileLink.remove();
-    setTimeout(() => URL.revokeObjectURL(fileUrl), 3e4);
+    try {
+      const fileUrl = URL.createObjectURL(blob), fileLink = document.createElement("a");
+      fileLink.href = fileUrl;
+      fileLink.download = modelFile;
+      fileLink.style.display = "none";
+      document.body.append(fileLink);
+      fileLink.click();
+      fileLink.remove();
+      setTimeout(() => URL.revokeObjectURL(fileUrl), 3e4);
+    } catch (downloadError) {
+      console.warn("Device download unavailable; export remains in app Storage.", downloadError);
+    }
     closeExportModal();
     await openStorageModal();
     const status = document.querySelector("#autosaveStatus");
