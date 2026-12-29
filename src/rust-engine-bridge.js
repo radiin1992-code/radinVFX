@@ -42,6 +42,7 @@ const supported=(m)=>{
  case'center':return{type:'center'};
  case'normalize':return{type:'normalize'};
  case'spherize':return{type:'spherize',amount:Math.max(0,Math.min(1,a))};
+ case'skin':return{type:'skin',bones:Array.isArray(m.bones)?m.bones:[],poses:Array.isArray(m.poses)?m.poses:[]};
  case'mirrorX':return{type:'mirror',axis:0,merge:.0001};
  case'mirrorY':return{type:'mirror',axis:1,merge:.0001};
  case'mirrorZ':return{type:'mirror',axis:2,merge:.0001};
