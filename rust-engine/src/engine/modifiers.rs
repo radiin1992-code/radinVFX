@@ -19,6 +19,7 @@ pub enum Modifier{
  Normalize,
  Spherize{amount:f32},
  RadialArray{count:usize,axis:usize,#[serde(default)]center:Vec3},
+ Skin{bones:Vec<super::rig::Bone>,#[serde(default)]poses:Vec<super::rig::BonePose>},
  Smooth{factor:f32,iterations:usize},
  Decimate{ratio:f32},
  Subdivide{levels:usize},
@@ -41,6 +42,7 @@ pub fn apply(mesh:&Mesh,m:&Modifier)->Result<Mesh,String>{match m{
  Modifier::Normalize=>{let mut out=mesh.clone();if let Some((lo,hi))=out.bounds(){let size=hi-lo;let max=size.x().max(size.y()).max(size.z()).max(1e-6);out.transform(Vec3::ZERO,Vec3::new(1.0/max,1.0/max,1.0/max))}Ok(out)},
  Modifier::Spherize{amount}=>{let mut out=mesh.clone();if !out.vertices.is_empty(){let center=out.vertices.iter().fold(Vec3::ZERO,|a,p|a+*p)/(out.vertices.len()as f32);let radius=out.vertices.iter().map(|p|p.distance(center)).sum::<f32>()/(out.vertices.len()as f32);for p in &mut out.vertices{let dir=(*p-center).normalized();*p=p.lerp(center+dir*radius,amount.clamp(0.0,1.0))}}Ok(out)},
  Modifier::RadialArray{count,axis,center}=>radial_array(mesh,*count,*axis,*center),
+ Modifier::Skin{bones,poses}=>{let weights=super::rig::auto_weights(mesh,bones)?;super::rig::skin(mesh,bones,&weights,poses)},
  Modifier::Sculpt{brush,center,radius,strength,delta}=>{let mode=match brush.as_str(){"draw"=>sculpt::Brush::Draw,"clay"=>sculpt::Brush::Clay,"inflate"=>sculpt::Brush::Inflate,"crease"=>sculpt::Brush::Crease,"smooth"=>sculpt::Brush::Smooth,"flatten"=>sculpt::Brush::Flatten,"pinch"=>sculpt::Brush::Pinch,"grab"=>sculpt::Brush::Grab,"displace"=>sculpt::Brush::Displace,"twist"=>sculpt::Brush::Twist,"mask"=>sculpt::Brush::Mask,_=>return Err(format!("Unsupported sculpt brush: {brush}"))};let mut out=mesh.clone();let mut mask=Vec::new();sculpt::dab(&mut out,&mut mask,mode,*center,*radius,*strength,*delta);Ok(out)},
  Modifier::Smooth{factor,iterations}=>smooth(mesh,*factor,*iterations),
  Modifier::Decimate{ratio}=>decimate(mesh,*ratio),
@@ -95,6 +97,7 @@ fn decimate(mesh:&Mesh,ratio:f32)->Result<Mesh,String>{
  #[test]fn mirror_creates_second_half(){let m=cube();let out=apply(&m,&Modifier::Mirror{axis:0,merge:0.0001}).unwrap();assert!(out.report().valid);assert_eq!(out.faces.len(),12)}
  #[test]fn array_creates_independent_copies(){let out=apply(&cube(),&Modifier::Array{count:3,offset:Vec3::new(3.,0.,0.)}).unwrap();assert_eq!(out.faces.len(),18);assert_eq!(out.vertices.len(),24)}
  #[test]fn sculpt_modifier_changes_mesh_without_breaking_topology(){let out=apply(&cube(),&Modifier::Sculpt{brush:"inflate".into(),center:Vec3::new(0.5,0.5,0.5),radius:2.0,strength:0.25,delta:Vec3::ZERO}).unwrap();assert!(out.report().valid);assert_ne!(out.vertices,cube().vertices)}
+ #[test]fn skin_modifier_uses_auto_weights_and_pose(){let m=cube();let bones=vec![super::super::rig::Bone{id:0,name:"Root".into(),parent:None,head:Vec3::new(-1.0,0.0,0.0),tail:Vec3::new(1.0,0.0,0.0),radius:2.0}];let out=apply(&m,&Modifier::Skin{bones,poses:vec![super::super::rig::BonePose{translation:Vec3::new(1.0,0.0,0.0),rotation:Vec3::ZERO}]}).unwrap();assert!(out.report().valid);assert!((out.vertices[0].x()-m.vertices[0].x()-1.0).abs()<1e-4)}
  #[test]fn radial_array_creates_rotated_copies(){let out=apply(&cube(),&Modifier::RadialArray{count:4,axis:2,center:Vec3::ZERO}).unwrap();assert_eq!(out.faces.len(),24);assert!(out.report().valid)}
  #[test]fn normalize_scales_longest_dimension_to_one(){let out=apply(&cube(),&Modifier::Normalize).unwrap();let(lo,hi)=out.bounds().unwrap();assert!(((hi-lo).x()-1.0).abs()<1e-5);assert!((out.volume()-1.0).abs()<1e-4)}
  #[test]fn weld_modifier_merges_duplicate_vertices(){let mut m=cube();m.vertices.push(m.vertices[0]);let out=apply(&m,&Modifier::Weld{distance:0.0001}).unwrap();assert_eq!(out.vertices.len(),8)}
