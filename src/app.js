@@ -643,6 +643,8 @@ async function exportRobloxBinary(result,format){
   const blob=new Blob([bytes],{type:'application/octet-stream'});
   const record={id:crypto.randomUUID(),name:modelFile,format,blob,size:bytes.byteLength,createdAt:Date.now(),projectId:activeProjectId||'',projectName:currentRobloxProjectName(),serializer:'radinvfx-rust-wasm'};
   await saveExportRecordToDB(record);
+  if(new TextDecoder().decode(bytes.slice(0,8))!=='<roblox!')throw Error('Serializer output does not have the Roblox binary signature.');
+  download(modelFile,bytes,'application/octet-stream');
   let companionBundleName='';
   if(format==='rbxm'&&(result.meshUploads||[]).length){
    const bundle=createRobloxAssetBundle({modelBytes:bytes,meshes:result.meshUploads,projectName:record.projectName});
