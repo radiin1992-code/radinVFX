@@ -13,94 +13,102 @@ export function meshToObj(m,name='radinVFX_Mesh'){const p=m?.positions,ix=m?.ind
 export const ROBLOX_WEDGE_TRIANGLE_LIMIT = 20000;
 
 export function meshToRobloxWedges(mesh, options = {}) {
-  const positions = mesh?.positions;
-  const indices = mesh?.indices;
-  if (!Array.isArray(positions) && !ArrayBuffer.isView(positions)) {
-    throw new Error('Mesh positions must be an array');
-  }
-  if (!Array.isArray(indices) && !ArrayBuffer.isView(indices)) {
-    throw new Error('Mesh indices must be an array');
+  const positions = mesh?.positions, indices = mesh?.indices;
+  if ((!Array.isArray(positions) && !ArrayBuffer.isView(positions)) ||
+      (!Array.isArray(indices) && !ArrayBuffer.isView(indices))) {
+    throw new Error('Mesh positions and indices must be arrays');
   }
   if (positions.length < 9 || positions.length % 3 || indices.length < 3 || indices.length % 3) {
     throw new Error('Mesh must contain complete triangle geometry');
   }
   const vertexCount = positions.length / 3;
-  for (const value of positions) if (!Number.isFinite(Number(value))) {
-    throw new Error('Mesh contains non-finite vertices');
-  }
-  for (const index of indices) if (!Number.isInteger(Number(index)) || index < 0 || index >= vertexCount) {
-    throw new Error('Mesh contains invalid triangle indices');
-  }
+  for (const value of positions) if (!Number.isFinite(Number(value))) throw new Error('Mesh contains non-finite vertices');
+  for (const index of indices) if (!Number.isInteger(Number(index)) || index < 0 || index >= vertexCount) throw new Error('Mesh contains invalid triangle indices');
   const triangleCount = indices.length / 3;
   const requestedLimit = options.maxTriangles == null ? ROBLOX_WEDGE_TRIANGLE_LIMIT : Math.floor(Number(options.maxTriangles));
   if (!Number.isFinite(requestedLimit) || requestedLimit < 1) throw new Error('maxTriangles must be a positive integer');
   const limit = Math.min(ROBLOX_WEDGE_TRIANGLE_LIMIT, requestedLimit);
-  if (triangleCount > limit) {
-    throw new Error('Mesh has ' + triangleCount + ' triangles; Roblox wedge export is limited to ' + limit + ' triangles per object. Simplify the mesh before exporting.');
-  }
-  const transformPoint = typeof options.transformPoint === 'function'
-    ? options.transformPoint : point => point;
+  if (triangleCount > limit) throw new Error('Mesh has ' + triangleCount + ' triangles; Roblox part export is limited to ' + limit + ' triangles per object. Reduce mesh detail or simplify it before exporting.');
+  const transformPoint = typeof options.transformPoint === 'function' ? options.transformPoint : point => point;
   const rotationFromBasis = options.rotationFromBasis;
-  if (typeof rotationFromBasis !== 'function') {
-    throw new Error('A rotationFromBasis converter is required for WedgePart export');
+  if (typeof rotationFromBasis !== 'function') throw new Error('A rotationFromBasis converter is required for Roblox part export');
+  const sub = (a,b) => a.map((v,i)=>v-b[i]), add = (a,b) => a.map((v,i)=>v+b[i]);
+  const mul = (a,k) => a.map(v=>v*k), dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const length = a => Math.hypot(...a), normalize = a => {const n=length(a);return n>1e-10?mul(a,1/n):[0,0,0]};
+  const transformed = new Array(vertexCount), boundsMin=[Infinity,Infinity,Infinity], boundsMax=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<vertexCount;i++){
+    const p=transformPoint([Number(positions[i*3]),Number(positions[i*3+1]),Number(positions[i*3+2])],i);
+    if(!p||p.length!==3||p.some(v=>!Number.isFinite(Number(v))))throw new Error('Mesh transform produced invalid coordinates');
+    transformed[i]=p.map(Number);
+    for(let axis=0;axis<3;axis++){boundsMin[axis]=Math.min(boundsMin[axis],transformed[i][axis]);boundsMax[axis]=Math.max(boundsMax[axis],transformed[i][axis]);}
   }
-  const boundsMin = [Infinity, Infinity, Infinity], boundsMax = [-Infinity, -Infinity, -Infinity];
-  const transformed = new Array(vertexCount);
-  for (let i = 0; i < vertexCount; i++) {
-    const p = transformPoint([Number(positions[i * 3]), Number(positions[i * 3 + 1]), Number(positions[i * 3 + 2])], i);
-    if (!p || p.length !== 3 || p.some(v => !Number.isFinite(Number(v)))) {
-      throw new Error('Mesh transform produced invalid coordinates');
-    }
-    transformed[i] = p.map(Number);
-    for (let axis = 0; axis < 3; axis++) {
-      boundsMin[axis] = Math.min(boundsMin[axis], transformed[i][axis]);
-      boundsMax[axis] = Math.max(boundsMax[axis], transformed[i][axis]);
-    }
+  const maxDimension=Math.max(...boundsMax.map((v,i)=>v-boundsMin[i]),.001);
+  const thickness=Math.max(.001,Math.min(.05,maxDimension*.02));
+  const tolerance=Math.max(1e-5,maxDimension*1e-4);
+  const triangles=[];
+  for(let face=0;face<triangleCount;face++){
+    const ids=[0,1,2].map(k=>Number(indices[face*3+k])),points=ids.map(i=>transformed[i]);
+    const normal=normalize(cross(sub(points[1],points[0]),sub(points[2],points[0])));
+    if(length(normal)<1e-8)continue;
+    triangles.push({face,ids,points,normal,color:Array.isArray(mesh.faceColors)?mesh.faceColors[face]:null});
   }
-  const maxDimension = Math.max(...boundsMax.map((v, i) => v - boundsMin[i]), 0.001);
-  const thickness = Math.max(0.001, Math.min(0.05, maxDimension * 0.02));
-  const sub = (a, b) => a.map((v, i) => v - b[i]);
-  const add = (a, b) => a.map((v, i) => v + b[i]);
-  const mul = (a, k) => a.map(v => v * k);
-  const dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const length = a => Math.hypot(...a);
-  const normalize = a => { const n = length(a); return n > 1e-10 ? mul(a, 1 / n) : [0, 0, 0]; };
-  const wedges = [];
-  for (let face = 0; face < triangleCount; face++) {
-    const tri = [0, 1, 2].map(corner => transformed[Number(indices[face * 3 + corner])]);
-    let normal = normalize(cross(sub(tri[1], tri[0]), sub(tri[2], tri[0])));
-    if (length(normal) < 1e-8) continue;
-    // Rotate the triangle so its longest edge is the base (opposite tri[0]).
-    const q = tri.slice();
-    const edgeLengthSq = (a, b) => dot(sub(q[a], q[b]), sub(q[a], q[b]));
-    for (let turn = 0; turn < 3; turn++) {
-      if (edgeLengthSq(1, 2) >= edgeLengthSq(0, 1) && edgeLengthSq(1, 2) >= edgeLengthSq(0, 2)) break;
-      q.push(q.shift());
-    }
-    const [a, b, c] = q;
-    const edge = normalize(sub(c, b));
-    const projection = add(b, mul(edge, dot(sub(a, b), edge)));
-    const altitude = sub(a, projection);
-    const altitudeLength = length(altitude);
-    if (altitudeLength < 1e-5) continue;
-    const yAxis = normalize(altitude);
-    for (const endpoint of [b, c]) {
-      const side = sub(endpoint, projection);
-      const sideLength = length(side);
-      if (sideLength < 1e-5) continue;
-      const zAxis = mul(normalize(side), -1);
-      const xAxis = normalize(cross(yAxis, zAxis));
-      if (length(xAxis) < 1e-8) continue;
-      const position = mul(add(a, endpoint), 0.5).map((v, i) => v - normal[i] * thickness * 0.5);
-      const size = [thickness, altitudeLength, sideLength];
-      const rotation = rotationFromBasis(xAxis, yAxis, zAxis);
-      if (!Array.isArray(rotation) || rotation.length < 3 || rotation.slice(0, 3).some(v => !Number.isFinite(Number(v)))) {
-        throw new Error('Rotation conversion returned invalid Euler angles');
-      }
-      wedges.push({ position, rotation: rotation.slice(0, 3).map(Number), size, faceIndex: face });
+  if(!triangles.length)throw new Error('Mesh has no non-degenerate triangles to export');
+  const edgeMap=new Map();
+  for(let ti=0;ti<triangles.length;ti++){
+    const ids=triangles[ti].ids;
+    for(const [a,b,opposite] of [[ids[0],ids[1],ids[2]],[ids[1],ids[2],ids[0]],[ids[2],ids[0],ids[1]]]){
+      const key=a<b?a+':'+b:b+':'+a,entry=edgeMap.get(key)||[];
+      entry.push({triangle:ti,opposite,a,b});edgeMap.set(key,entry);
     }
   }
-  if (!wedges.length) throw new Error('Mesh has no non-degenerate triangles to export');
-  return { wedges, triangleCount, skippedDegenerate: triangleCount - new Set(wedges.map(w => w.faceIndex)).size, thickness };
+  const rectangles=[],wedges=[],consumed=new Set();
+  const validRotation=basis=>{
+    const rotation=rotationFromBasis(...basis);
+    if(!Array.isArray(rotation)||rotation.length<3||rotation.slice(0,3).some(v=>!Number.isFinite(Number(v))))throw new Error('Rotation conversion returned invalid Euler angles');
+    return rotation.slice(0,3).map(Number);
+  };
+  // Match RuForma's rectangular-face optimization: two coplanar triangles
+  // forming a true rectangle become one thin Part instead of two wedge pairs.
+  for(const adjacent of edgeMap.values()){
+    if(adjacent.length!==2)continue;
+    const [left,right]=adjacent,ta=triangles[left.triangle],tb=triangles[right.triangle];
+    if(consumed.has(left.triangle)||consumed.has(right.triangle))continue;
+    if(dot(ta.normal,tb.normal)<.9995)continue;
+    if(ta.color&&tb.color&&ta.color!==tb.color)continue;
+    const u=left.a,v=left.b,x=left.opposite,y=right.opposite;
+    const candidates=[[transformed[x],transformed[u],transformed[y],transformed[v]],[transformed[x],transformed[v],transformed[y],transformed[u]]];
+    let quad=null;
+    for(const q of candidates){
+      const a=sub(q[1],q[0]),b=sub(q[3],q[0]),expected=add(q[0],add(a,b));
+      if(Math.abs(dot(normalize(a),normalize(b)))<1e-3&&length(sub(q[2],expected))<tolerance*Math.max(1,length(a),length(b))){quad=q;break}
+    }
+    if(!quad)continue;
+    const normal=ta.normal;
+    let [p0,p1,p2,p3]=quad,a=sub(p1,p0),b=sub(p3,p0);
+    if(dot(cross(a,b),normal)<0){[p1,p3]=[p3,p1];a=sub(p1,p0);b=sub(p3,p0)}
+    const xAxis=normalize(a),zAxis=normalize(b),yAxis=normalize(cross(zAxis,xAxis));
+    if(length(yAxis)<1e-8)continue;
+    const position=sub(mul(add(p0,p2),.5),mul(normal,thickness*.5));
+    rectangles.push({position,rotation:validRotation([xAxis,yAxis,zAxis]),size:[length(a),thickness,length(b)],faceIndices:[ta.face,tb.face],color:ta.color||tb.color||null});
+    consumed.add(left.triangle);consumed.add(right.triangle);
+  }
+  for(let ti=0;ti<triangles.length;ti++){
+    if(consumed.has(ti))continue;
+    const tri=triangles[ti],q=tri.points.slice(),edgeLengthSq=(a,b)=>dot(sub(q[a],q[b]),sub(q[a],q[b]));
+    for(let turn=0;turn<3;turn++){if(edgeLengthSq(1,2)>=edgeLengthSq(0,1)&&edgeLengthSq(1,2)>=edgeLengthSq(0,2))break;q.push(q.shift())}
+    const [a,b,c]=q,edge=normalize(sub(c,b)),projection=add(b,mul(edge,dot(sub(a,b),edge))),altitude=sub(a,projection),altitudeLength=length(altitude);
+    if(altitudeLength<1e-5)continue;
+    const yAxis=normalize(altitude);
+    for(const endpoint of [b,c]){
+      const side=sub(endpoint,projection),sideLength=length(side);
+      if(sideLength<1e-5)continue;
+      const zAxis=mul(normalize(side),-1),xAxis=normalize(cross(yAxis,zAxis));
+      if(length(xAxis)<1e-8)continue;
+      const position=sub(mul(add(a,endpoint),.5),mul(tri.normal,thickness*.5));
+      wedges.push({position,rotation:validRotation([xAxis,yAxis,zAxis]),size:[thickness,altitudeLength,sideLength],faceIndex:tri.face,color:tri.color||null});
+    }
+  }
+  if(!rectangles.length&&!wedges.length)throw new Error('Mesh has no non-degenerate faces to export');
+  return {rectangles,wedges,triangleCount,exportedTriangles:triangles.length,skippedDegenerate:triangleCount-triangles.length,partCount:rectangles.length+wedges.length,thickness};
 }
