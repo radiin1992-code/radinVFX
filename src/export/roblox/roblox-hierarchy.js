@@ -64,10 +64,12 @@ export function nestRobloxInstances(entries) {
   }
 
   const active = new Set();
+  const rendered = new Set();
   let groupIndex = 0;
   function render(record) {
     if (active.has(record.id)) throw new Error('Roblox hierarchy contains a parent cycle at ' + record.path.join('/'));
     active.add(record.id);
+    rendered.add(record.id);
     let xml = appendRootChildren(record.xml, record.children.map(render).join(''));
     active.delete(record.id);
     for (const groupName of record.path.slice(0, -1).reverse()) {
@@ -76,5 +78,7 @@ export function nestRobloxInstances(entries) {
     return xml;
   }
 
-  return { xml: roots.map(render).join(''), warnings, objectCount: records.length, groupCount: groupIndex };
+  const xml = roots.map(render).join('');
+  if (rendered.size !== records.length) throw new Error('Roblox hierarchy contains a parent cycle or unreachable parent chain');
+  return { xml, warnings, objectCount: records.length, groupCount: groupIndex };
 }
