@@ -637,7 +637,7 @@ const selectionModeBox=document.createElement('section');selectionModeBox.style.
   '    ellipsoid(tail, at=(side * 0.42, 0.92, 1.28), size=(0.12, 0.16, 0.2), color="#d85a36", blend=0.04)',
   '',
   'print("Kitsune base created: body, head, ears, eyes, four legs and two tails")'
- ].join('\\n')
+ ].join('\n')
  pythonCode.value=localStorage.getItem('radinvfx.python-model-script')||defaultPythonCode;pythonLab.append(pythonCode);
  const pythonActions=document.createElement('div');pythonActions.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px';
  const runPython=document.createElement('button');runPython.type='button';runPython.textContent='▶ RUN PYTHON · BUILD MESH';runPython.className='primary';runPython.style.cssText='grid-column:1/-1;min-height:42px;touch-action:manipulation';
