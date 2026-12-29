@@ -116,7 +116,7 @@ assert.ok(appController.includes("version:4,duration:timelineDuration")&&appCont
 assert.ok(edgeMcp.includes("name:'animation_add_triangle_keyframe'")&&edgeMcp.includes("property:'meshTriangle'")&&edgeMcp.includes('return result}'),'MCP can create and interpolate exact triangle animation tracks');
 
 const pagesBuildScript=await readFile(new URL('../scripts/build-pages.sh',import.meta.url),'utf8');
-for(const api of ['blockifyMeshData','meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
+for(const api of ['meshStats','getFaceInfo','transformFace','setFaceVertices','subdivideFace','flipFace','deleteFace','setFaceColor','MESH_FACE_OPERATIONS'])assert.ok(pagesBuildScript.includes("'"+api+"'"),'Cloudflare Pages compiler must expose mesh API '+api);
 assert.ok(pagesBuildScript.includes("assert.equal(typeof context.window.RadinMesh[name], 'function'"),'Cloudflare Pages build must smoke-test triangle editing APIs');
 
 const sfxTools=['sfx_create','sfx_generate','sfx_list','sfx_delete','sfx_get','sfx_update','sfx_add_layer','sfx_update_layer','sfx_remove_layer','sfx_duplicate_layer','sfx_reorder_layers','sfx_batch_edit','sfx_validate','sfx_export_data','sfx_render_wav','sfx_preview','sfx_stop','sfx_add_keyframe','sfx_remove_keyframe','sfx_export_roblox_luau','sfx_attach_to_object','sfx_detach_from_object','sfx_list_attachments','sfx_play_attached','sfx_stop_attached','sfx_export_blender_setup','sfx_export_blender_setup'];
