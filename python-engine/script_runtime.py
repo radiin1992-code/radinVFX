@@ -58,6 +58,33 @@ class SceneRuntime:
 
     def scene_call(self, name: str, args: list[Any], kwargs: dict[str, Any]) -> Any:
         self.tick()
+        if name == "effect":
+            if args:
+                kwargs.setdefault("name", args[0])
+            return self.emit("effect_create", **kwargs)
+        if name == "light":
+            if args:
+                kwargs.setdefault("name", args[0])
+            return self.emit("light_create", **kwargs)
+        if name == "attach":
+            if len(args) >= 2:
+                kwargs.setdefault("target", args[0])
+                kwargs.setdefault("parent", args[1])
+            return self.emit("attach", **kwargs)
+        if name == "beam":
+            if len(args) >= 2:
+                kwargs.setdefault("attachment0", args[0])
+                kwargs.setdefault("attachment1", args[1])
+            return self.emit("beam_create", **kwargs)
+        if name == "trail":
+            if len(args) >= 2:
+                kwargs.setdefault("attachment0", args[0])
+                kwargs.setdefault("attachment1", args[1])
+            return self.emit("trail_create", **kwargs)
+        if name == "material":
+            if args:
+                kwargs.setdefault("target", args[0])
+            return self.emit("material", **kwargs)
         if name == "create":
             if args:
                 kwargs.setdefault("type", args[0])
