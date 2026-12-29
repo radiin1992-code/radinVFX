@@ -84,3 +84,8 @@ A third-party RBXM writer cannot mint a valid Roblox MeshId for arbitrary embedd
 ## Follow-up implementation — Geometry Workshop
 
 The Production workspace now has an interactive Geometry Workshop. It creates editable custom mesh objects from the browser mesh engine, stores their base geometry, supports a non-destructive modifier stack, exposes sculpt brush layers, performs indexed triangle/vertex edits, and calls the Python Engine `/v1/mesh/analyze` endpoint for deeper topology metrics. Code Studio supports matching JSONL commands (`mesh_create`, `mesh_modifier`, `mesh_stack`, `mesh_sculpt`, `mesh_face`, `mesh_vertex`, `mesh_validate`, `mesh_stats`). This is a useful first modeling layer, but it does not yet provide RuForma's full shared-vertex polygon editing, edge-loop tools, full UV editor, or complete rigging/animation system.
+
+
+## Follow-up implementation — Python Code Studio
+
+A restricted Python AST interpreter is now part of the Python Engine. It supports bounded loops, variables, conditionals, arithmetic, f-strings, selected math functions and a scene command API. It returns commands for browser-side validation; it does not call Python exec, eval, imports, file I/O or network APIs. The in-app Python workspace can validate or run these commands and persists its script with the current project. The service must be deployed with this branch before the new endpoint is available to the hosted editor.
