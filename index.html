@@ -1743,7 +1743,7 @@ header .actions #storageTop{background:linear-gradient(135deg,#125c43,#18865e)!i
 </div>
 <header><strong><span style="display:inline-grid;place-items:center;width:22px;height:22px;background:#a98cff;color:#171321;margin-right:6px;vertical-align:middle;font-family:var(--pixel-font)">R</span>radin<b>VFX</b> STUDIO <small id="activeProjectName" style="color:#aaa5bc;font-size:10px">UNTITLED PROJECT</small><small style="color:#aaa5bc;font-size:10px">BETA</small></strong><div class="actions"><small id="autosaveStatus" style="color:#aaa5bc;font-size:10px">Autosave ready</small><button id="undo" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redo" title="Redo (Ctrl+Y)" disabled>↷ Redo</button><button id="backLobby" title="Save and return to project lobby">Lobby</button><button id="new">New</button><button id="cloudTop" title="Open cloud project versions">Cloud</button><button id="mcpTop" class="mcp-header-button" title="Open MCP connection settings">MCP CONNECT</button><button id="save" class="primary">Save</button><button id="importTop">Import</button><button id="storageTop" class="storage-top-button">Storage</button><button id="export" class="primary">Export</button></div></header>
 <main class="layout"><aside class="panel" id="left"><h3>Creation toolkit</h3><div class="tools"><button data-add="Part" class="block-tool block-tool-cube"><span class="tool-cube-glyph">▦</span><span>CUBE</span></button><button data-add="MeshPart" class="block-tool"><span class="tool-cube-glyph">◈</span><span>MESH</span></button><button data-add="Attachment" class="block-tool"><span class="tool-cube-glyph">⌖</span><span>ATTACH</span></button><button data-add="ParticleEmitter" class="block-tool"><span class="tool-cube-glyph">✣</span><span>PARTICLES</span></button><button data-add="Beam" class="block-tool"><span class="tool-cube-glyph">▰</span><span>BEAM</span></button><button data-add="Trail" class="block-tool"><span class="tool-cube-glyph">〰</span><span>TRAIL</span></button><button data-add="PointLight" class="block-tool"><span class="tool-cube-glyph">✦</span><span>POINT LIGHT</span></button><button data-add="SpotLight" class="block-tool"><span class="tool-cube-glyph">◢</span><span>SPOT LIGHT</span></button><button data-add="SurfaceLight" class="block-tool"><span class="tool-cube-glyph">▧</span><span>SURFACE LIGHT</span></button><button data-add="SpecialMesh" class="block-tool"><span class="tool-cube-glyph">⬡</span><span>SPECIAL MESH</span></button><button data-add="HairSystem" class="block-tool"><span class="tool-cube-glyph">≋</span><span>HAIR</span></button></div><h3>Hierarchy <span id="count" style="float:right"></span></h3><div class="treeActions"><button id="duplicate" title="Duplicate selected (Ctrl+D)">Duplicate selected</button><button id="delete" class="btn-danger" title="Delete selected (Delete)">Delete selected</button></div><div id="tree"></div><h3>Project files</h3><button id="import" style="width:100%;margin-bottom:6px">Import JSON project</button><button id="storageSide" style="width:100%;margin-bottom:6px">Open Storage</button><button id="validate" style="width:100%;margin-bottom:6px">Validate scene</button><button id="rbxm" style="width:100%;margin-bottom:6px">Export Roblox binary .rbxm</button><button id="rbxl" style="width:100%;margin-bottom:6px">Export Roblox place .rbxl</button><button id="mcp" style="width:100%">Generate MCP token</button><input id="file" type="file" accept=".json,application/json" hidden></aside>
-<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="sfxLabBtn" title="Open procedural SFX sound design studio">RADINVFX · SFX LAB</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
+<section class="view"><canvas id="v"></canvas><div class="viewport-grid-fallback" id="viewportGridFallback" aria-hidden="true"><div class="viewport-fallback-label" id="viewportBootStatus">3D ENGINE STARTING</div></div><div class="toolbar"><button id="toolSelect" class="tool-active block-tool-action" title="Select (Q)">PICK</button><button id="toolMove" class="block-tool-action" title="Move (W)">MOVE</button><button id="toolRotate" class="block-tool-action" title="Rotate (E)">TURN</button><button id="toolScale" class="block-tool-action" title="Scale (R)">SIZE</button><button id="blenderLabBtn" title="Open Blender modeling workspace">Blender</button><button id="vfxLabBtn" title="Open VFX authoring workspace">VFX</button><button id="sfxLabBtn" title="Open procedural SFX sound design studio">RADINVFX · SFX LAB</button><button id="animationLabBtn" title="Open animation workspace">Animation</button><button id="focusSelection" title="Focus selection (F)">Focus</button><button id="snapToggle" title="Toggle 1-stud / 45-degree / 0.1 scale snapping">Snap: off</button><button id="spaceToggle" title="Switch World / Local gizmo axes">Space: World</button><span class="tool-sep"></span><button id="baseplateBtn" title="Add a 512 × 512 studded Roblox baseplate">＋ Baseplate</button><button id="grid">Grid: on</button><button id="preview">Preview</button><button id="playBtn" class="primary" hidden>Play</button><button id="stopPlayBtn" style="display:none" hidden>Stop</button><button id="triangleToggle" title="Show triangulated mesh edges like Blender">Triangles: off</button><button id="autoKeyToggle" title="Automatically add a keyframe after transforms">Auto Key: off</button><button id="addKeyframeNow" title="Insert a keyframe at the current timeline time">+ Keyframe</button><button id="reset">Reset view</button></div><nav id="rvViewportRail" class="rv-viewport-rail" aria-label="Viewport quick tools">
 <button type="button" data-rail-action="toolSelect" class="active" aria-label="Select" title="Select">↖</button>
 <button type="button" data-rail-action="toolMove" aria-label="Move" title="Move">✥</button>
 <button type="button" data-rail-action="toolRotate" aria-label="Rotate" title="Rotate">⟳</button>
@@ -24339,6 +24339,60 @@ function createStoredZip(inputFiles) {
   return output;
 }
 
+// src/baseplate.js
+var DEFAULT_BASEPLATE = Object.freeze({
+  name: "Baseplate",
+  className: "Part",
+  position: [0, -0.5, 0],
+  rotation: [0, 0, 0],
+  size: [512, 1, 512],
+  color: "#38864A",
+  transparency: 0,
+  properties: {
+    anchored: true,
+    canCollide: true,
+    canTouch: true,
+    canQuery: true,
+    robloxMaterial: "Grass",
+    roughness: 0.92,
+    topSurface: "Studs",
+    bottomSurface: "Inlet",
+    radinBaseplate: true
+  }
+});
+function createBaseplateObject(id = globalThis.crypto?.randomUUID?.() || "radin-baseplate") {
+  return {
+    id,
+    name: DEFAULT_BASEPLATE.name,
+    className: DEFAULT_BASEPLATE.className,
+    position: [...DEFAULT_BASEPLATE.position],
+    rotation: [...DEFAULT_BASEPLATE.rotation],
+    size: [...DEFAULT_BASEPLATE.size],
+    color: DEFAULT_BASEPLATE.color,
+    transparency: DEFAULT_BASEPLATE.transparency,
+    properties: { ...DEFAULT_BASEPLATE.properties }
+  };
+}
+function isBaseplateObject(object) {
+  return object?.className === "Part" && object?.properties?.radinBaseplate === true;
+}
+function groundHeightAt(objects2, x, z, fallback = 0) {
+  let top = Number.isFinite(fallback) ? fallback : -Infinity;
+  for (const object of Array.isArray(objects2) ? objects2 : []) {
+    if (!object || object.visible === false || object.className !== "Part") continue;
+    const props = object.properties || {};
+    if (props.canCollide === false || Number(object.transparency) >= 1) continue;
+    const p = object.position || [0, 0, 0], size = object.size || [1, 1, 1];
+    const halfX = Math.abs(Number(size[0]) || 1) * 0.5;
+    const halfZ = Math.abs(Number(size[2]) || 1) * 0.5;
+    if (x < Number(p[0] || 0) - halfX || x > Number(p[0] || 0) + halfX) continue;
+    if (z < Number(p[2] || 0) - halfZ || z > Number(p[2] || 0) + halfZ) continue;
+    const candidate = Number(p[1] || 0) + Math.abs(Number(size[1]) || 1) * 0.5 + 0.25;
+    if (Number.isFinite(candidate)) top = Math.max(top, candidate);
+  }
+  return Number.isFinite(top) ? top : 0;
+}
+
 // src/export/roblox/device-save.js
 function beginDeviceSave(filename, host = globalThis) {
   if (typeof host.showSaveFilePicker !== "function") {
@@ -29932,7 +29986,7 @@ function updatePlayer(dt) {
   jumpQueued = false;
   player.velocityY -= 32 * dt;
   player.root.position.y += player.velocityY * dt;
-  const onPad = Math.abs(player.root.position.x) < 3 && Math.abs(player.root.position.z) < 3, ground = onPad ? 0.25 : 0;
+  const fallbackGround = Math.abs(player.root.position.x) < 3 && Math.abs(player.root.position.z) < 3 ? 0.25 : 0, ground = groundHeightAt(objects, player.root.position.x, player.root.position.z, fallbackGround);
   if (player.root.position.y <= ground) {
     player.root.position.y = ground;
     if (!wasGrounded && player.velocityY < -2) player.landTimer = 0.22;
@@ -30143,6 +30197,27 @@ function add(type) {
   focusObject(o);
 }
 window.add = add;
+function addBaseplate() {
+  const existing = objects.find(isBaseplateObject);
+  if (existing) {
+    choose(existing.id);
+    setTool("translate");
+    focusObject(existing);
+    return existing;
+  }
+  captureHistory();
+  const baseplate = createBaseplateObject();
+  objects.push(baseplate);
+  rebuild();
+  choose(baseplate.id);
+  setTool("translate");
+  focusObject(baseplate);
+  persistLocalProject();
+  const button = document.querySelector("#baseplateBtn");
+  if (button) button.textContent = "Baseplate \u2713";
+  return baseplate;
+}
+document.querySelector("#baseplateBtn")?.addEventListener("click", addBaseplate);
 function particleVisual(o) {
   const group = new Group();
   const marker = new Mesh(new SphereGeometry(0.34, 16, 12), new MeshBasicMaterial({ color: "#67e8f9", wireframe: true, depthTest: false }));
@@ -33007,8 +33082,17 @@ function xmlColorSequenceData(value, start = "#ffffff", end = start) {
   }
   return xmlColorSequence(start, end);
 }
+function robloxSurfaceXml(o) {
+  const map = { Smooth: 0, Glue: 1, Weld: 2, Studs: 3, Inlet: 4, Universal: 5, Hinge: 6, Motor: 7, SteppingMotor: 8 }, p = o.properties || {};
+  let xml = "";
+  for (const [key2, name] of [["topSurface", "TopSurface"], ["bottomSurface", "BottomSurface"]]) {
+    const value = p[key2];
+    if (typeof value === "string" && Object.prototype.hasOwnProperty.call(map, value)) xml += '<token name="' + name + '">' + map[value] + "</token>";
+  }
+  return xml;
+}
 function partXml(o, children = "", host = false, referent = null, className = "Part") {
-  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp6(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o)));
+  const rgb = xmlRgb(o.color || "#9b83e8"), packed = (4278190080 | rgb[0] << 16 | rgb[1] << 8 | rgb[2]) >>> 0, size = host ? [0.2, 0.2, 0.2] : o.size || [1, 1, 1], props = '<string name="Name">' + xmlEsc(host ? o.name : o.name) + "</string>" + xmlCFrame(o.position || [0, 1, 0], o.rotation || [0, 0, 0]) + xmlVec3("Size", size) + '<Color3uint8 name="Color3uint8">' + packed + '</Color3uint8><bool name="Anchored">' + (host || o.properties?.anchored !== false ? "true" : "false") + '</bool><bool name="CanCollide">' + (!host && o.properties?.canCollide !== false ? "true" : "false") + '</bool><bool name="CanTouch">' + (!host && o.properties?.canTouch !== false ? "true" : "false") + '</bool><bool name="CanQuery">' + (!host && o.properties?.canQuery !== false ? "true" : "false") + '</bool><float name="Transparency">' + (host ? 1 : clamp6(Number(o.transparency) || 0, 0, 1)) + "</float>" + (host ? "" : ((m) => '<token name="Material">' + m.materialValue + '</token><float name="Reflectance">' + m.reflectance + "</float>")(convertMaterial(o))) + (host ? "" : robloxSurfaceXml(o));
   return '<Item class="' + xmlEsc(className) + '" referent="' + (referent || "RBX_" + crypto.randomUUID().replace(/-/g, "")) + '"><Properties>' + props + "</Properties>" + children + "</Item>";
 }
 function meshPartXml(o, referent, children = "") {
