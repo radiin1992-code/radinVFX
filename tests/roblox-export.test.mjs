@@ -48,4 +48,5 @@ assert.equal(wedgeResult.wedges.length,2);
 assert.ok(wedgeResult.wedges.every(w=>w.size.every(v=>Number.isFinite(v)&&v>0)));
 assert.ok(wedgeResult.wedges.every(w=>w.position.every(Number.isFinite)));
 assert.throws(()=>meshToRobloxWedges({...wedgeMesh,indices:[0,1,8]},{rotationFromBasis:()=>[0,0,0]}),/indices/);
-assert.throws(()=>meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0],maxTriangles:0}),/triangle geometry|triangles/);
+assert.throws(()=>meshToRobloxWedges({positions:[0,0,0,2,0,0,0,1,0, 0,0,1],indices:[0,1,2,0,3,1]},{rotationFromBasis:()=>[0,0,0],maxTriangles:1}),/limited to 1 triangles/);
+assert.throws(()=>meshToRobloxWedges(wedgeMesh,{rotationFromBasis:()=>[0,0,0],maxTriangles:0}),/positive integer/);
