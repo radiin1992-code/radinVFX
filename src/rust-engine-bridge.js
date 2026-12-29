@@ -49,7 +49,8 @@ export function booleanMesh(core,a,b,operation='union'){
  return fromPolygonMesh(result.mesh,palette,a);
 }
 const supported=(m)=>{
- const a=finite(m.amount,.25),count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
+ const a=finite(m.amount,.25);if(m.brush&&['draw','clay','inflate','crease','smooth','flatten','pinch','grab','displace','twist','mask'].includes(m.brush))return{type:'sculpt',brush:m.brush,center:Array.isArray(m.center)?m.center:[0,0,0],radius:Math.max(.001,finite(m.radius,1)),strength:a,delta:[finite(m.offsetX),finite(m.offsetY),finite(m.offsetZ)]};
+ const count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
  switch(m.type){
  case'merge':case'weld':return{type:'weld',distance:Math.max(1e-7,a)};
   case'mirror':return{type:'mirror',axis:Math.max(0,Math.min(2,Math.floor(finite(m.axis,0)))),merge:Math.max(0,finite(m.merge,.0001))};
