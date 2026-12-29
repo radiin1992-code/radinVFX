@@ -70,6 +70,19 @@ print("built", len(range(3)), "tails")
         self.assertEqual(result["sandbox"]["network"], False)
         self.assertEqual(result["printed"], ["built 3 tails"])
 
+    def test_modeling_sandbox_supports_nine_tail_math_loops(self):
+        code = '''
+import math
+for i in range(9):
+    angle = -1.0 + i * 0.25
+    tail = part("Tail " + str(i), color="#f1eee8", position=(math.sin(angle), 0, math.cos(angle)))
+    capsule(tail, at=(0, 0, 0), to=(math.sin(angle), 0.5, math.cos(angle)), radius=0.2, end_radius=0.02)
+'''
+        result = _run_modeling_script({"code": code})
+        self.assertEqual(result["object_count"], 9)
+        self.assertEqual(result["shape_count"], 9)
+        self.assertTrue(all(item["name"].startswith("Tail ") for item in result["objects"]))
+
     def test_modeling_sandbox_rejects_network_and_unbounded_loops(self):
         with self.assertRaises(HTTPException):
             _run_modeling_script({"code": "import os"})
