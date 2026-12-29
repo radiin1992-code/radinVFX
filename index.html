@@ -24339,6 +24339,62 @@ function createStoredZip(inputFiles) {
   return output;
 }
 
+// src/export/roblox/device-save.js
+function beginDeviceSave(filename, host = globalThis) {
+  if (typeof host.showSaveFilePicker !== "function") {
+    return Promise.resolve({ kind: "download" });
+  }
+  let pending;
+  try {
+    pending = host.showSaveFilePicker({
+      suggestedName: String(filename || "radinVFX-export.rbxm"),
+      types: [{
+        description: "Roblox model/place",
+        accept: { "application/octet-stream": [".rbxm", ".rbxl"] }
+      }]
+    });
+  } catch (error) {
+    return Promise.resolve({ kind: error?.name === "AbortError" ? "cancelled" : "download", error });
+  }
+  return Promise.resolve(pending).then(
+    (handle) => ({ kind: "picker", handle }),
+    (error) => ({ kind: error?.name === "AbortError" ? "cancelled" : "download", error })
+  );
+}
+async function saveBlobToDevice(blob, filename, request, host = globalThis) {
+  if (request?.kind === "cancelled") return { saved: false, method: "cancelled" };
+  if (request?.kind === "picker" && request.handle) {
+    const writable = await request.handle.createWritable();
+    try {
+      await writable.write(blob);
+      await writable.close();
+      return { saved: true, method: "picker" };
+    } catch (error) {
+      try {
+        await writable.abort?.();
+      } catch {
+      }
+      throw error;
+    }
+  }
+  if (!host.document?.createElement || !host.URL?.createObjectURL) {
+    throw new Error("This Android WebView does not expose a file picker or download interface.");
+  }
+  const url = host.URL.createObjectURL(blob);
+  try {
+    const link = host.document.createElement("a");
+    link.href = url;
+    link.download = String(filename || "radinVFX-export.rbxm");
+    link.style.display = "none";
+    (host.document.body || host.document.documentElement).append(link);
+    link.click();
+    link.remove();
+    return { saved: true, method: "download" };
+  } finally {
+    host.setTimeout(() => host.URL.revokeObjectURL(url), 3e4);
+  }
+}
+
 // mcp/mesh-generator.js
 var TAU = Math.PI * 2;
 var clamp4 = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -33328,12 +33384,11 @@ async function renderStorageRecords() {
       save.type = "button";
       save.textContent = "DOWNLOAD";
       save.addEventListener("click", () => {
-        const url = URL.createObjectURL(record.blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = record.name;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 2e3);
+        const request = beginDeviceSave(record.name, window);
+        saveBlobToDevice(record.blob, record.name, request, window).then((result2) => {
+          const status = document.querySelector("#autosaveStatus");
+          if (status) status.textContent = result2.saved ? "Device file " + (result2.method === "picker" ? "saved" : "download started") + " \xB7 " + record.name : "Device save cancelled \xB7 file remains in app Storage";
+        }).catch((error) => alert("Could not save file to device: " + (error?.message || String(error))));
       });
       const remove = document.createElement("button");
       remove.type = "button";
@@ -33374,9 +33429,11 @@ document.querySelector("#confirmExport")?.addEventListener("click", async () => 
   const button = document.querySelector("#confirmExport");
   button.disabled = true;
   button.textContent = "BUILDING & SAVING\u2026";
+  const format = selectedExportFormat, filename = projectExportFilename(currentRobloxProjectName(), format);
+  const deviceSaveRequest = beginDeviceSave(filename, window);
   try {
-    const result2 = selectedExportFormat === "rbxl" ? buildRBXLXML() : buildRBXMX();
-    if (result2) await exportRobloxBinary(result2, selectedExportFormat);
+    const result2 = format === "rbxl" ? buildRBXLXML() : buildRBXMX();
+    if (result2) await exportRobloxBinary(result2, format, deviceSaveRequest);
   } catch (error) {
     alert("Export failed: " + (error?.message || String(error)));
   } finally {
@@ -33387,7 +33444,7 @@ document.querySelector("#confirmExport")?.addEventListener("click", async () => 
 for (const modal of [exportModal, storageModal]) modal?.addEventListener("click", (event) => {
   if (event.target === modal) modal.hidden = true;
 });
-async function exportRobloxBinary(result2, format) {
+async function exportRobloxBinary(result2, format, deviceSaveRequest = Promise.resolve({ kind: "download" })) {
   const isPlace = format === "rbxl", exportFn = isPlace ? rustCore?.radinvfx_rbxl_export : rustCore?.radinvfx_rbxm_export;
   if (!rustCoreReady || !exportFn || !rustCore?.radinvfx_alloc_bytes || !rustCore?.radinvfx_free_bytes) {
     alert("Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.");
@@ -33421,23 +33478,13 @@ async function exportRobloxBinary(result2, format) {
     const blob = new Blob([bytes], { type: "application/octet-stream" });
     const record = { id: crypto.randomUUID(), name: modelFile, format, blob, size: bytes.byteLength, createdAt: Date.now(), projectId: activeProjectId || "", projectName: currentRobloxProjectName(), serializer: "radinvfx-rust-wasm" };
     await saveExportRecordToDB(record);
-    try {
-      const fileUrl = URL.createObjectURL(blob), fileLink = document.createElement("a");
-      fileLink.href = fileUrl;
-      fileLink.download = modelFile;
-      fileLink.style.display = "none";
-      document.body.append(fileLink);
-      fileLink.click();
-      fileLink.remove();
-      setTimeout(() => URL.revokeObjectURL(fileUrl), 3e4);
-    } catch (downloadError) {
-      console.warn("Device download unavailable; export remains in app Storage.", downloadError);
-    }
+    const saveRequest = await deviceSaveRequest;
+    const deviceResult = await saveBlobToDevice(blob, modelFile, saveRequest, window);
     closeExportModal();
     await openStorageModal();
     const status = document.querySelector("#autosaveStatus");
-    if (status) status.textContent = "Export saved to Storage \xB7 " + modelFile;
-    if (result2.warnings?.length) alert("Saved " + modelFile + " to Storage. Compatibility notes:\\n" + result2.warnings.join("\\n"));
+    if (status) status.textContent = deviceResult.saved ? "Device file " + (deviceResult.method === "picker" ? "saved" : "download started") + " \xB7 " + modelFile : "Device save cancelled \xB7 copy retained in Storage";
+    if (result2.warnings?.length) alert("Export " + (deviceResult.saved ? "saved to device" : "kept in app Storage") + " as " + modelFile + ". Compatibility notes:\n" + result2.warnings.join("\n"));
   } catch (error) {
     alert(format.toUpperCase() + " export failed: " + error.message);
   } finally {
