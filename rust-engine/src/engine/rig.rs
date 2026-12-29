@@ -10,14 +10,14 @@ pub fn action_clip(bones:&[Bone],kind:&str,fps:u32,duration_frames:u32,amount:f3
  if bones.is_empty(){return Err("Rig action needs at least one bone".into())}
  if !ACTS.iter().any(|name|name.eq_ignore_ascii_case(kind)){return Err(format!("Unknown rig action: {kind}"))}
  let fps=fps.clamp(1,120);let duration_frames=duration_frames.clamp(2,7200);let strength=if amount.is_finite(){amount.clamp(0.0,4.0)}else{1.0};let name=kind.to_ascii_lowercase();let looped=!matches!(name.as_str(),"jump"|"attack"|"roar");
- let mut tracks=Vec::new();for bone in bones{let n=bone.name.to_ascii_lowercase();let leg=n.contains("leg")||n.contains("foot")||n.contains("thigh");let arm=n.contains("arm")||n.contains("hand");let tail=n.contains("tail");let wing=n.contains("wing");let head=n.contains("head")||n.contains("jaw")||n.contains("neck");let body=n.contains("body")||n.contains("spine")||n.contains("root")||n.contains("torso");
+ let mut tracks=Vec::new();for bone in bones{let n=bone.name.to_ascii_lowercase();let leg=n.contains("leg")||n.contains("foot")||n.contains("thigh")||n.contains("hip")||n.contains("knee")||n.contains("ankle");let arm=n.contains("arm")||n.contains("hand")||n.contains("shoulder")||n.contains("elbow")||n.contains("wrist");let tail=n.contains("tail");let wing=n.contains("wing");let head=n.contains("head")||n.contains("jaw")||n.contains("neck");let body=n.contains("body")||n.contains("spine")||n.contains("root")||n.contains("torso");
   let mut amplitude=0.0;let axis=if tail||wing{2}else{0};match name.as_str(){
    "walk"=>{if leg{amplitude=0.55}else if arm{amplitude=0.25}else if body{amplitude=0.035}},
    "run"=>{if leg{amplitude=1.0}else if arm{amplitude=0.65}else if body{amplitude=0.08}},
    "trot"=>{if leg{amplitude=0.78}else if arm{amplitude=0.18}else if body{amplitude=0.05}},
    "idle"=>{if tail{amplitude=0.08}else if head{amplitude=0.025}else if body{amplitude=0.018}},
    "jump"=>{if leg{amplitude=0.7}else if arm{amplitude=0.45}else if body{amplitude=0.12}},
-   "fly"=>{if wing{amplitude=1.15}else if tail{amplitude=0.22}else if body{amplitude=0.08}},
+   "fly"=>{if wing{amplitude=1.15}else if arm{amplitude=0.85}else if tail{amplitude=0.22}else if body{amplitude=0.08}},
    "swim"=>{if leg||arm{amplitude=0.5}else if tail{amplitude=0.35}else if body{amplitude=0.06}},
    "attack"=>{if arm||leg{amplitude=1.3}else if tail{amplitude=0.9}else if head{amplitude=0.55}},
    "wave"=>{if arm{amplitude=1.0}else if body{amplitude=0.04}},
