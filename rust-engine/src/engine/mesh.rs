@@ -44,7 +44,7 @@ pub struct Mesh {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct MeshReport {
     pub valid: bool, pub vertices: usize, pub edges: usize, pub faces: usize, pub triangles: usize,
-    pub boundary_edges: usize, pub non_manifold_edges: usize, pub isolated_vertices: usize,
+    pub boundary_edges: usize, pub non_manifold_edges: usize, pub isolated_vertices: usize, pub closed: bool, pub volume: f32,
     pub invalid_indices: usize, pub invalid_faces: usize, pub non_finite_vertices: usize,
     pub bounds_min: [f32;3], pub bounds_max: [f32;3],
 }
@@ -106,7 +106,7 @@ impl Mesh {
         let non_finite_vertices=self.vertices.iter().filter(|p|!p.finite()).count();
         let boundary_edges=edges.values().filter(|f|f.len()==1).count();let non_manifold_edges=edges.values().filter(|f|f.len()>2).count();
         let (lo,hi)=self.bounds().unwrap_or((Vec3::ZERO,Vec3::ZERO));
-        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:self.faces.iter().filter(|f|f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())).map(|f|self.triangulate_face(f).len()).sum(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
+        MeshReport{valid:invalid_indices==0&&invalid_faces==0&&non_finite_vertices==0,vertices:self.vertices.len(),edges:edges.len(),faces:self.faces.len(),triangles:self.faces.iter().filter(|f|f.vertices.iter().all(|i|(*i as usize)<self.vertices.len())).map(|f|self.triangulate_face(f).len()).sum(),boundary_edges,non_manifold_edges,isolated_vertices:self.vertices.len().saturating_sub(used.len()),closed:self.is_closed(),volume:if invalid_indices==0&&non_finite_vertices==0{self.volume()}else{0.0},invalid_indices,invalid_faces,non_finite_vertices,bounds_min:lo.0,bounds_max:hi.0}
     }
     pub fn compact(&mut self){
         let mut used=vec![false;self.vertices.len()];for f in &self.faces{for i in &f.vertices{if let Some(v)=used.get_mut(*i as usize){*v=true}}}
