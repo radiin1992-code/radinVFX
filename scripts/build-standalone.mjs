@@ -67,6 +67,15 @@ assert.equal(engineRadial.report.closed, true, 'radial array must preserve each 
 const engineSkin = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'skin',bones:[{id:0,name:'Root',head:[-1,0,0],tail:[1,0,0],radius:2}],poses:[{translation:[1,0,0],rotation:[0,0,0]}]}]});
 assert.equal(engineSkin.ok, true, 'WASM engine must compute automatic skin weights and deform the mesh');
 assert.ok(Math.abs(engineSkin.mesh.vertices[0][0] - 0.5) < 1e-4, 'skeletal pose must translate the weighted mesh');
+const engineExtrude = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'extrude',distance:0.1}]});
+assert.equal(engineExtrude.ok,true,'WASM engine must extrude an entire polygon region');
+assert.equal(engineExtrude.report.closed,true,'region extrusion must preserve closed topology');
+assert.ok(engineExtrude.report.volume>engineCube.report.volume,'region extrusion must increase solid volume');
+const engineWave = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'wave',amplitude:0.2,frequency:2,axis:2,radial:false}]});
+assert.equal(engineWave.ok,true,'WASM engine must evaluate directional wave deformation');
+const engineBulge = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'bulge',strength:0.2,radius:2}]});
+assert.equal(engineBulge.ok,true,'WASM engine must evaluate radial bulge deformation');
+
 
 
 const engineCutter = JSON.parse(JSON.stringify(engineCube.mesh));
