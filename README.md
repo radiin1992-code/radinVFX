@@ -146,3 +146,15 @@ Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQ
 ## Release verification
 
 The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+
+
+## Code Studio and Movie Studio
+
+The Production workspace adds a constrained scene-command editor and a lightweight timeline-based movie recorder:
+
+- **Code Studio:** JSON Lines command editor with validate-before-run, formatting, script export, keyboard shortcuts, object create/update/duplicate/delete, and procedural grid/ring generation. Commands operate on the live Three.js scene through a narrow bridge; arbitrary JavaScript/Python evaluation is intentionally not exposed.
+- **Movie Studio:** transform keyframes for position/rotation/scale, camera keyframes with interpolated camera motion, timeline scrubbing, play/pause, shot markers, duration and frame-rate settings.
+- **Sound tracks:** attach procedural SFX Lab designs to a movie timeline, set per-track gain, and mix those generated WAV tracks into a WebM viewport recording where MediaRecorder and Web Audio are supported.
+- **Project persistence:** timeline, camera keys, markers, audio-track references and the scene script are serialized into the current radinVFX project data and restored when that project is opened.
+
+The scripting API is deliberately bounded: 500 commands and 250 KB per script, with a 400-part batch limit for grids and a 256-part limit for rings. Movie recording is real-time viewport capture, not an offline renderer. It currently exports WebM; MP4/H.264 encoding, imported music, multi-clip editing, advanced compositing nodes, arbitrary Python execution and Blender's full video sequence editor are not claimed as implemented. Android WebView support for canvas capture, MediaRecorder and Web Audio varies by device/browser.
