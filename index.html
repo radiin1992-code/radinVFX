@@ -23871,7 +23871,7 @@ function assessMeshPart(o, radinMesh) {
   if (triangles > ROBLOX_MESH_TRIANGLE_LIMIT) warnings.push("Mesh exceeds the configured 20,000-triangle advisory limit");
   return { status: "needs-asset-upload", meshId: "", triangles, warnings };
 }
-var ROBLOX_WEDGE_TRIANGLE_LIMIT = 2e4;
+var ROBLOX_WEDGE_TRIANGLE_LIMIT = 3e3;
 function meshToRobloxWedges(mesh, options = {}) {
   const positions = mesh?.positions, indices = mesh?.indices;
   if (!Array.isArray(positions) && !ArrayBuffer.isView(positions) || !Array.isArray(indices) && !ArrayBuffer.isView(indices)) {
@@ -33044,7 +33044,7 @@ function buildRBXMX() {
         }
         const root = visuals.get(o.id);
         root?.updateMatrixWorld(true);
-        const converted = meshToRobloxWedges(mesh, { maxTriangles: 2e4, transformPoint: (point) => root ? root.localToWorld(new Vector3(...point)).toArray() : point, rotationFromBasis: (x, y, z) => {
+        const converted = meshToRobloxWedges(mesh, { maxTriangles: ROBLOX_WEDGE_TRIANGLE_LIMIT, transformPoint: (point) => root ? root.localToWorld(new Vector3(...point)).toArray() : point, rotationFromBasis: (x, y, z) => {
           const basis = new Matrix4().makeBasis(new Vector3(...x), new Vector3(...y), new Vector3(...z));
           const e = new Euler().setFromRotationMatrix(basis, "XYZ");
           return [e.x, e.y, e.z];
