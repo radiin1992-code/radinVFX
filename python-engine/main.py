@@ -37,7 +37,7 @@ def capabilities():
     return {
         "engine": "radinVFX Python Engine",
         "version": "0.1.0",
-        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis"],
+        "operations": ["particle_simulation", "particle_bake_png", "effect_graph_evaluation", "mesh_analysis", "restricted_python_modeling"],
         "limits": {"particles": MAX_PARTICLES, "frames": MAX_FRAMES, "graph_nodes": MAX_GRAPH_NODES, "graph_links": MAX_GRAPH_LINKS},
         "graph_nodes": sorted(SUPPORTED_NODES),
         "mesh_analysis_limits": {"vertices": 100000, "triangles": 300000},
