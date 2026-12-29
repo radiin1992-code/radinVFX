@@ -15,6 +15,18 @@ npm start
 ```
 Open `http://localhost:3000`. Health check: `/health`.
 
+## RuForma-inspired editor architecture
+
+The editor follows the useful workflow patterns of RuForma Studio—one persistent scene, a live 3D viewport, non-destructive mesh editing, animation/VFX/SFX workspaces, and explicit validation before export—while keeping radinVFX's own implementation and data formats.
+
+- **Blender-style modeling:** Three.js viewport and the procedural mesh engine keep editable vertex/index geometry, UVs, face colors, and modifier settings in the project. Rust/WASM ABI v4 validates indexed mesh buffers before Roblox export; it does not claim to be the full Blender application or a complete Blender file writer.
+- **VFX:** particle emitters, layered effect settings, graph operators, deterministic preview data, and Roblox-facing export remain separate from mesh objects while sharing scene attachment references.
+- **SFX:** the procedural audio engine authors layered oscillator/noise/sample designs, renders stereo PCM WAV, and stores sound attachment metadata against scene objects.
+- **Animation:** timeline tracks, keyframes, easing, and event markers can target scene objects and coordinate VFX/SFX triggers.
+- **Baseplate:** the viewport can add a real 512×512 Roblox Part with a studded preview, Grass material, anchored/collidable properties, and Studs/Inlet surfaces. The same surface settings are included in RBXM/RBXL XML export; the play preview uses scene part bounds for ground height.
+
+The baseplate is a scene object, not just a decorative viewport grid. The grid toggle remains independent.
+
 ## Multi-language engine architecture
 
 radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
