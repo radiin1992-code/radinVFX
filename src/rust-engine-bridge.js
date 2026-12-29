@@ -14,6 +14,14 @@ export function fromPolygonMesh(mesh,palette=[],original={}){
  for(const face of mesh.faces){const ids=face.vertices||[];if(ids.length<3)continue;for(let j=1;j<ids.length-1;j++){const corners=[0,j,j+1];for(const k of corners){const id=Number(ids[k]);if(!Number.isInteger(id)||id<0||id>=positions.length/3)throw new Error('Rust engine returned an out-of-range face index');indices.push(id);const uv=face.uvs?.[k];if(!uvSet[id]){uvs[id*2]=finite(uv?.[0]);uvs[id*2+1]=finite(uv?.[1]);uvSet[id]=true}}faceColors.push(palette[Number(face.material)||0]||'#ffffff');triCount++}}
  return{positions,indices,uvs,faceColors,vertexCount:positions.length/3,triangleCount:triCount,blockified:!!original.blockified};
 }
+export function booleanMesh(core,a,b,operation='union'){
+ if(!core||typeof core.radinvfx_engine_execute!=='function')throw new Error('Rust modeling engine is not initialized');
+ const left=toPolygonMesh(a),right=toPolygonMesh(b),palette=[...left.palette,...right.palette];
+ for(const face of right.mesh.faces)face.material+=left.palette.length;
+ const result=JSON.parse(core.radinvfx_engine_execute(JSON.stringify({action:'boolean',mesh:left.mesh,other_mesh:right.mesh,operation})));
+ if(!result.ok)throw new Error(result.error||'Boolean operation failed');
+ return fromPolygonMesh(result.mesh,palette,a);
+}
 const supported=(m)=>{
  const a=finite(m.amount,.25),count=Math.max(1,Math.min(128,Math.round(finite(m.count,3)))),spacing=Math.max(.01,finite(m.spacing,1.25));
  switch(m.type){
@@ -33,8 +41,9 @@ const supported=(m)=>{
 };
 export function createRustEngineBridge(core){
  const ready=!!core&&typeof core.radinvfx_engine_execute==='function';
+ const runBoolean=(a,b,operation='union')=>booleanMesh(core,a,b,operation);
  const execute=request=>{if(!ready)throw new Error('Rust modeling engine is not initialized');const raw=core.radinvfx_engine_execute(JSON.stringify(request));const result=JSON.parse(raw);if(!result.ok)throw new Error(result.error||'Rust modeling operation failed');return result};
  const meshAction=(action,data,args={})=>{const source=toPolygonMesh(data);const result=execute({action,mesh:source.mesh,...args});return fromPolygonMesh(result.mesh,source.palette,data)};
  const modifierStack=(data,mods)=>{const converted=(mods||[]).map(supported);if(converted.some(x=>!x))return null;const source=toPolygonMesh(data);const result=execute({action:'apply_modifier_stack',mesh:source.mesh,modifiers:converted});return fromPolygonMesh(result.mesh,source.palette,data)};
- return Object.freeze({ready,execute,meshAction,modifierStack,validateMesh:data=>{const source=toPolygonMesh(data);return execute({action:'validate_mesh',mesh:source.mesh}).report},autoWeights:(data,bones)=>{const source=toPolygonMesh(data);return execute({action:'auto_weights',mesh:source.mesh,bones}).weights},skinMesh:(data,bones,weights,poses=[])=>{const source=toPolygonMesh(data);const result=execute({action:'skin_mesh',mesh:source.mesh,bones,weights,poses});return fromPolygonMesh(result.mesh,source.palette,data)},sampleAnimation:(clip,frame)=>execute({action:'animation_sample',clip,frame}).poses,validateScene:scene=>execute({action:'validate_scene',scene}),sceneBounds:scene=>execute({action:'scene_bounds',scene}).bounds,uvProject:(data,{smart=true,margin=0.02}={})=>meshAction(smart?'uv_smart_project':'uv_box_project',data,smart?{margin}:{}),evaluateSceneObject:(scene,objectId)=>{const result=execute({action:'evaluate_scene_object',scene,object_id:objectId});return fromPolygonMesh(result.mesh,[],{})}});
+ return Object.freeze({ready,execute,meshAction,modifierStack,booleanMesh:runBoolean,validateMesh:data=>{const source=toPolygonMesh(data);return execute({action:'validate_mesh',mesh:source.mesh}).report},autoWeights:(data,bones)=>{const source=toPolygonMesh(data);return execute({action:'auto_weights',mesh:source.mesh,bones}).weights},skinMesh:(data,bones,weights,poses=[])=>{const source=toPolygonMesh(data);const result=execute({action:'skin_mesh',mesh:source.mesh,bones,weights,poses});return fromPolygonMesh(result.mesh,source.palette,data)},sampleAnimation:(clip,frame)=>execute({action:'animation_sample',clip,frame}).poses,validateScene:scene=>execute({action:'validate_scene',scene}),sceneBounds:scene=>execute({action:'scene_bounds',scene}).bounds,uvProject:(data,{smart=true,margin=0.02}={})=>meshAction(smart?'uv_smart_project':'uv_box_project',data,smart?{margin}:{}),evaluateSceneObject:(scene,objectId)=>{const result=execute({action:'evaluate_scene_object',scene,object_id:objectId});return fromPolygonMesh(result.mesh,[],{})}});
 }
