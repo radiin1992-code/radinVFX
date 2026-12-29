@@ -15,7 +15,7 @@ for (const name of ['memory','radinvfx_version','radinvfx_alloc_bytes','radinvfx
 
 // Exercise the exact freshly compiled WASM before embedding it. The serializer
 // itself parses the output again, so these checks cover real RBXM and RBXL bytes.
-const { default: initRustWasm, radinvfx_engine_execute } = await import(new URL('public/wasm/radinvfx_core.js', root));
+const { default: initRustWasm } = await import(new URL('public/wasm/radinvfx_core.js', root));
 const rustCore = await initRustWasm({ module_or_path: wasmBytes });
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -64,7 +64,7 @@ const engineRadial = engineCall({action:'apply_modifier_stack',mesh:radialSource
 assert.equal(engineRadial.ok, true, 'WASM engine must evaluate radial array');
 assert.equal(engineRadial.report.faces, 24, 'four-copy radial array must create 24 faces');
 assert.equal(engineRadial.report.closed, true, 'radial array must preserve each solid copy');
-const engineSkin = JSON.parse(radinvfx_engine_execute(JSON.stringify({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'skin',bones:[{id:0,name:'Root',head:[-1,0,0],tail:[1,0,0],radius:2}],poses:[{translation:[1,0,0],rotation:[0,0,0]}]}]})));
+const engineSkin = engineCall({action:'apply_modifier_stack',mesh:engineCube.mesh,modifiers:[{type:'skin',bones:[{id:0,name:'Root',head:[-1,0,0],tail:[1,0,0],radius:2}],poses:[{translation:[1,0,0],rotation:[0,0,0]}]}]});
 assert.equal(engineSkin.ok, true, 'WASM engine must compute automatic skin weights and deform the mesh');
 assert.ok(Math.abs(engineSkin.mesh.vertices[0][0] - 0.5) < 1e-4, 'skeletal pose must translate the weighted mesh');
 
