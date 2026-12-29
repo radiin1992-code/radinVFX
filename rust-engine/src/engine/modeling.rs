@@ -36,16 +36,16 @@ pub fn subdivide(mesh:&Mesh)->Result<Mesh,String>{
  for(fi,f)in mesh.faces.iter().enumerate(){for v in &f.vertices{vertex_faces[*v as usize].push(fi)}}
  for edge in edge_faces.keys(){vertex_edges[edge[0]as usize].push(*edge);vertex_edges[edge[1]as usize].push(*edge)}
  for vi in 0..mesh.vertices.len(){
-  let p=mesh.vertices[vi];let boundary:Vec<u32>=vertex_edges[vi].iter().filter(|e|edge_faces.get(e).is_some_and(|faces|faces.len()==1)).map(|e|if e[0]==vi as u32{e[1]}else{e[0]}).collect();
+  let p=mesh.vertices[vi];let boundary:Vec<u32>=vertex_edges[vi].iter().filter(|e|edge_faces.get(*e).is_some_and(|faces|faces.len()==1)).map(|e|if e[0]==vi as u32{e[1]}else{e[0]}).collect();
   let next=if boundary.len()==2{(p*6.0+mesh.vertices[boundary[0]as usize]+mesh.vertices[boundary[1]as usize])*0.125}
   else if boundary.len()>2||vertex_faces[vi].is_empty(){p}
   else{let n=vertex_faces[vi].len()as f32;let favg=vertex_faces[vi].iter().fold(Vec3::ZERO,|a,fi|a+face_points[*fi])/n;let ravg=vertex_edges[vi].iter().fold(Vec3::ZERO,|a,e|a+mesh.vertices[e[0]as usize].lerp(mesh.vertices[e[1]as usize],0.5))/vertex_edges[vi].len().max(1)as f32;(favg+ravg*2.0+p*(n-3.0))/n};
   out.vertices[vi]=next;
  }
- for f in &mesh.faces{
+ for (fi,f) in mesh.faces.iter().enumerate(){
   if f.vertices.len()<3{continue}let n=f.vertices.len();let center_uv=if f.uvs.len()==n{f.uvs.iter().fold([0.0,0.0],|a,u|[a[0]+u[0]/n as f32,a[1]+u[1]/n as f32])}else{[0.0,0.0]};
   for i in 0..n{let j=(i+1)%n;let prev=(i+n-1)%n;let a=f.vertices[i];let b=f.vertices[j];let e1=if a<b{[a,b]}else{[b,a]};let pa=f.vertices[prev];let e0=if pa<a{[pa,a]}else{[a,pa]};
-   let mut q=Face::new(vec![a,edge_point_ids[&e1],face_point_ids[mesh.faces.iter().position(|x|std::ptr::eq(x,f)).unwrap()],edge_point_ids[&e0]]);
+   let mut q=Face::new(vec![a,edge_point_ids[&e1],face_point_ids[fi],edge_point_ids[&e0]]);
    q.material=f.material;q.smooth=f.smooth;
    if f.uvs.len()==n{let uv=f.uvs[i];let uv_next=f.uvs[j];let uv_prev=f.uvs[prev];q.uvs=vec![uv,[(uv[0]+uv_next[0])*0.5,(uv[1]+uv_next[1])*0.5],center_uv,[(uv[0]+uv_prev[0])*0.5,(uv[1]+uv_prev[1])*0.5]]}
    out.faces.push(q)
