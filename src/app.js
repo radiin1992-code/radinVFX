@@ -620,6 +620,7 @@ document.querySelectorAll('[data-export-format]').forEach(button=>button.addEven
 document.querySelector('#confirmExport')?.addEventListener('click',async()=>{const button=document.querySelector('#confirmExport');button.disabled=true;button.textContent='BUILDING & SAVING…';try{const result=selectedExportFormat==='rbxl'?buildRBXLXML():buildRBXMX();if(result)await exportRobloxBinary(result,selectedExportFormat)}catch(error){alert('Export failed: '+(error?.message||String(error)))}finally{button.disabled=false;button.textContent='CONFIRM & SAVE'}});
 for(const modal of [exportModal,storageModal])modal?.addEventListener('click',event=>{if(event.target===modal)modal.hidden=true});
 async function exportRobloxBinary(result,format){
+ if(!rustCoreReady)await initRustCore();
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
  const input=new TextEncoder().encode(result.xml);
