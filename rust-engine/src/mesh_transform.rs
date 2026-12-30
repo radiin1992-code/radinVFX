@@ -18,7 +18,7 @@ pub fn center_normalize(positions: &mut [f32], mode: u32) -> Result<(), i32> {
             max[axis] = max[axis].max(point[axis]);
         }
     }
-    let center = [(min[0]+max[0])*0.5,(min[1]+max[1])*.5,(min[2]+max[2])*.5];
+    let center = [(min[0]+max[0])*0.5,(min[1]+max[1])*0.5,(min[2]+max[2])*0.5];
     let span = (max[0]-min[0]).max(max[1]-min[1]).max(max[2]-min[2]).max(1.0e-8);
     let scale = if mode == NORMALIZE { 1.0/span } else { 1.0 };
     for point in positions.chunks_exact_mut(3) {
