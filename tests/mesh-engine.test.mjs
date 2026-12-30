@@ -34,6 +34,12 @@ assert.ok(Math.abs(fallbackNoise.positions[2]-(3+Math.cos(7*31.71)*.2))<1e-5,"br
 const smoothFallbackMesh={positions:[0,0,0,2,0,0,0,2,0,2,2,0],indices:[0,1,2,1,3,2],vertexCount:4,triangleCount:2};
 const smoothFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"smooth",amount:.5}]);
 assert.ok(Math.abs(smoothFallback.positions[0]-.5)<1e-6&&Math.abs(smoothFallback.positions[3]-4/3)<1e-6&&Math.abs(smoothFallback.positions[6]-2/3)<1e-6&&Math.abs(smoothFallback.positions[9]-1.5)<1e-6,"browser smooth fallback matches the deterministic Rust indexed-neighbour kernel");
+const centeredFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"center"}]);
+assert.deepEqual(centeredFallback.positions.slice(0,3),[-1,-1,0],"browser center fallback subtracts the mesh bounds center");
+const normalizedFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"normalize"}]);
+assert.deepEqual(normalizedFallback.positions.slice(0,3),[-.5,-.5,0],"browser normalize fallback scales the largest bounds span to one");
+const flippedFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"flipNormals"}]);
+assert.deepEqual(flippedFallback.indices.slice(0,3),[0,2,1],"browser normal-flip fallback reverses triangle winding");
 const fallbackDisplace=BrowserMesh.deform(fallbackMesh,[{type:"displace",amount:.2,seed:7}]);
 const displacementQ=Math.sin(1*12.9898+2*78.233+3*37.719+7)*43758.5453;
 assert.ok(Math.abs(fallbackDisplace.positions[0]-1)<1e-6&&Math.abs(fallbackDisplace.positions[2]-3)<1e-6,"browser displacement changes only the Y axis");
