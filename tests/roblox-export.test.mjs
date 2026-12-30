@@ -65,6 +65,10 @@ assert.ok(appSource.includes("data?.format==='radinVFX'&&Array.isArray(data.obje
 assert.ok(appSource.includes('loadProjectDataIntoEditor(data);persistLocalProject()'), 'full project import must restore SFX, VFX, animation and environment state');
 assert.ok(appSource.includes('const worldObject=o=>'), 'Roblox export must bake parented objects to world-space transforms');
 assert.ok(appSource.includes('soundUploads.push('), 'procedural SFX must be rendered and packaged for Roblox upload');
+assert.ok(appSource.includes('input.length>32*1024*1024'), 'large detailed scenes must use the documented 32 MiB XML budget');
+assert.ok(appSource.includes("[-3]:'Roblox XML parser rejected the scene"), 'binary serializer errors must explain XML parse failures');
+assert.ok(appSource.indexOf("download(modelFile,bytes,'application/octet-stream')") < appSource.indexOf("await saveExportRecordToDB(record)"), 'Android file delivery must not be blocked by an IndexedDB quota failure');
+
 
 
 console.log('Roblox export conversion and validation tests passed.');
