@@ -41,6 +41,7 @@ pub fn subdivide(positions: &[f32], indices: &[u32]) -> Result<(Vec<f32>, Vec<u3
             a,ab,ca, ab,b,bc, ca,bc,c, ab,bc,ca,
         ]);
     }
+    drop(midpoint);
     if output_indices.len() > MAX_INDICES || output_positions.iter().any(|v| !v.is_finite()) {
         return Err(-5);
     }
@@ -59,7 +60,7 @@ mod tests {
         assert_eq!(p.len()/3,9); // four original corners + five unique edges
         assert_eq!(i.len()/3,8);
         assert_eq!(i[3],4); // shared AB midpoint of the first triangle
-        assert_eq!(i[2],i[12]); // shared diagonal midpoint is reused by the second triangle
+        assert_eq!(i[2],i[13]); // shared diagonal midpoint is reused by the second triangle
     }
 
     #[test]
