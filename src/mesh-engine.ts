@@ -218,6 +218,10 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
    for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const k of [a,b,c])for(let j=0;j<3;j++)normals[k+j]+=n[j]}
    for(let i=0;i<p.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p[i]+=normals[i]/n*amount;p[i+1]+=normals[i+1]/n*amount;p[i+2]+=normals[i+2]/n*amount}continue;
   }
+  if(m.type==="smooth"||m.type==="relax"){
+   const rustSmooth=typeof window!=="undefined"?(window as any).radinRustMeshSmooth:null;
+   if(typeof rustSmooth==="function"&&rustSmooth(p,indices,amount))continue;
+  }
   const rustModifier=typeof window!=="undefined"?(window as any).radinRustMeshDeform:null;
   if(typeof rustModifier==="function"&&rustModifier(p,m.type,amount,finite(m.seed,13)))continue;
   const adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
