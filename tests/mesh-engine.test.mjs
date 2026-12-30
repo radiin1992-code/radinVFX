@@ -31,6 +31,9 @@ const noiseQ=Math.sin(7*12.9898)*43758.5453,noiseX=((noiseQ-Math.floor(noiseQ))*
 assert.ok(Math.abs(fallbackNoise.positions[0]-(1+noiseX))<1e-5,"browser noise fallback uses the same seeded X offset as Rust");
 assert.ok(Math.abs(fallbackNoise.positions[1]-(2+Math.sin(7*78.233)*.2))<1e-5,"browser noise fallback applies seed to Y");
 assert.ok(Math.abs(fallbackNoise.positions[2]-(3+Math.cos(7*31.71)*.2))<1e-5,"browser noise fallback applies seed to Z");
+const smoothFallbackMesh={positions:[0,0,0,2,0,0,0,2,0,2,2,0],indices:[0,1,2,1,3,2],vertexCount:4,triangleCount:2};
+const smoothFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"smooth",amount:.5}]);
+assert.ok(Math.abs(smoothFallback.positions[0]-.5)<1e-6&&Math.abs(smoothFallback.positions[3]-4/3)<1e-6&&Math.abs(smoothFallback.positions[6]-2/3)<1e-6&&Math.abs(smoothFallback.positions[9]-1.5)<1e-6,"browser smooth fallback matches the deterministic Rust indexed-neighbour kernel");
 const fallbackDisplace=BrowserMesh.deform(fallbackMesh,[{type:"displace",amount:.2,seed:7}]);
 const displacementQ=Math.sin(1*12.9898+2*78.233+3*37.719+7)*43758.5453;
 assert.ok(Math.abs(fallbackDisplace.positions[0]-1)<1e-6&&Math.abs(fallbackDisplace.positions[2]-3)<1e-6,"browser displacement changes only the Y axis");
