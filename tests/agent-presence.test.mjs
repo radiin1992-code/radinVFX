@@ -34,6 +34,7 @@ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const init=await mcpRequest({request:request({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25',clientInfo:{name:'ChatGPT'}}}),env});
 assert.equal(init.status,200);
 const initBody=await init.json();
+assert.ok(initBody.result, 'MCP initialize failed: '+JSON.stringify(initBody));
 assert.equal(initBody.result.serverInfo.version,'1.3.0');
 
 const listed=await mcpRequest({request:request({jsonrpc:'2.0',id:2,method:'tools/list'}),env});
