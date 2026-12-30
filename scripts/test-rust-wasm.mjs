@@ -10,11 +10,11 @@ assert.equal(imports.length, 0, 'The C ABI Rust core should not require JavaScri
 const instance = await WebAssembly.instantiate(module, {});
 const core = instance.exports;
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
-assert.equal(core.radinvfx_version(), 5, 'Rust WASM ABI v5 is required');
+assert.equal(core.radinvfx_version(), 6, 'Rust WASM ABI v6 is required');
 for (const name of [
   'radinvfx_alloc','radinvfx_free','radinvfx_integrate_batch',
   'radinvfx_integrate_physics_batch','radinvfx_alloc_bytes','radinvfx_free_bytes',
-  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_rbxm_export','radinvfx_rbxl_export'
+  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_rbxm_export','radinvfx_rbxl_export'
 ]) assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
 
 // Particle integration and physics batch.
@@ -54,6 +54,17 @@ try {
   core.radinvfx_free_bytes(out,reportBytes);
 }
 
+// Native Rust modifier kernel is exercised independently of the editor UI.
+const deformPtr = core.radinvfx_alloc_bytes(6 * Float32Array.BYTES_PER_ELEMENT);
+assert.ok(deformPtr, 'Rust modifier buffer must allocate');
+try {
+  new Float32Array(core.memory.buffer,deformPtr,6).set([0,0,0, 1,2,0]);
+  assert.equal(core.radinvfx_mesh_deform(deformPtr,2,10,.5,13),2);
+  const modified = new Float32Array(core.memory.buffer,deformPtr,6);
+  assert.ok(Math.abs(modified[1])<1e-6);
+  assert.ok(Math.abs(modified[4]-(2+Math.sin(5)*.5))<1e-5,'Rust wave modifier must match the browser formula');
+} finally { core.radinvfx_free_bytes(deformPtr,6*Float32Array.BYTES_PER_ELEMENT); }
+
 // Real RBXM and RBXL serialization through the shared Roblox DOM.
 const enc = new TextEncoder();
 const modelXml = enc.encode('<?xml version="1.0"?><roblox version="4"><Item class="Model" referent="RBX_ROOT"><Properties><string name="Name">radinVFX_BinarySmoke</string></Properties><Item class="Part" referent="RBX_PART"><Properties><string name="Name">BinarySmokePart</string><Vector3 name="Size"><X>4</X><Y>2</Y><Z>4</Z></Vector3><CoordinateFrame name="CFrame"><X>0</X><Y>5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame></Properties></Item></Item></roblox>');
@@ -77,4 +88,4 @@ function exportBinary(xml, fn, label) {
 }
 const rbxmBytes = exportBinary(modelXml,'radinvfx_rbxm_export','RBXM');
 const rbxlBytes = exportBinary(placeXml,'radinvfx_rbxl_export','RBXL');
-console.log('Rust WASM ABI v5 passed: particle physics, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
+console.log('Rust WASM ABI v6 passed: particle physics, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
