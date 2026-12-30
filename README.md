@@ -19,7 +19,7 @@ Open `http://localhost:3000`. Health check: `/health`.
 
 The editor follows the useful workflow patterns of RuForma Studio—one persistent scene, a live 3D viewport, non-destructive mesh editing, animation/VFX/SFX workspaces, and explicit validation before export—while keeping radinVFX's own implementation and data formats.
 
-- **Blender-style modeling:** Three.js viewport and the procedural mesh engine keep editable vertex/index geometry, UVs, face colors, and modifier settings in the project. Rust/WASM ABI v7 validates and analyzes indexed mesh buffers (topology, degenerate faces, surface area and bounds), runs eleven topology-preserving procedural deformation kernels, and performs indexed triangle subdivision with shared-edge midpoint reuse before Roblox export; it does not claim to be the full Blender application or a complete Blender file writer.
+- **Blender-style modeling:** Three.js viewport and the procedural mesh engine keep editable vertex/index geometry, UVs, face colors, and modifier settings in the project. Rust/WASM ABI v8 validates and analyzes indexed mesh buffers (topology, degenerate faces, surface area and bounds), runs eleven topology-preserving procedural deformation kernels, and performs indexed triangle subdivision with shared-edge midpoint reuse, and deterministic smoothing/relax passes before Roblox export; it does not claim to be the full Blender application or a complete Blender file writer.
 - **VFX:** particle emitters, layered effect settings, graph operators, deterministic preview data, and Roblox-facing export remain separate from mesh objects while sharing scene attachment references.
 - **SFX:** the procedural audio engine authors layered oscillator/noise/sample designs, renders stereo PCM WAV, and stores sound attachment metadata against scene objects.
 - **Animation:** timeline tracks, keyframes, easing, and event markers can target scene objects and coordinate VFX/SFX triggers.
@@ -31,7 +31,7 @@ The baseplate is a scene object, not just a decorative viewport grid. The grid t
 
 radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
 
-- **Rust → WebAssembly:** batch particle integration, indexed-mesh validation and topology diagnostics, eleven topology-preserving mesh modifier kernels and indexed triangle subdivision, plus the RBXM/RBXL binary serializer; compiled for the browser and loaded by the editor.
+- **Rust → WebAssembly:** batch particle integration, indexed-mesh validation and topology diagnostics, eleven topology-preserving mesh modifier kernels, indexed triangle subdivision and deterministic smoothing/relax, plus the RBXM/RBXL binary serializer; compiled for the browser and loaded by the editor.
 - **Python → cloud processing:** deterministic effect-graph evaluation and transparent PNG flipbook baking through FastAPI.
 - **TypeScript → editor core:** typed effect-graph validation, cycle detection, link integrity, and deterministic topological ordering. Cloudflare builds compile this module and inline it into the generated HTML; the source HTML keeps a compact JavaScript fallback so the Android HTML-to-APK workflow stays single-file.
 - **JavaScript → editor runtime:** Three.js viewport, interaction, project state, and the WASM/API adapters.
