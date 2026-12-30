@@ -27,6 +27,11 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
   let state=null, lastCommand='', pendingCapture='', followId='', goal=null, pollBusy=false, lastPoll=0, lastHeartbeat=0;
   let displayStatus='CONNECTED', displayAction='Ready', disposed=false;
   const setLabel=(name,status,action)=>{nameNode.textContent=name||'AI Agent';actionNode.textContent=(status||'CONNECTED')+' · '+(action||'Ready')};
+  function postHeartbeat() {
+    const token=getToken(); if(!token||!agent.visible)return;
+    const body={heartbeat:{position:agent.position.toArray(),status:displayStatus,action:displayAction}};
+    fetch(apiBase+'/api/agent',{method:'PUT',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body),cache:'no-store'}).catch(()=>{});
+  }
   function postResult(commandId,screenshot,error) {
     const token=getToken(); if(!token||!commandId)return;
     const body={result:{commandId,...(screenshot?{screenshot}:{}),...(error?{error}:{}),completedAt:new Date().toISOString()}};
@@ -80,6 +85,7 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
     if(disposed)return;
     if(now-lastPoll>650){lastPoll=now;poll()}
     if(!agent.visible)return;
+    if(now-lastHeartbeat>1500){lastHeartbeat=now;postHeartbeat()}
     if(followId){
       const target=(getObjects()||[]).find(o=>o.id===followId||o.name===followId);
       if(target?.position)goal=new THREE.Vector3(...target.position).add(new THREE.Vector3(0,1.1,0));
