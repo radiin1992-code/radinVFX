@@ -1037,9 +1037,9 @@ async function initRustCore(){
   try{
     const wasmModule=await import(API_BASE+'/wasm/radinvfx_core.js');
     const core=await wasmModule.default({module_or_path:new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')});
-    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_mesh_validate||!core.radinvfx_mesh_analyze||!core.radinvfx_mesh_deform||!core.radinvfx_mesh_subdivide||!core.radinvfx_mesh_smooth||!core.radinvfx_mesh_center_normalize||!core.radinvfx_mesh_flip_normals||!core.radinvfx_rbxl_export||core.radinvfx_version()!==9)throw Error('Unsupported Rust core ABI');
-    rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',mesh:'topology+surface-area+bounds+native-modifiers+subdivision+smoothing+transforms+normal-flip'};
-    if(status){status.textContent='ONLINE · Rust WASM v9 · modifiers + subdivision + smoothing + transforms + topology + particles + RBXM/RBXL';status.style.color='#7ce6b2'}
+    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_mesh_validate||!core.radinvfx_mesh_analyze||!core.radinvfx_mesh_deform||!core.radinvfx_mesh_subdivide||!core.radinvfx_mesh_smooth||!core.radinvfx_mesh_center_normalize||!core.radinvfx_mesh_flip_normals||!core.radinvfx_mesh_generate_uv||!core.radinvfx_rbxl_export||core.radinvfx_version()!==10)throw Error('Unsupported Rust core ABI');
+    rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',mesh:'topology+surface-area+bounds+native-modifiers+subdivision+smoothing+transforms+normal-flip+uv-projection'};
+    if(status){status.textContent='ONLINE · Rust WASM v10 · modifiers + subdivision + smoothing + UV mapping + transforms + topology + particles + RBXM/RBXL';status.style.color='#7ce6b2'}
   }catch(error){
     rustCore=null;rustCoreReady=false;window.radinRustCore={ready:false,error:error.message};
     if(status){status.textContent='Fallback mode · Rust WASM unavailable ('+error.message+')';status.style.color='#ffb37b'}
