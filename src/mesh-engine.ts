@@ -267,7 +267,7 @@ export function generateUV(data:MeshData,projection:UVProjection="box"):MeshData
  const positions:number[]=[],uvs:number[]=[],indices:number[]=[],faceColors:string[]=[];
  for(let corner=0;corner<data.indices.length;corner++){const id=data.indices[corner];positions.push(...data.positions.slice(id*3,id*3+3));uvs.push(cornerUVs[corner*2],cornerUVs[corner*2+1]);indices.push(corner)}
  if(data.faceColors)faceColors.push(...data.faceColors);
- return finishEdited({...data,uvs,...(data.faceColors?{faceColors}: {})},positions,indices);
+ return finishEdited({...data,uvs},positions,indices);
 }
 
 export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
