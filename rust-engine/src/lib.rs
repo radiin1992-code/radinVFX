@@ -153,7 +153,7 @@ pub unsafe extern "C" fn radinvfx_mesh_generate_uv(
         Ok(value)=>value, Err(code)=>return code
     };
     core::ptr::copy_nonoverlapping(uv.as_ptr(),output_uv_ptr,uv.len());
-    vertex_count as i32
+    index_count as i32
 }
 
 /// Center or normalize an XYZ mesh buffer. Mode 1 centers; mode 2 normalizes.
