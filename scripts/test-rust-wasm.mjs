@@ -10,11 +10,11 @@ assert.equal(imports.length, 0, 'The C ABI Rust core should not require JavaScri
 const instance = await WebAssembly.instantiate(module, {});
 const core = instance.exports;
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
-assert.equal(core.radinvfx_version(), 6, 'Rust WASM ABI v6 is required');
+assert.equal(core.radinvfx_version(), 7, 'Rust WASM ABI v7 is required');
 for (const name of [
   'radinvfx_alloc','radinvfx_free','radinvfx_integrate_batch',
   'radinvfx_integrate_physics_batch','radinvfx_alloc_bytes','radinvfx_free_bytes',
-  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_rbxm_export','radinvfx_rbxl_export'
+  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_rbxm_export','radinvfx_rbxl_export'
 ]) assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
 
 // Particle integration and physics batch.
@@ -54,6 +54,33 @@ try {
   core.radinvfx_free_bytes(out,reportBytes);
 }
 
+// Topology-changing subdivision preserves shared edge midpoint identity.
+const subPositions = new Float32Array([0,0,0, 1,0,0, 1,1,0, 0,1,0]);
+const subIndices = new Uint32Array([0,1,2, 0,2,3]);
+const subPosCapacity = (4 + 6) * 3 * Float32Array.BYTES_PER_ELEMENT;
+const subIdxCapacity = subIndices.length * 4 * Uint32Array.BYTES_PER_ELEMENT;
+const subInputPos = core.radinvfx_alloc_bytes(subPositions.byteLength);
+const subInputIdx = core.radinvfx_alloc_bytes(subIndices.byteLength);
+const subOutputPos = core.radinvfx_alloc_bytes(subPosCapacity);
+const subOutputIdx = core.radinvfx_alloc_bytes(subIdxCapacity);
+const subCounts = core.radinvfx_alloc_bytes(8);
+assert.ok(subInputPos&&subInputIdx&&subOutputPos&&subOutputIdx&&subCounts,'Rust subdivision buffers must allocate');
+try {
+  new Float32Array(core.memory.buffer,subInputPos,subPositions.length).set(subPositions);
+  new Uint32Array(core.memory.buffer,subInputIdx,subIndices.length).set(subIndices);
+  assert.equal(core.radinvfx_mesh_subdivide(subInputPos,4,subInputIdx,6,subOutputPos,10,subOutputIdx,24,subCounts),8);
+  const sizes = new Uint32Array(core.memory.buffer,subCounts,2);
+  assert.deepEqual(Array.from(sizes),[9,24]);
+  const outIndices = new Uint32Array(core.memory.buffer,subOutputIdx,24);
+  assert.equal(outIndices[2],outIndices[13],'Shared diagonal midpoint must be reused');
+} finally {
+  core.radinvfx_free_bytes(subInputPos,subPositions.byteLength);
+  core.radinvfx_free_bytes(subInputIdx,subIndices.byteLength);
+  core.radinvfx_free_bytes(subOutputPos,subPosCapacity);
+  core.radinvfx_free_bytes(subOutputIdx,subIdxCapacity);
+  core.radinvfx_free_bytes(subCounts,8);
+}
+
 // Native Rust modifier kernel is exercised independently of the editor UI.
 const deformPtr = core.radinvfx_alloc_bytes(6 * Float32Array.BYTES_PER_ELEMENT);
 assert.ok(deformPtr, 'Rust modifier buffer must allocate');
@@ -88,4 +115,4 @@ function exportBinary(xml, fn, label) {
 }
 const rbxmBytes = exportBinary(modelXml,'radinvfx_rbxm_export','RBXM');
 const rbxlBytes = exportBinary(placeXml,'radinvfx_rbxl_export','RBXL');
-console.log('Rust WASM ABI v6 passed: particle physics, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
+console.log('Rust WASM ABI v7 passed: particle physics, Rust subdivision, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
