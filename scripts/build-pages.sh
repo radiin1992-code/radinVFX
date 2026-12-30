@@ -41,6 +41,8 @@ try {
 console.log('Rust WASM ABI smoke test passed.');
 NODE
 
+node scripts/test-rust-wasm.mjs
+
 # Exercise the real RBXM conversion export in the compiled browser WASM.
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
