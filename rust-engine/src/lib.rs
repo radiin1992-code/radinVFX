@@ -147,10 +147,12 @@ pub unsafe extern "C" fn radinvfx_mesh_subdivide(
 ) -> i32 {
     if positions_ptr.is_null() || indices_ptr.is_null() || output_positions_ptr.is_null()
         || output_indices_ptr.is_null() || output_counts_ptr.is_null() { return -1; }
-    if output_vertex_capacity > MAX_MESH_VERTICES || output_index_capacity > MAX_MESH_INDICES {
+    if vertex_count < 3 || vertex_count > MAX_MESH_VERTICES
+        || index_count < 3 || index_count > MAX_MESH_INDICES / 4 || index_count % 3 != 0
+        || output_vertex_capacity > MAX_MESH_VERTICES || output_index_capacity > MAX_MESH_INDICES {
         return -2;
     }
-    let positions = core::slice::from_raw_parts(positions_ptr, vertex_count.saturating_mul(3));
+    let positions = core::slice::from_raw_parts(positions_ptr, vertex_count * 3);
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     let (new_positions,new_indices) = match mesh_subdivide::subdivide(positions,indices) {
         Ok(value) => value,
