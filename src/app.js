@@ -656,6 +656,24 @@ window.radinRustMeshSubdivide=(positions,indices)=>{
  }catch(error){console.warn('Rust subdivision fallback:',error);return null}
  finally{for(let i=0;i<ptrs.length;i++)rustCore.radinvfx_free_bytes(ptrs[i],buffers[i])}
 };
+window.radinRustMeshSmooth=(positions,indices,amount)=>{
+ if(!rustCoreReady||!rustCore?.radinvfx_mesh_smooth||!Array.isArray(positions)||!Array.isArray(indices))return false;
+ const pos=Float32Array.from(positions,Number),idx=Uint32Array.from(indices,Number);
+ if(pos.length<3||pos.length%3||idx.length%3||idx.length>600000)return false;
+ const buffers=[pos.byteLength,idx.byteLength],ptrs=[];
+ try{
+  for(const size of buffers){const ptr=rustCore.radinvfx_alloc_bytes(size);if(!ptr)throw Error('Rust smoothing allocation failed');ptrs.push(ptr)}
+  const [positionPtr,indexPtr]=ptrs;
+  new Float32Array(rustCore.memory.buffer,positionPtr,pos.length).set(pos);
+  new Uint32Array(rustCore.memory.buffer,indexPtr,idx.length).set(idx);
+  const processed=rustCore.radinvfx_mesh_smooth(positionPtr,pos.length/3,indexPtr,idx.length,Number(amount));
+  if(processed!==pos.length/3)return false;
+  const result=new Float32Array(rustCore.memory.buffer,positionPtr,pos.length);
+  for(let i=0;i<pos.length;i++)positions[i]=result[i];
+  return true;
+ }catch(error){console.warn('Rust mesh smoothing fallback:',error);return false}
+ finally{for(let i=0;i<ptrs.length;i++)rustCore.radinvfx_free_bytes(ptrs[i],buffers[i])}
+};
 window.radinRustMeshDeform=(positions,type,amount,seed=13)=>{
  if(!rustCoreReady||!rustCore?.radinvfx_mesh_deform||!Array.isArray(positions))return false;
  const modifierCodes={spherize:1,flatten:2,displace:3,twistX:4,twistZ:5,inflate:6,twist:7,bend:8,taper:9,wave:10,noise:11};
