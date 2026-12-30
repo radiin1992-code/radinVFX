@@ -925,8 +925,14 @@ let rustCore=null,rustCoreReady=false;
 async function initRustCore(){
   const status=document.querySelector('#rustStatus');
   try{
-    const wasmModule=await import(API_BASE+'/wasm/radinvfx_core.js');
-    const core=await wasmModule.default(new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm'));
+    const response=await fetch(API_BASE+'/wasm/radinvfx_core.wasm',{cache:'no-store'});
+    if(!response.ok)throw Error('Rust WASM download failed (HTTP '+response.status+')');
+    const bytes=await response.arrayBuffer();
+    const compiled=await WebAssembly.compile(bytes);
+    const imports=WebAssembly.Module.imports(compiled);
+    if(imports.length)throw Error('Rust core has unexpected imports: '+imports.map(x=>x.module+'.'+x.name).join(', '));
+    const {instance}=await WebAssembly.instantiate(compiled,{});
+    const core=instance.exports;
     if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_mesh_validate||!core.radinvfx_mesh_analyze||!core.radinvfx_rbxl_export||core.radinvfx_version()!==5)throw Error('Unsupported Rust core ABI');
     rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',mesh:'topology+surface-area+bounds'};
     if(status){status.textContent='ONLINE · Rust WASM v5 · mesh topology + particles + RBXM/RBXL';status.style.color='#7ce6b2'}
