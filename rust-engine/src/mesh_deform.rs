@@ -76,7 +76,7 @@ pub fn deform(positions: &mut [f32], modifier: u32, amount: f32, seed: f32) -> R
             }
             WAVE => point[1] = y + (x*5.0 + z*4.0).sin()*amount,
             NOISE => {
-                let n = index as f32 + seed;
+                let n = index as f32 * 3.0 + seed;
                 let q = (n*12.9898).sin()*43758.5453;
                 point[0] = x + ((q-q.floor())*2.0 - 1.0)*amount;
                 point[1] = y + (n*78.233).sin()*amount;
@@ -109,6 +109,19 @@ mod tests {
         deform(&mut points, SPHERIZE, 1.0, 0.0).unwrap();
         assert!((points[0] - 1.0).abs() < 1e-6);
         assert_eq!(points[1], 0.0);
+    }
+
+    #[test]
+    fn seeded_noise_matches_browser_vertex_offset_formula() {
+        let mut points = [0.25f32, 0.5, -0.75];
+        let (x, y, z) = (points[0], points[1], points[2]);
+        let seed = 7.0f32;
+        let q = ((0.0 + seed) * 12.9898).sin() * 43758.5453;
+        let expected_x = x + ((q - q.floor()) * 2.0 - 1.0) * 0.2;
+        deform(&mut points, NOISE, 0.2, seed).unwrap();
+        assert!((points[0] - expected_x).abs() < 1e-5);
+        assert!((points[1] - (y + (seed*78.233).sin()*0.2)).abs() < 1e-5);
+        assert!((points[2] - (z + (seed*31.71).cos()*0.2)).abs() < 1e-5);
     }
 
     #[test]
