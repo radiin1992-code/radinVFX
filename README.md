@@ -39,7 +39,7 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 - **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
 - **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
 
-The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app fetches and instantiates this import-free C ABI module directly, and falls back to JavaScript particle and mesh paths if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
+The Rust module is compiled to WebAssembly and processed with the matching `wasm-bindgen` browser glue. The app dynamically loads `radinvfx_core.js` and `radinvfx_core_bg.wasm` from the Cloudflare gateway, and falls back to JavaScript particle and mesh paths if either asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
 
 ## Particle graph modifiers
 
@@ -148,7 +148,7 @@ The browser studio is served from **Cloudflare Pages** at https://radinvfx-studi
 
 ### Browser build artifacts
 
-The Rust WebAssembly runtime is compiled, processed with the matching `wasm-bindgen` CLI, and validated by the GitHub Actions `rust-core` job. Its generated JavaScript import glue and binary are packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
+The Rust WebAssembly runtime is compiled, processed with the matching `wasm-bindgen` CLI, and validated by the GitHub Actions `rust-core` job. Its generated JavaScript import glue and binary are packaged by Cloudflare Pages from `public/wasm/`. The Pages build packages the verified Rust binary and generated browser glue; Rust compilation and binding generation happen in GitHub Actions.
 
 
 ### Roblox part physics flags
