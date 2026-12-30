@@ -212,6 +212,7 @@ export default {
           authorizationServerMetadata: "/.well-known/oauth-authorization-server",
           token: "/api/token",
           scene: "/api/scene",
+          agent: "/api/agent",
           versions: "/api/versions"
         },
         pages: { status: pages.status, online: pages.ok },
