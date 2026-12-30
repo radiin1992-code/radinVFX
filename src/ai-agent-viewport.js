@@ -46,6 +46,7 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
       const data=await response.json(); state=data.agent||null;
       if(!state||state.connected===false){agent.visible=false;label.style.display='none';return}
       agent.visible=true; label.style.display='block';
+      if(!lastCommand){if(Array.isArray(state.position)&&state.position.length===3)agent.position.fromArray(state.position);else agent.position.set(0,1.2,0)}
       const name=state.clientName||'Connected AI';
       displayStatus=state.status||'CONNECTED'; displayAction=state.action||'Ready'; setLabel(name,displayStatus,displayAction);
       const command=state.command;
