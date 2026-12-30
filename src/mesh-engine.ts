@@ -247,6 +247,26 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
 }
 
 
+export type UVProjection="planarXY"|"planarXZ"|"planarYZ"|"box";
+export function generateUV(data:MeshData,projection:UVProjection="box"):MeshData{
+ const report=validateMeshData(data);if(!report.valid)throw Error("Cannot unwrap an invalid mesh");
+ if(!["planarXY","planarXZ","planarYZ","box"].includes(projection))throw Error("Unknown UV projection");
+ const rust=typeof window!=="undefined"?(window as any).radinRustMeshGenerateUV:null;
+ let uvs:number[]|null=typeof rust==="function"?rust(data.positions,data.indices,projection):null;
+ if(!Array.isArray(uvs)||uvs.length!==data.positions.length/3*2){
+  const axes:Record<string,[number,number]>={planarXY:[0,1],planarXZ:[0,2],planarYZ:[1,2]};
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<data.positions.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],data.positions[i+k]);max[k]=Math.max(max[k],data.positions[i+k])}
+  const normals=Array.from({length:report.vertexCount},()=>[0,0,0]);
+  if(projection==="box")for(let i=0;i<data.indices.length;i+=3){const a=data.indices[i],b=data.indices[i+1],c=data.indices[i+2],A=data.positions.slice(a*3,a*3+3),B=data.positions.slice(b*3,b*3+3),C=data.positions.slice(c*3,c*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of [a,b,c])for(let k=0;k<3;k++)normals[id][k]+=n[k]}
+  uvs=[];
+  for(let i=0;i<report.vertexCount;i++){let [u,v]=axes[projection]||[0,1];if(projection==="box"){const n=normals[i].map(Math.abs);if(n[0]>=n[1]&&n[0]>=n[2]){u=2;v=1}else if(n[1]>=n[2]){u=0;v=2}}
+   for(const axis of [u,v]){const span=max[axis]-min[axis];uvs.push(Math.abs(span)<1e-8?.5:(data.positions[i*3+axis]-min[axis])/span)}
+  }
+ }
+ return finishEdited({...data,uvs},[...data.positions],[...data.indices]);
+}
+
 export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
 export function meshStats(data:MeshData){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
 
