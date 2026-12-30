@@ -985,9 +985,9 @@ async function initRustCore(){
   try{
     const wasmModule=await import(API_BASE+'/wasm/radinvfx_core.js');
     const core=await wasmModule.default({module_or_path:new URL(API_BASE+'/wasm/radinvfx_core_bg.wasm')});
-    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_mesh_validate||!core.radinvfx_mesh_analyze||!core.radinvfx_mesh_deform||!core.radinvfx_mesh_subdivide||!core.radinvfx_rbxl_export||core.radinvfx_version()!==7)throw Error('Unsupported Rust core ABI');
-    rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',mesh:'topology+surface-area+bounds+native-modifiers+subdivision'};
-    if(status){status.textContent='ONLINE · Rust WASM v7 · native mesh modifiers + subdivision + topology + particles + RBXM/RBXL';status.style.color='#7ce6b2'}
+    if(!core.memory||!core.radinvfx_alloc||!core.radinvfx_integrate_batch||!core.radinvfx_integrate_physics_batch||!core.radinvfx_free||!core.radinvfx_alloc_bytes||!core.radinvfx_free_bytes||!core.radinvfx_rbxm_export||!core.radinvfx_mesh_validate||!core.radinvfx_mesh_analyze||!core.radinvfx_mesh_deform||!core.radinvfx_mesh_subdivide||!core.radinvfx_mesh_smooth||!core.radinvfx_rbxl_export||core.radinvfx_version()!==8)throw Error('Unsupported Rust core ABI');
+    rustCore=core;rustCoreReady=true;window.radinRustCore={version:core.radinvfx_version(),ready:true,physics:'vector-acceleration+drag+speed-limit',mesh:'topology+surface-area+bounds+native-modifiers+subdivision+smoothing'};
+    if(status){status.textContent='ONLINE · Rust WASM v8 · native modifiers + subdivision + smoothing + topology + particles + RBXM/RBXL';status.style.color='#7ce6b2'}
   }catch(error){
     rustCore=null;rustCoreReady=false;window.radinRustCore={ready:false,error:error.message};
     if(status){status.textContent='Fallback mode · Rust WASM unavailable ('+error.message+')';status.style.color='#ffb37b'}
