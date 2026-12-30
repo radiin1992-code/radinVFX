@@ -42,13 +42,13 @@ const flippedFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"flipNormals"
 assert.deepEqual(flippedFallback.indices.slice(0,3),[0,2,1],"browser normal-flip fallback reverses triangle winding");
 const uvSource={positions:[-2,1,0,2,1,0,-2,5,0],indices:[0,1,2],vertexCount:3,triangleCount:1};
 assert.deepEqual(M.generateUV(uvSource,'planarXY').uvs,[0,0,1,0,0,1],'TypeScript planar UV generation normalizes XY bounds');
-assert.deepEqual(BrowserMesh.generateUV(uvSource,'planarXY').uvs,[0,0,1,0,0,1],'browser planar UV generation matches TypeScript');
+assert.deepEqual(Array.from(BrowserMesh.generateUV(uvSource,'planarXY').uvs),[0,0,1,0,0,1],'browser planar UV generation matches TypeScript');
 for(const projection of ['planarXZ','planarYZ','box']){
  const mapped=M.generateUV(uvSource,projection).uvs;
  assert.equal(mapped.length,6,projection+' emits one UV pair per vertex');
  assert.ok(mapped.every(v=>Number.isFinite(v)&&v>=0&&v<=1),projection+' UVs are normalized');
  const browserMapped=BrowserMesh.generateUV(uvSource,projection).uvs;
- assert.deepEqual(browserMapped,mapped,projection+' browser UV projection matches TypeScript');
+ assert.deepEqual(Array.from(browserMapped),Array.from(mapped),projection+' browser UV projection matches TypeScript');
 }
 const fallbackDisplace=BrowserMesh.deform(fallbackMesh,[{type:"displace",amount:.2,seed:7}]);
 const displacementQ=Math.sin(1*12.9898+2*78.233+3*37.719+7)*43758.5453;
