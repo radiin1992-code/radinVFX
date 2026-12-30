@@ -656,6 +656,32 @@ window.radinRustMeshSubdivide=(positions,indices)=>{
  }catch(error){console.warn('Rust subdivision fallback:',error);return null}
  finally{for(let i=0;i<ptrs.length;i++)rustCore.radinvfx_free_bytes(ptrs[i],buffers[i])}
 };
+window.radinRustMeshTransform=(positions,mode)=>{
+ if(!rustCoreReady||!rustCore?.radinvfx_mesh_center_normalize||!Array.isArray(positions))return false;
+ const values=Float32Array.from(positions,Number);if(values.length<3||values.length%3)return false;
+ const bytes=values.byteLength,ptr=rustCore.radinvfx_alloc_bytes(bytes);if(!ptr)return false;
+ try{
+  new Float32Array(rustCore.memory.buffer,ptr,values.length).set(values);
+  const code=rustCore.radinvfx_mesh_center_normalize(ptr,values.length/3,mode==='center'?1:mode==='normalize'?2:0);
+  if(code!==values.length/3)return false;
+  const result=new Float32Array(rustCore.memory.buffer,ptr,values.length);
+  for(let i=0;i<values.length;i++)positions[i]=result[i];
+  return true;
+ }catch(error){console.warn('Rust mesh transform fallback:',error);return false}
+ finally{rustCore.radinvfx_free_bytes(ptr,bytes)}
+};
+window.radinRustMeshFlipNormals=(indices)=>{
+ if(!rustCoreReady||!rustCore?.radinvfx_mesh_flip_normals||!Array.isArray(indices)||indices.length%3||indices.length>600000)return false;
+ const values=Uint32Array.from(indices,Number),bytes=values.byteLength,ptr=rustCore.radinvfx_alloc_bytes(bytes);if(!ptr)return false;
+ try{
+  new Uint32Array(rustCore.memory.buffer,ptr,values.length).set(values);
+  if(rustCore.radinvfx_mesh_flip_normals(ptr,values.length)!==values.length/3)return false;
+  const result=new Uint32Array(rustCore.memory.buffer,ptr,values.length);
+  for(let i=0;i<values.length;i++)indices[i]=result[i];
+  return true;
+ }catch(error){console.warn('Rust normal-flip fallback:',error);return false}
+ finally{rustCore.radinvfx_free_bytes(ptr,bytes)}
+};
 window.radinRustMeshSmooth=(positions,indices,amount)=>{
  if(!rustCoreReady||!rustCore?.radinvfx_mesh_smooth||!Array.isArray(positions)||!Array.isArray(indices))return false;
  const pos=Float32Array.from(positions,Number),idx=Uint32Array.from(indices,Number);
