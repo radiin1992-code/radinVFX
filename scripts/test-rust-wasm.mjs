@@ -5,7 +5,7 @@ import { pathToFileURL } from 'node:url';
 const loaderUrl = pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js');
 const wasmBytes = await fs.readFile('public/wasm/radinvfx_core_bg.wasm');
 const { default: init } = await import(loaderUrl);
-const core = await init(wasmBytes);
+const core = await init({ module_or_path: wasmBytes });
 assert.equal(core.radinvfx_version(), 5, 'Rust WASM ABI v5 is required');
 for (const name of ['radinvfx_alloc_bytes','radinvfx_free_bytes','radinvfx_mesh_validate','radinvfx_mesh_analyze']) {
   assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
