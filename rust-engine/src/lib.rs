@@ -126,8 +126,8 @@ pub extern "C" fn radinvfx_engine_execute(input_ptr: *const u8, input_len: usize
 // Input is the validated RBXMX XML already produced by the editor. Parsing it
 // into the shared Roblox DOM and serializing with rbx_binary creates a real
 // binary RBXM stream; changing a filename extension is never used.
-const MAX_RBX_XML_BYTES: usize = 8 * 1024 * 1024;
-const MAX_RBXM_BYTES: usize = 32 * 1024 * 1024;
+const MAX_RBX_XML_BYTES: usize = 32 * 1024 * 1024;
+const MAX_RBXM_BYTES: usize = 64 * 1024 * 1024;
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc_bytes(byte_count: usize) -> *mut u8 {
