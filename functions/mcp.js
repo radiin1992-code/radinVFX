@@ -11,6 +11,13 @@ const projectStateSchema={name:{type:'string'},include_animation:{type:'boolean'
 const tools = [
  {name:'project_get_state',description:'Read the complete current radinVFX project state available to MCP: scene objects, procedural SFX designs and layers, animation clips and tracks, hair systems represented in the scene, plus counts and project-scoped storage status. This token can access only its own project.',inputSchema:{type:'object',properties:{include_animation:{type:'boolean'},include_scene_objects:{type:'boolean'}}}},
  {name:'project_validate',description:'Validate the current project as a whole: object IDs, parent references, attachment references, scene limits, animation clips, tracks, keyframes and event targets. Read-only; returns actionable errors and warnings.',inputSchema:schemas.obj},
+ {name:'agent_get_state',description:'Read the connected AI agent identity, current status, world position, active command and last viewport observation. The agent is represented by a small live block inside the radinVFX 3D viewport.',inputSchema:schemas.obj},
+ {name:'agent_set_status',description:'Set the visible AI agent status and short activity label shown above its block in the 3D scene.',inputSchema:{type:'object',properties:{status:{type:'string',maxLength:40},action:{type:'string',maxLength:80}},required:['status','action']}},
+ {name:'agent_move_to',description:'Move the visible AI agent block to any world-space XYZ position in the open radinVFX scene. Coordinates use Y-up. The agent travels visibly through the viewport and reports when it reaches the destination.',inputSchema:{type:'object',properties:{position:{type:'array',minItems:3,maxItems:3,items:{type:'number'}},speed:{type:'number',minimum:.2,maximum:20}},required:['position']}},
+ {name:'agent_follow_object',description:'Make the AI agent block follow a scene object by exact object ID or name. The agent keeps tracking its live position as the object moves.',inputSchema:{type:'object',properties:{objectId:{type:'string',minLength:1,maxLength:100}},required:['objectId']}},
+ {name:'agent_observe',description:'Move the AI agent and its independent inspection camera to any XYZ position, aim at a target XYZ position, render a fresh view of the actual 3D scene and return that screenshot as an image. This does not move the user camera.',inputSchema:{type:'object',properties:{position:{type:'array',minItems:3,maxItems:3,items:{type:'number'}},target:{type:'array',minItems:3,maxItems:3,items:{type:'number'}}},required:['position','target']}},
+ {name:'agent_screenshot',description:'Capture and return the current independent AI inspection-camera view of the live 3D scene as an image.',inputSchema:schemas.obj},
+ {name:'agent_stop',description:'Stop the AI agent movement or object-follow command and leave its block visible in the scene.',inputSchema:schemas.obj},
  {name:'scene_list',description:'List scene objects',inputSchema:schemas.obj},
  {name:'scene_add_object',description:'Add VFX object',inputSchema:{type:'object',properties:{className:{type:'string',enum:['Part','MeshPart','Attachment','ParticleEmitter','Beam','Trail','PointLight','SpotLight','SurfaceLight','SpecialMesh','SoundEffect']},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},properties:{type:'object'}},required:['className']}},
  {name:'scene_update_object',description:'Update scene object',inputSchema:{type:'object',properties:{id:{type:'string'},name:{type:'string'},position:{type:'array',items:{type:'number'}},rotation:{type:'array',items:{type:'number'}},size:{type:'array',items:{type:'number'}},color:{type:'string'},transparency:{type:'number'},properties:{type:'object'}},required:['id']}},
@@ -281,6 +288,71 @@ function validateClip(clip,scene){
  return {valid:errors.length===0,errors,warnings,track_count:clip.tracks?.length||0,keyframe_count:(clip.tracks||[]).reduce((n,t)=>n+(t.keyframes?.length||0),0)};
 }
 
+
+async function ensureAgentTable(db){
+ await db.prepare("CREATE TABLE IF NOT EXISTS radin_agent_presence (token_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run();
+}
+async function readAgentState(db,tid){
+ const row=await db.prepare('SELECT state_json,updated_at FROM radin_agent_presence WHERE token_id=?').bind(tid).first();
+ if(!row)return {connected:false,status:'DISCONNECTED',action:'No AI session'};
+ try{return {...JSON.parse(row.state_json),updatedAt:row.updated_at}}catch{return {connected:false,status:'DISCONNECTED',action:'Agent state unavailable'}}
+}
+async function writeAgentState(db,tid,state){
+ const value=JSON.stringify(state);
+ if(value.length>1600000)throw Error('AI agent state exceeds storage limit');
+ await db.prepare("INSERT INTO radin_agent_presence(token_id,state_json,updated_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now')) ON CONFLICT(token_id) DO UPDATE SET state_json=excluded.state_json,updated_at=excluded.updated_at").bind(tid,value).run();
+}
+function finiteVector(v,label){
+ if(!Array.isArray(v)||v.length!==3||!v.every(Number.isFinite)||v.some(n=>Math.abs(n)>100000))throw Error(label+' must be three finite world-space coordinates within ±100000');
+ return v.map(Number);
+}
+async function runAgentTool(db,tid,name,a){
+ await ensureAgentTable(db);
+ const state=await readAgentState(db,tid),now=new Date().toISOString();
+ state.connected=true;state.lastSeenAt=now;state.clientName=String(state.clientName||'Connected AI').slice(0,80);
+ if(name==='agent_get_state')return state;
+ if(name==='agent_set_status'){
+  state.status=String(a.status||'Working').slice(0,40);state.action=String(a.action||'').slice(0,80);
+  await writeAgentState(db,tid,state);return {ok:true,status:state.status,action:state.action};
+ }
+ if(name==='agent_move_to'){
+  const position=finiteVector(a.position,'position');
+  state.status='MOVING';state.action='Navigating to '+position.map(n=>n.toFixed(2)).join(', ');
+  state.command={id:crypto.randomUUID(),type:'move',position,speed:Math.max(.2,Math.min(20,Number(a.speed)||2.8)),createdAt:now};
+  state.result=null;await writeAgentState(db,tid,state);return {ok:true,commandId:state.command.id,position,status:state.status};
+ }
+ if(name==='agent_follow_object'){
+  if(typeof a.objectId!=='string'||!a.objectId.trim())throw Error('objectId is required');
+  state.status='FOLLOWING';state.action='Tracking '+a.objectId.slice(0,80);
+  state.command={id:crypto.randomUUID(),type:'follow',objectId:a.objectId.trim(),createdAt:now};
+  state.result=null;await writeAgentState(db,tid,state);return {ok:true,commandId:state.command.id,objectId:state.command.objectId};
+ }
+ if(name==='agent_stop'){
+  state.status='IDLE';state.action='Stopped';
+  state.command={id:crypto.randomUUID(),type:'stop',createdAt:now};state.result=null;
+  await writeAgentState(db,tid,state);return {ok:true,status:'IDLE'};
+ }
+ if(name==='agent_observe'||name==='agent_screenshot'){
+  const position=name==='agent_observe'?finiteVector(a.position,'position'):(state.position||[7,6,9]);
+  const target=name==='agent_observe'?finiteVector(a.target,'target'):(state.lookAt||[0,.5,0]);
+  state.status='OBSERVING';state.action='Inspecting live 3D viewport';
+  state.command={id:crypto.randomUUID(),type:'observe',position,target,createdAt:now};
+  state.result=null;await writeAgentState(db,tid,state);
+  for(let attempt=0;attempt<48;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,250));
+   const latest=await readAgentState(db,tid);
+   if(latest.result?.commandId===state.command.id){
+    if(latest.result.error)throw Error('Viewport observation failed: '+latest.result.error);
+    const data=latest.result.screenshot;
+    if(typeof data!=='string'||data.length<100)throw Error('The editor acknowledged the view but returned no screenshot');
+    return {content:[{type:'text',text:JSON.stringify({ok:true,client:latest.clientName||'Connected AI',cameraPosition:position,target,viewport:'live radinVFX scene'} )},{type:'image',data,mimeType:'image/jpeg'}]};
+   }
+  }
+  throw Error('The editor did not return an AI viewport image within 12 seconds. Keep radinVFX open and connected, then retry.');
+ }
+ throw Error('Unknown AI agent tool: '+name);
+}
+
 export async function onRequest({request,env}){
  const supportedVersions=['2025-11-25','2025-06-18','2025-03-26'];
  const requestedHeader=request.headers.get('mcp-protocol-version');
@@ -296,12 +368,12 @@ export async function onRequest({request,env}){
  const tid=await auth(request,env);if(!tid)return json({jsonrpc:'2.0',id:q.id??null,error:{code:-32001,message:'Unauthorized'}},401,{...headers,'www-authenticate':'Bearer resource_metadata="https://radinvfx-mcp-gateway.radiin1992.workers.dev/.well-known/oauth-protected-resource", scope="mcp:tools"'});
  try{
   const m=q.method,p=q.params||{};let result=null;
-  if(m==='initialize')result={protocolVersion,capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.2.0'}};
+  if(m==='initialize'){await ensureAgentTable(env.RADINVFX_DB);const agent=await readAgentState(env.RADINVFX_DB,tid);agent.connected=true;agent.clientName=String(p.clientInfo?.name||agent.clientName||'Connected AI').slice(0,80);agent.status='CONNECTED';agent.action='MCP session ready';agent.lastSeenAt=new Date().toISOString();await writeAgentState(env.RADINVFX_DB,tid,agent);result={protocolVersion,capabilities:{tools:{listChanged:false}},serverInfo:{name:'radinVFX Cloudflare MCP',version:'1.3.0'}};}
   else if(m==='ping')result={};
   else if(m==='tools/list')result={tools};
   else if(m==='notifications/initialized')return new Response(null,{status:202,headers});
   else if(m==='tools/call'){
-   const a=p.arguments||{},db=env.RADINVFX_DB;let out;
+   const a=p.arguments||{},db=env.RADINVFX_DB;let out;if(String(p.name||'').startsWith('agent_')){const agentResult=await runAgentTool(db,tid,p.name,a);return json({jsonrpc:'2.0',id:q.id??null,result:agentResult?.content?agentResult:{content:[{type:'text',text:JSON.stringify(agentResult,null,2)}]}},200,headers)}
    if(p.name==='project_get_state'||p.name==='project_validate'){
     const row=await db.prepare('SELECT scene_json,updated_at FROM scenes WHERE token_id=?').bind(tid).first();let objects=[];try{objects=JSON.parse(row?.scene_json||'[]')}catch{throw Error('Project scene JSON is corrupt')};const anim=await loadAnimations(db,tid);const sfx=objects.filter(o=>o.className==='SoundEffect');const mesh=objects.filter(o=>o.className==='MeshPart'||o.className==='SpecialMesh');
     if(p.name==='project_get_state')out={project_scope:'current-token-project-only',updated_at:row?.updated_at||null,scene_object_count:objects.length,animation_clip_count:anim.clips.length,sfx_design_count:sfx.length,mesh_object_count:mesh.length,scene_objects:a.include_scene_objects===false?undefined:objects,animations:a.include_animation===false?undefined:anim.clips,playback:anim.playback};
