@@ -6,6 +6,7 @@ mod mesh_deform;
 mod mesh_subdivide;
 mod mesh_smooth;
 mod mesh_transform;
+mod uv_projection;
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -41,7 +42,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 9 }
+pub extern "C" fn radinvfx_version() -> u32 { 10 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -131,6 +132,28 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Generate normalized UV coordinates: 1=XY, 2=XZ, 3=YZ, 4=box projection.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_generate_uv(
+    positions_ptr: *const f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    output_uv_ptr: *mut f32,
+    projection: u32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() || output_uv_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES
+        || index_count > MAX_MESH_INDICES || index_count % 3 != 0 { return -2; }
+    let positions=core::slice::from_raw_parts(positions_ptr,vertex_count*3);
+    let indices=core::slice::from_raw_parts(indices_ptr,index_count);
+    let uv=match uv_projection::generate_uv(positions,indices,projection) {
+        Ok(value)=>value, Err(code)=>return code
+    };
+    core::ptr::copy_nonoverlapping(uv.as_ptr(),output_uv_ptr,uv.len());
+    vertex_count as i32
 }
 
 /// Center or normalize an XYZ mesh buffer. Mode 1 centers; mode 2 normalizes.
