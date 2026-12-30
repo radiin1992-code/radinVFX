@@ -632,6 +632,11 @@ function rustValidateEditableMesh(mesh){
   if(reportPtr)rustCore.radinvfx_free_bytes(reportPtr,reportBytes);
  }
 }
+window.radinRustMeshAnalyze=(mesh)=>{
+ const result=rustValidateEditableMesh(mesh);
+ if(result===null||result<0)return null;
+ return window.radinRustMeshStats||null;
+};
 window.radinRustMeshDeform=(positions,type,amount,seed=13)=>{
  if(!rustCoreReady||!rustCore?.radinvfx_mesh_deform||!Array.isArray(positions))return false;
  const modifierCodes={spherize:1,flatten:2,displace:3,twistX:4,twistZ:5,inflate:6,twist:7,bend:8,taper:9,wave:10,noise:11};
@@ -760,7 +765,7 @@ function refreshBlenderWorkspace(o=blenderSelectedMesh()){
  if(!o||!['MeshPart','SpecialMesh'].includes(o.className)){state.textContent='SELECT A MESH OBJECT';statsHost.textContent='No mesh selected. Create a mesh to inspect topology.';stackHost.textContent='No modifier stack.';return}
  const p=o.properties||{},data=blenderMeshData(o);
  state.textContent='EDITING · '+o.name.toUpperCase();
- if(data&&window.RadinMesh?.meshStats){const s=window.RadinMesh.meshStats(data);statsHost.textContent=s.vertices.toLocaleString()+' VERTICES  ·  '+s.edges.toLocaleString()+' EDGES  ·  '+s.faces.toLocaleString()+' FACES  ·  '+s.triangles.toLocaleString()+' TRIANGLES';}
+ if(data&&window.RadinMesh?.meshStats){const s=window.RadinMesh.meshStats(data),rust=window.radinRustMeshAnalyze?.(data);statsHost.textContent=s.vertices.toLocaleString()+' VERTICES  ·  '+s.edges.toLocaleString()+' EDGES  ·  '+s.faces.toLocaleString()+' FACES  ·  '+s.triangles.toLocaleString()+' TRIANGLES'+(rust?'  ·  '+rust.boundaryEdges.toLocaleString()+' BOUNDARY  ·  '+rust.nonManifoldEdges.toLocaleString()+' NON-MANIFOLD  ·  '+rust.surfaceArea.toFixed(2)+' AREA':'');}
  else statsHost.textContent='Mesh geometry is not available.';
  stackHost.replaceChildren();
  const mods=Array.isArray(p.meshModifiers)?p.meshModifiers:[];
