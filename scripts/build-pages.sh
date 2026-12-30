@@ -18,8 +18,9 @@ const { pathToFileURL } = await import('node:url');
 const { default: init } = await import(pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js'));
 const e = await init(await fs.readFile(wasmPath));
 assert.ok(e.memory instanceof WebAssembly.Memory, 'Rust WASM must export linear memory');
-assert.equal(e.radinvfx_version(), 3, 'Rust ABI version mismatch');
+assert.equal(e.radinvfx_version(), 5, 'Rust ABI version mismatch');
 assert.equal(typeof e.radinvfx_integrate_physics_batch, 'function', 'Rust physics batch export missing');
+assert.equal(typeof e.radinvfx_mesh_analyze, 'function', 'Rust mesh topology analyzer missing');
 const ptr = e.radinvfx_alloc(6);
 assert.ok(ptr, 'Rust allocator returned a null pointer');
 try {
