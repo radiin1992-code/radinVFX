@@ -158,3 +158,19 @@ Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQ
 ## Release verification
 
 The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+
+
+## Live AI agent in the 3D viewport
+
+When an MCP client initializes, radinVFX records its advertised client name for that project and displays a small animated block avatar in the live scene. The avatar is separate from project geometry and is not included in Roblox exports. Its identity tag follows its world-space position and reports its current activity.
+
+The MCP agent tools are:
+- `agent_get_state`: read the connected client identity, current position, activity and command.
+- `agent_set_status`: set the visible status and activity label.
+- `agent_move_to`: move the avatar to any world-space XYZ coordinate.
+- `agent_follow_object`: follow an object by exact ID or name.
+- `agent_observe`: move an independent AI inspection camera to a world-space position, aim at a target, and return a real rendered scene image. This does not move the user's camera.
+- `agent_screenshot`: capture the independent AI camera's current view.
+- `agent_stop`: stop movement or following.
+
+Agent state is stored per authenticated MCP project in the Cloudflare D1 database. The editor sends a small heartbeat with the avatar position and activity; screenshot data is cleared from persistent state after it has been returned to the MCP client. The observation camera uses a 480 × 270 render target to limit mobile GPU and network cost.
