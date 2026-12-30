@@ -6,7 +6,7 @@ const projectId='a'.repeat(40), token=projectId+'.'+'b'.repeat(43);
 const agentRows=new Map();
 const db={
  prepare(sql){
-  return {bind(...values){
+  return {async run(){if(sql.startsWith('CREATE TABLE IF NOT EXISTS radin_agent_presence'))return{success:true};throw Error('Unexpected unbound D1 run query: '+sql)},bind(...values){
    return {
     async first(){
      if(sql.includes('FROM mcp_access_tokens'))return null;
