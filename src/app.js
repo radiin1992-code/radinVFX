@@ -660,8 +660,8 @@ async function exportRobloxBinary(result,format,deviceSaveRequest=Promise.resolv
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
  const input=new TextEncoder().encode(result.xml);
- if(input.length>8*1024*1024){alert('Export XML exceeds the safe 8 MB input limit.');return}
- let inPtr=0,outPtr=0,outCap=8*1024*1024;
+ if(input.length>32*1024*1024){alert('Export XML exceeds the safe 32 MB input limit. Simplify the scene and retry.');return}
+ let inPtr=0,outPtr=0,outCap=16*1024*1024;
  try{
   inPtr=rustCore.radinvfx_alloc_bytes(input.length);if(!inPtr)throw Error('Could not allocate input buffer');
   outPtr=rustCore.radinvfx_alloc_bytes(outCap);if(!outPtr)throw Error('Could not allocate output buffer');
@@ -669,11 +669,11 @@ async function exportRobloxBinary(result,format,deviceSaveRequest=Promise.resolv
   let written=exportFn(inPtr,input.length,outPtr,outCap);
   if(written===-6){
    rustCore.radinvfx_free_bytes(outPtr,outCap);outPtr=0;
-   outCap=32*1024*1024;outPtr=rustCore.radinvfx_alloc_bytes(outCap);
+   outCap=64*1024*1024;outPtr=rustCore.radinvfx_alloc_bytes(outCap);
    if(!outPtr)throw Error('Could not allocate large output buffer');
    written=exportFn(inPtr,input.length,outPtr,outCap);
   }
-  if(written<=0)throw Error('Roblox binary serializer rejected the file (code '+written+')');
+  if(written<=0){const reasons={-1:'Invalid serializer memory buffer or file size limit.',-2:'The generated Roblox XML is not valid UTF-8.',-3:'Roblox XML could not be parsed. Check exported instance properties.',-4:'The export contains no root instances.',-5:'Roblox binary serialization failed.',-6:'The binary file exceeds the 64 MB output capacity.',-7:'The generated binary could not be decoded for verification.',-8:'The generated binary contains no root instances.',-9:'RBXL export is missing the required Workspace service.',-10:'The binary round-trip changed the instance classes or names.'};throw Error((reasons[written]||'Roblox binary serializer rejected the file.')+' (code '+written+')')}
   if((result.meshUploads||[]).length|| (result.skipped||[]).length)throw Error('Direct '+format.toUpperCase()+' export blocked: '+(result.meshUploads||[]).length+' custom mesh asset(s) and '+(result.skipped||[]).length+' unsupported item(s) cannot be represented with valid Roblox references. Use Export Portable Assets for complete local geometry; no incomplete binary file was downloaded.');
   const bytes=new Uint8Array(rustCore.memory.buffer,outPtr,written).slice();
   const modelFile=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');
