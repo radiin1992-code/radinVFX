@@ -58,9 +58,18 @@ fn analyze(positions: &[f32], indices: &[u32]) -> Result<[f32; REPORT_FLOATS], i
             area += twice_area * 0.5;
         }
 
-        for (u, v) in [(tri[0], tri[1]), (tri[1], tri[2]), (tri[2], tri[0])] {
-            let key = if u <= v { (u, v) } else { (v, u) };
-            *edges.entry(key).or_insert(0) += 1;
+        let triangle_edges = [
+            (tri[0].min(tri[1]), tri[0].max(tri[1])),
+            (tri[1].min(tri[2]), tri[1].max(tri[2])),
+            (tri[2].min(tri[0]), tri[2].max(tri[0])),
+        ];
+        for edge_index in 0..3 {
+            let key = triangle_edges[edge_index];
+            // A degenerate triangle can mention the same undirected edge twice.
+            // Count incidence once per face, not once per repeated corner pair.
+            if !triangle_edges[..edge_index].contains(&key) {
+                *edges.entry(key).or_insert(0) += 1;
+            }
         }
     }
 
