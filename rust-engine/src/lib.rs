@@ -3,6 +3,7 @@
 
 mod mesh_analysis;
 mod mesh_deform;
+mod mesh_subdivide;
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -38,7 +39,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 6 }
+pub extern "C" fn radinvfx_version() -> u32 { 7 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -128,6 +129,43 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Subdivide every indexed triangle into four, reusing one midpoint per
+/// undirected edge. Output capacities are expressed in vertices and indices.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_subdivide(
+    positions_ptr: *const f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    output_positions_ptr: *mut f32,
+    output_vertex_capacity: usize,
+    output_indices_ptr: *mut u32,
+    output_index_capacity: usize,
+    output_counts_ptr: *mut u32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() || output_positions_ptr.is_null()
+        || output_indices_ptr.is_null() || output_counts_ptr.is_null() { return -1; }
+    if output_vertex_capacity > MAX_MESH_VERTICES || output_index_capacity > MAX_MESH_INDICES {
+        return -2;
+    }
+    let positions = core::slice::from_raw_parts(positions_ptr, vertex_count.saturating_mul(3));
+    let indices = core::slice::from_raw_parts(indices_ptr, index_count);
+    let (new_positions,new_indices) = match mesh_subdivide::subdivide(positions,indices) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    let new_vertex_count = new_positions.len()/3;
+    if new_vertex_count > output_vertex_capacity || new_indices.len() > output_index_capacity {
+        return -5;
+    }
+    core::ptr::copy_nonoverlapping(new_positions.as_ptr(),output_positions_ptr,new_positions.len());
+    core::ptr::copy_nonoverlapping(new_indices.as_ptr(),output_indices_ptr,new_indices.len());
+    let counts = core::slice::from_raw_parts_mut(output_counts_ptr,2);
+    counts[0] = new_vertex_count as u32;
+    counts[1] = new_indices.len() as u32;
+    (new_indices.len()/3) as i32
 }
 
 /// Apply a topology-preserving procedural modifier to an XYZ vertex buffer.
