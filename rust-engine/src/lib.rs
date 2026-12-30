@@ -131,8 +131,8 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
 // Input is the validated RBXMX XML already produced by the editor. Parsing it
 // into the shared Roblox DOM and serializing with rbx_binary creates a real
 // binary RBXM stream; changing a filename extension is never used.
-const MAX_RBX_XML_BYTES: usize = 8 * 1024 * 1024;
-const MAX_RBXM_BYTES: usize = 32 * 1024 * 1024;
+const MAX_RBX_XML_BYTES: usize = 32 * 1024 * 1024;
+const MAX_RBXM_BYTES: usize = 64 * 1024 * 1024;
 
 // Compare the complete exported instance inventory after the binary round-trip.
 // This catches serializers that return a readable file but silently drop classes or names.
