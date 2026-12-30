@@ -25,6 +25,17 @@ const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
+const fallbackMesh={positions:[1,2,3,0,0,0,0,1,0],indices:[0,1,2],vertexCount:3,triangleCount:1};
+const fallbackNoise=BrowserMesh.deform(fallbackMesh,[{type:"noise",amount:.2,seed:7}]);
+const noiseQ=Math.sin(7*12.9898)*43758.5453,noiseX=((noiseQ-Math.floor(noiseQ))*2-1)*.2;
+assert.ok(Math.abs(fallbackNoise.positions[0]-(1+noiseX))<1e-5,"browser noise fallback uses the same seeded X offset as Rust");
+assert.ok(Math.abs(fallbackNoise.positions[1]-(2+Math.sin(7*78.233)*.2))<1e-5,"browser noise fallback applies seed to Y");
+assert.ok(Math.abs(fallbackNoise.positions[2]-(3+Math.cos(7*31.71)*.2))<1e-5,"browser noise fallback applies seed to Z");
+const fallbackDisplace=BrowserMesh.deform(fallbackMesh,[{type:"displace",amount:.2,seed:7}]);
+const displacementQ=Math.sin(1*12.9898+2*78.233+3*37.719+7)*43758.5453;
+assert.ok(Math.abs(fallbackDisplace.positions[0]-1)<1e-6&&Math.abs(fallbackDisplace.positions[2]-3)<1e-6,"browser displacement changes only the Y axis");
+assert.ok(Math.abs(fallbackDisplace.positions[1]-(2+(displacementQ-Math.floor(displacementQ))*2*.2))<1e-5,"browser displacement matches the Rust formula");
+
 for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
 const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
