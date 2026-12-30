@@ -656,6 +656,23 @@ window.radinRustMeshSubdivide=(positions,indices)=>{
  }catch(error){console.warn('Rust subdivision fallback:',error);return null}
  finally{for(let i=0;i<ptrs.length;i++)rustCore.radinvfx_free_bytes(ptrs[i],buffers[i])}
 };
+window.radinRustMeshGenerateUV=(positions,indices,projection)=>{
+ if(!rustCoreReady||!rustCore?.radinvfx_mesh_generate_uv||!Array.isArray(positions)||!Array.isArray(indices))return null;
+ const pos=Float32Array.from(positions,Number),idx=Uint32Array.from(indices,Number);
+ if(pos.length<3||pos.length%3||idx.length%3||pos.length/3>200000||idx.length>600000)return null;
+ const arrays=[pos,idx],sizes=[pos.byteLength,idx.byteLength,pos.length/3*2*4],ptrs=[];
+ try{
+  for(const size of sizes){const ptr=rustCore.radinvfx_alloc_bytes(size);if(!ptr)throw Error('Rust UV buffer allocation failed');ptrs.push(ptr)}
+  const [positionPtr,indexPtr,uvPtr]=ptrs;
+  new Float32Array(rustCore.memory.buffer,positionPtr,pos.length).set(pos);
+  new Uint32Array(rustCore.memory.buffer,indexPtr,idx.length).set(idx);
+  const modes={planarXY:1,planarXZ:2,planarYZ:3,box:4};
+  const count=rustCore.radinvfx_mesh_generate_uv(positionPtr,pos.length/3,indexPtr,idx.length,uvPtr,modes[projection]||0);
+  if(count!==pos.length/3)return null;
+  return Array.from(new Float32Array(rustCore.memory.buffer,uvPtr,pos.length/3*2));
+ }catch(error){console.warn('Rust UV projection fallback:',error);return null}
+ finally{for(let i=0;i<ptrs.length;i++)rustCore.radinvfx_free_bytes(ptrs[i],sizes[i])}
+};
 window.radinRustMeshTransform=(positions,mode)=>{
  if(!rustCoreReady||!rustCore?.radinvfx_mesh_center_normalize||!Array.isArray(positions))return false;
  const values=Float32Array.from(positions,Number);if(values.length<3||values.length%3)return false;
