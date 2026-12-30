@@ -291,7 +291,7 @@ function validateClip(clip,scene){
 
 let agentTableReady;
 async function ensureAgentTable(db){
- if(!agentTableReady)agentTableReady=db.prepare("CREATE TABLE IF NOT EXISTS radin_agent_presence (token_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").run().catch(error=>{agentTableReady=null;throw error});
+ if(!agentTableReady)agentTableReady=db.prepare("CREATE TABLE IF NOT EXISTS radin_agent_presence (token_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))").bind().run().catch(error=>{agentTableReady=null;throw error});
  await agentTableReady;
 }
 async function readAgentState(db,tid){
