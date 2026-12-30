@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const lobbyController = await readFile(new URL('../src/lobby.js', import.meta.url), 'utf8');
 const appController = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const aiAgentViewport = await readFile(new URL('../src/ai-agent-viewport.js', import.meta.url), 'utf8');
+const agentApi = await readFile(new URL('../functions/api/agent.js', import.meta.url), 'utf8');
 const baseplateModule = await readFile(new URL('../src/baseplate.js', import.meta.url), 'utf8');
 const quickActions = await readFile(new URL('../src/quick-actions.js', import.meta.url), 'utf8');
 const mobileShell = await readFile(new URL('../src/mobile-shell.js', import.meta.url), 'utf8');
@@ -13,6 +15,13 @@ const edgeMcp = await readFile(new URL('../functions/mcp.js', import.meta.url), 
 const cloudflareWorker = await readFile(new URL('../cloudflare/worker.js', import.meta.url), 'utf8');
 
 assert.ok(html.includes('radinVFX') && html.includes('id="lobby"') && html.includes('id="v"'), 'complete editor and lobby DOM are bundled into one HTML file');
+assert.ok(appController.includes("createAIAgentViewport") && appController.includes("aiAgentViewport.update(dt,now)"), 'the live AI agent controller is connected to the real Three.js viewport frame loop');
+assert.ok(aiAgentViewport.includes("new THREE.WebGLRenderTarget(480,270") && aiAgentViewport.includes("renderer.readRenderTargetPixels") && aiAgentViewport.includes("apiBase+'/api/agent'"), 'the AI has an independent camera that captures and returns real scene images without moving the user camera');
+assert.ok(aiAgentViewport.includes("command.type==='move'") && aiAgentViewport.includes("command.type==='follow'") && aiAgentViewport.includes("command.type==='observe'"), 'the visible AI block supports navigation, object following and camera observation');
+assert.ok(agentApi.includes('radin_agent_presence') && agentApi.includes('agent.command.id!==result.commandId'), 'AI presence and viewport acknowledgements are isolated per authenticated MCP project');
+assert.ok(edgeMcp.includes("name:'agent_observe'") && edgeMcp.includes("name:'agent_move_to'") && edgeMcp.includes("name:'agent_follow_object'"), 'MCP exposes live AI navigation, following and visual inspection tools');
+assert.ok(html.includes('rv-ai-agent-tag') && html.includes('rv-ai-agent-pulse'), 'the standalone HTML includes the live AI identity tag styling');
+
 assert.ok(html.includes('BUILD THE<br><em>UNSEEN.</em>') && html.includes('class="lobby-art"') && html.includes('id="lobbyResume"'), 'new Nightshift lobby hero, live artwork and resume action are bundled');
 assert.ok(html.includes('id="lobbyMcp"') && html.includes('CONFIGURE MCP LINK') && html.includes('class="lobby-metrics"'), 'new lobby preserves MCP access and adds the redesigned feature rail');
 assert.ok(html.includes('RADINVFX 0.3 — NIGHTSHIFT UI SYSTEM') && html.includes('--rv-bg:#070b14') && html.includes('.art-core'), 'Nightshift design system is included in the standalone app');
