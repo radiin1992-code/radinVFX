@@ -1,14 +1,13 @@
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { pathToFileURL } from 'node:url';
 
-const wasmBytes = await fs.readFile('public/wasm/radinvfx_core.wasm');
+const wasmBytes = await fs.readFile('public/wasm/radinvfx_core_bg.wasm');
 assert.ok(wasmBytes.length > 1024, 'Rust WASM binary must be present');
 assert.deepEqual(Array.from(wasmBytes.subarray(0, 4)), [0, 97, 115, 109], 'Invalid WebAssembly magic');
-const module = await WebAssembly.compile(wasmBytes);
-const imports = WebAssembly.Module.imports(module);
-assert.equal(imports.length, 0, 'The C ABI Rust core should not require JavaScript imports: ' + JSON.stringify(imports));
-const instance = await WebAssembly.instantiate(module, {});
-const core = instance.exports;
+const loaderUrl = pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js');
+const { default: init } = await import(loaderUrl);
+const core = await init({ module_or_path: wasmBytes });
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
 assert.equal(core.radinvfx_version(), 7, 'Rust WASM ABI v7 is required');
 for (const name of [
