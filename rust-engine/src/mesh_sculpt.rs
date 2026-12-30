@@ -94,17 +94,17 @@ mod tests{
     #[test]
     fn inflate_and_pinch_move_along_radial_direction(){
         let mut inflate=[0.5f32,0.0,0.0];
-        sculpt(&mut inflate,&[0,0,0],INFLATE,.5,1.0,[0.0,0.0,0.0],0.0).unwrap();
-        assert!(inflate[0]>.5);
+        sculpt(&mut inflate,&[0,0,0],INFLATE,0.5,1.0,[0.0,0.0,0.0],0.0).unwrap();
+        assert!(inflate[0]>0.5);
         let mut pinch=[0.5f32,0.0,0.0];
-        sculpt(&mut pinch,&[0,0,0],PINCH,.5,1.0,[0.0,0.0,0.0],0.0).unwrap();
+        sculpt(&mut pinch,&[0,0,0],PINCH,0.5,1.0,[0.0,0.0,0.0],0.0).unwrap();
         assert!(pinch[0]<.5);
     }
     #[test]
     fn smooth_brush_only_moves_vertices_inside_the_brush(){
         let mut p=[0.0f32,0.0,0.0, 2.0,0.0,0.0, 0.0,2.0,0.0, 4.0,4.0,0.0];
-        sculpt(&mut p,&[0,1,2],SMOOTH,.5,2.0,[0.0,0.0,0.0],0.0).unwrap();
-        assert!(p[0]>.0);
+        sculpt(&mut p,&[0,1,2],SMOOTH,0.5,2.0,[0.0,0.0,0.0],0.0).unwrap();
+        assert!(p[0]>0.0);
         assert_eq!(p[9],4.0);
     }
     #[test]
