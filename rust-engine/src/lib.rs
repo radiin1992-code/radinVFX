@@ -5,6 +5,7 @@ mod mesh_analysis;
 mod mesh_deform;
 mod mesh_subdivide;
 mod mesh_smooth;
+mod mesh_transform;
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -40,7 +41,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 8 }
+pub extern "C" fn radinvfx_version() -> u32 { 9 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -130,6 +131,37 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Center or normalize an XYZ mesh buffer. Mode 1 centers; mode 2 normalizes.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_center_normalize(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    mode: u32,
+) -> i32 {
+    if positions_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES { return -2; }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr,vertex_count*3);
+    match mesh_transform::center_normalize(positions,mode) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
+}
+
+/// Flip every indexed triangle's winding in place.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_flip_normals(
+    indices_ptr: *mut u32,
+    index_count: usize,
+) -> i32 {
+    if indices_ptr.is_null() { return -1; }
+    if index_count > MAX_MESH_INDICES || index_count % 3 != 0 { return -2; }
+    let indices = core::slice::from_raw_parts_mut(indices_ptr,index_count);
+    match mesh_transform::flip_normals(indices) {
+        Ok(()) => (index_count/3) as i32,
+        Err(code) => code,
+    }
 }
 
 /// Apply one deterministic Laplacian smoothing pass over indexed neighbours.
