@@ -39,7 +39,7 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 - **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
 - **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
 
-The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app fetches and instantiates this import-free C ABI module directly, and falls back to its JavaScript integrator if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
+The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app fetches and instantiates this import-free C ABI module directly, and falls back to JavaScript particle and mesh paths if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
 
 ## Particle graph modifiers
 
@@ -157,7 +157,7 @@ Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQ
 
 ## Release verification
 
-The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, and the `wasm32-unknown-unknown` build plus direct WebAssembly ABI smoke tests. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
 
 
 ## Live AI agent in the 3D viewport
