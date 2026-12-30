@@ -39,7 +39,7 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 - **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
 - **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
 
-The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
+The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app fetches and instantiates this import-free C ABI module directly, and falls back to its JavaScript integrator if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
 
 ## Particle graph modifiers
 
@@ -148,7 +148,7 @@ The browser studio is served from **Cloudflare Pages** at https://radinvfx-studi
 
 ### Browser build artifacts
 
-The Rust WebAssembly runtime and its `wasm-bindgen` browser loader are generated and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
+The Rust WebAssembly runtime is compiled, instantiated directly, and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
 
 
 ### Roblox part physics flags
