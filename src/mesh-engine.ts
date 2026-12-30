@@ -185,6 +185,9 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  for(const m of modifiers){
   const amount=clamp(finite(m.amount,.2),-4,4);
   if(m.type==="subdivide"){
+   const rustSubdivide=typeof window!=="undefined"?(window as any).radinRustMeshSubdivide:null;
+   const rustResult=typeof rustSubdivide==="function"?rustSubdivide(p,indices):null;
+   if(rustResult){p=rustResult.positions;indices=rustResult.indices;continue}
    if(p.length/3>25000)continue;
    const nextP=p.slice(),cache=new Map<string,number>(),mid=(a:number,b:number)=>{const key=a<b?a+":"+b:b+":"+a;if(cache.has(key))return cache.get(key)!;const id=nextP.length/3;for(let k=0;k<3;k++)nextP.push((p[a*3+k]+p[b*3+k])*.5);cache.set(key,id);return id};
    const nextI:number[]=[];for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nextI.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca)}
