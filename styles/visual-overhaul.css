@@ -1065,3 +1065,12 @@ header .actions #storageTop{background:linear-gradient(135deg,#125c43,#18865e)!i
 @media(max-width:380px){.rv-season-dialog h2{font-size:21px}.rv-export-choice-grid{gap:8px}.rv-storage-file-actions button{font-size:9px;padding:7px 6px}}
 
 @media(max-width:760px){header{gap:5px!important;padding-inline:7px!important}header>strong{flex:0 0 auto;max-width:118px;overflow:hidden;text-overflow:ellipsis;font-size:10px}header>strong small{display:none!important}header .actions{flex:1 1 auto;min-width:0;max-width:calc(100vw - 130px);overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch;justify-content:flex-start;padding:2px 0}header .actions::-webkit-scrollbar{display:none}header .actions button{flex:0 0 auto!important;font-size:9px!important;padding:7px 6px!important;min-height:32px}}
+
+
+/* Live AI agent: world-space block marker with a viewport-projected identity tag. */
+.rv-ai-agent-tag{position:absolute;z-index:18;left:0;top:0;display:none;pointer-events:none;min-width:118px;max-width:210px;padding:6px 9px;border:1px solid rgba(105,255,240,.72);border-radius:7px;background:rgba(7,18,29,.92);box-shadow:0 0 18px rgba(58,235,220,.2),inset 0 0 14px rgba(58,235,220,.06);color:#eaffff;font:10px/1.35 ui-monospace,monospace;white-space:nowrap;backdrop-filter:blur(8px);will-change:transform}
+.rv-ai-agent-tag strong{display:block;max-width:190px;overflow:hidden;text-overflow:ellipsis;font-size:11px;letter-spacing:.04em;color:#a8fff6}
+.rv-ai-agent-tag small{display:block;margin-top:2px;max-width:190px;overflow:hidden;text-overflow:ellipsis;font-size:8px;letter-spacing:.08em;color:#b9d6df}
+.rv-ai-agent-dot{display:inline-block;width:6px;height:6px;margin:0 5px 1px 0;border-radius:50%;background:#61ffe6;box-shadow:0 0 9px #61ffe6;animation:rv-ai-agent-pulse 1.15s ease-in-out infinite alternate}
+@keyframes rv-ai-agent-pulse{from{opacity:.55;transform:scale(.8)}to{opacity:1;transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){.rv-ai-agent-dot{animation:none}}
