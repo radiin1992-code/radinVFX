@@ -4,6 +4,7 @@
 mod mesh_analysis;
 mod mesh_deform;
 mod mesh_subdivide;
+mod mesh_smooth;
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -39,7 +40,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 7 }
+pub extern "C" fn radinvfx_version() -> u32 { 8 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -129,6 +130,28 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Apply one deterministic Laplacian smoothing pass over indexed neighbours.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_smooth(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    amount: f32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES
+        || index_count > MAX_MESH_INDICES || index_count % 3 != 0 {
+        return -2;
+    }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr, vertex_count * 3);
+    let indices = core::slice::from_raw_parts(indices_ptr, index_count);
+    match mesh_smooth::smooth(positions,indices,amount) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
 }
 
 /// Subdivide every indexed triangle into four, reusing one midpoint per
