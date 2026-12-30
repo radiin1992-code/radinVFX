@@ -33,7 +33,7 @@ for (const match of [...html.matchAll(/<script\b[^>]*src="\/(src\/[^"]+)"[^>]*><
   const sourcePath = match[1];
   let code = sourcePath === 'src/app.js' ? bundledApp : await read(sourcePath);
   if (sourcePath === 'src/app.js') {
-    assert.ok(code.includes('API_BASE') && code.includes('/wasm/radinvfx_core.wasm') && code.includes('WebAssembly.instantiate') && code.includes('radinvfx_mesh_subdivide'), 'standalone Rust runtime must load the raw C ABI module from the Cloudflare gateway');
+    assert.ok(code.includes('radinvfx-mcp-gateway.radiin1992.workers.dev') && code.includes('/wasm/radinvfx_core.wasm') && code.includes('WebAssembly.instantiate') && code.includes('radinvfx_mesh_subdivide'), 'standalone Rust runtime must load the raw C ABI module from the Cloudflare gateway');
   }
   assert.ok(!/<\/script/i.test(code), sourcePath + ' contains an unsafe script terminator');
   const opening = match[0].slice(0, match[0].indexOf('>')).replace(/\s+src="[^"]+"/, '');
