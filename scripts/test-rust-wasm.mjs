@@ -9,11 +9,11 @@ const loaderUrl = pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js')
 const { default: init } = await import(loaderUrl);
 const core = await init({ module_or_path: wasmBytes });
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
-assert.equal(core.radinvfx_version(), 8, 'Rust WASM ABI v8 is required');
+assert.equal(core.radinvfx_version(), 9, 'Rust WASM ABI v9 is required');
 for (const name of [
   'radinvfx_alloc','radinvfx_free','radinvfx_integrate_batch',
   'radinvfx_integrate_physics_batch','radinvfx_alloc_bytes','radinvfx_free_bytes',
-  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_mesh_smooth','radinvfx_rbxm_export','radinvfx_rbxl_export'
+  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_mesh_smooth','radinvfx_mesh_center_normalize','radinvfx_mesh_flip_normals','radinvfx_rbxm_export','radinvfx_rbxl_export'
 ]) assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
 
 // Particle integration and physics batch.
@@ -80,6 +80,26 @@ try {
   core.radinvfx_free_bytes(subCounts,8);
 }
 
+// Native center/normalize and triangle winding transforms are verified in WASM.
+const transformValues = new Float32Array([1,2,3, 5,6,7]);
+const transformPtr = core.radinvfx_alloc_bytes(transformValues.byteLength);
+assert.ok(transformPtr,'Rust transform buffer must allocate');
+try {
+  new Float32Array(core.memory.buffer,transformPtr,6).set(transformValues);
+  assert.equal(core.radinvfx_mesh_center_normalize(transformPtr,2,1),2);
+  assert.deepEqual(Array.from(new Float32Array(core.memory.buffer,transformPtr,6)),[-2,-2,-2,2,2,2]);
+  assert.equal(core.radinvfx_mesh_center_normalize(transformPtr,2,2),2);
+  assert.deepEqual(Array.from(new Float32Array(core.memory.buffer,transformPtr,6)),[-.5,-.5,-.5,.5,.5,.5]);
+} finally { core.radinvfx_free_bytes(transformPtr,transformValues.byteLength); }
+const windingValues = new Uint32Array([0,1,2,4,5,6]);
+const windingPtr = core.radinvfx_alloc_bytes(windingValues.byteLength);
+assert.ok(windingPtr,'Rust winding buffer must allocate');
+try {
+  new Uint32Array(core.memory.buffer,windingPtr,6).set(windingValues);
+  assert.equal(core.radinvfx_mesh_flip_normals(windingPtr,6),2);
+  assert.deepEqual(Array.from(new Uint32Array(core.memory.buffer,windingPtr,6)),[0,2,1,4,6,5]);
+} finally { core.radinvfx_free_bytes(windingPtr,windingValues.byteLength); }
+
 // Native indexed-neighbour smoothing matches the editor's one-pass relax operation.
 const smoothPositions = new Float32Array([0,0,0, 2,0,0, 0,2,0, 2,2,0]);
 const smoothIndices = new Uint32Array([0,1,2, 1,3,2]);
@@ -134,4 +154,4 @@ function exportBinary(xml, fn, label) {
 }
 const rbxmBytes = exportBinary(modelXml,'radinvfx_rbxm_export','RBXM');
 const rbxlBytes = exportBinary(placeXml,'radinvfx_rbxl_export','RBXL');
-console.log('Rust WASM ABI v8 passed: particle physics, Rust subdivision, native smoothing, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
+console.log('Rust WASM ABI v9 passed: particle physics, Rust subdivision, native smoothing, native transforms, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
