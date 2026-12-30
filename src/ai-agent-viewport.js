@@ -104,8 +104,8 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
     }
     agent.rotation.y+=dt*.65;ring.rotation.z+=dt*.9;beacon.scale.setScalar(1+Math.sin(now*.004)*.12);
     const world=agent.position.clone().add(new THREE.Vector3(0,.83,0));world.project(camera);
-    const visible=world.z>-1&&world.z<1&&world.x>=-1.15&&world.x<=1.15&&world.y>=-1.15&&world.y<=1.15;
-    if(visible){const rect=view.getBoundingClientRect();label.style.transform='translate(-50%,-100%) translate('+((world.x*.5+.5)*rect.width)+'px,'+((-world.y*.5+.5)*rect.height)+'px)';label.style.display='block'}else label.style.display='none';
+    const visible=world.z>-1&&world.z<1&&world.x>=-.9&&world.x<=.9&&world.y>=-.9&&world.y<=.9;if(world.z>1){world.x=-world.x;world.y=-world.y}const sx=Math.max(-.88,Math.min(.88,world.x)),sy=Math.max(-.88,Math.min(.88,world.y));
+    const rect=view.getBoundingClientRect();label.style.transform='translate(-50%,-100%) translate('+((sx*.5+.5)*rect.width)+'px,'+((-sy*.5+.5)*rect.height)+'px)';label.style.display='block';actionNode.textContent=(displayAction||'Ready')+(visible?'':' · OFFSCREEN');
     if(pendingCapture){
       const id=pendingCapture;pendingCapture='';
       try{const data=captureView();postResult(id,data)}catch(error){postResult(id,'',String(error?.message||error))}
