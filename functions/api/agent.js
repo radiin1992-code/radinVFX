@@ -1,9 +1,11 @@
 import { json, auth } from '../_shared/radin-auth.js';
 
+let agentTableReady;
 async function ensureAgentTable(db) {
-  await db.prepare(
+  if(!agentTableReady)agentTableReady=db.prepare(
     "CREATE TABLE IF NOT EXISTS radin_agent_presence (token_id TEXT PRIMARY KEY, state_json TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')))"
-  ).run();
+  ).run().catch(error=>{agentTableReady=null;throw error});
+  await agentTableReady;
 }
 async function readState(db, tokenId) {
   const row=await db.prepare('SELECT state_json,updated_at FROM radin_agent_presence WHERE token_id=?').bind(tokenId).first();
