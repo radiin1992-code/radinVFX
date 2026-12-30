@@ -41,6 +41,6 @@ assert.deepEqual(saved.indices,[0,1,2,3,4,5]);
 assert.deepEqual(saved.uvs,[0,0,1,0,0,1,1,0,1,1,0,1]);
 assert.deepEqual(saved.faceColors,['#ff0000','#00ff00'],'per-face colors survive UV seam splitting');
 assert.equal(saved.blockified,false,'block metadata is invalidated after topology changes');
-const invalid=await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'spherical'}});
+const invalid=await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'spherical'}},true);
 assert.equal(invalid.isError,true,'unsupported projections are rejected');
 console.log('MCP modeling UV projection tests passed.');
