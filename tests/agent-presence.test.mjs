@@ -10,7 +10,7 @@ const db={
    return {
     async first(){
      if(sql.includes('FROM mcp_access_tokens'))return null;
-     if(sql.includes('FROM project_tokens'))return null;
+     if(sql.includes('FROM project_tokens'))return {token_id:projectId};
      if(sql.includes('FROM scenes'))return {token_id:projectId,scene_json:'[]'};
      if(sql.includes('FROM radin_agent_presence'))return agentRows.has(values[0])?{state_json:agentRows.get(values[0]),updated_at:new Date().toISOString()}:null;
      throw Error('Unexpected D1 first query: '+sql);
