@@ -148,7 +148,7 @@ The browser studio is served from **Cloudflare Pages** at https://radinvfx-studi
 
 ### Browser build artifacts
 
-The Rust WebAssembly runtime is compiled, instantiated directly, and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
+The Rust WebAssembly runtime is compiled, processed with the matching `wasm-bindgen` CLI, and validated by the GitHub Actions `rust-core` job. Its generated JavaScript import glue and binary are packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
 
 
 ### Roblox part physics flags
