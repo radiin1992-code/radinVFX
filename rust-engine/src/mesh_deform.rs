@@ -78,7 +78,7 @@ pub fn deform(positions: &mut [f32], modifier: u32, amount: f32, seed: f32) -> R
             NOISE => {
                 let n = index as f32 + seed;
                 let q = (n*12.9898).sin()*43758.5453;
-                point[0] = x + (q-q.floor()*2.0 + 1.0)*amount;
+                point[0] = x + ((q-q.floor())*2.0 - 1.0)*amount;
                 point[1] = y + (n*78.233).sin()*amount;
                 point[2] = z + (n*31.71).cos()*amount;
             }
