@@ -90,7 +90,7 @@ jobs:
       - name: Upload verified Rust WebAssembly runtime
         uses: actions/upload-artifact@v4
         with:
-          name: radinvfx-rust-wasm-v6
+          name: radinvfx-rust-wasm-v7
           path: public/wasm/radinvfx_core.wasm
           if-no-files-found: error
           retention-days: 14
