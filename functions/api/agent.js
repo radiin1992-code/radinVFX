@@ -32,16 +32,27 @@ export async function onRequest({request,env}) {
     }
     if(request.method==='PUT') {
       let body={};try{body=await request.json()}catch{return json({error:'Invalid JSON'},400)}
-      if(!body.result||typeof body.result!=='object'||Array.isArray(body.result))return json({error:'Only an agent command result can be acknowledged'},400);
-      const result=body.result;
-      if(typeof result.commandId!=='string'||result.commandId.length>100)return json({error:'Invalid command acknowledgement'},400);
-      if(result.screenshot!==undefined&&(typeof result.screenshot!=='string'||result.screenshot.length>1500000))return json({error:'Screenshot exceeds the 1.5 MB limit'},413);
-      if(result.error!==undefined&&(typeof result.error!=='string'||result.error.length>500))return json({error:'Invalid agent error message'},400);
       const agent=await readState(db,tokenId);
-      if(!agent.command||agent.command.id!==result.commandId)return json({error:'Command is no longer active'},409);
-      agent.result={commandId:result.commandId,...(result.screenshot?{screenshot:result.screenshot}:{}),...(result.error?{error:result.error}:{}),completedAt:result.completedAt||new Date().toISOString()};
+      if(body.heartbeat&&typeof body.heartbeat==='object'&&!Array.isArray(body.heartbeat)){
+        const position=body.heartbeat.position;
+        if(!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite)||position.some(n=>Math.abs(n)>100000))return json({error:'Invalid agent world position'},400);
+        agent.position=position.map(Number);
+        if(typeof body.heartbeat.status==='string')agent.status=body.heartbeat.status.slice(0,40);
+        if(typeof body.heartbeat.action==='string')agent.action=body.heartbeat.action.slice(0,80);
+        agent.lastSeenAt=new Date().toISOString();
+      }
+      if(body.result!==undefined){
+        if(!body.result||typeof body.result!=='object'||Array.isArray(body.result))return json({error:'Invalid agent command result'},400);
+        const result=body.result;
+        if(typeof result.commandId!=='string'||result.commandId.length>100)return json({error:'Invalid command acknowledgement'},400);
+        if(result.screenshot!==undefined&&(typeof result.screenshot!=='string'||result.screenshot.length>1500000))return json({error:'Screenshot exceeds the 1.5 MB limit'},413);
+        if(result.error!==undefined&&(typeof result.error!=='string'||result.error.length>500))return json({error:'Invalid agent error message'},400);
+        if(!agent.command||agent.command.id!==result.commandId)return json({error:'Command is no longer active'},409);
+        agent.result={commandId:result.commandId,...(result.screenshot?{screenshot:result.screenshot}:{}),...(result.error?{error:result.error}:{}),completedAt:result.completedAt||new Date().toISOString()};
+      }
+      if(!body.heartbeat&&body.result===undefined)return json({error:'A heartbeat or command result is required'},400);
       await writeState(db,tokenId,agent);
-      return json({ok:true,acknowledged:true,commandId:result.commandId});
+      return json({ok:true,acknowledged:!!body.result,position:agent.position||null});
     }
     return json({error:'Method not allowed'},405);
   } catch(error) {
