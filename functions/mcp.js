@@ -310,7 +310,7 @@ async function runAgentTool(db,tid,name,a){
  await ensureAgentTable(db);
  const state=await readAgentState(db,tid),now=new Date().toISOString();
  state.connected=true;state.lastSeenAt=now;state.clientName=String(state.clientName||'Connected AI').slice(0,80);
- if(name==='agent_get_state')return state;
+ if(name==='agent_get_state'){await writeAgentState(db,tid,state);return state;}
  if(name==='agent_set_status'){
   state.status=String(a.status||'Working').slice(0,40);state.action=String(a.action||'').slice(0,80);
   await writeAgentState(db,tid,state);return {ok:true,status:state.status,action:state.action};
