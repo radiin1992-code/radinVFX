@@ -87,6 +87,13 @@ jobs:
           mkdir -p public/wasm
           cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm public/wasm/radinvfx_core.wasm
           node scripts/test-rust-wasm.mjs
+      - name: Upload verified Rust WebAssembly runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: radinvfx-rust-wasm-v6
+          path: public/wasm/radinvfx_core.wasm
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish browser WASM asset
         if: github.event_name == 'push'
         run: |
