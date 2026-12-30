@@ -2,6 +2,7 @@
 //! The same core compiles natively for tests and to WebAssembly for the Android WebView.
 
 mod mesh_analysis;
+mod mesh_deform;
 
 const MAX_FLOATS: usize = 6 * 4096;
 
@@ -37,7 +38,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 5 }
+pub extern "C" fn radinvfx_version() -> u32 { 6 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -127,6 +128,26 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Apply a topology-preserving procedural modifier to an XYZ vertex buffer.
+/// Modifier IDs are shared with src/mesh-engine.ts. Returns vertex count or a
+/// negative validation code; indices are intentionally untouched.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_deform(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    modifier: u32,
+    amount: f32,
+    seed: f32,
+) -> i32 {
+    if positions_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES { return -2; }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr, vertex_count.saturating_mul(3));
+    match mesh_deform::deform(positions, modifier, amount, seed) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
 }
 
 // Roblox's official binary model serializer adapter.
