@@ -1,6 +1,8 @@
 //! radinVFX deterministic low-level particle integration kernel.
 //! The same core compiles natively for tests and to WebAssembly for the Android WebView.
 
+mod mesh_analysis;
+
 const MAX_FLOATS: usize = 6 * 4096;
 
 fn integrate_slice(data: &mut [f32], dt: f32, gravity: f32) {
@@ -35,7 +37,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 4 }
+pub extern "C" fn radinvfx_version() -> u32 { 5 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
