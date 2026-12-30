@@ -91,6 +91,10 @@ jobs:
         run: |
           mkdir -p public/wasm
           wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
+      - name: Smoke-test Rust WebAssembly mesh analysis
+        run: |
+          cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm public/wasm/radinvfx_core_bg.wasm
+          node scripts/test-rust-wasm.mjs
       - name: Publish browser WASM asset
         if: github.event_name == 'push'
         run: |
