@@ -345,6 +345,7 @@ async function runAgentTool(db,tid,name,a){
     if(latest.result.error)throw Error('Viewport observation failed: '+latest.result.error);
     const data=latest.result.screenshot;
     if(typeof data!=='string'||data.length<100)throw Error('The editor acknowledged the view but returned no screenshot');
+    latest.result={commandId:state.command.id,completedAt:latest.result.completedAt||new Date().toISOString(),screenshotReturned:true};await writeAgentState(db,tid,latest);
     return {content:[{type:'text',text:JSON.stringify({ok:true,client:latest.clientName||'Connected AI',cameraPosition:position,target,viewport:'live radinVFX scene'} )},{type:'image',data,mimeType:'image/jpeg'}]};
    }
   }
