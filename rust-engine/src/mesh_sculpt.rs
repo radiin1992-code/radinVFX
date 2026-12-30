@@ -98,7 +98,7 @@ mod tests{
         assert!(inflate[0]>0.5);
         let mut pinch=[0.5f32,0.0,0.0];
         sculpt(&mut pinch,&[0,0,0],PINCH,0.5,1.0,[0.0,0.0,0.0],0.0).unwrap();
-        assert!(pinch[0]<.5);
+        assert!(pinch[0]<0.5);
     }
     #[test]
     fn smooth_brush_only_moves_vertices_inside_the_brush(){
