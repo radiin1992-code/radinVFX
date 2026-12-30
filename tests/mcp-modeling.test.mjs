@@ -27,7 +27,7 @@ const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:
 assert.equal(init.status,200);
 async function call(method,params={},allowError=false){
  const response=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:auth,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});
- const body=await response.json();assert.equal(response.status,200);assert.ok(allowError||!body.error,body.error?.message);return body.result;
+ const body=await response.json();assert.equal(response.status,200);if(allowError&&body.error)return{jsonRpcError:body.error};assert.ok(!body.error,body.error?.message);return body.result;
 }
 const list=await call('tools/list');
 assert.ok(list.tools.some(t=>t.name==='modeling_mesh_generate_uv'),'MCP exposes mesh UV projection');
@@ -42,5 +42,5 @@ assert.deepEqual(saved.uvs,[0,0,1,0,0,1,1,0,1,1,0,1]);
 assert.deepEqual(saved.faceColors,['#ff0000','#00ff00'],'per-face colors survive UV seam splitting');
 assert.equal(saved.blockified,false,'block metadata is invalidated after topology changes');
 const invalid=await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'spherical'}},true);
-assert.equal(invalid.isError,true,'unsupported projections are rejected');
+assert.match(invalid.jsonRpcError?.message||'',/Unsupported UV projection/,'unsupported projections are rejected');
 console.log('MCP modeling UV projection tests passed.');
