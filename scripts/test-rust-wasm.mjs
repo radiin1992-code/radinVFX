@@ -54,27 +54,27 @@ try {
 }
 
 // Native UV projection returns normalized per-vertex coordinates for all supported modes.
-const uvPositions = new Float32Array([-2,1,0, 2,1,0, -2,5,0]);
-const uvIndices = new Uint32Array([0,1,2]);
+const uvPositions = new Float32Array([-2,1,0, 2,1,0, -2,5,0, 2,5,0]);
+const uvIndices = new Uint32Array([0,1,2, 1,3,2]);
 const uvPosPtr = core.radinvfx_alloc_bytes(uvPositions.byteLength);
 const uvIdxPtr = core.radinvfx_alloc_bytes(uvIndices.byteLength);
-const uvOutPtr = core.radinvfx_alloc_bytes(uvPositions.length/3*2*4);
+const uvOutPtr = core.radinvfx_alloc_bytes(uvIndices.length*2*4);
 assert.ok(uvPosPtr&&uvIdxPtr&&uvOutPtr,'Rust UV buffers must allocate');
 try {
   new Float32Array(core.memory.buffer,uvPosPtr,uvPositions.length).set(uvPositions);
   new Uint32Array(core.memory.buffer,uvIdxPtr,uvIndices.length).set(uvIndices);
-  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,1),3);
-  assert.deepEqual(Array.from(new Float32Array(core.memory.buffer,uvOutPtr,6)),[0,0,1,0,0,1]);
+  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,4,uvIdxPtr,6,uvOutPtr,1),6);
+  assert.deepEqual(Array.from(new Float32Array(core.memory.buffer,uvOutPtr,12)),[0,0,1,0,0,1,1,0,1,1,0,1]);
   for (const mode of [2,3,4]) {
-    assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,mode),3);
-    const values=new Float32Array(core.memory.buffer,uvOutPtr,6);
+    assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,4,uvIdxPtr,6,uvOutPtr,mode),6);
+    const values=new Float32Array(core.memory.buffer,uvOutPtr,12);
     assert.ok(Array.from(values).every(v=>Number.isFinite(v)&&v>=0&&v<=1),'UVs must be normalized');
   }
-  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,99),-5);
+  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,4,uvIdxPtr,6,uvOutPtr,99),-5);
 } finally {
   core.radinvfx_free_bytes(uvPosPtr,uvPositions.byteLength);
   core.radinvfx_free_bytes(uvIdxPtr,uvIndices.byteLength);
-  core.radinvfx_free_bytes(uvOutPtr,uvPositions.length/3*2*4);
+  core.radinvfx_free_bytes(uvOutPtr,uvIndices.length*2*4);
 }
 
 // Topology-changing subdivision preserves shared edge midpoint identity.
