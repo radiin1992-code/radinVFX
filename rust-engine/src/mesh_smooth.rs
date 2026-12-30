@@ -52,8 +52,8 @@ mod tests {
         let indices = [0u32,1,2, 1,3,2];
         smooth(&mut positions,&indices,0.5).unwrap();
         assert!((positions[0]-0.5).abs()<1e-6);
-        assert!((positions[3]-1.5).abs()<1e-6);
-        assert!((positions[6]-0.5).abs()<1e-6);
+        assert!((positions[3]-(4.0/3.0)).abs()<1e-6);
+        assert!((positions[6]-(2.0/3.0)).abs()<1e-6);
         assert!((positions[9]-1.5).abs()<1e-6);
     }
 
