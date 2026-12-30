@@ -97,7 +97,7 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
       if(target?.position)goal=new THREE.Vector3(...target.position).add(new THREE.Vector3(0,1.1,0));
     }
     if(goal){
-      pathGeometry.setFromPoints([agent.position.clone().add(new THREE.Vector3(0,.15,0)),goal.clone().add(new THREE.Vector3(0,.15,0))]);pathLine.computeLineDistances();waypoint.position.copy(goal);waypoint.rotation.z+=dt*.7;
+      const pathAttribute=pathGeometry.getAttribute('position'),pathStart=agent.position.clone().add(new THREE.Vector3(0,.15,0)),pathEnd=goal.clone().add(new THREE.Vector3(0,.15,0));pathAttribute.setXYZ(0,pathStart.x,pathStart.y,pathStart.z);pathAttribute.setXYZ(1,pathEnd.x,pathEnd.y,pathEnd.z);pathAttribute.needsUpdate=true;pathGeometry.computeBoundingSphere();pathLine.computeLineDistances();waypoint.position.copy(goal);waypoint.rotation.z+=dt*.7;
       const delta=goal.clone().sub(agent.position),distance=delta.length();
       if(distance<.08){agent.position.copy(goal);goal=null;pathLine.visible=false;waypoint.visible=false;displayStatus='IDLE';displayAction='Destination reached';setLabel(state?.clientName,displayStatus,displayAction)}
       else {agent.position.addScaledVector(delta,Math.min(1,dt*movementSpeed));if(distance>.001)agent.lookAt(goal.x,agent.position.y,goal.z)}
