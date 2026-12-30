@@ -318,25 +318,25 @@ async function runAgentTool(db,tid,name,a){
  if(name==='agent_move_to'){
   const position=finiteVector(a.position,'position');
   state.status='MOVING';state.action='Navigating to '+position.map(n=>n.toFixed(2)).join(', ');
-  state.command={id:crypto.randomUUID(),type:'move',position,speed:Math.max(.2,Math.min(20,Number(a.speed)||2.8)),createdAt:now};
+  state.targetPosition=position;state.command={id:crypto.randomUUID(),type:'move',position,speed:Math.max(.2,Math.min(20,Number(a.speed)||2.8)),createdAt:now};
   state.result=null;await writeAgentState(db,tid,state);return {ok:true,commandId:state.command.id,position,status:state.status};
  }
  if(name==='agent_follow_object'){
   if(typeof a.objectId!=='string'||!a.objectId.trim())throw Error('objectId is required');
   state.status='FOLLOWING';state.action='Tracking '+a.objectId.slice(0,80);
-  state.command={id:crypto.randomUUID(),type:'follow',objectId:a.objectId.trim(),createdAt:now};
+  state.followObjectId=a.objectId.trim();state.command={id:crypto.randomUUID(),type:'follow',objectId:a.objectId.trim(),createdAt:now};
   state.result=null;await writeAgentState(db,tid,state);return {ok:true,commandId:state.command.id,objectId:state.command.objectId};
  }
  if(name==='agent_stop'){
   state.status='IDLE';state.action='Stopped';
-  state.command={id:crypto.randomUUID(),type:'stop',createdAt:now};state.result=null;
+  state.command={id:crypto.randomUUID(),type:'stop',createdAt:now};state.targetPosition=null;state.followObjectId=null;state.result=null;
   await writeAgentState(db,tid,state);return {ok:true,status:'IDLE'};
  }
  if(name==='agent_observe'||name==='agent_screenshot'){
   const position=name==='agent_observe'?finiteVector(a.position,'position'):(state.position||[7,6,9]);
   const target=name==='agent_observe'?finiteVector(a.target,'target'):(state.lookAt||[0,.5,0]);
   state.status='OBSERVING';state.action='Inspecting live 3D viewport';
-  state.command={id:crypto.randomUUID(),type:'observe',position,target,createdAt:now};
+  state.position=position;state.lookAt=target;state.command={id:crypto.randomUUID(),type:'observe',position,target,createdAt:now};
   state.result=null;await writeAgentState(db,tid,state);
   for(let attempt=0;attempt<48;attempt++){
    await new Promise(resolve=>setTimeout(resolve,250));
