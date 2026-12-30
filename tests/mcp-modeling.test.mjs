@@ -25,9 +25,9 @@ const db={
 const env={RADINVFX_DB:db},endpoint='https://fx.test/mcp',auth='Bearer '+'x'.repeat(48);
 const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:auth,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:0,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'UV CI',version:'1.0'}}})}),env});
 assert.equal(init.status,200);
-async function call(method,params={}){
+async function call(method,params={},allowError=false){
  const response=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:auth,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});
- const body=await response.json();assert.equal(response.status,200);assert.ok(!body.error,body.error?.message);return body.result;
+ const body=await response.json();assert.equal(response.status,200);assert.ok(allowError||!body.error,body.error?.message);return body.result;
 }
 const list=await call('tools/list');
 assert.ok(list.tools.some(t=>t.name==='modeling_mesh_generate_uv'),'MCP exposes mesh UV projection');
