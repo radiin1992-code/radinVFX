@@ -726,7 +726,7 @@ async function exportRobloxBinary(result,format){
  const isPlace=format==='rbxl',exportFn=isPlace?rustCore?.radinvfx_rbxl_export:rustCore?.radinvfx_rbxm_export;
  if(!rustCoreReady||!exportFn||!rustCore?.radinvfx_alloc_bytes||!rustCore?.radinvfx_free_bytes){alert('Roblox binary serializer is not ready yet. Wait for Rust WASM to load, then retry.');return}
  const input=new TextEncoder().encode(result.xml);
- if(input.length>8*1024*1024){alert('Export XML exceeds the safe 8 MB input limit.');return}
+ if(input.length>32*1024*1024){alert('Export XML exceeds the 32 MB safe limit. Reduce the number of generated fallback parts or export the model in smaller groups.');return}
  let inPtr=0,outPtr=0,outCap=8*1024*1024;
  try{
   inPtr=rustCore.radinvfx_alloc_bytes(input.length);if(!inPtr)throw Error('Could not allocate input buffer');
@@ -735,19 +735,22 @@ async function exportRobloxBinary(result,format){
   let written=exportFn(inPtr,input.length,outPtr,outCap);
   if(written===-6){
    rustCore.radinvfx_free_bytes(outPtr,outCap);outPtr=0;
-   outCap=32*1024*1024;outPtr=rustCore.radinvfx_alloc_bytes(outCap);
+   outCap=64*1024*1024;outPtr=rustCore.radinvfx_alloc_bytes(outCap);
    if(!outPtr)throw Error('Could not allocate large output buffer');
    written=exportFn(inPtr,input.length,outPtr,outCap);
   }
-  if(written<=0)throw Error('Roblox binary serializer rejected the file (code '+written+')');
+  if(written<=0){const reasons={[-1]:'invalid buffer or export size limit exceeded',[-2]:'generated XML contains invalid UTF-8',[-3]:'Roblox XML parser rejected the scene (check exported property/class compatibility)',[-4]:'Roblox XML contains no root instances',[-5]:'Roblox binary writer failed to serialize one or more instances',[-6]:'binary output exceeded the 64 MB safety limit',[-7]:'binary verification failed after serialization',[-8]:'verified binary contains no root instances',[-9]:'place export is missing the Workspace service'};throw Error('RBXM/RBXL serializer: '+(reasons[written]||'unknown serializer failure')+' (code '+written+').')}
   if((result.skipped||[]).length){const omitted=result.skipped.slice(0,12).join('\n');const more=result.skipped.length>12?'\n…plus '+(result.skipped.length-12)+' more.':'';if(!confirm('This scene contains '+result.skipped.length+' object(s) that Roblox export does not support. Export the supported objects and omit these?\n\n'+omitted+more))return;}
   const bytes=new Uint8Array(rustCore.memory.buffer,outPtr,written).slice();
   const modelFile=projectExportFilename(currentRobloxProjectName(),isPlace?'rbxl':'rbxm');
   const blob=new Blob([bytes],{type:'application/octet-stream'});
   const record={id:crypto.randomUUID(),name:modelFile,format,blob,size:bytes.byteLength,createdAt:Date.now(),projectId:activeProjectId||'',projectName:currentRobloxProjectName(),serializer:'radinvfx-rust-wasm'};
   if(new TextDecoder().decode(bytes.slice(0,8))!=='<roblox!')throw Error('Serializer output does not have the Roblox binary signature.');
-  await saveExportRecordToDB(record);
+  // The actual file download is the primary save path. IndexedDB is only an in-app copy;
+  // a quota/transaction failure must never prevent the user receiving the RBXM/RBXL.
   download(modelFile,bytes,'application/octet-stream');
+  let modelStored=false,storageWarning='';
+  try{await saveExportRecordToDB(record);modelStored=true}catch(storageError){storageWarning='The RBXM/RBXL download was started, but the in-app Storage copy failed: '+(storageError?.message||String(storageError));console.warn(storageWarning)}
   let companionBundleName='';
   try{
    const bundle=createRobloxAssetBundle({
@@ -756,14 +759,14 @@ async function exportRobloxBinary(result,format){
    });
    companionBundleName=modelFile.replace(/\.(rbxm|rbxl)$/i,'')+'-source-assets.zip';
    const bundleBlob=new Blob([bundle.bytes],{type:'application/zip'});
-   await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'roblox-source-package',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle-v2'});
    download(companionBundleName,bundle.bytes,'application/zip');
+   try{await saveExportRecordToDB({id:crypto.randomUUID(),name:companionBundleName,format:'roblox-source-package',blob:bundleBlob,size:bundle.bytes.byteLength,createdAt:Date.now(),projectId:record.projectId,projectName:record.projectName,serializer:'radinvfx-roblox-asset-bundle-v2'})}catch(storageError){storageWarning+=(storageWarning?'\n':'')+'Source ZIP download was started, but its in-app Storage copy failed: '+(storageError?.message||String(storageError));console.warn(storageWarning)}
   }catch(bundleError){console.warn('Roblox source package could not be created',bundleError)}
   closeExportModal();
   await openStorageModal();
   const status=document.querySelector('#autosaveStatus');if(status)status.textContent='Export saved to Storage · '+modelFile;
-  if(companionBundleName)alert('Saved '+modelFile+' and '+companionBundleName+' to Storage. The ZIP preserves the editable radinVFX project, readable Roblox XML and source OBJ meshes. Custom MeshParts still need their real Roblox asset IDs before they can replace the fallback Parts in Studio.');
-  else alert('Saved '+modelFile+' to Storage. The source ZIP could not be created; use Save Project JSON as a separate backup.');
+  if(companionBundleName)alert((modelStored?'Exported and stored ':'Exported ')+modelFile+' and '+companionBundleName+'. '+(modelStored?'Both files are listed in app Storage.':'The RBXM/RBXL download is primary; app Storage could not keep a second copy.')+' The ZIP preserves the editable radinVFX project, readable Roblox XML and source OBJ meshes. Custom MeshParts still need real Roblox asset IDs before they can replace fallback Parts in Studio.'+(storageWarning?'\n\n'+storageWarning:''));
+  else alert('Exported '+modelFile+'. The source ZIP could not be created; use Save Project JSON as a separate backup.'+(storageWarning?'\n\n'+storageWarning:''));
   if(result.warnings?.length)console.warn('Roblox export compatibility notes',result.warnings);
  }catch(error){alert(format.toUpperCase()+' export failed: '+error.message)}
  finally{if(inPtr)rustCore.radinvfx_free_bytes(inPtr,input.length);if(outPtr)rustCore.radinvfx_free_bytes(outPtr,outCap)}
