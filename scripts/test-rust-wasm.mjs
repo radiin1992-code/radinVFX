@@ -9,11 +9,11 @@ const loaderUrl = pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js')
 const { default: init } = await import(loaderUrl);
 const core = await init({ module_or_path: wasmBytes });
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
-assert.equal(core.radinvfx_version(), 7, 'Rust WASM ABI v7 is required');
+assert.equal(core.radinvfx_version(), 8, 'Rust WASM ABI v8 is required');
 for (const name of [
   'radinvfx_alloc','radinvfx_free','radinvfx_integrate_batch',
   'radinvfx_integrate_physics_batch','radinvfx_alloc_bytes','radinvfx_free_bytes',
-  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_rbxm_export','radinvfx_rbxl_export'
+  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_mesh_smooth','radinvfx_rbxm_export','radinvfx_rbxl_export'
 ]) assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
 
 // Particle integration and physics batch.
@@ -80,6 +80,26 @@ try {
   core.radinvfx_free_bytes(subCounts,8);
 }
 
+// Native indexed-neighbour smoothing matches the editor's one-pass relax operation.
+const smoothPositions = new Float32Array([0,0,0, 2,0,0, 0,2,0, 2,2,0]);
+const smoothIndices = new Uint32Array([0,1,2, 1,3,2]);
+const smoothPosPtr = core.radinvfx_alloc_bytes(smoothPositions.byteLength);
+const smoothIdxPtr = core.radinvfx_alloc_bytes(smoothIndices.byteLength);
+assert.ok(smoothPosPtr&&smoothIdxPtr,'Rust smoothing buffers must allocate');
+try {
+  new Float32Array(core.memory.buffer,smoothPosPtr,smoothPositions.length).set(smoothPositions);
+  new Uint32Array(core.memory.buffer,smoothIdxPtr,smoothIndices.length).set(smoothIndices);
+  assert.equal(core.radinvfx_mesh_smooth(smoothPosPtr,4,smoothIdxPtr,6,.5),4);
+  const smoothed = new Float32Array(core.memory.buffer,smoothPosPtr,12);
+  assert.ok(Math.abs(smoothed[0]-.5)<1e-6);
+  assert.ok(Math.abs(smoothed[3]-4/3)<1e-6);
+  assert.ok(Math.abs(smoothed[6]-2/3)<1e-6);
+  assert.ok(Math.abs(smoothed[9]-1.5)<1e-6);
+} finally {
+  core.radinvfx_free_bytes(smoothPosPtr,smoothPositions.byteLength);
+  core.radinvfx_free_bytes(smoothIdxPtr,smoothIndices.byteLength);
+}
+
 // Native Rust modifier kernel is exercised independently of the editor UI.
 const deformPtr = core.radinvfx_alloc_bytes(6 * Float32Array.BYTES_PER_ELEMENT);
 assert.ok(deformPtr, 'Rust modifier buffer must allocate');
@@ -114,4 +134,4 @@ function exportBinary(xml, fn, label) {
 }
 const rbxmBytes = exportBinary(modelXml,'radinvfx_rbxm_export','RBXM');
 const rbxlBytes = exportBinary(placeXml,'radinvfx_rbxl_export','RBXL');
-console.log('Rust WASM ABI v7 passed: particle physics, Rust subdivision, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
+console.log('Rust WASM ABI v8 passed: particle physics, Rust subdivision, native smoothing, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
