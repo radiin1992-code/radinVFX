@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';
+import { onRequest } from '../functions/mcp.js';
+
+let sceneJson=JSON.stringify([{
+  id:'mesh-uv-1',name:'UV Test Mesh',className:'MeshPart',
+  properties:{customMeshData:{
+    positions:[-2,1,0, 2,1,0, -2,5,0, 2,5,0],
+    indices:[0,1,2,1,3,2],vertexCount:4,triangleCount:2,
+    faceColors:['#ff0000','#00ff00'],blockified:true,blockCount:1,studCount:1
+  }}
+}]);
+const db={
+  prepare(sql){return{bind(...values){return{
+    first:async()=>{
+      if(sql.includes('FROM project_tokens'))return{token_id:'ci-modeling-token'};
+      if(sql.includes('SELECT scene_json'))return{scene_json:sceneJson,updated_at:1};
+      return null;
+    },
+    run:async()=>{
+      if(sql.includes('UPDATE scenes SET scene_json'))sceneJson=values[0];
+      return{success:true};
+    }
+  }}}}
+};
+const env={RADINVFX_DB:db},endpoint='https://fx.test/mcp',auth='Bearer '+'x'.repeat(48);
+const init=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:auth,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:0,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'UV CI',version:'1.0'}}})}),env});
+assert.equal(init.status,200);
+async function call(method,params={}){
+ const response=await onRequest({request:new Request(endpoint,{method:'POST',headers:{Authorization:auth,'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}),env});
+ const body=await response.json();assert.equal(response.status,200);assert.ok(!body.error,body.error?.message);return body.result;
+}
+const list=await call('tools/list');
+assert.ok(list.tools.some(t=>t.name==='modeling_mesh_generate_uv'),'MCP exposes mesh UV projection');
+const result=JSON.parse((await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'planarXY'}})).content[0].text);
+assert.equal(result.seam_safe,true);
+assert.equal(result.vertices,6);
+assert.equal(result.triangles,2);
+assert.equal(result.uv_coordinates,6);
+const saved=JSON.parse(sceneJson)[0].properties.customMeshData;
+assert.deepEqual(saved.indices,[0,1,2,3,4,5]);
+assert.deepEqual(saved.uvs,[0,0,1,0,0,1,1,0,1,1,0,1]);
+assert.deepEqual(saved.faceColors,['#ff0000','#00ff00'],'per-face colors survive UV seam splitting');
+assert.equal(saved.blockified,false,'block metadata is invalidated after topology changes');
+const invalid=await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'spherical'}});
+assert.equal(invalid.isError,true,'unsupported projections are rejected');
+console.log('MCP modeling UV projection tests passed.');
