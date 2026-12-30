@@ -82,30 +82,38 @@ jobs:
         run: cargo test --manifest-path rust-engine/Cargo.toml
       - name: WebAssembly build
         run: cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
-      - name: Smoke-test Rust WebAssembly ABI
+      - name: Install matching wasm-bindgen CLI
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen@0.2.131
+      - name: Generate browser WebAssembly bindings
         run: |
           mkdir -p public/wasm
-          cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm public/wasm/radinvfx_core.wasm
-          node scripts/test-rust-wasm.mjs
+          wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
+      - name: Smoke-test Rust WebAssembly ABI
+        run: node scripts/test-rust-wasm.mjs
       - name: Upload verified Rust WebAssembly runtime
         uses: actions/upload-artifact@v4
         with:
           name: radinvfx-rust-wasm-v7
-          path: public/wasm/radinvfx_core.wasm
+          path: |
+            public/wasm/radinvfx_core.js
+            public/wasm/radinvfx_core_bg.wasm
           if-no-files-found: error
           retention-days: 14
-      - name: Publish browser WASM asset
+      - name: Publish browser WASM assets
         if: github.event_name == 'push'
         run: |
           mkdir -p public/wasm
-          cp rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm public/wasm/radinvfx_core.wasm
+          wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
+          rm -f public/wasm/radinvfx_core.wasm
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/wasm/
+          git add -A public/wasm/
           if git diff --cached --quiet; then
-            echo "WASM asset is already current."
+            echo "WASM assets are already current."
           else
-            git commit -m "build: refresh browser WASM asset [skip ci]"
+            git commit -m "build: refresh browser WASM assets [skip ci]"
             git pull --rebase origin main
             git push
           fi
