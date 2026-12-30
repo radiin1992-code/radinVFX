@@ -33,15 +33,14 @@ window.RadinMesh=window.RadinMesh||(()=>{
  function generateUV(data,projection='box'){
   const report=validateMeshData(data);if(!report.valid)throw Error('Cannot unwrap an invalid mesh');
   if(!['planarXY','planarXZ','planarYZ','box'].includes(projection))throw Error('Unknown UV projection');
-  const rust=typeof window!=='undefined'?window.radinRustMeshGenerateUV:null;let uvs=typeof rust==='function'?rust(data.positions,data.indices,projection):null;
-  if(!Array.isArray(uvs)||uvs.length!==data.positions.length/3*2){
+  const rust=typeof window!=='undefined'?window.radinRustMeshGenerateUV:null;let cornerUVs=typeof rust==='function'?rust(data.positions,data.indices,projection):null;
+  if(!Array.isArray(cornerUVs)||cornerUVs.length!==data.indices.length*2){
    const axes={planarXY:[0,1],planarXZ:[0,2],planarYZ:[1,2]},min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
    for(let i=0;i<data.positions.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],data.positions[i+k]);max[k]=Math.max(max[k],data.positions[i+k])}
-   const normals=Array.from({length:report.vertexCount},()=>[0,0,0]);
-   if(projection==='box')for(let i=0;i<data.indices.length;i+=3){const a=data.indices[i],b=data.indices[i+1],c=data.indices[i+2],A=data.positions.slice(a*3,a*3+3),B=data.positions.slice(b*3,b*3+3),C=data.positions.slice(c*3,c*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of [a,b,c])for(let k=0;k<3;k++)normals[id][k]+=n[k]}
-   uvs=[];for(let i=0;i<report.vertexCount;i++){let [u,v]=axes[projection]||[0,1];if(projection==='box'){const n=normals[i].map(Math.abs);if(n[0]>=n[1]&&n[0]>=n[2]){u=2;v=1}else if(n[1]>=n[2]){u=0;v=2}}for(const axis of [u,v]){const span=max[axis]-min[axis];uvs.push(Math.abs(span)<1e-8?.5:(data.positions[i*3+axis]-min[axis])/span)}}
+   cornerUVs=[];for(let face=0;face<data.indices.length;face+=3){const ids=data.indices.slice(face,face+3),A=data.positions.slice(ids[0]*3,ids[0]*3+3),B=data.positions.slice(ids[1]*3,ids[1]*3+3),C=data.positions.slice(ids[2]*3,ids[2]*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];let [u,v]=axes[projection]||[0,1];if(projection==='box'){const n=normal.map(Math.abs);if(n[0]>=n[1]&&n[0]>=n[2]){u=2;v=1}else if(n[1]>=n[2]){u=0;v=2}}for(const id of ids)for(const axis of [u,v]){const span=max[axis]-min[axis];cornerUVs.push(Math.abs(span)<1e-8?.5:(data.positions[id*3+axis]-min[axis])/span)}}
   }
-  const result=finishEdited(data,[...data.positions],[...data.indices]);result.uvs=uvs;return result;
+  const positions=[],uvs=[],indices=[];for(let corner=0;corner<data.indices.length;corner++){const id=data.indices[corner];positions.push(...data.positions.slice(id*3,id*3+3));uvs.push(cornerUVs[corner*2],cornerUVs[corner*2+1]);indices.push(corner)}
+  const result=finishEdited(data,positions,indices);result.uvs=uvs;return result;
  }
  function copyMesh(data){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...(data.positions||[])].map(Number),[...(data.indices||[])].map(Number))}
  function meshStats(data){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const v=data.positions.length/3,edges=new Set();for(let i=0;i<data.indices.length;i+=3){const t=data.indices.slice(i,i+3);for(const [x,y] of [[t[0],t[1]],[t[1],t[2]],[t[2],t[0]]])edges.add(x<y?x+':'+y:y+':'+x)}return{vertices:v,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
