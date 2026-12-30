@@ -24,7 +24,7 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
   const renderTarget = new THREE.WebGLRenderTarget(480,270,{depthBuffer:true,stencilBuffer:false});
   const captureCanvas = document.createElement('canvas'); captureCanvas.width=480; captureCanvas.height=270;
   const captureContext = captureCanvas.getContext('2d',{alpha:false});
-  let state=null, lastCommand='', pendingCapture='', followId='', goal=null, pollBusy=false, lastPoll=0, lastHeartbeat=0;
+  let state=null, lastCommand='', pendingCapture='', followId='', goal=null, movementSpeed=2.8, pollBusy=false, lastPoll=0, lastHeartbeat=0;
   let displayStatus='CONNECTED', displayAction='Ready', disposed=false;
   const setLabel=(name,status,action)=>{nameNode.textContent=name||'AI Agent';actionNode.textContent=(status||'CONNECTED')+' · '+(action||'Ready')};
   function postHeartbeat() {
@@ -52,9 +52,9 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
       if(command?.id&&command.id!==lastCommand){
         lastCommand=command.id;
         if(command.type==='move'&&Array.isArray(command.position)){
-          goal=new THREE.Vector3(...command.position);followId='';displayStatus='MOVING';displayAction='Navigating scene';setLabel(name,displayStatus,displayAction);
+          goal=new THREE.Vector3(...command.position);movementSpeed=Math.max(.2,Math.min(20,Number(command.speed)||2.8));followId='';displayStatus='MOVING';displayAction='Navigating scene';setLabel(name,displayStatus,displayAction);
         } else if(command.type==='follow'&&command.objectId){
-          followId=command.objectId;goal=null;displayStatus='FOLLOWING';displayAction='Tracking object';setLabel(name,displayStatus,displayAction);
+          followId=command.objectId;goal=null;movementSpeed=2.8;displayStatus='FOLLOWING';displayAction='Tracking object';setLabel(name,displayStatus,displayAction);
         } else if(command.type==='observe'&&Array.isArray(command.position)&&Array.isArray(command.target)){
           followId='';goal=null;agent.position.fromArray(command.position);
           targetCamera.fromArray(command.position);targetLook.fromArray(command.target);
@@ -93,7 +93,7 @@ export function createAIAgentViewport({ THREE, scene, camera, renderer, view, ap
     if(goal){
       const delta=goal.clone().sub(agent.position),distance=delta.length();
       if(distance<.08){agent.position.copy(goal);goal=null;displayStatus='IDLE';displayAction='Destination reached';setLabel(state?.clientName,displayStatus,displayAction)}
-      else {agent.position.addScaledVector(delta,Math.min(1,dt*2.8));if(distance>.001)agent.lookAt(goal.x,agent.position.y,goal.z)}
+      else {agent.position.addScaledVector(delta,Math.min(1,dt*movementSpeed));if(distance>.001)agent.lookAt(goal.x,agent.position.y,goal.z)}
     }
     agent.rotation.y+=dt*.65;ring.rotation.z+=dt*.9;beacon.scale.setScalar(1+Math.sin(now*.004)*.12);
     const world=agent.position.clone().add(new THREE.Vector3(0,.83,0));world.project(camera);
