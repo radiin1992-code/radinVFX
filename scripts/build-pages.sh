@@ -79,14 +79,15 @@ assert.equal(editedTriangle.triangleCount, sample.triangleCount, 'Pages triangle
 assert.equal(triangle.points.length, 3, 'Pages triangle selection must expose all three corners');
 console.log('TypeScript browser engines compiled and smoke-tested (native esbuild not required).');
 NODE
-cp public/wasm/radinvfx_core.wasm dist/wasm/radinvfx_core.wasm
+cp public/wasm/radinvfx_core.js dist/wasm/radinvfx_core.js
+cp public/wasm/radinvfx_core_bg.wasm dist/wasm/radinvfx_core_bg.wasm
 node --input-type=module <<'NODE'
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
-const wasm = await fs.readFile('dist/wasm/radinvfx_core.wasm');
+const js = await fs.readFile('dist/wasm/radinvfx_core.js', 'utf8');
+const wasm = await fs.readFile('dist/wasm/radinvfx_core_bg.wasm');
+assert.ok(js.includes('radinvfx_core_bg.wasm'), 'Generated wasm-bindgen loader must reference its binary');
 assert.ok(wasm.length > 1024 && wasm.subarray(0,4).equals(Buffer.from([0,97,115,109])), 'Published Rust WASM binary must have a valid WebAssembly header');
-const module = await WebAssembly.compile(wasm);
-assert.equal(WebAssembly.Module.imports(module).length, 0, 'Rust C ABI module must be directly instantiable without generated JS glue');
-console.log('Pages Rust WASM binary copied and verified for direct WebAssembly loading.');
+console.log('Pages wasm-bindgen loader and binary copied and verified.');
 NODE
 printf 'radinVFX Pages bundle ready (HTML + Rust WASM core).\n'
