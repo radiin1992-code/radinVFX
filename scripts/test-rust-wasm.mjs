@@ -9,11 +9,11 @@ const loaderUrl = pathToFileURL(process.cwd() + '/public/wasm/radinvfx_core.js')
 const { default: init } = await import(loaderUrl);
 const core = await init({ module_or_path: wasmBytes });
 assert.ok(core.memory instanceof WebAssembly.Memory, 'Rust core must export linear memory');
-assert.equal(core.radinvfx_version(), 9, 'Rust WASM ABI v9 is required');
+assert.equal(core.radinvfx_version(), 10, 'Rust WASM ABI v10 is required');
 for (const name of [
   'radinvfx_alloc','radinvfx_free','radinvfx_integrate_batch',
   'radinvfx_integrate_physics_batch','radinvfx_alloc_bytes','radinvfx_free_bytes',
-  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_mesh_smooth','radinvfx_mesh_center_normalize','radinvfx_mesh_flip_normals','radinvfx_rbxm_export','radinvfx_rbxl_export'
+  'radinvfx_mesh_validate','radinvfx_mesh_analyze','radinvfx_mesh_deform','radinvfx_mesh_subdivide','radinvfx_mesh_smooth','radinvfx_mesh_center_normalize','radinvfx_mesh_flip_normals','radinvfx_mesh_generate_uv','radinvfx_rbxm_export','radinvfx_rbxl_export'
 ]) assert.equal(typeof core[name], 'function', 'Missing Rust WASM export: ' + name);
 
 // Particle integration and physics batch.
@@ -51,6 +51,30 @@ try {
   core.radinvfx_free_bytes(p,positions.byteLength);
   core.radinvfx_free_bytes(i,indices.byteLength);
   core.radinvfx_free_bytes(out,reportBytes);
+}
+
+// Native UV projection returns normalized per-vertex coordinates for all supported modes.
+const uvPositions = new Float32Array([-2,1,0, 2,1,0, -2,5,0]);
+const uvIndices = new Uint32Array([0,1,2]);
+const uvPosPtr = core.radinvfx_alloc_bytes(uvPositions.byteLength);
+const uvIdxPtr = core.radinvfx_alloc_bytes(uvIndices.byteLength);
+const uvOutPtr = core.radinvfx_alloc_bytes(uvPositions.length/3*2*4);
+assert.ok(uvPosPtr&&uvIdxPtr&&uvOutPtr,'Rust UV buffers must allocate');
+try {
+  new Float32Array(core.memory.buffer,uvPosPtr,uvPositions.length).set(uvPositions);
+  new Uint32Array(core.memory.buffer,uvIdxPtr,uvIndices.length).set(uvIndices);
+  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,1),3);
+  assert.deepEqual(Array.from(new Float32Array(core.memory.buffer,uvOutPtr,6)),[0,0,1,0,0,1]);
+  for (const mode of [2,3,4]) {
+    assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,mode),3);
+    const values=new Float32Array(core.memory.buffer,uvOutPtr,6);
+    assert.ok(Array.from(values).every(v=>Number.isFinite(v)&&v>=0&&v<=1),'UVs must be normalized');
+  }
+  assert.equal(core.radinvfx_mesh_generate_uv(uvPosPtr,3,uvIdxPtr,3,uvOutPtr,99),-5);
+} finally {
+  core.radinvfx_free_bytes(uvPosPtr,uvPositions.byteLength);
+  core.radinvfx_free_bytes(uvIdxPtr,uvIndices.byteLength);
+  core.radinvfx_free_bytes(uvOutPtr,uvPositions.length/3*2*4);
 }
 
 // Topology-changing subdivision preserves shared edge midpoint identity.
@@ -154,4 +178,4 @@ function exportBinary(xml, fn, label) {
 }
 const rbxmBytes = exportBinary(modelXml,'radinvfx_rbxm_export','RBXM');
 const rbxlBytes = exportBinary(placeXml,'radinvfx_rbxl_export','RBXL');
-console.log('Rust WASM ABI v9 passed: particle physics, Rust subdivision, native smoothing, native transforms, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
+console.log('Rust WASM ABI v10 passed: particle physics, Rust subdivision, native smoothing, native transforms, native UV projections, native mesh modifiers, mesh topology, RBXM ('+rbxmBytes+' bytes), RBXL ('+rbxlBytes+' bytes).');
