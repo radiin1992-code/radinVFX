@@ -154,6 +154,7 @@ impl RadinApp{
  }
  fn create_drawer(&mut self,ctx:&egui::Context){
   if ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.create_open=false;return;}
+  let screen=ctx.screen_rect();let mobile=screen.width()<720.0;let deck_width=(screen.width()-20.0).clamp(300.0,490.0);let deck_x=if mobile{10.0}else{218.0};let deck_y=if mobile{58.0}else{66.0};
   egui::Area::new(egui::Id::new("radinvfx-create-drawer")).order(egui::Order::Foreground).fixed_pos(egui::pos2(deck_x,deck_y)).show(ctx,|ui|{
    egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(10)).shadow(egui::Shadow{ offset:[0,12], blur:28, spread:2, color:Color32::from_black_alpha(150)}).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
     ui.set_min_width(deck_width);ui.set_max_width(deck_width);
@@ -265,6 +266,9 @@ impl RadinApp{
 impl eframe::App for RadinApp{
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame){
   Self::theme(ctx);
+  let mobile=ctx.screen_rect().width()<720.0;
+  #[cfg(target_os="android")]
+  egui::TopBottomPanel::top("radin-android-safe-area").exact_height(28.0).frame(egui::Frame::new().fill(BG)).show(ctx,|ui|ui.set_min_height(28.0));
   while let Ok((request,reply))=self.rpc_rx.try_recv(){
    let method=request["method"].as_str().unwrap_or("unknown");
    let response=mcp::handle_rpc(&mut self.scene,&request);
