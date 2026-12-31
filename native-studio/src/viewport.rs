@@ -45,7 +45,7 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
 }
-pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::ParticleSystem,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
+pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::ParticleSystem,world:&crate::world::WorldSettings,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
  let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
@@ -86,10 +86,13 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
  if response.drag_stopped(){camera.active_axis=-1;camera.active_object=None;}
  if response.hovered(){let scroll=ui.input(|i|i.smooth_scroll_delta.y);if scroll!=0.0{camera.zoom=(camera.zoom*(1.0+scroll*0.001)).clamp(0.35,3.5);}}
  let painter=ui.painter_at(rect);
- painter.rect_filled(rect,egui::CornerRadius::same(8),VOID);
+ let bg=Color32::from_rgb(world.background[0],world.background[1],world.background[2]);
+ painter.rect_filled(rect,egui::CornerRadius::same(8),bg);
+ let grid_color=Color32::from_rgb(world.grid[0],world.grid[1],world.grid[2]);
+ let grid_major=Color32::from_rgb((world.grid[0] as u16+15).min(255)as u8,(world.grid[1] as u16+18).min(255)as u8,(world.grid[2] as u16+22).min(255)as u8);
 
  for i in -18..=18{
-  let major=i%4==0;let col=if major{GRID_MAJOR}else{GRID};let width=if major{1.0_f32}else{0.55_f32};
+  let major=i%4==0;let col=if major{grid_major}else{grid_color};let width=if major{1.0_f32}else{0.55_f32};
   let a=project([i as f32,0.0,-18.0],&grid,*camera,rect).screen;
   let b=project([i as f32,0.0,18.0],&grid,*camera,rect).screen;
   let c=project([-18.0,0.0,i as f32],&grid,*camera,rect).screen;
@@ -129,8 +132,13 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
    let nl=(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]).sqrt().max(1.0e-6);
    let light=[-0.35_f32,0.78_f32,0.52_f32];
    let diffuse=(n[0]*light[0]+n[1]*light[1]+n[2]*light[2]).abs()/nl;
-   let shade=0.28+0.72*diffuse;
-   let face_color=if active&&*selected_face==Some(face_index){ORANGE}else{lit_color(base,shade)};
+   let shade=((world.ambient+world.key_light*diffuse).clamp(0.0,2.0)*world.exposure).clamp(0.05,2.0);
+   let mut face_color=if active&&*selected_face==Some(face_index){ORANGE}else{lit_color(base,shade)};
+   if world.fog_enabled{
+    let fog_t=((((a.depth+b.depth+c.depth)/3.0)-world.fog_start)/(world.fog_end-world.fog_start).max(0.001)).clamp(0.0,1.0);
+    let fog=Color32::from_rgb(world.fog_color[0],world.fog_color[1],world.fog_color[2]);
+    face_color=Color32::from_rgb((face_color.r()as f32*(1.0-fog_t)+fog.r()as f32*fog_t)as u8,(face_color.g()as f32*(1.0-fog_t)+fog.g()as f32*fog_t)as u8,(face_color.b()as f32*(1.0-fog_t)+fog.b()as f32*fog_t)as u8);
+   }
    faces.push(((a.depth+b.depth+c.depth)/3.0,face_index,[a.screen,b.screen,c.screen],face_color));
   }
   faces.sort_by(|a,b|b.0.total_cmp(&a.0));
