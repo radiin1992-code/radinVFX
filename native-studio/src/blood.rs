@@ -87,7 +87,7 @@ pub fn creature_shape() -> Shape {
 pub fn mesh_from_shape(shape: &Shape, resolution: usize) -> Result<crate::mesh::MeshData, String> {
     use std::collections::HashMap;
     let n = resolution.clamp(12, 64);
-    let bounds = 1.25_f32;
+    let bounds = 1.7_f32;
     let step = (2.0 * bounds) / n as f32;
     let side = n + 1;
     let count = side * side * side;
@@ -210,7 +210,7 @@ pub fn mesh_from_shape(shape: &Shape, resolution: usize) -> Result<crate::mesh::
 mod tests{
  use super::*;
  #[test]fn source_is_embedded(){assert!(BLOOD_KERNEL_SOURCE.contains("namespace radinvfx.blood"));assert!(BLOOD_KERNEL_SOURCE.contains("radinvfx_blood_smooth_min"));}
- #[test]fn sdf_signs_are_consistent(){let s=Shape::Ellipsoid{radius:[1.0;3]};assert!(distance(&s,[0.0;3])<0.0);assert!(distance(&s,[2.0,0.0,0.0])>0.0);}
+ #[test]fn sdf_signs_are_consistent(){let s=Shape::Ellipsoid{radius:[1.0;3]};assert!(distance(&s,[0.0;3])<0.0);assert!(distance(&s,[2.0,0.0,0.0])>0.0);let creature=creature_shape();assert!(distance(&creature,[0.0,0.0,0.0])<0.0);assert!(distance(&creature,[0.0,0.0,1.5])>0.0);}
  #[test]fn sdf_mesh_is_closed(){let m=mesh_from_shape(&Shape::Ellipsoid{radius:[0.7,0.8,0.6]},20).unwrap();let s=crate::mesh::topology_stats(&m);assert_eq!(s.boundary_edges,0);assert_eq!(s.non_manifold_edges,0);assert!(s.triangles>100);}
  #[cfg(feature="blood-native")]#[test]fn native_blood_abi_is_linked(){unsafe{assert_eq!(radinvfx_blood_version(),1);}}
 }
