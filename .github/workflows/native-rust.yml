@@ -18,7 +18,26 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - name: Install native graphics build dependencies
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Install Blood compiler
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.27
+        with:
+          version: 0.0.27
+      - name: Check Blood source
+        working-directory: blood-engine
+        run: blood check
+      - name: Compile Blood kernel as a native shared library
+        working-directory: blood-engine
+        run: |
+          sudo apt-get install -y clang lld
+          mkdir -p ../native-studio/target/native
+          blood build radinvfx.blood.root --emit cdylib --target x86_64-unknown-linux-gnu -o ../native-studio/target/native/libradinvfx_blood.so
       - name: Run native scene, mesh, Blood SDF and AI command tests
-        run: cargo test --manifest-path native-studio/Cargo.toml
+        env:
+          RADINVFX_BLOOD_LIB_DIR: ${{ github.workspace }}/native-studio/target/native
+          LD_LIBRARY_PATH: ${{ github.workspace }}/native-studio/target/native
+        run: cargo test --features blood-native --manifest-path native-studio/Cargo.toml
       - name: Check optimized native application
-        run: cargo check --release --manifest-path native-studio/Cargo.toml
+        env:
+          RADINVFX_BLOOD_LIB_DIR: ${{ github.workspace }}/native-studio/target/native
+          LD_LIBRARY_PATH: ${{ github.workspace }}/native-studio/target/native
+        run: cargo check --release --features blood-native --manifest-path native-studio/Cargo.toml
