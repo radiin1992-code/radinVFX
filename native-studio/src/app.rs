@@ -359,12 +359,17 @@ impl eframe::App for RadinApp{
   egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
     ui.label(RichText::new("●").color(MINT).size(9.0));
-    ui.label(RichText::new(&self.status).monospace().size(8.0).color(TEXT));
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
-     ui.label(RichText::new(format!("UNDO {:02}",self.undo.len())).monospace().size(8.0).color(MUTED));
-     ui.separator();ui.label(RichText::new(format!("{} OBJECTS",self.scene.items.len())).monospace().size(8.0).color(MUTED));
-     ui.separator();ui.label(RichText::new("RADIN / NATIVE").monospace().size(8.0).color(MINT));
-    });
+    if mobile{
+     ui.label(RichText::new(format!("{} OBJECTS",self.scene.items.len())).monospace().size(8.0).color(TEXT));
+     ui.separator();ui.label(RichText::new("MCP STDIO").monospace().size(8.0).color(MINT));
+    }else{
+     ui.label(RichText::new(&self.status).monospace().size(8.0).color(TEXT));
+     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+      ui.label(RichText::new(format!("UNDO {:02}",self.undo.len())).monospace().size(8.0).color(MUTED));
+      ui.separator();ui.label(RichText::new(format!("{} OBJECTS",self.scene.items.len())).monospace().size(8.0).color(MUTED));
+      ui.separator();ui.label(RichText::new("RADIN / NATIVE").monospace().size(8.0).color(MINT));
+     });
+    }
    });
   });
   if self.create_open{self.create_drawer(ctx);}
