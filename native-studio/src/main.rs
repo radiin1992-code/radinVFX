@@ -1,6 +1,7 @@
 mod app;
 mod blood;
 mod mcp;
+mod mesh;
 mod scene;
 
 fn main() -> eframe::Result<()> {
