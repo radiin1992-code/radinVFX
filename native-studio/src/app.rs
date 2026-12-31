@@ -12,6 +12,7 @@ struct ProjectDocument{
  #[serde(default)] sound:crate::audio::SoundDesign,
  #[serde(default)] particles:crate::particles::ParticleSystem,
  #[serde(default)] world:crate::world::WorldSettings,
+ #[serde(default)] rig:crate::rig::Rig,rig:crate::rig::Rig,
 }
 
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
@@ -61,7 +62,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true,particles:crate::particles::ParticleSystem::default(),sound:crate::audio::SoundDesign::default(),timeline:crate::timeline::Timeline::default(),timeline_time:0.0,timeline_playing:false,timeline_base:None,world:crate::world::WorldSettings::default()}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true,particles:crate::particles::ParticleSystem::default(),sound:crate::audio::SoundDesign::default(),timeline:crate::timeline::Timeline::default(),timeline_time:0.0,timeline_playing:false,timeline_base:None,world:crate::world::WorldSettings::default(),rig:crate::rig::Rig::default()}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -130,7 +131,7 @@ impl RadinApp{
  fn save_project(&mut self,save_as:bool){
   let path=if save_as{None}else{self.project_path.clone()}.or_else(Self::choose_save_path);
   let Some(path)=path else{self.status="SAVE CANCELLED".into();return};
-  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone(),world:self.world.clone()};
+  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone(),world:self.world.clone(),rig:self.rig.clone()};
   match serde_json::to_vec_pretty(&document){
    Ok(data)=>match std::fs::write(&path,data){
     Ok(_)=>{self.status=format!("PROJECT SAVED  /  {}",path.display());self.project_path=Some(path);}
@@ -144,12 +145,12 @@ impl RadinApp{
   match std::fs::read_to_string(&path){
    Ok(data)=>{
     let parsed=serde_json::from_str::<ProjectDocument>(&data);
-    let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles,doc.world))}else{
+    let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles,doc.world,doc.rig))}else{
      serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default()))
     };
     match loaded{
-     Some((scene,timeline,sound,particles,world))=>match scene.validate(){Ok(())=>{
-      self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;self.world=world;
+     Some((scene,timeline,sound,particles,world,rig))=>match scene.validate(){Ok(())=>{
+      self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;self.world=world;self.rig=rig;
       self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());
       self.status=format!("PROJECT OPENED  /  {}",path.display());
      },Err(e)=>self.status=format!("OPEN FAILED  /  INVALID SCENE  /  {e}")},
@@ -232,7 +233,30 @@ impl RadinApp{
       ui.label(RichText::new("Bevel · Loop Cut · Bridge · UV Unwrap · Sculpt").size(10.0).color(MUTED));
       ui.label(RichText::new(if let Some(face)=self.selected_face{format!("ACTIVE FACE  /  {face}")}else{"CLICK A TRIANGLE IN THE VIEWPORT TO SELECT A FACE".into()}).monospace().size(9.0).color(if self.selected_face.is_some(){ORANGE}else{MUTED}));
      },
-     CreateTab::Rig=>Self::reserved_panel(ui,"RIG SYSTEM","Skeleton hierarchy, skin weights, IK and pose tools are not connected yet."),
+     CreateTab::Rig=>{
+      Self::section_title(ui,"RIG SYSTEM  /  003","Character skeleton");
+      ui.horizontal(|ui|{ui.label("RIG");ui.text_edit_singleline(&mut self.rig.name);});
+      ui.label(RichText::new(format!("BONES  /  {}",self.rig.bones.len())).monospace().size(9.0).color(MINT));
+      ui.horizontal_wrapped(|ui|{
+       if ui.button("＋ ROOT").clicked(){if let Err(e)=self.rig.add_bone("Root",None){self.status=e;}}
+       if ui.button("＋ CHILD").clicked(){let parent=self.rig.bones.last().map(|b|b.id);if let Err(e)=self.rig.add_bone(format!("Bone {}",self.rig.bones.len()+1),parent){self.status=e;}}
+       if ui.button("HUMANOID").clicked()&&self.rig.bones.is_empty(){
+        if let Ok(root)=self.rig.add_bone("Root",None){if let Ok(spine)=self.rig.add_bone("Spine",Some(root)){if let Ok(chest)=self.rig.add_bone("Chest",Some(spine)){let _=self.rig.add_bone("Head",Some(chest));let _=self.rig.add_bone("LeftArm",Some(chest));let _=self.rig.add_bone("RightArm",Some(chest));}}let _=self.rig.add_bone("LeftLeg",Some(root));let _=self.rig.add_bone("RightLeg",Some(root));}
+       }
+      });
+      let mut delete=None;
+      for bone in &mut self.rig.bones{
+       egui::CollapsingHeader::new(format!("{}  /  #{}",bone.name,bone.id)).id_salt(("rig-bone",bone.id)).show(ui,|ui|{
+        ui.text_edit_singleline(&mut bone.name);
+        for (label,index) in [("Head X",0),("Head Y",1),("Head Z",2)]{ui.add(egui::DragValue::new(&mut bone.head[index]).speed(0.02).prefix(format!("{label} ")));}
+        for (label,index) in [("Tail X",0),("Tail Y",1),("Tail Z",2)]{ui.add(egui::DragValue::new(&mut bone.tail[index]).speed(0.02).prefix(format!("{label} ")));}
+        if ui.small_button("DELETE BONE").clicked(){delete=Some(bone.id);}
+       });
+      }
+      if let Some(id)=delete{self.rig.remove_bone(id);}
+      if let Err(e)=self.rig.validate(){ui.colored_label(ORANGE,e);}
+      ui.label(RichText::new("Native bone hierarchy and editable head/tail transforms are active. GPU skin weights, inverse kinematics and animated mesh deformation are not implemented yet.").size(9.0).color(ORANGE));
+     },
      CreateTab::Material=>{
       Self::section_title(ui,"SURFACE LAB  /  004","Physically based material");
       let Some(id)=self.selected else{ui.label(RichText::new("Select a mesh to edit its surface.").color(MUTED));return};
