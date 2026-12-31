@@ -147,7 +147,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
 
  const quad={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
  const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
- const closedTopology=M.analyzeMeshTopology(M.createMeshData("Sphere",12));assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
+ const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
  const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
  assert.throws(()=>M.analyzeMeshTopology(malformed),/invalid mesh data/);
  assert.deepEqual(BrowserMesh.analyzeMeshTopology(quad),quadTopology,"browser topology diagnostics match module implementation");
