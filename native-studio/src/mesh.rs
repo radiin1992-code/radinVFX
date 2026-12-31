@@ -22,3 +22,36 @@ pub fn primitive(name:&str,segments:usize)->MeshData{
  finish(m)
 }
 #[cfg(test)]mod tests{use super::*;#[test]fn primitives_have_valid_indexed_geometry(){for n in ["Cube","UV Sphere","Cylinder","Cone","Torus","Plane","Wedge","Ring","Capsule"]{let m=primitive(n,16);assert!(!m.vertices.is_empty(),"{n}");assert!(!m.indices.is_empty(),"{n}");assert_eq!(m.normals.len(),m.vertices.len());assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}}}
+
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct TopologyStats{pub vertices:usize,pub triangles:usize,pub edges:usize,pub boundary_edges:usize,pub non_manifold_edges:usize}
+pub fn topology_stats(m:&MeshData)->TopologyStats{
+ use std::collections::HashMap;
+ let mut edges:HashMap<(u32,u32),usize>=HashMap::new();
+ for t in m.indices.chunks_exact(3){for(a,b)in[(t[0],t[1]),(t[1],t[2]),(t[2],t[0])]{let e=if a<b{(a,b)}else{(b,a)};*edges.entry(e).or_default()+=1;}}
+ TopologyStats{vertices:m.vertices.len(),triangles:m.indices.len()/3,edges:edges.len(),boundary_edges:edges.values().filter(|&&n|n==1).count(),non_manifold_edges:edges.values().filter(|&&n|n>2).count()}
+}
+pub fn recalculate_normals(m:&mut MeshData){*m=finish(m.clone());}
+pub fn flip_winding(m:&mut MeshData){for t in m.indices.chunks_exact_mut(3){t.swap(1,2);}recalculate_normals(m);}
+pub fn subdivide(m:&mut MeshData,levels:usize)->Result<(),String>{
+ use std::collections::HashMap;
+ if m.indices.len()%3!=0{return Err("mesh index buffer is not triangles".into())}
+ if m.indices.iter().any(|&i|i as usize>=m.vertices.len()){return Err("mesh contains an out-of-range index".into())}
+ for _ in 0..levels.clamp(1,2){
+  let mut next=MeshData::default();next.vertices=m.vertices.clone();let mut mids:HashMap<(u32,u32),u32>=HashMap::new();
+  let midpoint=|a:u32,b:u32,next:&mut MeshData,mids:&mut HashMap<(u32,u32),u32>|->u32{
+   let key=if a<b{(a,b)}else{(b,a)};
+   if let Some(&id)=mids.get(&key){return id}
+   let p=m.vertices[a as usize];let q=m.vertices[b as usize];let id=next.vertices.len() as u32;
+   next.vertices.push([(p[0]+q[0])*0.5,(p[1]+q[1])*0.5,(p[2]+q[2])*0.5]);mids.insert(key,id);id
+  };
+  for t in m.indices.chunks_exact(3){let(a,b,c)=(t[0],t[1],t[2]);let ab=midpoint(a,b,&mut next,&mut mids);let bc=midpoint(b,c,&mut next,&mut mids);let ca=midpoint(c,a,&mut next,&mut mids);push_tri(&mut next,a,ab,ca);push_tri(&mut next,ab,b,bc);push_tri(&mut next,ca,bc,c);push_tri(&mut next,ab,bc,ca);}
+  m.vertices=next.vertices;m.indices=next.indices;
+ }
+ recalculate_normals(m);Ok(())
+}
+#[cfg(test)]mod topology_tests{
+ use super::*;
+ #[test]fn cube_is_closed_and_subdivision_preserves_closed_edges(){let mut m=primitive("cube",16);assert_eq!(topology_stats(&m).boundary_edges,0);subdivide(&mut m,1).unwrap();let s=topology_stats(&m);assert_eq!(s.triangles,48);assert_eq!(s.boundary_edges,0);}
+ #[test]fn winding_flip_preserves_valid_indices(){let mut m=primitive("cube",16);flip_winding(&mut m);assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}
+}
