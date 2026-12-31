@@ -1,0 +1,9 @@
+Package {
+    name: "radinvfx-blood-kernel"
+    src: "."
+    entry: "radinvfx.blood.root"
+    deps: []
+    caps: []
+    test_caps: []
+    ffi: Ffi { symbols: ["radinvfx_blood_*"] }
+}
