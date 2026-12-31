@@ -1,4 +1,4 @@
-export type MeshModifier={type:string;amount?:number;seed?:number};
+export type MeshModifier={type:string;amount?:number;seed?:number;radius?:number;center?:number[];delta?:number[];brush?:string};
 export type MeshData={positions:number[];indices:number[];vertexCount:number;triangleCount:number;faceColors?:string[];uvs?:number[];blockified?:boolean;blockCount?:number;studCount?:number;blockPitch?:number};
 const TAU=Math.PI*2;
 const clamp=(v:number,a:number,b:number)=>Math.max(a,Math.min(b,v));
@@ -184,7 +184,25 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  let p=input.positions.slice(),indices=input.indices.slice();
  for(const m of modifiers){
   const amount=clamp(finite(m.amount,.2),-4,4);
+  if(m.brush){
+   const mode=m.brush,center=(m.center||[0,0,0]).map(Number),radius=Math.max(1e-4,Math.abs(Number(m.radius)||1)),strength=clamp(Number(m.amount)||0,-2,2),old=p.slice(),adj=Array.from({length:p.length/3},()=>new Set()),normals=Array.from({length:p.length/3},()=>[0,0,0]);
+   for(let q=0;q<indices.length;q+=3){const ia=indices[q],ib=indices[q+1],ic=indices[q+2],A=old.slice(ia*3,ia*3+3),B=old.slice(ib*3,ib*3+3),C=old.slice(ic*3,ic*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of [ia,ib,ic]){adj[id].add(ia);adj[id].add(ib);adj[id].add(ic);for(let k=0;k<3;k++)normals[id][k]+=n[k]}}
+   const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},delta=(m.delta||[0,strength,0]).map(Number),falloff=d=>{const t=clamp(1-d/radius,0,1);return t*t*(3-2*t)};
+   const avgNormal=unit(normals.reduce((sum,n)=>sum.map((v,k)=>v+n[k]),[0,0,0]));
+   for(let v=0;v<p.length/3;v++){const off=v*3,pos=old.slice(off,off+3),rel=pos.map((x,k)=>x-center[k]),dist=Math.hypot(...rel);if(dist>=radius)continue;const w=falloff(dist)*strength,n=unit(normals[v]),neighbors=[...adj[v]];
+    if(mode==='smooth'){if(neighbors.length){const mean=[0,1,2].map(k=>neighbors.reduce((s,id)=>s+old[id*3+k],0)/neighbors.length);for(let k=0;k<3;k++)p[off+k]=pos[k]+(mean[k]-pos[k])*clamp(w,0,1)}}
+    else if(mode==='inflate'){for(let k=0;k<3;k++)p[off+k]=pos[k]+n[k]*w}
+    else if(mode==='flatten'){const distance=(pos[0]-center[0])*avgNormal[0]+(pos[1]-center[1])*avgNormal[1]+(pos[2]-center[2])*avgNormal[2];for(let k=0;k<3;k++)p[off+k]=pos[k]-avgNormal[k]*distance*clamp(w,0,1)}
+    else if(mode==='grab'){for(let k=0;k<3;k++)p[off+k]=pos[k]+delta[k]*falloff(dist)}
+    else if(mode==='pinch'){const toward=unit(rel);for(let k=0;k<3;k++)p[off+k]=pos[k]-toward[k]*w}
+    else if(mode==='twist'){const angle=w,c=Math.cos(angle),s=Math.sin(angle),x=rel[0],z=rel[2];p[off]=center[0]+x*c-z*s;p[off+2]=center[2]+x*s+z*c}
+    else if(mode==='noise'){const seed=Number(m.seed)||17,noise=Math.sin(v*12.9898+seed)*43758.5453,amount=(noise-Math.floor(noise))*2-1;for(let k=0;k<3;k++)p[off+k]=pos[k]+n[k]*amount*w}
+   }continue;
+  }
   if(m.type==="subdivide"){
+   const rustSubdivide=typeof window!=="undefined"?(window as any).radinRustMeshSubdivide:null;
+   const rustResult=typeof rustSubdivide==="function"?rustSubdivide(p,indices):null;
+   if(rustResult){p=rustResult.positions;indices=rustResult.indices;continue}
    if(p.length/3>25000)continue;
    const nextP=p.slice(),cache=new Map<string,number>(),mid=(a:number,b:number)=>{const key=a<b?a+":"+b:b+":"+a;if(cache.has(key))return cache.get(key)!;const id=nextP.length/3;for(let k=0;k<3;k++)nextP.push((p[a*3+k]+p[b*3+k])*.5);cache.set(key,id);return id};
    const nextI:number[]=[];for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2],ab=mid(a,b),bc=mid(b,c),ca=mid(c,a);nextI.push(a,ab,ca,ab,b,bc,ca,bc,c,ab,bc,ca)}
@@ -203,9 +221,9 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
    for(let i=0;i<baseIndices.length;i+=3)indices.push(baseIndices[i]+baseCount,baseIndices[i+2]+baseCount,baseIndices[i+1]+baseCount);
    continue;
   }
-  if(m.type==="flipNormals"){for(let i=0;i<indices.length;i+=3){const t=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=t}continue}
+  if(m.type==="flipNormals"){const rustFlip=typeof window!=="undefined"?(window as any).radinRustMeshFlipNormals:null;if(typeof rustFlip==="function"&&rustFlip(indices))continue;for(let i=0;i<indices.length;i+=3){const t=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=t}continue}
   if(m.type==="decimate"){const keep=clamp(1-Math.abs(amount),.05,1),next:number[]=[];for(let i=0;i<indices.length;i+=3){const h=Math.abs(Math.sin((i+1)*(finite(m.seed,17)+.123))*43758.5453)%1;if(h<keep||i===0)next.push(indices[i],indices[i+1],indices[i+2])}indices=next;continue}
-  if(m.type==="center"||m.type==="normalize"){const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],p[i+k]);max[k]=Math.max(max[k],p[i+k])}const mid=min.map((v,k)=>(v+max[k])*.5),span=Math.max(...max.map((v,k)=>v-min[k]),1e-8),scale=m.type==="normalize"?1/span:1;for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++)p[i+k]=(p[i+k]-mid[k])*scale;continue}
+  if(m.type==="center"||m.type==="normalize"){const rustTransform=typeof window!=="undefined"?(window as any).radinRustMeshTransform:null;if(typeof rustTransform==="function"&&rustTransform(p,m.type))continue;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],p[i+k]);max[k]=Math.max(max[k],p[i+k])}const mid=min.map((v,k)=>(v+max[k])*.5),span=Math.max(...max.map((v,k)=>v-min[k]),1e-8),scale=m.type==="normalize"?1/span:1;for(let i=0;i<p.length;i+=3)for(let k=0;k<3;k++)p[i+k]=(p[i+k]-mid[k])*scale;continue}
   if(m.type==="shell"){
    const normals=new Array(p.length).fill(0);for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const q of [a,b,c])for(let k=0;k<3;k++)normals[q+k]+=n[k]}
    const original=p.slice(),base=original.length/3,thickness=Math.max(.001,Math.abs(amount));for(let i=0;i<original.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p.push(original[i]-normals[i]/n*thickness,original[i+1]-normals[i+1]/n*thickness,original[i+2]-normals[i+2]/n*thickness)}const old=indices.slice();for(let i=0;i<old.length;i+=3)indices.push(old[i]+base,old[i+2]+base,old[i+1]+base);continue;
@@ -215,6 +233,12 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
    for(let i=0;i<indices.length;i+=3){const a=indices[i]*3,b=indices[i+1]*3,c=indices[i+2]*3,ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const k of [a,b,c])for(let j=0;j<3;j++)normals[k+j]+=n[j]}
    for(let i=0;i<p.length;i+=3){const n=Math.hypot(normals[i],normals[i+1],normals[i+2])||1;p[i]+=normals[i]/n*amount;p[i+1]+=normals[i+1]/n*amount;p[i+2]+=normals[i+2]/n*amount}continue;
   }
+  if(m.type==="smooth"||m.type==="relax"){
+   const rustSmooth=typeof window!=="undefined"?(window as any).radinRustMeshSmooth:null;
+   if(typeof rustSmooth==="function"&&rustSmooth(p,indices,amount))continue;
+  }
+  const rustModifier=typeof window!=="undefined"?(window as any).radinRustMeshDeform:null;
+  if(typeof rustModifier==="function"&&rustModifier(p,m.type,amount,finite(m.seed,13)))continue;
   const adj:Array<Set<number>>=Array.from({length:p.length/3},()=>new Set<number>());
   for(let i=0;i<indices.length;i+=3){const a=indices[i],b=indices[i+1],c=indices[i+2];adj[a].add(b);adj[a].add(c);adj[b].add(a);adj[b].add(c);adj[c].add(a);adj[c].add(b)}
   if(m.type==="smooth"||m.type==="relax"){const old=p.slice();for(let i=0;i<adj.length;i++){const ns=[...adj[i]];if(!ns.length)continue;for(let k=0;k<3;k++){let sum=0;for(const n of ns)sum+=old[n*3+k];p[i*3+k]=old[i*3+k]*(1-amount)+sum/ns.length*amount}}}
@@ -237,6 +261,29 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  return{positions:p,indices,vertexCount:p.length/3,triangleCount:indices.length/3};
 }
 
+
+export type UVProjection="planarXY"|"planarXZ"|"planarYZ"|"box";
+export function generateUV(data:MeshData,projection:UVProjection="box",options:{preserveTopology?:boolean}={}):MeshData{
+ const report=validateMeshData(data);if(!report.valid)throw Error("Cannot unwrap an invalid mesh");
+ if(!["planarXY","planarXZ","planarYZ","box"].includes(projection))throw Error("Unknown UV projection");
+ const rust=typeof window!=="undefined"?(window as any).radinRustMeshGenerateUV:null;
+ let cornerUVs:number[]|null=typeof rust==="function"?rust(data.positions,data.indices,projection):null;
+ if(!Array.isArray(cornerUVs)||cornerUVs.length!==data.indices.length*2){
+  const axes:Record<string,[number,number]>={planarXY:[0,1],planarXZ:[0,2],planarYZ:[1,2]};
+  const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<data.positions.length;i+=3)for(let k=0;k<3;k++){min[k]=Math.min(min[k],data.positions[i+k]);max[k]=Math.max(max[k],data.positions[i+k])}
+  cornerUVs=[];
+  for(let face=0;face<data.indices.length;face+=3){
+   const ids=data.indices.slice(face,face+3),A=data.positions.slice(ids[0]*3,ids[0]*3+3),B=data.positions.slice(ids[1]*3,ids[1]*3+3),C=data.positions.slice(ids[2]*3,ids[2]*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];
+   let [u,v]=axes[projection]||[0,1];if(projection==="box"){const n=normal.map(Math.abs);if(n[0]>=n[1]&&n[0]>=n[2]){u=2;v=1}else if(n[1]>=n[2]){u=0;v=2}}
+   for(const id of ids)for(const axis of [u,v]){const span=max[axis]-min[axis];cornerUVs.push(Math.abs(span)<1e-8?.5:(data.positions[id*3+axis]-min[axis])/span)}
+  }
+ }
+ if(options.preserveTopology){const result=finishEdited(data,[...data.positions],[...data.indices]);result.uvs=cornerUVs;return result}
+ const positions:number[]=[],uvs:number[]=[],indices:number[]=[];
+ for(let corner=0;corner<data.indices.length;corner++){const id=data.indices[corner];positions.push(...data.positions.slice(id*3,id*3+3));uvs.push(cornerUVs[corner*2],cornerUVs[corner*2+1]);indices.push(corner)}
+ const result=finishEdited(data,positions,indices);result.uvs=uvs;return result;
+}
 
 export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
 export function meshStats(data:MeshData){const report=validateMeshData(data);if(!report.valid)throw Error('Cannot calculate statistics for invalid mesh data');const edges=new Set<string>();for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]])edges.add(x<y?x+":"+y:y+":"+x)}return{vertices:data.positions.length/3,edges:edges.size,faces:data.indices.length/3,triangles:data.indices.length/3,degenerateTriangles:report.degenerateTriangles,coloredFaces:Array.isArray(data.faceColors)?data.faceColors.filter(Boolean).length:0}}
@@ -274,6 +321,63 @@ export function flipFace(data:MeshData,index:number):MeshData{const d=copyMesh(d
 export function deleteFace(data:MeshData,index:number):MeshData{const d=copyMesh(data);faceAt(d,index);d.indices.splice(index*3,3);d.faceColors?.splice(index,1);return{...finish(d.positions,d.indices),...(d.faceColors?{faceColors:d.faceColors}:{})}}
 export function setFaceColor(data:MeshData,index:number,color:string):MeshData{const d=copyMesh(data);faceAt(d,index);if(!/^#[0-9a-f]{6}$/i.test(String(color)))throw Error('Triangle color must be a six-digit hex color');d.faceColors??=Array(d.indices.length/3).fill('#ffffff');d.faceColors[index]=color.toLowerCase();return finishEdited(d)}
 
+
+
+export function splitMeshEdge(data:MeshData,a:number,b:number,t=.5):MeshData{
+ const d=copyMesh(data),u=Math.trunc(a),v=Math.trunc(b),f=clamp(finite(t,.5),.001,.999);
+ if(u===v||u<0||v<0||u>=d.vertexCount||v>=d.vertexCount)throw Error("Edge endpoints are invalid");
+ let found=false;for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);if(tri.includes(u)&&tri.includes(v))found=true}
+ if(!found)throw Error("Selected edge does not exist");
+ const id=d.positions.length/3;for(let k=0;k<3;k++)d.positions.push(d.positions[u*3+k]*(1-f)+d.positions[v*3+k]*f);
+ if(d.uvs)for(let k=0;k<2;k++)d.uvs.push(d.uvs[u*2+k]*(1-f)+d.uvs[v*2+k]*f);
+ const next:number[]=[],colors:string[]=[];
+ for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3),color=d.faceColors?.[i/3]||'#ffffff',ia=tri.indexOf(u),ib=tri.indexOf(v);
+  if(ia<0||ib<0){next.push(...tri);if(d.faceColors)colors.push(color);continue}
+  const other=tri.find(n=>n!==u&&n!==v)!;
+  const cyclic=tri[0]===u&&tri[1]===v||tri[1]===u&&tri[2]===v||tri[2]===u&&tri[0]===v;
+  if(cyclic)next.push(u,id,other,id,v,other);else next.push(v,id,other,id,u,other);
+  if(d.faceColors)colors.push(color,color);
+ }
+ return finishEdited({...d,faceColors:d.faceColors?colors:undefined},d.positions,next);
+}
+export function loopCut(data:MeshData,edges:number[][],t=.5):MeshData{
+ if(!Array.isArray(edges)||!edges.length||edges.length>20000)throw Error("Loop cut requires one or more explicit mesh edges");
+ let result=copyMesh(data);for(const edge of edges){if(!Array.isArray(edge)||edge.length!==2)throw Error("Each loop-cut edge needs two vertex indices");result=splitMeshEdge(result,Number(edge[0]),Number(edge[1]),t)}
+ return result;
+}
+export function bridgeBoundaryLoops(data:MeshData,loopA:number[],loopB:number[]):MeshData{
+ const d=copyMesh(data),a=loopA.map(Number),b=loopB.map(Number);
+ if(a.length<3||a.length!==b.length||a.length>10000)throw Error("Bridge loops must have the same count of at least three vertices");
+ for(const loop of [a,b])if(new Set(loop).size!==loop.length||loop.some(n=>!Number.isInteger(n)||n<0||n>=d.vertexCount))throw Error("Bridge loop contains duplicate or invalid vertices");
+ const edges=new Map<string,number>();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const key=x<y?x+":"+y:y+":"+x;edges.set(key,(edges.get(key)||0)+1);}}
+ for(const loop of [a,b])for(let i=0;i<loop.length;i++){const x=loop[i],y=loop[(i+1)%loop.length],key=x<y?x+":"+y:y+":"+x;if(edges.get(key)!==1)throw Error("Bridge inputs must be ordered boundary loops");}
+ const indices=[...d.indices],colors=d.faceColors?[...d.faceColors]:undefined;
+ for(let i=0;i<a.length;i++){const j=(i+1)%a.length;indices.push(a[i],a[j],b[j],a[i],b[j],b[i]);if(colors)colors.push('#ffffff','#ffffff')}
+ return finishEdited({...d,faceColors:colors},d.positions,indices);
+}
+export function bevelMeshEdge(data:MeshData,a:number,b:number,amount=.1):MeshData{
+ const d=copyMesh(data),u=Math.trunc(a),v=Math.trunc(b),t=clamp(Math.abs(finite(amount,.1)),.001,.45);
+ if(u===v||u<0||v<0||u>=d.vertexCount||v>=d.vertexCount)throw Error("Bevel edge endpoints are invalid");
+ const incident:number[]=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);if(tri.includes(u)&&tri.includes(v))incident.push(i/3)}
+ if(incident.length!==2)throw Error("Bevel requires a manifold edge shared by exactly two triangles");
+ const p=d.positions,point=(id:number)=>p.slice(id*3,id*3+3),lerp=(x:number[],y:number[])=>x.map((v,k)=>v*(1-t)+y[k]*t),faces=incident.map(face=>d.indices.slice(face*3,face*3+3)),third=faces.map(f=>f.find(n=>n!==u&&n!==v)!),newPairs=third.map(c=>{const base=p.length/3,pu=lerp(point(u),point(c)),pv=lerp(point(v),point(c));p.push(...pu,...pv);if(d.uvs){const cu=d.uvs.slice(c*2,c*2+2);for(const id of [u,v])for(let k=0;k<2;k++)d.uvs.push(d.uvs[id*2+k]*(1-t)+cu[k]*t)}return[base,base+1]});
+ const remove=new Set(incident),indices:number[]=[],colors:string[]=[];
+ for(let i=0;i<d.indices.length;i+=3){const face=i/3;if(remove.has(face))continue;indices.push(...d.indices.slice(i,i+3));if(d.faceColors)colors.push(d.faceColors[face]||'#ffffff')}
+ for(let n=0;n<2;n++){const [x,y]=newPairs[n],c=third[n];indices.push(x,y,c);if(d.faceColors)colors.push(d.faceColors[incident[n]]||'#ffffff')}
+ const [a0,b0]=newPairs[0],[a1,b1]=newPairs[1];indices.push(a0,b0,b1,a0,b1,a1);if(d.faceColors)colors.push('#ffffff','#ffffff');
+ return finishEdited({...d,faceColors:d.faceColors?colors:undefined},p,indices);
+}
+
+export type MeshTopologyReport={vertices:number;edges:number;faces:number;components:number;boundaryEdges:number;boundaryLoops:number;openBoundaryChains:number;branchingBoundaryVertices:number;nonManifoldEdges:number;windingConflicts:number;isolatedVertices:number;degenerateFaces:number;watertight:boolean};
+export function analyzeMeshTopology(data:MeshData):MeshTopologyReport{
+ const validation=validateMeshData(data);if(!validation.valid)throw Error("Cannot analyze invalid mesh data");
+ const edgeFaces=new Map<string,{a:number;b:number;faces:number;directions:number[]}>(),parent=Array.from({length:data.vertexCount},(_,i)=>i),root=(n:number):number=>{while(parent[n]!==n){parent[n]=parent[parent[n]];n=parent[n]}return n},join=(a:number,b:number)=>{const x=root(a),y=root(b);if(x!==y)parent[y]=x};
+ for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [a,b] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){join(a,b);const key=a<b?a+":"+b:b+":"+a;let e=edgeFaces.get(key);if(!e){e={a:Math.min(a,b),b:Math.max(a,b),faces:0,directions:[]};edgeFaces.set(key,e)}e.faces++;e.directions.push(a<b?1:-1)}}
+ const all=[...edgeFaces.values()],boundary=all.filter(e=>e.faces===1),nonManifold=all.filter(e=>e.faces>2),winding=all.filter(e=>e.faces===2&&e.directions[0]===e.directions[1]),adj=new Map<number,Set<number>>();for(const e of boundary){if(!adj.has(e.a))adj.set(e.a,new Set());if(!adj.has(e.b))adj.set(e.b,new Set());adj.get(e.a)!.add(e.b);adj.get(e.b)!.add(e.a)}
+ let loops=0,chains=0,branching=0;for(const ns of adj.values())if(ns.size>2)branching++;const seen=new Set<number>();for(const start of adj.keys()){if(seen.has(start))continue;const stack=[start],component:number[]=[];seen.add(start);while(stack.length){const v=stack.pop()!;component.push(v);for(const n of adj.get(v)||[])if(!seen.has(n)){seen.add(n);stack.push(n)}}if(component.every(v=>(adj.get(v)?.size||0)===2))loops++;else chains++}
+ const used=new Set(data.indices),components=new Set<number>();for(const v of used)components.add(root(v));let isolated=0;for(let v=0;v<data.vertexCount;v++)if(!used.has(v))isolated++;
+ return{vertices:data.vertexCount,edges:edgeFaces.size,faces:data.indices.length/3,components:components.size,boundaryEdges:boundary.length,boundaryLoops:loops,openBoundaryChains:chains,branchingBoundaryVertices:branching,nonManifoldEdges:nonManifold.length,windingConflicts:winding.length,isolatedVertices:isolated,degenerateFaces:validation.degenerateTriangles,watertight:boundary.length===0&&nonManifold.length===0&&winding.length===0&&isolated===0&&validation.degenerateTriangles===0};
+}
 
 export type MeshValidation={valid:boolean;vertexCount:number;triangleCount:number;invalidVertices:number;invalidIndices:number;degenerateTriangles:number;bounds:{min:[number,number,number];max:[number,number,number]}};
 export function validateMeshData(input:unknown):MeshValidation{

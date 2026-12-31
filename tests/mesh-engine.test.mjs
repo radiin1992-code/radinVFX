@@ -25,6 +25,36 @@ const browserTriangle=BrowserMesh.transformFace({positions:[0,0,0,1,0,0,1,1,0,0,
 assert.equal(browserTriangle.triangleCount,2,"browser mesh engine exposes independent triangle transforms");
 assert.deepEqual(Array.from(browserTriangle.indices.slice(3)),[0,2,3],"browser triangle editing leaves adjacent face indices unchanged");
 assert.equal(BrowserMesh.subdivideFace({positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],vertexCount:4,triangleCount:2},0).triangleCount,5,"browser triangle subdivision is live");
+const fallbackMesh={positions:[1,2,3,0,0,0,0,1,0],indices:[0,1,2],vertexCount:3,triangleCount:1};
+const fallbackNoise=BrowserMesh.deform(fallbackMesh,[{type:"noise",amount:.2,seed:7}]);
+const noiseQ=Math.sin(7*12.9898)*43758.5453,noiseX=((noiseQ-Math.floor(noiseQ))*2-1)*.2;
+assert.ok(Math.abs(fallbackNoise.positions[0]-(1+noiseX))<1e-5,"browser noise fallback uses the same seeded X offset as Rust");
+assert.ok(Math.abs(fallbackNoise.positions[1]-(2+Math.sin(7*78.233)*.2))<1e-5,"browser noise fallback applies seed to Y");
+assert.ok(Math.abs(fallbackNoise.positions[2]-(3+Math.cos(7*31.71)*.2))<1e-5,"browser noise fallback applies seed to Z");
+const smoothFallbackMesh={positions:[0,0,0,2,0,0,0,2,0,2,2,0],indices:[0,1,2,1,3,2],vertexCount:4,triangleCount:2};
+const smoothFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"smooth",amount:.5}]);
+assert.ok(Math.abs(smoothFallback.positions[0]-.5)<1e-6&&Math.abs(smoothFallback.positions[3]-4/3)<1e-6&&Math.abs(smoothFallback.positions[6]-2/3)<1e-6&&Math.abs(smoothFallback.positions[9]-1.5)<1e-6,"browser smooth fallback matches the deterministic Rust indexed-neighbour kernel");
+const centeredFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"center"}]);
+assert.deepEqual(centeredFallback.positions.slice(0,3),[-1,-1,0],"browser center fallback subtracts the mesh bounds center");
+const normalizedFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"normalize"}]);
+assert.deepEqual(normalizedFallback.positions.slice(0,3),[-.5,-.5,0],"browser normalize fallback scales the largest bounds span to one");
+const flippedFallback=BrowserMesh.deform(smoothFallbackMesh,[{type:"flipNormals"}]);
+assert.deepEqual(flippedFallback.indices.slice(0,3),[0,2,1],"browser normal-flip fallback reverses triangle winding");
+const uvSource={positions:[-2,1,0,2,1,0,-2,5,0],indices:[0,1,2],vertexCount:3,triangleCount:1};
+assert.deepEqual(M.generateUV(uvSource,'planarXY').uvs,[0,0,1,0,0,1],'TypeScript planar UV generation normalizes XY bounds');
+assert.deepEqual(Array.from(BrowserMesh.generateUV(uvSource,'planarXY').uvs),[0,0,1,0,0,1],'browser planar UV generation matches TypeScript');
+for(const projection of ['planarXZ','planarYZ','box']){
+ const mapped=M.generateUV(uvSource,projection).uvs;
+ assert.equal(mapped.length,6,projection+' emits one UV pair per vertex');
+ assert.ok(mapped.every(v=>Number.isFinite(v)&&v>=0&&v<=1),projection+' UVs are normalized');
+ const browserMapped=BrowserMesh.generateUV(uvSource,projection).uvs;
+ assert.deepEqual(Array.from(browserMapped),Array.from(mapped),projection+' browser UV projection matches TypeScript');
+}
+const fallbackDisplace=BrowserMesh.deform(fallbackMesh,[{type:"displace",amount:.2,seed:7}]);
+const displacementQ=Math.sin(1*12.9898+2*78.233+3*37.719+7)*43758.5453;
+assert.ok(Math.abs(fallbackDisplace.positions[0]-1)<1e-6&&Math.abs(fallbackDisplace.positions[2]-3)<1e-6,"browser displacement changes only the Y axis");
+assert.ok(Math.abs(fallbackDisplace.positions[1]-(2+(displacementQ-Math.floor(displacementQ))*2*.2))<1e-5,"browser displacement matches the Rust formula");
+
 for(const type of BrowserMesh.MESH_TYPES){const mesh=BrowserMesh.createMeshData(type,12);assert.ok(mesh.blockified&&mesh.blockCount>0&&mesh.studCount>0,type+' browser geometry includes square studs');assert.equal(mesh.uvs.length,mesh.vertexCount*2,type+' browser mesh UVs match block geometry')}
 const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.equal(validReport.valid,true,"generated sphere passes structural mesh validation");
@@ -114,5 +144,37 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.deform(malformed,[{type:"noise",amount:.2}]),/invalid mesh data/,"modifier engine rejects malformed indices before touching geometry");
  assert.throws(()=>M.copyMesh(malformed),/invalid mesh data/,"mesh copy rejects malformed buffers");
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
- console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
+
+ const quad={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
+
+ const bloodMock={
+  radinvfx_blood_ellipsoid_distance:(x,y,z,rx,ry,rz)=>{const k=Math.min(rx,ry,rz);return (Math.hypot(x/rx,y/ry,z/rz)-1)*k},
+  radinvfx_blood_capsule_distance:(x,y,z,ax,ay,az,bx,by,bz,r)=>{const ab=[bx-ax,by-ay,bz-az],ap=[x-ax,y-ay,z-az],t=Math.max(0,Math.min(1,(ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]**2+ab[1]**2+ab[2]**2||1))),dx=x-(ax+ab[0]*t),dy=y-(ay+ab[1]*t),dz=z-(az+ab[2]*t);return Math.hypot(dx,dy,dz)-r},
+  radinvfx_blood_rounded_box_distance:(x,y,z,hx,hy,hz,r)=>{const q=[Math.abs(x)-hx+r,Math.abs(y)-hy+r,Math.abs(z)-hz+r],outside=Math.hypot(...q.map(v=>Math.max(v,0))),inside=Math.min(Math.max(...q),0);return outside+inside-r},
+  radinvfx_blood_torus_distance:(x,y,z,R,r)=>Math.hypot(Math.hypot(x,z)-R,y)-r,
+  radinvfx_blood_smooth_min:(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25},
+ };
+ const blobPreset=BrowserMesh.createBloodForgePreset('Blob');assert.ok(blobPreset.parts.length>=1);
+ const sdfMesh=BrowserMesh.generateBloodSdfMesh(bloodMock,[{type:'ellipsoid',center:[0,0,0],radii:[.55,.55,.55]}],{resolution:12,bounds:{min:[-.8,-.8,-.8],max:[.8,.8,.8]}});
+ assert.ok(sdfMesh.vertexCount>0&&sdfMesh.triangleCount>0,'Blood SDF produces indexed surface geometry');
+ assert.ok(sdfMesh.uvs.length===sdfMesh.indices.length*2,'Blood SDF output has per-corner UVs');
+ assert.equal(BrowserMesh.validateMeshData(sdfMesh).valid,true,'Blood SDF output validates');
+ 
+ const preservedUV=M.generateUV(quad,'box',{preserveTopology:true});assert.equal(preservedUV.vertexCount,quad.vertexCount);assert.deepEqual(preservedUV.indices,quad.indices);assert.equal(preservedUV.uvs.length,quad.indices.length*2,'preserved indexed UVs remain per-corner');
+ const browserPreservedUV=BrowserMesh.generateUV(quad,'box',{preserveTopology:true});assert.equal(browserPreservedUV.vertexCount,quad.vertexCount);assert.deepEqual(Array.from(browserPreservedUV.indices),quad.indices);assert.deepEqual(Array.from(browserPreservedUV.uvs),preservedUV.uvs);
+ const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
+ const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
+ const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
+ assert.throws(()=>M.analyzeMeshTopology(malformed),/invalid mesh data/);
+ assert.equal(JSON.stringify(BrowserMesh.analyzeMeshTopology(quad)),JSON.stringify(quadTopology),"browser topology diagnostics match module implementation");
+ const cut=M.splitMeshEdge(quad,0,2,.5);assert.equal(cut.vertexCount,5);assert.equal(cut.triangleCount,4);assert.equal(cut.uvs.length,10);
+ const bridgeBase={positions:[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,5,6,4,6,7],vertexCount:8,triangleCount:4};
+ const bridged=M.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(bridged.triangleCount,12);
+ const beveled=M.bevelMeshEdge(quad,0,2,.2);assert.equal(beveled.triangleCount,4);assert.equal(beveled.vertexCount,8);
+ assert.throws(()=>M.bevelMeshEdge(quad,0,1,.2),/manifold edge/);
+ const browserCut=BrowserMesh.splitMeshEdge(quad,0,2,.5);assert.equal(browserCut.triangleCount,4);
+ const browserBridge=BrowserMesh.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(browserBridge.triangleCount,12);
+ const browserBevel=BrowserMesh.bevelMeshEdge(quad,0,2,.2);assert.equal(browserBevel.triangleCount,4);
+ console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, modifiers, indexed topology edits, loop cuts, bridge and bevel.");
+
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }

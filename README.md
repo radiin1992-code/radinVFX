@@ -19,7 +19,8 @@ Open `http://localhost:3000`. Health check: `/health`.
 
 The editor follows the useful workflow patterns of RuForma Studio—one persistent scene, a live 3D viewport, non-destructive mesh editing, animation/VFX/SFX workspaces, and explicit validation before export—while keeping radinVFX's own implementation and data formats.
 
-- **Blender-style modeling:** Three.js viewport and the procedural mesh engine keep editable vertex/index geometry, UVs, face colors, and modifier settings in the project. Rust/WASM ABI v4 validates indexed mesh buffers before Roblox export; it does not claim to be the full Blender application or a complete Blender file writer.
+- **Blender-style modeling:** Three.js viewport and the procedural mesh engine keep editable vertex/index geometry, UVs, face colors, and modifier settings in the project. Rust/WASM ABI v10 validates and analyzes indexed mesh buffers (topology, degenerate faces, surface area and bounds), runs eleven topology-preserving procedural deformation kernels, and performs indexed triangle subdivision with shared-edge midpoint reuse, deterministic smoothing/relax passes, center/normalize, triangle winding reversal and seam-safe per-corner UV projection (box, XY, XZ and YZ) before Roblox export; it does not claim to be the full Blender application or a complete Blender file writer.
+- **UV mapping:** Rust/WASM generates normalized per-corner UV coordinates for box and planar XY/XZ/YZ projections. Splitting vertices at triangle corners preserves projection seams; the same operation is available to MCP agents as `modeling_mesh_generate_uv`.
 - **VFX:** particle emitters, layered effect settings, graph operators, deterministic preview data, and Roblox-facing export remain separate from mesh objects while sharing scene attachment references.
 - **SFX:** the procedural audio engine authors layered oscillator/noise/sample designs, renders stereo PCM WAV, and stores sound attachment metadata against scene objects.
 - **Animation:** timeline tracks, keyframes, easing, and event markers can target scene objects and coordinate VFX/SFX triggers.
@@ -27,11 +28,17 @@ The editor follows the useful workflow patterns of RuForma Studio—one persiste
 
 The baseplate is a scene object, not just a decorative viewport grid. The grid toggle remains independent.
 
+## Blood SDF organic remeshing
+
+The mesh editor's **Blood · Organic SDF Remesh** panel can replace a selected editable mesh with an indexed surface generated from smooth-unioned ellipsoid, capsule, rounded-box and torus distance fields. The presets include Creature, Blob, Tentacle and Organic Armor. Sampling is bounded for mobile memory use, and the marching-tetrahedra surface receives seam-aware per-corner box UVs without discarding its shared indexed topology. The editor validates the result and checks for boundary edges, non-manifold edges, winding conflicts and degenerate faces before accepting it; the previous geometry remains available through undo.
+
+The Blood WASM kernel is built and tested separately from the editor bundle. On a production Pages deployment, the Cloudflare gateway proxies `/wasm/radinvfx_blood.wasm` to the Pages static asset. The PR CI verifies the actual Blood WASM-to-mesh pipeline, including closed indexed topology; the publishing job places the verified Rust and Blood browser runtimes together on `main`. This is an online feature and requires the deployed WASM asset.
+
 ## Multi-language engine architecture
 
 radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
 
-- **Rust → WebAssembly:** batch particle integration in the live preview, compiled by the Cloudflare Pages build script and loaded by the browser editor.
+- **Rust → WebAssembly:** batch particle integration, indexed-mesh validation and topology diagnostics, eleven topology-preserving mesh modifier kernels, indexed triangle subdivision, deterministic smoothing/relax, center/normalize, normal reversal and seam-safe UV projection, plus the RBXM/RBXL binary serializer; compiled for the browser and loaded by the editor.
 - **Python → cloud processing:** deterministic effect-graph evaluation and transparent PNG flipbook baking through FastAPI.
 - **TypeScript → editor core:** typed effect-graph validation, cycle detection, link integrity, and deterministic topological ordering. Cloudflare builds compile this module and inline it into the generated HTML; the source HTML keeps a compact JavaScript fallback so the Android HTML-to-APK workflow stays single-file.
 - **JavaScript → editor runtime:** Three.js viewport, interaction, project state, and the WASM/API adapters.
@@ -39,7 +46,7 @@ radinVFX uses languages for real responsibilities instead of targeting arbitrary
 - **Luau → optional Roblox extension contracts:** typed graph shapes for Roblox-facing adapters; Luau is not required to run the independent editor.
 - **HTML/CSS → Android wrapper UI:** a single HTML entry point remains compatible with HTML to APK Builder.
 
-The Rust module is built to `dist/wasm/radinvfx_core.wasm` by `scripts/build-pages.sh`. The app falls back to its JavaScript integrator if the WASM asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
+The Rust module is compiled to WebAssembly and processed with the matching `wasm-bindgen` browser glue. The app dynamically loads `radinvfx_core.js` and `radinvfx_core_bg.wasm` from the Cloudflare gateway, and falls back to JavaScript particle and mesh paths if either asset cannot load. TypeScript graph-core regression tests, Rust tests, Python tests, Node/MCP smoke tests, and a WASM compile are included in GitHub Actions.
 
 ## Particle graph modifiers
 
@@ -69,6 +76,21 @@ Its 24-operation modifier stack includes Subdivide, Weld/Merge, Extrude, Shell, 
 The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. It reports bounds, vertex/triangle/edge counts, surface area, signed/absolute volume, boundary edges, non-manifold edges, degenerate faces and a watertightness check. Limits: 100,000 vertices and 300,000 triangles. This is a geometry diagnostic endpoint, not a claim that arbitrary meshes are automatically repaired.
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
+
+## Skeletal rigging, weight paint and animation
+
+The Blender workspace includes a real skeletal-rig workflow for editable meshes:
+
+- Create a seven-bone starter humanoid rig, then add custom child bones under any selected parent to build creature-specific hierarchies.
+- Generate automatic inverse-distance skin weights, normalized to one with at most four bone influences per vertex.
+- Paint weights directly on the 3D viewport with a radial brush (replace, add, subtract and adjacency-aware smooth), plus a per-vertex heatmap.
+- Pose bones with quaternion-based local rotations and translations; the mesh deforms with linear-blend skinning from immutable rest positions.
+- Solve a two-bone IK target and key bone poses directly into the animation timeline. Playback interpolates bone rotations with shortest-path quaternion slerp; timeline baking preserves skeletal pose tracks.
+- Portable glTF/GLB export writes `JOINTS_0`, `WEIGHTS_0`, the bone hierarchy, inverse-bind matrices and skeletal animation channels. The export validator checks skin and animation references.
+
+MCP agents can create complete custom rigs and operate them with `modeling_rig_create`, `modeling_rig_auto_weights`, `modeling_rig_paint_weights`, `modeling_rig_pose`, `modeling_rig_reset_pose`, `modeling_rig_analyze` and `modeling_rig_solve_ik`. Topology-changing edits invalidate the old weight layout; the editor and MCP require weights to be recalculated before painting or posing again.
+
+This is a practical skeletal foundation, not a complete Blender rigging system: automatic humanoid detection, multi-chain IK/constraints, advanced deformers and Roblox Studio round-trip verification remain separate work.
 
 ## Flipbook baking
 
@@ -148,7 +170,7 @@ The browser studio is served from **Cloudflare Pages** at https://radinvfx-studi
 
 ### Browser build artifacts
 
-The Rust WebAssembly runtime and its `wasm-bindgen` browser loader are generated and validated by the GitHub Actions `rust-core` job, then packaged by Cloudflare Pages from `public/wasm/`. The Pages build does not compile native C dependencies inside its restricted build container.
+The Rust WebAssembly runtime is compiled, processed with the matching `wasm-bindgen` CLI, and validated by the GitHub Actions `rust-core` job. Its generated JavaScript import glue and binary are packaged by Cloudflare Pages from `public/wasm/`. The Pages build packages the verified Rust binary and generated browser glue; Rust compilation and binding generation happen in GitHub Actions.
 
 
 ### Roblox part physics flags
@@ -157,4 +179,53 @@ Part and MeshPart objects expose `Anchored`, `CanCollide`, `CanTouch`, and `CanQ
 
 ## Release verification
 
-The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, the `wasm32-unknown-unknown` build, and `wasm-bindgen` browser-loader generation. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+The Android single-file bundle is generated from the source modules and checked by `npm run build:standalone` and `npm test`. The CI release pipeline also runs the Python engine tests, Rust serializer round-trip tests, and the `wasm32-unknown-unknown` build plus direct WebAssembly ABI smoke tests. The app still needs final hands-on verification in the Android HTML-to-APK Builder/WebView and an import check in Roblox Studio; those device/application checks must not be reported as passed until actually performed.
+
+
+## Live AI agent in the 3D viewport
+
+When an MCP client initializes, radinVFX records its advertised client name for that project and displays a small animated block avatar in the live scene. The avatar is separate from project geometry and is not included in Roblox exports. Its identity tag follows its world-space position and reports its current activity.
+
+The MCP agent tools are:
+- `agent_get_state`: read the connected client identity, current position, activity and command.
+- `agent_set_status`: set the visible status and activity label.
+- `agent_move_to`: move the avatar to any world-space XYZ coordinate.
+- `agent_follow_object`: follow an object by exact ID or name.
+- `agent_observe`: move an independent AI inspection camera to a world-space position, aim at a target, and return a real rendered scene image. This does not move the user's camera.
+- `agent_screenshot`: capture the independent AI camera's current view.
+- `agent_stop`: stop movement or following.
+
+Agent state is stored per authenticated MCP project in the Cloudflare D1 database. The editor sends a small heartbeat with the avatar position and activity; screenshot data is cleared from persistent state after it has been returned to the MCP client. The observation camera uses a 480 × 270 render target to limit mobile GPU and network cost.
+
+## Organic creature generation and experimental Blood kernel
+
+The MCP tool `modeling_create_creature` builds one continuous local triangle mesh from signed-distance shapes. Shapes currently include `Ball`, `Limb`, and `Box`; `Add` blends them together, `Cut` carves away material, `Keep` intersects the current result, and `mirror` creates a matching shape across the X axis. The result is one scene `MeshPart` with UV coordinates and a bounded triangle budget, rather than a collection of separate Parts.
+
+Example shape recipe (pass as the `shapes` field to the MCP tool):
+
+```json
+{
+  "name": "Stone Golem",
+  "position": [0, 3, 0],
+  "detail": 22,
+  "blend": 0.2,
+  "color": "#8b9baf",
+  "shapes": [
+    { "form": "Ball", "how": "Add", "at": [0, 0, 0], "size": [2.4, 2.8, 1.7] },
+    { "form": "Ball", "how": "Add", "at": [0, 1.65, 0], "size": [1.35, 1.3, 1.25] },
+    { "form": "Limb", "how": "Add", "at": [-0.85, 0.45, 0], "to": [-1.25, -0.85, 0], "radius": 0.42, "end_radius": 0.3, "mirror": true },
+    { "form": "Limb", "how": "Add", "at": [-0.45, 2.05, 0], "to": [-0.7, 2.65, 0], "radius": 0.2, "end_radius": 0.04, "mirror": true },
+    { "form": "Ball", "how": "Cut", "at": [0, 1.7, -0.61], "size": [0.8, 0.24, 0.3] }
+  ]
+}
+```
+
+This generator is still a foundation rather than a finished sculpting suite. The editor now has localized Inflate, Smooth, Flatten, Grab, Pinch, Twist and Noise brush operations with radius/falloff, and a viewport surface-pick action applies a brush stamp at the tapped mesh position without discarding the custom geometry. Continuous drag-sculpt strokes, remeshing, paint regions, fur/scales, a full skeleton workflow and automatic Roblox mesh-asset upload are still future work. A generated local mesh can be inspected and edited in radinVFX; a Roblox `MeshPart` that references a custom mesh asset still requires a valid uploaded Roblox asset ID.
+
+**Sculpt interaction note:** the current touch workflow applies one localized brush stamp at a tapped surface point. It is not yet a continuous finger-drag sculpt stroke, and high-resolution remeshing is not yet implemented.
+
+The repository also contains an **experimental Blood 0.0.27** kernel under `blood-engine/`. Blood is now used for a broader scalar SDF kernel compiled to `wasm32-unknown`, including ellipsoid, capsule, rounded-box and torus distance fields plus smooth union/intersection operations. The kernel is called from CI ABI tests and is being evaluated as a second geometry-compute backend; it is not replacing Rust yet. Rust remains the production geometry and serialization core while the Blood kernel is checked and benchmarked against it. CI builds the Blood WebAssembly module and smoke-tests its exported scalar functions.
+
+
+
+Blood compiler pin: `0.0.27`. Blood remains experimental/pre-alpha; production file serialization and scene validation stay on the Rust path until the Blood backend has passed equivalent compatibility and fuzz tests.
