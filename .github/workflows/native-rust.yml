@@ -65,11 +65,7 @@ jobs:
         run: cargo install cargo-apk --locked
       - name: Create temporary CI signing key
         run: |
-          keytool -genkeypair -v \\
-            -keystore "$RUNNER_TEMP/radinvfx-ci.keystore" \\
-            -storepass android -alias radinvfx-ci -keypass android \\
-            -dname "CN=radinVFX CI,O=radinVFX,C=US" \\
-            -keyalg RSA -keysize 2048 -validity 10000
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/radinvfx-ci.keystore" -storepass android -alias radinvfx-ci -keypass android -dname "CN=radinVFX CI,O=radinVFX,C=US" -keyalg RSA -keysize 2048 -validity 10000
           echo "CARGO_APK_RELEASE_KEYSTORE=$RUNNER_TEMP/radinvfx-ci.keystore" >> "$GITHUB_ENV"
           echo "CARGO_APK_RELEASE_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
       - name: Build native Android APK
