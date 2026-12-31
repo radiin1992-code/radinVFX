@@ -1,59 +1,38 @@
 /// Experimental Blood kernel for the organic creature forge.
-/// This is kept alongside the stable Rust engine until parity and device tests pass.
-namespace radinvfx.blood;
+/// Kept beside the stable Rust engine until parity and mobile runtime tests pass.
+namespace radinvfx.blood
 
 fn smooth_min(a: f32, b: f32, k: f32) -> f32 {
-    if k <= 0.000001 { return a.min(b) }
-    let h = (k - (a - b).abs()).max(0.0) / k
-    a.min(b) - h * h * k * 0.25
+    if k <= 0.000001 { return if a < b { a } else { b } }
+    let h = ((k - (a - b).abs()) / k).max(0.0)
+    let m = if a < b { a } else { b }
+    m - h * h * k * 0.25
 }
 
 fn ellipsoid_distance(x: f32, y: f32, z: f32, rx0: f32, ry0: f32, rz0: f32) -> f32 {
-    let rx = rx0.max(0.0001)
-    let ry = ry0.max(0.0001)
-    let rz = rz0.max(0.0001)
+    let rx = if rx0 > 0.0001 { rx0 } else { 0.0001 }
+    let ry = if ry0 > 0.0001 { ry0 } else { 0.0001 }
+    let rz = if rz0 > 0.0001 { rz0 } else { 0.0001 }
     let qx = x.abs() / rx
     let qy = y.abs() / ry
     let qz = z.abs() / rz
-    let k0 = (qx * qx + qy * qy + qz * qz).sqrt()
-    let k1 = (qx * qx / (rx * rx) + qy * qy / (ry * ry) + qz * qz / (rz * rz)).sqrt()
+    let k0 = std.f32.sqrt(qx * qx + qy * qy + qz * qz)
+    let k1 = std.f32.sqrt(qx * qx / (rx * rx) + qy * qy / (ry * ry) + qz * qz / (rz * rz))
     if k1 < 0.000001 { -rx.min(ry).min(rz) } else { k0 * (k0 - 1.0) / k1 }
 }
 
-/// ABI version for the experimental Blood geometry module.
+/// Experimental kernel ABI version.
 @export("radinvfx_blood_version")
 pub fn version() -> u32 { 1 }
 
-/// Scalar reference kernel used by parity tests.
+/// Signed distance to an axis-aligned ellipsoid centered at the origin.
 @export("radinvfx_blood_ellipsoid_distance")
 pub fn exported_ellipsoid_distance(x: f32, y: f32, z: f32, rx: f32, ry: f32, rz: f32) -> f32 {
     ellipsoid_distance(x, y, z, rx, ry, rz)
 }
 
-/// Samples a union of ellipsoids. Each shape is packed as center XYZ + radii XYZ.
-/// Points are packed as XYZ. Output receives one signed distance per point.
-@export("radinvfx_blood_sample_ellipsoids")
-pub fn sample_ellipsoids(points: [f32], shapes: [f32], mut output: [f32], blend: f32) -> u32 {
-    if points.len() == 0 || points.len() % 3 != 0 || shapes.len() == 0 || shapes.len() % 6 != 0 {
-        return 0
-    }
-    let point_count = points.len() / 3
-    let shape_count = shapes.len() / 6
-    if output.len() < point_count { return 0 }
-    for i in 0..point_count {
-        let px = points[i * 3]
-        let py = points[i * 3 + 1]
-        let pz = points[i * 3 + 2]
-        let mut d = std.f32.INFINITY
-        for j in 0..shape_count {
-            let at = j * 6
-            let shape_d = ellipsoid_distance(
-                px - shapes[at], py - shapes[at + 1], pz - shapes[at + 2],
-                shapes[at + 3], shapes[at + 4], shapes[at + 5]
-            )
-            d = smooth_min(d, shape_d, blend)
-        }
-        output[i] = d
-    }
-    point_count.to_u32()
+/// Smooth union of two signed-distance values.
+@export("radinvfx_blood_smooth_min")
+pub fn exported_smooth_min(a: f32, b: f32, k: f32) -> f32 {
+    smooth_min(a, b, k)
 }
