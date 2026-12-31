@@ -12,7 +12,7 @@ struct ProjectDocument{
  #[serde(default)] sound:crate::audio::SoundDesign,
  #[serde(default)] particles:crate::particles::ParticleSystem,
  #[serde(default)] world:crate::world::WorldSettings,
- #[serde(default)] rig:crate::rig::Rig,rig:crate::rig::Rig,
+ #[serde(default)] rig:crate::rig::Rig,
 }
 
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
@@ -149,7 +149,7 @@ impl RadinApp{
      serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default()))
     };
     match loaded{
-     Some((scene,timeline,sound,particles,world,rig))=>match scene.validate(){Ok(())=>{
+     Some((scene,timeline,sound,particles,world,rig))=>match scene.validate().and_then(|_|rig.validate()){Ok(())=>{
       self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;self.world=world;self.rig=rig;
       self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());
       self.status=format!("PROJECT OPENED  /  {}",path.display());
