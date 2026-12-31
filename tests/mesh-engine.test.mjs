@@ -146,6 +146,20 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
 
  const quad={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
+
+ const bloodMock={
+  radinvfx_blood_ellipsoid_distance:(x,y,z,rx,ry,rz)=>{const k=Math.min(rx,ry,rz);return (Math.hypot(x/rx,y/ry,z/rz)-1)*k},
+  radinvfx_blood_capsule_distance:(x,y,z,ax,ay,az,bx,by,bz,r)=>{const ab=[bx-ax,by-ay,bz-az],ap=[x-ax,y-ay,z-az],t=Math.max(0,Math.min(1,(ap[0]*ab[0]+ap[1]*ab[1]+ap[2]*ab[2])/(ab[0]**2+ab[1]**2+ab[2]**2||1))),dx=x-(ax+ab[0]*t),dy=y-(ay+ab[1]*t),dz=z-(az+ab[2]*t);return Math.hypot(dx,dy,dz)-r},
+  radinvfx_blood_rounded_box_distance:(x,y,z,hx,hy,hz,r)=>{const q=[Math.abs(x)-hx+r,Math.abs(y)-hy+r,Math.abs(z)-hz+r],outside=Math.hypot(...q.map(v=>Math.max(v,0))),inside=Math.min(Math.max(...q),0);return outside+inside-r},
+  radinvfx_blood_torus_distance:(x,y,z,R,r)=>Math.hypot(Math.hypot(x,z)-R,y)-r,
+  radinvfx_blood_smooth_min:(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25},
+ };
+ const blobPreset=BrowserMesh.createBloodForgePreset('Blob');assert.ok(blobPreset.parts.length>=2);
+ const sdfMesh=BrowserMesh.generateBloodSdfMesh(bloodMock,[{type:'ellipsoid',center:[0,0,0],radii:[.55,.55,.55]}],{resolution:12,bounds:{min:[-.8,-.8,-.8],max:[.8,.8,.8]}});
+ assert.ok(sdfMesh.vertexCount>0&&sdfMesh.triangleCount>0,'Blood SDF produces indexed surface geometry');
+ assert.ok(sdfMesh.uvs.length===sdfMesh.indices.length*2,'Blood SDF output has per-corner UVs');
+ assert.equal(BrowserMesh.validateMeshData(sdfMesh).valid,true,'Blood SDF output validates');
+ assert.equal(BrowserMesh.generateBloodSdfMesh.length,3,'Blood SDF generator accepts kernel, primitives and options');
  const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
  const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
  const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
