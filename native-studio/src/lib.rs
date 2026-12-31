@@ -7,6 +7,7 @@ mod mcp;
 mod mesh;
 mod scene;
 mod viewport;
+mod world;
 
 #[cfg(not(target_os = "android"))]
 pub fn run() -> eframe::Result<()> {
