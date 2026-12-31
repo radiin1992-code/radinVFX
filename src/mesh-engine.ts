@@ -185,9 +185,9 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
  for(const m of modifiers){
   const amount=clamp(finite(m.amount,.2),-4,4);
   if(m.brush){
-   const mode=m.brush,center=(m.center||m.center||[0,0,0]).map(Number),radius=Math.max(1e-4,Math.abs(Number(m.radius??m.radius)||1)),strength=clamp(Number(m.amount??m.amount)||0,-2,2),old=p.slice(),adj=Array.from({length:p.length/3},()=>new Set()),normals=Array.from({length:p.length/3},()=>[0,0,0]);
-   for(let q=0;q<i.length;q+=3){const ia=i[q],ib=i[q+1],ic=i[q+2],A=old.slice(ia*3,ia*3+3),B=old.slice(ib*3,ib*3+3),C=old.slice(ic*3,ic*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of [ia,ib,ic]){adj[id].add(ia);adj[id].add(ib);adj[id].add(ic);for(let k=0;k<3;k++)normals[id][k]+=n[k]}}
-   const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},delta=(m.delta||m.delta||[0,strength,0]).map(Number),falloff=d=>{const t=clamp(1-d/radius,0,1);return t*t*(3-2*t)};
+   const mode=m.brush,center=(m.center||[0,0,0]).map(Number),radius=Math.max(1e-4,Math.abs(Number(m.radius)||1)),strength=clamp(Number(m.amount)||0,-2,2),old=p.slice(),adj=Array.from({length:p.length/3},()=>new Set()),normals=Array.from({length:p.length/3},()=>[0,0,0]);
+   for(let q=0;q<indices.length;q+=3){const ia=indices[q],ib=indices[q+1],ic=indices[q+2],A=old.slice(ia*3,ia*3+3),B=old.slice(ib*3,ib*3+3),C=old.slice(ic*3,ic*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),n=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]];for(const id of [ia,ib,ic]){adj[id].add(ia);adj[id].add(ib);adj[id].add(ic);for(let k=0;k<3;k++)normals[id][k]+=n[k]}}
+   const unit=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},delta=(m.delta||[0,strength,0]).map(Number),falloff=d=>{const t=clamp(1-d/radius,0,1);return t*t*(3-2*t)};
    const avgNormal=unit(normals.reduce((sum,n)=>sum.map((v,k)=>v+n[k]),[0,0,0]));
    for(let v=0;v<p.length/3;v++){const off=v*3,pos=old.slice(off,off+3),rel=pos.map((x,k)=>x-center[k]),dist=Math.hypot(...rel);if(dist>=radius)continue;const w=falloff(dist)*strength,n=unit(normals[v]),neighbors=[...adj[v]];
     if(mode==='smooth'){if(neighbors.length){const mean=[0,1,2].map(k=>neighbors.reduce((s,id)=>s+old[id*3+k],0)/neighbors.length);for(let k=0;k<3;k++)p[off+k]=pos[k]+(mean[k]-pos[k])*clamp(w,0,1)}}
@@ -196,7 +196,7 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
     else if(mode==='grab'){for(let k=0;k<3;k++)p[off+k]=pos[k]+delta[k]*falloff(dist)}
     else if(mode==='pinch'){const toward=unit(rel);for(let k=0;k<3;k++)p[off+k]=pos[k]-toward[k]*w}
     else if(mode==='twist'){const angle=w,c=Math.cos(angle),s=Math.sin(angle),x=rel[0],z=rel[2];p[off]=center[0]+x*c-z*s;p[off+2]=center[2]+x*s+z*c}
-    else if(mode==='noise'){const seed=Number(m.seed??m.seed)||17,noise=Math.sin(v*12.9898+seed)*43758.5453,amount=(noise-Math.floor(noise))*2-1;for(let k=0;k<3;k++)p[off+k]=pos[k]+n[k]*amount*w}
+    else if(mode==='noise'){const seed=Number(m.seed)||17,noise=Math.sin(v*12.9898+seed)*43758.5453,amount=(noise-Math.floor(noise))*2-1;for(let k=0;k<3;k++)p[off+k]=pos[k]+n[k]*amount*w}
    }continue;
   }
   if(m.type==="subdivide"){
