@@ -1,5 +1,5 @@
 use serde::{Deserialize,Serialize};
-#[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
+#[derive(Clone,Copy,Debug,Serialize,Deserialize,PartialEq)]
 pub enum Waveform{Sine,Square,Saw,Triangle,Noise}
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 pub struct SoundLayer{pub name:String,pub waveform:Waveform,pub frequency:f32,pub end_frequency:f32,pub gain:f32,pub pan:f32,pub attack:f32,pub decay:f32,pub sustain:f32,pub release:f32,pub duration:f32,pub enabled:bool}
