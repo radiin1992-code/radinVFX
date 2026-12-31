@@ -137,11 +137,10 @@ function blockifyMeshData(mesh,resolution=16){
   if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.78,.82]),E([-.48,.45,.12],[.32,.28,.3]),E([.48,.45,.12],[.32,.28,.3])]};
   if(name==='Tentacle'){const parts=[C([0,-1.2,0],[0,-.55,0],.28)];for(let i=0;i<8;i++){const t=i/8,y=-.55+t*1.65,r=.24*(1-t*.72),x=Math.sin(t*Math.PI*1.35)*.38,z=Math.cos(t*Math.PI*1.35)*.18;parts.push(C([x,y,z],[Math.sin((t+.125)*Math.PI*1.35)*.38,y+.22,Math.cos((t+.125)*Math.PI*1.35)*.18],r))}return{bounds:{min:[-1,-1.4,-.8],max:[1,1.4,.8]},parts}}
   if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22},E([0,.7,0],[.5,.4,.4]),C([-.78,.35,0],[-.98,-.28,0],.2),C([.78,.35,0],[.98,-.28,0],.2)]};
-  return{bounds:{min:[-1.45,-1.65,-.95],max:[1.45,1.95,.95]},parts:[
-   E([0,0,0],[.72,.88,.52]),E([0,.98,0],[.52,.52,.45]),
-   C([-.5,.36,0],[-1.02,-.24,0],.23),C([.5,.36,0],[1.02,-.24,0],.23),
-   C([-.28,-.58,0],[-.36,-1.28,0],.25),C([.28,-.58,0],[.36,-1.28,0],.25),
-   C([-.23,1.3,0],[-.37,1.72,-.03],.17),C([.23,1.3,0],[.37,1.72,-.03],.17)
+  return{bounds:{min:[-1.4,-1.7,-1],max:[1.4,1.85,1]},parts:[
+   E([0,0,0],[.76,.94,.62]),E([0,1.02,0],[.56,.56,.52]),
+   C([-.48,.32,0],[-1.02,-.22,0],.25),C([.48,.32,0],[1.02,-.22,0],.25),
+   C([-.27,-.62,0],[-.34,-1.28,0],.28),C([.27,-.62,0],[.34,-1.28,0],.28)
   ]};
  }
  function generateBloodSdfMesh(blood,parts,options={}){
@@ -182,9 +181,6 @@ function blockifyMeshData(mesh,resolution=16){
   const weldTolerance=Math.max(1e-7,Math.min(...step)*1e-5),weldedPositions=[],weldMap=new Map(),weldRemap=new Array(positions.length/3);for(let vertex=0;vertex<positions.length/3;vertex++){const x=positions[vertex*3],y=positions[vertex*3+1],z=positions[vertex*3+2],key=Math.round(x/weldTolerance)+':'+Math.round(y/weldTolerance)+':'+Math.round(z/weldTolerance);let target=weldMap.get(key);if(target===undefined){target=weldedPositions.length/3;weldMap.set(key,target);weldedPositions.push(x,y,z)}weldRemap[vertex]=target}
   const compactPositions=[],compactIndices=[],compactMap=new Map();for(const oldIndex of indices){const welded=weldRemap[oldIndex];let next=compactMap.get(welded);if(next===undefined){next=compactPositions.length/3;compactMap.set(welded,next);compactPositions.push(...weldedPositions.slice(welded*3,welded*3+3))}compactIndices.push(next)}
   positions.length=0;positions.push(...compactPositions);indices.length=0;indices.push(...compactIndices);
-  const boundaryUse=new Map();for(let face=0;face<indices.length;face+=3)for(const [a,b] of [[indices[face],indices[face+1]],[indices[face+1],indices[face+2]],[indices[face+2],indices[face]]]){const key=a<b?a+':'+b:b+':'+a;let edge=boundaryUse.get(key);if(!edge){edge={a,b,count:0};boundaryUse.set(key,edge)}edge.count++}
-  const boundaryAdj=new Map();for(const edge of boundaryUse.values())if(edge.count===1){for(const [a,b] of [[edge.a,edge.b],[edge.b,edge.a]]){if(!boundaryAdj.has(a))boundaryAdj.set(a,new Set());boundaryAdj.get(a).add(b)}}
-  const boundarySeen=new Set();for(const start of boundaryAdj.keys()){if(boundarySeen.has(start))continue;const component=[],stack=[start];boundarySeen.add(start);while(stack.length){const vertex=stack.pop();component.push(vertex);for(const next of boundaryAdj.get(vertex)||[])if(!boundarySeen.has(next)){boundarySeen.add(next);stack.push(next)}}if(component.length<3||component.length>16||!component.every(vertex=>(boundaryAdj.get(vertex)?.size||0)===2))continue;const loop=[start];let previous=-1,current=start;while(true){const next=[...(boundaryAdj.get(current)||[])].find(vertex=>vertex!==previous);if(next===undefined||next===start)break;if(loop.includes(next))break;loop.push(next);previous=current;current=next}if(loop.length!==component.length)continue;let perimeter=0;for(let i=0;i<loop.length;i++){const a=positions.slice(loop[i]*3,loop[i]*3+3),b=positions.slice(loop[(i+1)%loop.length]*3,loop[(i+1)%loop.length]*3+3);perimeter+=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])}if(perimeter>Math.max(...step)*16)continue;for(let i=1;i<loop.length-1;i++)addTriangle(loop[0],loop[i],loop[i+1])}
   if(positions.length/3>180000)throw Error('Blood surface exceeds the safe vertex limit');
   const mesh=finish(positions,indices);mesh.blockified=false;return generateUV(mesh,'box',{preserveTopology:true});
  }
