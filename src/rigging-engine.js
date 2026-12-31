@@ -1,0 +1,75 @@
+const EPS=1e-8;
+const vec=(v,f=[0,0,0])=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)?v.slice():f.slice();
+const qnorm=q=>{const a=Array.isArray(q)&&q.length===4?q:[0,0,0,1],n=Math.hypot(...a)||1;return a.map(v=>v/n)};
+const qmul=(a,b)=>{const [x,y,z,w]=a,[X,Y,Z,W]=b;return qnorm([w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z])};
+const qinv=q=>[-q[0],-q[1],-q[2],q[3]];
+const rotate=(q,v)=>{const p=[v[0],v[1],v[2],0],r=qmulRaw(qmulRaw(q,p),qinv(q));return r.slice(0,3)};
+const qmulRaw=(a,b)=>{const [x,y,z,w]=a,[X,Y,Z,W]=b;return [w*X+x*W+y*Z-z*Y,w*Y-x*Z+y*W+z*X,w*Z+x*Y-y*X+z*W,w*W-x*X-y*Y-z*Z]};
+const compose=(a,b)=>({p:add(a.p,rotate(a.q,b.p)),q:qmul(a.q,b.q)});
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const transform=(t,p)=>add(t.p,rotate(t.q,p));
+const inverseTransform=(t,p)=>rotate(qinv(t.q),sub(p,t.p));
+function worldTransforms(bones,pose={}){const map=new Map(bones.map(b=>[b.id,b])),cache=new Map(),active=new Set();const get=(id,posed)=>{const key=(posed?'p:':'r:')+id;if(cache.has(key))return cache.get(key);const b=map.get(id);if(!b)throw Error('Unknown bone '+id);if(active.has(key))throw Error('Bone hierarchy contains a cycle');active.add(key);const parent=b.parent?get(b.parent,posed):{p:[0,0,0],q:[0,0,0,1]},localP=vec(b.position),restQ=qnorm(b.rotation),delta=posed?qnorm(pose[id]?.rotation):[0,0,0,1],localQ=posed?qmul(restQ,delta):restQ,offset=posed?vec(pose[id]?.translation):[0,0,0],result=compose(parent,{p:add(localP,offset),q:localQ});active.delete(key);cache.set(key,result);return result};for(const b of bones){get(b.id,false);get(b.id,true)}return {rest:id=>cache.get('r:'+id),posed:id=>cache.get('p:'+id)}}
+export function validateRig(rig,vertexCount){if(!rig||!Array.isArray(rig.bones)||!rig.bones.length||rig.bones.length>256)throw Error('Rig must contain 1–256 bones');const ids=new Set();for(const b of rig.bones){if(!b||typeof b.id!=='string'||!b.id||ids.has(b.id))throw Error('Rig has missing or duplicate bone IDs');ids.add(b.id);if(b.parent&&!rig.bones.some(x=>x.id===b.parent))throw Error('Rig has an unknown parent bone');if(!Array.isArray(b.position)||b.position.length!==3||!b.position.every(Number.isFinite))throw Error('Bone position must be finite XYZ');qnorm(b.rotation)}worldTransforms(rig.bones);if(!Array.isArray(rig.weights)||rig.weights.length!==vertexCount)throw Error('Rig weights must contain one entry per mesh vertex');for(const row of rig.weights){if(!Array.isArray(row)||row.length>4)throw Error('Each vertex may have at most four bone influences');for(const w of row)if(!ids.has(w.boneId)||!Number.isFinite(w.weight)||w.weight<0)throw Error('Invalid bone influence')}return {valid:true,bones:rig.bones.length,vertices:vertexCount}}
+export function normalizeWeights(weights,boneIds){const allowed=new Set(boneIds);return weights.map(row=>{const clean=(Array.isArray(row)?row:[]).filter(w=>allowed.has(w.boneId)&&Number.isFinite(w.weight)&&w.weight>0).sort((a,b)=>b.weight-a.weight).slice(0,4),sum=clean.reduce((s,w)=>s+w.weight,0);if(!sum)return [{boneId:boneIds[0],weight:1}];return clean.map(w=>({boneId:w.boneId,weight:w.weight/sum}))})}
+export function autoWeights(positions,bones){if(!Array.isArray(positions)||positions.length%3)throw Error('Mesh positions must be XYZ triples');if(!Array.isArray(bones)||!bones.length)throw Error('Create at least one bone first');const worlds=worldTransforms(bones);return Array.from({length:positions.length/3},(_,i)=>{const p=positions.slice(i*3,i*3+3),scores=bones.map(b=>{const bp=worlds.rest(b.id).p,d=Math.hypot(...sub(p,bp));return {boneId:b.id,weight:1/Math.pow(Math.max(.025,d),2)}}).sort((a,b)=>b.weight-a.weight).slice(0,4);return normalizeWeights([scores],bones.map(b=>b.id))[0]})}
+export function skinPositions(positions,rig,pose={}){const count=positions.length/3;validateRig(rig,count);const worlds=worldTransforms(rig.bones,pose),byId=new Map(rig.bones.map(b=>[b.id,b]));const out=new Array(positions.length);for(let i=0;i<count;i++){const p=positions.slice(i*3,i*3+3),weights=rig.weights[i];let result=[0,0,0],total=0;for(const w of weights){if(w.weight<=0)continue;const rest=worlds.rest(w.boneId),posed=worlds.posed(w.boneId),local=inverseTransform(rest,p),deformed=transform(posed,local);result=add(result,deformed.map(v=>v*w.weight));total+=w.weight}if(total<EPS)result=p;else result=result.map(v=>v/total);out.splice(i*3,3,...result)}return out}
+export function solveTwoBoneIK(root,target,upperLength,lowerLength,pole=[0,0,1]){const r=vec(root),t=vec(target),p=vec(pole),a=Math.max(EPS,Number(upperLength)),b=Math.max(EPS,Number(lowerLength)),delta=sub(t,r),distance=Math.hypot(...delta),dir=distance<EPS?[0,1,0]:delta.map(v=>v/distance),d=Math.max(Math.abs(a-b)+EPS,Math.min(a+b-EPS,distance)),along=(a*a-b*b+d*d)/(2*d),height=Math.sqrt(Math.max(0,a*a-along*along));let normal=[dir[1]*p[2]-dir[2]*p[1],dir[2]*p[0]-dir[0]*p[2],dir[0]*p[1]-dir[1]*p[0]],nl=Math.hypot(...normal);if(nl<EPS)normal=[1,0,0],nl=1;normal=normal.map(v=>v/nl);const mid=add(add(r,dir.map(v=>v*along)),normal.map(v=>v*height)),end=add(r,dir.map(v=>v*d));return {root:r,joint:mid,end,reachable:distance<=a+b&&distance>=Math.abs(a-b),clamped:Math.abs(d-distance)>1e-6}}
+
+
+/**
+ * Paint one bone's influence over vertices inside a world/local-space brush.
+ * Positions are XYZ triples. Smooth mode uses the supplied vertex adjacency;
+ * all other modes use a deterministic radial falloff and preserve the 4-influence limit.
+ */
+export function paintWeights(positions, rig, brush) {
+  const count=positions.length/3;
+  validateRig(rig,count);
+  if(!Array.isArray(positions)||positions.length%3||!positions.every(Number.isFinite)) throw Error('Mesh positions must be finite XYZ triples');
+  const boneId=String(brush?.boneId||'');
+  if(!rig.bones.some(b=>b.id===boneId)) throw Error('Unknown paint bone');
+  const center=vec(brush?.center);
+  if(!Array.isArray(brush?.center)||brush.center.length!==3||!brush.center.every(Number.isFinite)) throw Error('Brush center must be finite XYZ');
+  const radius=Number(brush.radius),strength=clamp01(Number(brush.strength??1));
+  if(!Number.isFinite(radius)||radius<=0) throw Error('Brush radius must be positive');
+  const mode=brush.mode||'replace';
+  if(!['replace','add','subtract','smooth'].includes(mode)) throw Error('Unsupported weight paint mode');
+  const adjacency=Array.isArray(brush.adjacency)?brush.adjacency:null;
+  if(mode==='smooth'&&(!adjacency||adjacency.length!==count)) throw Error('Smooth mode requires one adjacency list per vertex');
+  const source=rig.weights.map(row=>row.map(w=>({...w})));
+  const next=source.map(row=>row.map(w=>({...w})));
+  const get=(row,id)=>row.find(w=>w.boneId===id)?.weight||0;
+  let affected=0;
+  for(let i=0;i<count;i++){
+    const p=positions.slice(i*3,i*3+3),distance=Math.hypot(p[0]-center[0],p[1]-center[1],p[2]-center[2]);
+    if(distance>radius) continue;
+    const t=Math.max(0,1-distance/radius),falloff=t*t*(3-2*t),amount=strength*falloff;
+    if(amount<=0) continue;
+    let target=get(source[i],boneId),desired=target;
+    if(mode==='replace'){const requested=Number.isFinite(brush.weight)?clamp01(brush.weight):1;desired=target+(requested-target)*amount;}
+    else if(mode==='add') desired=clamp01(target+(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
+    else if(mode==='subtract') desired=clamp01(target-(Number.isFinite(brush.weight)?Math.abs(brush.weight):1)*amount);
+    else {
+      const neighbors=adjacency[i].filter(j=>Number.isInteger(j)&&j>=0&&j<count&&j!==i);
+      if(!neighbors.length) continue;
+      const average=neighbors.reduce((sum,j)=>sum+get(source[j],boneId),0)/neighbors.length;
+      desired=target+(average-target)*amount;
+    }
+    const row=source[i].filter(w=>w.boneId!==boneId);
+    if(desired>1e-8) row.push({boneId,weight:desired});
+    next[i]=row;
+    affected++;
+  }
+  rig.weights=normalizeWeights(next,rig.bones.map(b=>b.id));
+  return {affected,vertices:count,boneId,mode,maxInfluences:Math.max(0,...rig.weights.map(row=>row.length))};
+}
+const clamp01=v=>Math.max(0,Math.min(1,Number.isFinite(v)?v:0));
+
+/** Interpolate two bone-pose snapshots using linear translation and shortest-path quaternion slerp. */
+export function interpolateRigPose(from={},to={},amount=0){
+ const t=Math.max(0,Math.min(1,Number.isFinite(Number(amount))?Number(amount):0)),out={},ids=new Set([...Object.keys(from||{}),...Object.keys(to||{})]);
+ const identity=[0,0,0,1],normalize=q=>{const values=Array.isArray(q)&&q.length===4&&q.every(Number.isFinite)?q:identity,n=Math.hypot(...values)||1;return values.map(v=>v/n)};
+ const slerp=(left,right)=>{let a=normalize(left),b=normalize(right),dot=a.reduce((sum,v,i)=>sum+v*b[i],0);if(dot<0){b=b.map(v=>-v);dot=-dot}if(dot>.9995)return normalize(a.map((v,i)=>v+(b[i]-v)*t));const theta=Math.acos(Math.max(-1,Math.min(1,dot))),sin=Math.sin(theta);if(Math.abs(sin)<1e-8)return a;const wa=Math.sin((1-t)*theta)/sin,wb=Math.sin(t*theta)/sin;return normalize(a.map((v,i)=>v*wa+b[i]*wb))};
+ for(const id of ids){const a=from?.[id]||{},b=to?.[id]||a,translationA=vec(a.translation),translationB=vec(b.translation),translation=translationA.map((v,i)=>v+(translationB[i]-v)*t);out[id]={rotation:slerp(a.rotation||identity,b.rotation||identity),...(a.translation!==undefined||b.translation!==undefined?{translation}:{})}}
+ return out;
+}
