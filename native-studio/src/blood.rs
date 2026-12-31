@@ -44,6 +44,132 @@ pub fn distance(s:Shape,p:[f32;3])->f32{
  }
 }
 
+
+/// Polygonise a signed-distance field into a watertight indexed triangle mesh.
+/// A conforming six-tetrahedra decomposition and a global lattice-edge cache
+/// ensure neighbouring cells reuse identical surface vertices.
+pub fn mesh_from_shape(shape: Shape, resolution: usize) -> Result<crate::mesh::MeshData, String> {
+    use std::collections::HashMap;
+    let n = resolution.clamp(12, 64);
+    let bounds = 1.25_f32;
+    let step = (2.0 * bounds) / n as f32;
+    let side = n + 1;
+    let count = side * side * side;
+    let mut field = vec![0.0_f32; count];
+    let mut positions = vec![[0.0_f32; 3]; count];
+    let index = |x: usize, y: usize, z: usize| (z * side + y) * side + x;
+    for z in 0..=n {
+        for y in 0..=n {
+            for x in 0..=n {
+                let p = [-bounds + x as f32 * step, -bounds + y as f32 * step, -bounds + z as f32 * step];
+                let i = index(x, y, z);
+                positions[i] = p;
+                field[i] = distance(shape, p);
+            }
+        }
+    }
+
+    let mut mesh = crate::mesh::MeshData::default();
+    let mut edge_cache: HashMap<(usize, usize), u32> = HashMap::new();
+    let mut vertex_on_edge = |a: usize, b: usize, mesh: &mut crate::mesh::MeshData| -> u32 {
+        let key = if a < b { (a, b) } else { (b, a) };
+        if let Some(&v) = edge_cache.get(&key) { return v; }
+        let da = field[a];
+        let db = field[b];
+        let denom = da - db;
+        let t = if denom.abs() < 1.0e-8 { 0.5 } else { (da / denom).clamp(0.0, 1.0) };
+        let pa = positions[a];
+        let pb = positions[b];
+        let p = [
+            pa[0] + (pb[0] - pa[0]) * t,
+            pa[1] + (pb[1] - pa[1]) * t,
+            pa[2] + (pb[2] - pa[2]) * t,
+        ];
+        let id = mesh.vertices.len() as u32;
+        mesh.vertices.push(p);
+        edge_cache.insert(key, id);
+        id
+    };
+
+    let tetrahedra = [
+        [0usize, 5, 1, 6], [0, 1, 2, 6], [0, 2, 3, 6],
+        [0, 3, 7, 6], [0, 7, 4, 6], [0, 4, 5, 6],
+    ];
+    let corners = [
+        [0usize, 0usize, 0usize], [1, 0, 0], [1, 1, 0], [0, 1, 0],
+        [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1],
+    ];
+    for z in 0..n {
+        for y in 0..n {
+            for x in 0..n {
+                let mut ids = [0usize; 8];
+                for c in 0..8 {
+                    ids[c] = index(x + corners[c][0], y + corners[c][1], z + corners[c][2]);
+                }
+                for tet in tetrahedra {
+                    let inside: Vec<usize> = tet.iter().copied().filter(|&c| field[ids[c]] < 0.0).collect();
+                    let outside: Vec<usize> = tet.iter().copied().filter(|&c| field[ids[c]] >= 0.0).collect();
+                    if inside.is_empty() || outside.is_empty() { continue; }
+                    if inside.len() == 1 || outside.len() == 1 {
+                        let (pivot, others) = if inside.len() == 1 { (inside[0], outside.as_slice()) } else { (outside[0], inside.as_slice()) };
+                        let tri = [
+                            vertex_on_edge(ids[pivot], ids[others[0]], &mut mesh),
+                            vertex_on_edge(ids[pivot], ids[others[1]], &mut mesh),
+                            vertex_on_edge(ids[pivot], ids[others[2]], &mut mesh),
+                        ];
+                        mesh.indices.extend(tri);
+                    } else {
+                        let a = inside[0]; let b = inside[1];
+                        let c = outside[0]; let d = outside[1];
+                        let ac = vertex_on_edge(ids[a], ids[c], &mut mesh);
+                        let ad = vertex_on_edge(ids[a], ids[d], &mut mesh);
+                        let bc = vertex_on_edge(ids[b], ids[c], &mut mesh);
+                        let bd = vertex_on_edge(ids[b], ids[d], &mut mesh);
+                        mesh.indices.extend([ac, ad, bc, ad, bd, bc]);
+                    }
+                }
+            }
+        }
+    }
+    if mesh.vertices.is_empty() || mesh.indices.is_empty() {
+        return Err("SDF did not cross the sampling volume; increase bounds or inspect the shape".into());
+    }
+
+    // Orient every face so its normal points toward increasing SDF values.
+    for tri in mesh.indices.chunks_exact_mut(3) {
+        let a = mesh.vertices[tri[0] as usize];
+        let b = mesh.vertices[tri[1] as usize];
+        let c = mesh.vertices[tri[2] as usize];
+        let u = sub(b, a);
+        let v = sub(c, a);
+        let normal = [
+            u[1] * v[2] - u[2] * v[1],
+            u[2] * v[0] - u[0] * v[2],
+            u[0] * v[1] - u[1] * v[0],
+        ];
+        let center = [
+            (a[0] + b[0] + c[0]) / 3.0,
+            (a[1] + b[1] + c[1]) / 3.0,
+            (a[2] + b[2] + c[2]) / 3.0,
+        ];
+        let normal_len = len(normal).max(1.0e-8);
+        let offset = [
+            normal[0] / normal_len * step * 0.15,
+            normal[1] / normal_len * step * 0.15,
+            normal[2] / normal_len * step * 0.15,
+        ];
+        let plus = [center[0] + offset[0], center[1] + offset[1], center[2] + offset[2]];
+        let minus = [center[0] - offset[0], center[1] - offset[1], center[2] - offset[2]];
+        if distance(shape, plus) < distance(shape, minus) { tri.swap(1, 2); }
+    }
+    crate::mesh::recalculate_normals(&mut mesh);
+    let stats = crate::mesh::topology_stats(&mesh);
+    if stats.boundary_edges != 0 || stats.non_manifold_edges != 0 {
+        return Err(format!("SDF topology validation failed: {} boundary, {} non-manifold edges", stats.boundary_edges, stats.non_manifold_edges));
+    }
+    Ok(mesh)
+}
+
 #[cfg(test)]
 mod tests{
  use super::*;
