@@ -200,9 +200,9 @@ impl RadinApp{
       ui.label(RichText::new("Clean indexed meshes. Select a form to add it to the live scene.").size(10.0).color(MUTED));
       ui.add_space(9.0);
       egui::Grid::new("radin-primitive-grid").num_columns(3).spacing(Vec2::new(8.0,8.0)).show(ui,|ui|{
-       for (code,title,kind) in [("01","Cube","Cube"),("02","UV Sphere","UV Sphere"),("03","Icosphere","Icosphere"),("04","Cylinder","Cylinder"),("05","Cone","Cone"),("06","Torus","Torus"),("07","Capsule","Capsule"),("08","Plane","Plane"),("09","Wedge","Wedge"),("10","Ring","Ring")]{
+       for (code,title,kind) in [("01","Cube","Cube"),("02","UV Sphere","UV Sphere"),("03","Icosphere","Icosphere"),("04","Cylinder","Cylinder"),("05","Cone","Cone"),("06","Torus","Torus"),("07","Capsule","Capsule"),("08","Plane","Plane"),("09","Wedge","Wedge"),("10","Ring","Ring"),("11","Torus Knot","Torus Knot"),("12","Circle","Circle")]{
         if Self::tool_card(ui,code,title,"ADD TO SCENE",BLUE,true){self.add_primitive(kind,title);}
-        if code=="03"||code=="06"||code=="09"{ui.end_row();}
+        if code=="03"||code=="06"||code=="09"||code=="12"{ui.end_row();}
        }
       });
       ui.add_space(8.0);ui.separator();Self::section_title(ui,"BLOOD  /  SDF","Organic generators");
