@@ -349,7 +349,7 @@ export function bridgeBoundaryLoops(data:MeshData,loopA:number[],loopB:number[])
  const d=copyMesh(data),a=loopA.map(Number),b=loopB.map(Number);
  if(a.length<3||a.length!==b.length||a.length>10000)throw Error("Bridge loops must have the same count of at least three vertices");
  for(const loop of [a,b])if(new Set(loop).size!==loop.length||loop.some(n=>!Number.isInteger(n)||n<0||n>=d.vertexCount))throw Error("Bridge loop contains duplicate or invalid vertices");
- const edges=new Map<string,number>();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const key=x<y?x+":"+y:y+":"+x;edges.set(key,(edges.get(key)||0)+1}}
+ const edges=new Map<string,number>();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const key=x<y?x+":"+y:y+":"+x;edges.set(key,(edges.get(key)||0)+1);}}
  for(const loop of [a,b])for(let i=0;i<loop.length;i++){const x=loop[i],y=loop[(i+1)%loop.length],key=x<y?x+":"+y:y+":"+x;if(edges.get(key)!==1)throw Error("Bridge inputs must be ordered boundary loops");}
  const indices=[...d.indices],colors=d.faceColors?[...d.faceColors]:undefined;
  for(let i=0;i<a.length;i++){const j=(i+1)%a.length;indices.push(a[i],a[j],b[j],a[i],b[j],b[i]);if(colors)colors.push('#ffffff','#ffffff')}
