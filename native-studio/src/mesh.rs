@@ -1,5 +1,5 @@
 use serde::{Deserialize,Serialize};
-#[derive(Clone,Debug,Serialize,Deserialize,Default)]
+#[derive(Clone,Debug,Serialize,Deserialize,Default,PartialEq)]
 pub struct MeshData{pub vertices:Vec<[f32;3]>,pub indices:Vec<u32>,pub normals:Vec<[f32;3]>}
 fn push_tri(m:&mut MeshData,a:u32,b:u32,c:u32){m.indices.extend([a,b,c]);}
 fn finish(mut m:MeshData)->MeshData{
