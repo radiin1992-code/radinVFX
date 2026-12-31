@@ -22,3 +22,10 @@ test('rig UI preserves rest positions and validates four-influence skinning',()=
  assert.match(ui,/validateRig\(current/);
  assert.match(ui,/skinPositions\(rest,current,pose\)/);
 });
+
+test('timeline captures bone-pose snapshots and applies quaternion-interpolated skinning',()=>{
+ assert.match(app,/rigPose:JSON\.parse\(JSON\.stringify\(o\.properties\.rigPose/);
+ assert.match(app,/interpolateRigPose\(a\.rigPose\|\|\{\},b\.rigPose\|\|\{\},poseT\)/);
+ assert.match(app,/skinPositions\(rig\.restPositions,rig,pose\)/);
+ assert.match(app,/key\.rigPose=interpolateRigPose/);
+});
