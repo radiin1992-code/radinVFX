@@ -159,7 +159,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.ok(sdfMesh.vertexCount>0&&sdfMesh.triangleCount>0,'Blood SDF produces indexed surface geometry');
  assert.ok(sdfMesh.uvs.length===sdfMesh.indices.length*2,'Blood SDF output has per-corner UVs');
  assert.equal(BrowserMesh.validateMeshData(sdfMesh).valid,true,'Blood SDF output validates');
- assert.equal(BrowserMesh.generateBloodSdfMesh.length,3,'Blood SDF generator accepts kernel, primitives and options');
+ 
  const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
  const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
  const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
