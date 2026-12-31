@@ -10,8 +10,8 @@ const ORANGE:Color32=Color32::from_rgb(255,174,100);
 const TEXT:Color32=Color32::from_rgb(229,237,246);
 
 #[derive(Clone,Copy)]
-pub struct ViewCamera{pub yaw:f32,pub pitch:f32,pub zoom:f32}
-impl Default for ViewCamera{fn default()->Self{Self{yaw:0.72,pitch:0.48,zoom:1.0}}}
+pub struct ViewCamera{pub yaw:f32,pub pitch:f32,pub zoom:f32,pub active_axis:i8,pub active_object:Option<u64>}
+impl Default for ViewCamera{fn default()->Self{Self{yaw:0.72,pitch:0.48,zoom:1.0,active_axis:-1,active_object:None}}}
 #[derive(Clone,Copy)]
 struct Projected{screen:Pos2,depth:f32,view:[f32;3]}
 
@@ -40,10 +40,44 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
 }
-pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:&mut Option<u64>,camera:&mut ViewCamera)->egui::Response{
+pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
- if response.dragged(){let d=response.drag_delta();camera.yaw+=d.x*0.008;camera.pitch=(camera.pitch+d.y*0.008).clamp(-1.35,1.35);}
+ let mut gizmo_started=false;
+ if response.drag_started(){
+  let pointer=response.interact_pointer_pos();
+  let mut axis_hit=None;
+  if let (Some(id),Some(pointer))=(*selected,pointer){
+   if let Some(item)=scene.items.iter().find(|x|x.id==id){
+    let mut anchor=grid.clone();anchor.position=item.position;
+    let center=project([0.0;3],&anchor,*camera,rect).screen;
+    let ends=[project([1.0,0.0,0.0],&anchor,*camera,rect).screen,project([0.0,1.0,0.0],&anchor,*camera,rect).screen,project([0.0,0.0,1.0],&anchor,*camera,rect).screen];
+    for axis in 0..3{let d=pointer.distance(ends[axis]);if d<13.0&&axis_hit.map(|(_,best)|d<best).unwrap_or(true){axis_hit=Some((axis,d));}}
+    if let Some((axis,_))=axis_hit{camera.active_axis=axis as i8;camera.active_object=Some(id);gizmo_started=true;}
+   }
+  }
+  if !gizmo_started{camera.active_axis=-1;camera.active_object=None;}
+ }
+ if response.dragged(){
+  if camera.active_axis>=0{
+   if !gizmo_started{
+    if let Some(id)=camera.active_object{
+     if let Some(item)=scene.get_mut(id){
+      let axis=camera.active_axis as usize;
+      let mut anchor=grid.clone();anchor.position=item.position;
+      let mut end_anchor=anchor.clone();end_anchor.position[axis]+=1.0;
+      let origin=project([0.0;3],&anchor,*camera,rect).screen;
+      let end=project([0.0;3],&end_anchor,*camera,rect).screen;
+      let axis_screen=end-origin;let denom=axis_screen.x*axis_screen.x+axis_screen.y*axis_screen.y;
+      if denom>0.0001{let delta=ui.input(|i|i.pointer.delta());let amount=(delta.x*axis_screen.x+delta.y*axis_screen.y)/denom;item.position[axis]+=amount;}
+     }
+    }
+   }
+  }else if !response.drag_started(){
+   let d=ui.input(|i|i.pointer.delta());camera.yaw+=d.x*0.008;camera.pitch=(camera.pitch+d.y*0.008).clamp(-1.35,1.35);
+  }
+ }
+ if response.drag_stopped(){camera.active_axis=-1;camera.active_object=None;}
  if response.hovered(){let scroll=ui.input(|i|i.smooth_scroll_delta.y);if scroll!=0.0{camera.zoom=(camera.zoom*(1.0+scroll*0.001)).clamp(0.35,3.5);}}
  let painter=ui.painter_at(rect);
  painter.rect_filled(rect,egui::CornerRadius::same(8),VOID);
@@ -113,12 +147,16 @@ pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:&mut Option<u64>,camera:&mut 
   if active{
    painter.circle_stroke(center,9.0,Stroke::new(1.0,MINT));
    painter.text(center+Vec2::new(12.0,-12.0),egui::Align2::LEFT_BOTTOM,item.name.clone(),egui::FontId::monospace(9.0),TEXT);
-   let gx=project([0.8,0.0,0.0],item,*camera,rect).screen;
-   let gy=project([0.0,0.8,0.0],item,*camera,rect).screen;
-   let gz=project([0.0,0.0,0.8],item,*camera,rect).screen;
+   let mut axis_item=grid.clone();axis_item.position=item.position;
+   let gx=project([1.0,0.0,0.0],&axis_item,*camera,rect).screen;
+   let gy=project([0.0,1.0,0.0],&axis_item,*camera,rect).screen;
+   let gz=project([0.0,0.0,1.0],&axis_item,*camera,rect).screen;
    painter.line_segment([center,gx],Stroke::new(2.0,Color32::from_rgb(222,91,100)));
    painter.line_segment([center,gy],Stroke::new(2.0,MINT));
    painter.line_segment([center,gz],Stroke::new(2.0,BLUE));
+   painter.circle_filled(gx,4.0,Color32::from_rgb(222,91,100));
+   painter.circle_filled(gy,4.0,MINT);
+   painter.circle_filled(gz,4.0,BLUE);
   }
  }
  if response.clicked(){
@@ -128,5 +166,5 @@ pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:&mut Option<u64>,camera:&mut 
   painter.text(rect.center()+Vec2::new(0.0,-10.0),egui::Align2::CENTER_CENTER,"NOTHING HERE. YET.",egui::FontId::monospace(17.0),Color32::from_rgb(160,180,200));
   painter.text(rect.center()+Vec2::new(0.0,15.0),egui::Align2::CENTER_CENTER,"OPEN BUILD TO DROP YOUR FIRST FORM",egui::FontId::monospace(9.0),Color32::from_rgb(93,115,137));
  }
- response
+ (response,gizmo_started)
 }
