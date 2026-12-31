@@ -368,6 +368,17 @@ export function bevelMeshEdge(data:MeshData,a:number,b:number,amount=.1):MeshDat
  return finishEdited({...d,faceColors:d.faceColors?colors:undefined},p,indices);
 }
 
+export type MeshTopologyReport={vertices:number;edges:number;faces:number;components:number;boundaryEdges:number;boundaryLoops:number;openBoundaryChains:number;branchingBoundaryVertices:number;nonManifoldEdges:number;windingConflicts:number;isolatedVertices:number;degenerateFaces:number;watertight:boolean};
+export function analyzeMeshTopology(data:MeshData):MeshTopologyReport{
+ const validation=validateMeshData(data);if(!validation.valid)throw Error("Cannot analyze invalid mesh data");
+ const edgeFaces=new Map<string,{a:number;b:number;faces:number;directions:number[]}>(),parent=Array.from({length:data.vertexCount},(_,i)=>i),root=(n:number):number=>{while(parent[n]!==n){parent[n]=parent[parent[n]];n=parent[n]}return n},join=(a:number,b:number)=>{const x=root(a),y=root(b);if(x!==y)parent[y]=x};
+ for(let i=0;i<data.indices.length;i+=3){const tri=data.indices.slice(i,i+3);for(const [a,b] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){join(a,b);const key=a<b?a+":"+b:b+":"+a;let e=edgeFaces.get(key);if(!e){e={a:Math.min(a,b),b:Math.max(a,b),faces:0,directions:[]};edgeFaces.set(key,e)}e.faces++;e.directions.push(a<b?1:-1)}}
+ const all=[...edgeFaces.values()],boundary=all.filter(e=>e.faces===1),nonManifold=all.filter(e=>e.faces>2),winding=all.filter(e=>e.faces===2&&e.directions[0]===e.directions[1]),adj=new Map<number,Set<number>>();for(const e of boundary){if(!adj.has(e.a))adj.set(e.a,new Set());if(!adj.has(e.b))adj.set(e.b,new Set());adj.get(e.a)!.add(e.b);adj.get(e.b)!.add(e.a)}
+ let loops=0,chains=0,branching=0;for(const ns of adj.values())if(ns.size>2)branching++;const seen=new Set<number>();for(const start of adj.keys()){if(seen.has(start))continue;const stack=[start],component:number[]=[];seen.add(start);while(stack.length){const v=stack.pop()!;component.push(v);for(const n of adj.get(v)||[])if(!seen.has(n)){seen.add(n);stack.push(n)}}if(component.every(v=>(adj.get(v)?.size||0)===2))loops++;else chains++}
+ const used=new Set(data.indices),components=new Set<number>();for(const v of used)components.add(root(v));let isolated=0;for(let v=0;v<data.vertexCount;v++)if(!used.has(v))isolated++;
+ return{vertices:data.vertexCount,edges:edgeFaces.size,faces:data.indices.length/3,components:components.size,boundaryEdges:boundary.length,boundaryLoops:loops,openBoundaryChains:chains,branchingBoundaryVertices:branching,nonManifoldEdges:nonManifold.length,windingConflicts:winding.length,isolatedVertices:isolated,degenerateFaces:validation.degenerateTriangles,watertight:boundary.length===0&&nonManifold.length===0&&winding.length===0&&isolated===0&&validation.degenerateTriangles===0};
+}
+
 export type MeshValidation={valid:boolean;vertexCount:number;triangleCount:number;invalidVertices:number;invalidIndices:number;degenerateTriangles:number;bounds:{min:[number,number,number];max:[number,number,number]}};
 export function validateMeshData(input:unknown):MeshValidation{
  const data=input as Partial<MeshData>|null;
