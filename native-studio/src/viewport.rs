@@ -36,6 +36,11 @@ fn point_in_triangle(p:Pos2,a:Pos2,b:Pos2,c:Pos2)->bool{
  let neg=d1<0.0||d2<0.0||d3<0.0;let pos=d1>0.0||d2>0.0||d3>0.0;
  !(neg&&pos)
 }
+fn material_color(item:&SceneItem)->Color32{
+ let values=item.properties.get("materialColor").and_then(|v|v.as_array());
+ let channel=|i:usize,default:u8|values.and_then(|a|a.get(i)).and_then(|v|v.as_u64()).map(|v|v.min(255)as u8).unwrap_or(default);
+ Color32::from_rgba_unmultiplied(channel(0,93),channel(1,157),channel(2,255),channel(3,255))
+}
 fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
@@ -106,7 +111,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected
  for item in &scene.items{
   let Some(mesh)=&item.geometry else{continue};
   let active=Some(item.id)==*selected;
-  let base=if active{MINT}else{BLUE};
+  let material=material_color(item);let base=if active{Color32::from_rgba_unmultiplied(material.r().saturating_add(35),material.g().saturating_add(25),material.b().saturating_add(15),material.a())}else{material};
   let projected:Vec<Projected>=mesh.vertices.iter().map(|p|project(*p,item,*camera,rect)).collect();
   let mut faces:Vec<(f32,usize,[Pos2;3],Color32)>=Vec::with_capacity(mesh.indices.len()/3);
   for (face_index,tri) in mesh.indices.chunks_exact(3).enumerate(){
