@@ -46,6 +46,11 @@ assert.match(invalid.jsonRpcError?.message||'',/Unsupported UV projection/,'unsu
 
 const toolNames=(await call('tools/list')).tools.map(t=>t.name);
 assert.ok(toolNames.includes('modeling_mesh_topology'),'MCP exposes indexed topology editing');
+assert.ok(toolNames.includes('modeling_mesh_analyze'),'MCP exposes mesh topology diagnostics');
+await call('tools/call',{name:'modeling_mesh_set_geometry',arguments:{id:'mesh-uv-1',positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3]}});
+const topology=JSON.parse((await call('tools/call',{name:'modeling_mesh_analyze',arguments:{id:'mesh-uv-1'}})).content[0].text);
+assert.equal(topology.vertices,4);assert.equal(topology.faces,2);assert.equal(topology.boundaryEdges,4);assert.equal(topology.boundaryLoops,1);assert.equal(topology.watertight,false);
+
 await call('tools/call',{name:'modeling_mesh_set_geometry',arguments:{id:'mesh-uv-1',positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1]}});
 const cut=JSON.parse((await call('tools/call',{name:'modeling_mesh_topology',arguments:{id:'mesh-uv-1',operation:'loop_cut',edges:[[0,2]],factor:.5}})).content[0].text);
 assert.equal(cut.vertices,5);assert.equal(cut.triangles,4);
