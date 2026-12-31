@@ -4,8 +4,8 @@ pub struct MeshData{pub vertices:Vec<[f32;3]>,pub indices:Vec<u32>,pub normals:V
 fn push_tri(m:&mut MeshData,a:u32,b:u32,c:u32){m.indices.extend([a,b,c]);}
 fn finish(mut m:MeshData)->MeshData{
  let mut n=vec![[0.0;3];m.vertices.len()];
- for t in m.indices.chunks_exact(3){let a=m.vertices[t[0] as usize];let b=m.vertices[t[1] as usize];let c=m.vertices[t[2] as usize];let u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];let v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for i in t{for k in 0.0.3{n[*i as usize][k]+=q[k];}}}
- for x in &mut n{let l=(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]).sqrt().max(1e-8);for k in 0.0.3{x[k]/=l;}}
+ for t in m.indices.chunks_exact(3){let a=m.vertices[t[0] as usize];let b=m.vertices[t[1] as usize];let c=m.vertices[t[2] as usize];let u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];let v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for i in t{for k in 0..3{n[*i as usize][k]+=q[k];}}}
+ for x in &mut n{let l=(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]).sqrt().max(1e-8);for k in 0..3{x[k]/=l;}}
  m.normals=n;m
 }
 pub fn primitive(name:&str,segments:usize)->MeshData{
