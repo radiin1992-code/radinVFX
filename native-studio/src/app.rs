@@ -21,7 +21,7 @@ impl CreateTab{
  fn label(self)->&'static str{match self{Self::Geometry=>"01  SHAPES",Self::Modeling=>"02  MESH LAB",Self::Rig=>"03  RIG",Self::Material=>"04  SURFACE",Self::Vfx=>"05  FX LAB",Self::Sfx=>"06  SOUND",Self::Animation=>"07  MOTION",Self::Environment=>"08  WORLD"}}
 }
 pub struct RadinApp{
- scene:Scene,selected:Option<u64>,create_open:bool,tab:CreateTab,status:String,
+ scene:Scene,selected:Option<u64>,selected_face:Option<usize>,create_open:bool,tab:CreateTab,status:String,
  camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,
 }
 impl RadinApp{
@@ -50,7 +50,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -78,10 +78,10 @@ impl RadinApp{
   ctx.set_style(style);
  }
  fn checkpoint(&mut self){self.undo.push(self.scene.clone());if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();}
- fn add_primitive(&mut self,kind:&str,name:&str){self.checkpoint();let id=self.scene.create_primitive(kind,name,24);self.selected=Some(id);self.status=format!("CREATED  /  {name}  /  #{id}");}
+ fn add_primitive(&mut self,kind:&str,name:&str){self.checkpoint();let id=self.scene.create_primitive(kind,name,24);self.selected=Some(id);self.selected_face=None;self.status=format!("CREATED  /  {name}  /  #{id}");}
  fn add_blood_mesh(&mut self,shape:crate::blood::Shape,name:&str){
   match crate::blood::mesh_from_shape(&shape,28){
-   Ok(geometry)=>{self.checkpoint();let id=self.scene.create_mesh("BloodSdfMesh",name,geometry);self.selected=Some(id);self.status=format!("BLOOD FIELD MESHED  /  #{id}");},
+   Ok(geometry)=>{self.checkpoint();let id=self.scene.create_mesh("BloodSdfMesh",name,geometry);self.selected=Some(id);self.selected_face=None;self.status=format!("BLOOD FIELD MESHED  /  #{id}");},
    Err(e)=>self.status=format!("BLOOD ERROR  /  {e}")
   }
  }
@@ -97,12 +97,12 @@ impl RadinApp{
    copy.rotation=source.rotation;copy.scale=source.scale;
    copy.properties=source.properties;copy.geometry=source.geometry;
   }
-  self.selected=Some(new_id);self.status=format!("DUPLICATED OBJECT  /  #{new_id}");
+  self.selected=Some(new_id);self.selected_face=None;self.status=format!("DUPLICATED OBJECT  /  #{new_id}");
  }
  fn delete_selected(&mut self){
   let Some(id)=self.selected else{return};
   self.checkpoint();
-  if self.scene.remove(id){self.selected=None;self.status=format!("OBJECT DELETED  /  #{id}");}
+  if self.scene.remove(id){self.selected=None;self.selected_face=None;self.status=format!("OBJECT DELETED  /  #{id}");}
  }
  fn choose_save_path()->Option<PathBuf>{
   #[cfg(not(target_os="android"))]
@@ -131,7 +131,7 @@ impl RadinApp{
   let Some(path)=Self::choose_open_path() else{self.status="OPEN CANCELLED".into();return};
   match std::fs::read_to_string(&path){
    Ok(data)=>match serde_json::from_str::<Scene>(&data){
-    Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());}
+    Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());}
     Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
    },
    Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
@@ -197,14 +197,17 @@ impl RadinApp{
       Self::section_title(ui,"MESH LAB  /  002","Topology operations");
       ui.label(RichText::new("Destructive operations act on the selected indexed mesh.").size(10.0).color(MUTED));
       let enabled=self.selected.and_then(|id|self.scene.items.iter().find(|x|x.id==id)).and_then(|x|x.geometry.as_ref()).is_some();
+      let face_enabled=enabled&&self.selected_face.is_some();
       ui.add_space(10.0);
       ui.horizontal_wrapped(|ui|{
        if Self::tool_card(ui,"M1","Subdivide","SPLIT EACH TRIANGLE",MINT,enabled){self.checkpoint();if let Some(id)=self.selected{if let Some(g)=self.scene.get_mut(id).and_then(|x|x.geometry.as_mut()){match mesh::subdivide(g,1){Ok(())=>self.status="SUBDIVISION COMPLETE".into(),Err(e)=>self.status=e}}}}
        if Self::tool_card(ui,"M2","Flip winding","REVERSE FACE ORDER",MINT,enabled){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::flip_winding(g);self.status="WINDING FLIPPED".into();}}
        if Self::tool_card(ui,"M3","Recalculate","SMOOTH NORMALS",MINT,enabled){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::recalculate_normals(g);self.status="NORMALS RECALCULATED".into();}}
+       if Self::tool_card(ui,"M4","Extrude Face","PUSH SELECTED TRIANGLE",ORANGE,face_enabled){if let (Some(id),Some(face))=(self.selected,self.selected_face){self.checkpoint();if let Some(g)=self.scene.get_mut(id).and_then(|x|x.geometry.as_mut()){match mesh::extrude_face(g,face,0.35){Ok(())=>self.status=format!("FACE EXTRUDED  /  FACE {face}"),Err(e)=>self.status=format!("EXTRUDE FAILED  /  {e}")}}}}
       });
       ui.add_space(10.0);ui.label(RichText::new("IN DEVELOPMENT").monospace().size(9.0).color(ORANGE));
-      ui.label(RichText::new("Extrude · Bevel · Loop Cut · Bridge · UV Unwrap · Sculpt").size(10.0).color(MUTED));
+      ui.label(RichText::new("Bevel · Loop Cut · Bridge · UV Unwrap · Sculpt").size(10.0).color(MUTED));
+      ui.label(RichText::new(if let Some(face)=self.selected_face{format!("ACTIVE FACE  /  {face}")}else{"CLICK A TRIANGLE IN THE VIEWPORT TO SELECT A FACE".into()}).monospace().size(9.0).color(if self.selected_face.is_some(){ORANGE}else{MUTED}));
      },
      CreateTab::Rig=>Self::reserved_panel(ui,"RIG SYSTEM","Skeleton hierarchy, skin weights, IK and pose tools are not connected yet."),
      CreateTab::Material=>Self::reserved_panel(ui,"SURFACE LAB","PBR shader graph, texture maps and layered materials are not connected yet."),
@@ -235,6 +238,7 @@ impl RadinApp{
    egui::Frame::new().fill(PANEL_2).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
     ui.label(RichText::new(&item.name).size(14.0).strong().color(TEXT));
     ui.label(RichText::new(format!("{}  /  ID {:04}",item.kind,id)).monospace().size(9.0).color(MUTED));
+    if let Some(face)=self.selected_face{ui.label(RichText::new(format!("FACE SELECTION  /  {face}")).monospace().size(9.0).color(ORANGE));}
    });
    ui.add_space(10.0);
    ui.label(RichText::new("IDENTITY").monospace().size(9.0).color(BLUE));
@@ -306,7 +310,7 @@ impl eframe::App for RadinApp{
      egui::Frame::new().fill(fill).corner_radius(egui::CornerRadius::same(5)).inner_margin(egui::Margin::symmetric(6,5)).show(ui,|ui|{
       ui.horizontal(|ui|{
        ui.label(RichText::new(if kind=="Mesh"{"◇"}else{"◈"}).size(13.0).color(if active{MINT}else{BLUE}));
-       if ui.selectable_label(active,RichText::new(name).size(10.0).color(if active{TEXT}else{MUTED})).clicked(){self.selected=Some(id);}
+       if ui.selectable_label(active,RichText::new(name).size(10.0).color(if active{TEXT}else{MUTED})).clicked(){self.selected=Some(id);self.selected_face=None;}
        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|ui.label(RichText::new(format!("{id:03}")).monospace().size(8.0).color(MUTED)));
       });
      });
@@ -323,7 +327,7 @@ impl eframe::App for RadinApp{
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
    });
    ui.add_space(6.0);
-   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{let(_,gizmo_started)=viewport::draw(ui,&mut self.scene,&mut self.selected,&mut self.camera);if gizmo_started{self.checkpoint();self.status="MOVE GIZMO / AXIS LOCKED".into();}});
+   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{let(_,gizmo_started)=viewport::draw(ui,&mut self.scene,&mut self.selected,&mut self.selected_face,&mut self.camera);if gizmo_started{self.checkpoint();self.status="MOVE GIZMO / AXIS LOCKED".into();}});
   });
   egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
