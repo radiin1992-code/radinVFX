@@ -180,7 +180,7 @@ function blockifyMeshData(mesh,resolution=16){
   if(!indices.length)throw Error('Blood SDF produced no surface; enlarge bounds or adjust the shape');
   const weldTolerance=Math.max(1e-7,Math.min(...step)*1e-5),weldedPositions=[],weldMap=new Map(),weldRemap=new Array(positions.length/3);for(let vertex=0;vertex<positions.length/3;vertex++){const x=positions[vertex*3],y=positions[vertex*3+1],z=positions[vertex*3+2],key=Math.round(x/weldTolerance)+':'+Math.round(y/weldTolerance)+':'+Math.round(z/weldTolerance);let target=weldMap.get(key);if(target===undefined){target=weldedPositions.length/3;weldMap.set(key,target);weldedPositions.push(x,y,z)}weldRemap[vertex]=target}
   const compactPositions=[],compactIndices=[],compactMap=new Map();for(const oldIndex of indices){const welded=weldRemap[oldIndex];let next=compactMap.get(welded);if(next===undefined){next=compactPositions.length/3;compactMap.set(welded,next);compactPositions.push(...weldedPositions.slice(welded*3,welded*3+3))}compactIndices.push(next)}
-  positions.length=0;positions.push(...compactPositions);indices.length=0;indices.push(...compactIndices);
+  positions.length=0;for(const value of compactPositions)positions.push(value);indices.length=0;for(const value of compactIndices)indices.push(value);
   if(positions.length/3>180000)throw Error('Blood surface exceeds the safe vertex limit');
   const mesh=finish(positions,indices);mesh.blockified=false;return generateUV(mesh,'box',{preserveTopology:true});
  }
