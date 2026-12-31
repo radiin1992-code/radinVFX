@@ -145,7 +145,7 @@ impl RadinApp{
   let stroke=if enabled{LINE}else{Color32::from_rgb(31,36,45)};
   let response=ui.add_enabled_ui(enabled,|ui|{
    egui::Frame::new().fill(fill).stroke(Stroke::new(1.0_f32,stroke)).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
-    ui.set_min_size(Vec2::new(112.0,55.0));
+    ui.set_min_size(Vec2::new(ui.available_width().min(112.0),55.0));
     ui.horizontal(|ui|{ui.label(RichText::new(code).monospace().size(10.0).strong().color(accent));ui.label(RichText::new(title).size(12.0).strong().color(TEXT));});
     ui.label(RichText::new(detail).size(9.0).color(MUTED));
    });
