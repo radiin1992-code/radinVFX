@@ -32,9 +32,11 @@ crate-type = ["cdylib", "rlib"]
 
 
 [package.metadata.android]
-package = "com.radin.vfx"
+package = "com.radinvfx"
 apk_name = "radinvfx"
 build_targets = ["aarch64-linux-android"]
+resources = "android-res"
+icon = "@mipmap/ic_launcher"
 
 [package.metadata.android.sdk]
 min_sdk_version = 26
@@ -42,3 +44,7 @@ target_sdk_version = 35
 
 [package.metadata.android.application]
 label = "radinVFX Studio"
+
+[package.metadata.android.application.activity]
+orientation = "sensorLandscape"
+config_changes = "orientation|keyboardHidden|screenSize"
