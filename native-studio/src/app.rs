@@ -22,7 +22,7 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,selected_face:Option<usize>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
@@ -50,7 +50,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -154,9 +154,9 @@ impl RadinApp{
  }
  fn create_drawer(&mut self,ctx:&egui::Context){
   if ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.create_open=false;return;}
-  egui::Area::new(egui::Id::new("radinvfx-create-drawer")).order(egui::Order::Foreground).fixed_pos(egui::pos2(218.0,66.0)).show(ctx,|ui|{
+  egui::Area::new(egui::Id::new("radinvfx-create-drawer")).order(egui::Order::Foreground).fixed_pos(egui::pos2(deck_x,deck_y)).show(ctx,|ui|{
    egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(10)).shadow(egui::Shadow{ offset:[0,12], blur:28, spread:2, color:Color32::from_black_alpha(150)}).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
-    ui.set_min_width(440.0);ui.set_max_width(490.0);
+    ui.set_min_width(deck_width);ui.set_max_width(deck_width);
     ui.horizontal(|ui|{
      ui.label(RichText::new("CREATE /").monospace().size(10.0).strong().color(MINT));
      ui.label(RichText::new("BUILD SOMETHING STRANGE").size(14.0).strong().color(TEXT));
@@ -174,7 +174,7 @@ impl RadinApp{
      }
     });
     ui.add_space(8.0);ui.separator();
-    egui::ScrollArea::vertical().max_height(430.0).show(ui,|ui|match self.tab{
+    egui::ScrollArea::vertical().max_height((screen.height()-120.0).max(280.0)).show(ui,|ui|match self.tab{
      CreateTab::Geometry=>{
       Self::section_title(ui,"LIBRARY  /  001","Primitive forms");
       ui.label(RichText::new("Clean indexed meshes. Select a form to add it to the live scene.").size(10.0).color(MUTED));
@@ -279,24 +279,45 @@ impl eframe::App for RadinApp{
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::D)){self.duplicate_selected();}
   if !ctx.wants_keyboard_input()&&ctx.input(|i|i.key_pressed(egui::Key::Delete)||i.key_pressed(egui::Key::Backspace)){self.delete_selected();}
   if !ctx.wants_keyboard_input()&&ctx.input(|i|i.key_pressed(egui::Key::F)){self.camera=ViewCamera::default();}
-  egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
+  egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(if mobile{6}else{13},7))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
-    ui.label(RichText::new("R//").monospace().size(23.0).strong().color(MINT));
-    ui.vertical(|ui|{ui.label(RichText::new("RADIN").monospace().size(12.0).strong().color(TEXT));ui.label(RichText::new("VFX WORKSHOP").monospace().size(8.0).color(MUTED));});
+    ui.label(RichText::new("R//").monospace().size(if mobile{18.0}else{23.0}).strong().color(MINT));
+    if !mobile{ui.vertical(|ui|{ui.label(RichText::new("RADIN").monospace().size(12.0).strong().color(TEXT));ui.label(RichText::new("VFX WORKSHOP").monospace().size(8.0).color(MUTED));});}
     ui.separator();
-    if ui.add(egui::Button::new(RichText::new(if self.create_open{"CLOSE  ×"}else{"＋  BUILD"}).monospace().size(10.0).strong().color(if self.create_open{ORANGE}else{MINT})).fill(Color32::from_rgb(31,44,37))).clicked(){self.create_open=!self.create_open;}
-    if ui.button(RichText::new("↶  UNDO").monospace().size(9.0)).clicked(){self.undo();}
-    if ui.button(RichText::new("↷  REDO").monospace().size(9.0)).clicked(){self.redo();}
+    if ui.add(egui::Button::new(RichText::new(if self.create_open{"×"}else{"＋ BUILD"}).monospace().size(10.0).strong().color(if self.create_open{ORANGE}else{MINT})).fill(Color32::from_rgb(31,44,37))).clicked(){self.create_open=!self.create_open;}
+    if ui.button(RichText::new(if mobile{"UNDO"}else{"↶  UNDO"}).monospace().size(9.0)).clicked(){self.undo();}
+    if !mobile&&ui.button(RichText::new("↷  REDO").monospace().size(9.0)).clicked(){self.redo();}
     if ui.button(RichText::new("SAVE").monospace().size(9.0)).clicked(){self.save_project(false);}
-    if ui.button(RichText::new("SAVE AS").monospace().size(9.0)).clicked(){self.save_project(true);}
-    if ui.button(RichText::new("OPEN").monospace().size(9.0)).clicked(){self.load_project();}
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
-     ui.label(RichText::new("● NATIVE CORE").monospace().size(9.0).color(MINT));
-     ui.label(RichText::new("STUDIO BUILD  /  01").monospace().size(9.0).color(MUTED));
-    });
+    if !mobile&&ui.button(RichText::new("SAVE AS").monospace().size(9.0)).clicked(){self.save_project(true);}
+    if !mobile&&ui.button(RichText::new("OPEN").monospace().size(9.0)).clicked(){self.load_project();}
+    if mobile{
+     if ui.button(RichText::new("SCN").monospace().size(9.0).color(BLUE)).clicked(){self.mobile_show_scene=!self.mobile_show_scene;}
+     if ui.button(RichText::new("PROP").monospace().size(9.0).color(MINT)).clicked(){self.mobile_show_inspector=!self.mobile_show_inspector;}
+    }else{
+     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+      ui.label(RichText::new("● MCP STDIO").monospace().size(9.0).color(MINT));
+      ui.label(RichText::new("NATIVE / 01").monospace().size(9.0).color(MUTED));
+     });
+    }
    });
   });
-  egui::SidePanel::left("radin-scene-dock").resizable(true).default_width(205.0).width_range(170.0..=270.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|{
+  if mobile{
+   if self.mobile_show_scene{
+    let mut open=true;
+    egui::Window::new("SCENE GRAPH").id(egui::Id::new("radin-mobile-scene")).open(&mut open).default_size([190.0,280.0]).resizable(true).show(ctx,|ui|{
+     ui.label(RichText::new(format!("OBJECTS  {:02}",self.scene.items.len())).monospace().size(9.0).color(MUTED));ui.separator();
+     let entries:Vec<(u64,String,String)>=self.scene.items.iter().map(|x|(x.id,x.kind.clone(),x.name.clone())).collect();
+     egui::ScrollArea::vertical().show(ui,|ui|for(id,kind,name)in entries{if ui.selectable_label(self.selected==Some(id),format!("{}  {}",if kind=="Mesh"{"◇"}else{"◈"},name)).clicked(){self.selected=Some(id);self.selected_face=None;self.mobile_show_scene=false;}});
+    });
+    self.mobile_show_scene=open;
+   }
+   if self.mobile_show_inspector{
+    let mut open=true;
+    egui::Window::new("PROPERTIES").id(egui::Id::new("radin-mobile-inspector")).open(&mut open).default_size([220.0,400.0]).resizable(true).show(ctx,|ui|self.inspector(ui));
+    self.mobile_show_inspector=open;
+   }
+  }else{
+   egui::SidePanel::left("radin-scene-dock").resizable(true).default_width(205.0).width_range(170.0..=270.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|{
    ui.horizontal(|ui|{ui.label(RichText::new("01").monospace().size(10.0).color(MINT));ui.label(RichText::new("SCENE GRAPH").monospace().size(11.0).strong().color(TEXT));});
    ui.label(RichText::new("LIVE OBJECT HIERARCHY").monospace().size(8.0).color(MUTED));
    ui.add_space(9.0);
@@ -319,6 +340,8 @@ impl eframe::App for RadinApp{
    if self.scene.items.is_empty(){ui.add_space(12.0);ui.label(RichText::new("Your scene is quiet.").size(11.0).color(MUTED));ui.label(RichText::new("Use BUILD to add the first form.").size(9.0).color(MUTED));}
   });
   egui::SidePanel::right("radin-inspector-dock").resizable(true).default_width(235.0).width_range(190.0..=300.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|self.inspector(ui));
+  
+  }
   egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(8))).show(ctx,|ui|{
    ui.horizontal(|ui|{
     ui.label(RichText::new("02").monospace().size(10.0).color(BLUE));
