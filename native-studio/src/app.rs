@@ -131,7 +131,7 @@ impl RadinApp{
   let Some(path)=Self::choose_open_path() else{self.status="OPEN CANCELLED".into();return};
   match std::fs::read_to_string(&path){
    Ok(data)=>match serde_json::from_str::<Scene>(&data){
-    Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());}
+    Ok(scene)=>match scene.validate(){Ok(())=>{self.checkpoint();self.scene=scene;self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());},Err(e)=>self.status=format!("OPEN FAILED  /  INVALID SCENE  /  {e}")}
     Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
    },
    Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
