@@ -30,7 +30,7 @@ cargo test --manifest-path rust-engine/Cargo.toml
 
 ## Engine services
 
-The repository retains the Cloudflare MCP gateway and server-side project/storage endpoints. These are service-side integrations; they are not the native editor UI. The native AI handler currently runs in-process. A persistent external MCP stdio/network transport is still under development.
+The repository retains the Cloudflare MCP gateway and server-side project/storage endpoints. These are service-side integrations; they are not the native editor UI. The native editor exposes a line-delimited JSON-RPC MCP stdio transport; tool calls are applied to the same live scene as manual edits. A remote network/Cloudflare bridge is still under development.
 
 The optional Python engine remains in `python-engine/` and is tested independently.
 
