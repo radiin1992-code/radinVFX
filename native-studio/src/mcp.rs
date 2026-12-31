@@ -1,6 +1,6 @@
 //! In-process AI command surface. UI and AI mutate the same live scene model.
 use serde_json::{json,Value};
-use crate::{blood::{self,Shape},scene::Scene};
+use crate::{blood::{self,Shape},mesh,scene::Scene};
 pub const TOOL_NAMES:&[&str]=&["scene.create","scene.duplicate","scene.delete","scene.rename","scene.transform","scene.mesh_stats","modeling.sdf_create","modeling.subdivide","modeling.flip_winding","modeling.recalculate_normals","modeling.sdf_sample","scene.inspect"];
 pub fn dispatch(scene:&mut Scene,method:&str,args:&Value)->Result<Value,String>{match method{
  "scene.create"=>{let kind=args["kind"].as_str().unwrap_or("Mesh");let name=args["name"].as_str().unwrap_or("Object");let id=if let Some(primitive)=args["primitive"].as_str(){scene.create_primitive(primitive,name,args["detail"].as_u64().unwrap_or(24) as usize)}else{scene.create(kind,name)};Ok(json!({"id":id,"kind":kind,"name":name}))},
