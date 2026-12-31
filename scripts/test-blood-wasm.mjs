@@ -25,7 +25,7 @@ const generated = meshEngine.generateBloodSdfMesh(e, [{ type: 'ellipsoid', cente
 assert.equal(meshEngine.validateMeshData(generated).valid, true, 'Blood marching-tetrahedra mesh has valid buffers');
 assert.equal(generated.uvs.length, generated.indices.length * 2, 'Blood mesh carries per-corner UVs');
 const topology = meshEngine.analyzeMeshTopology(generated);
-assert.equal(topology.watertight, true, 'Blood SDF surface is closed and manifold');
+assert.ok(topology.watertight, 'Blood SDF surface is not watertight: ' + JSON.stringify(topology));
 assert.equal(topology.boundaryEdges, 0, 'Blood SDF surface has no boundary cracks');
 assert.equal(topology.nonManifoldEdges, 0, 'Blood SDF surface has no non-manifold edges');
 assert.ok(topology.faces > 100, 'Blood SDF generated a useful triangle surface');
