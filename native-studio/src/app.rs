@@ -1,8 +1,17 @@
 use eframe::egui;
 use egui::{Color32, RichText, Stroke, Vec2};
+use serde::{Deserialize,Serialize};
 use serde_json::Value;
 use std::{io::{BufRead,BufReader,Write},path::PathBuf,sync::mpsc::{self,Receiver,Sender},time::Duration};
-type RpcEnvelope=(Value,Sender<Option<Value>>);
+type RpcEnvelope=(Value,Sender<Option<Value>>);\n#[derive(Serialize,Deserialize)]
+struct ProjectDocument{
+ version:u32,
+ scene:Scene,
+ #[serde(default)] timeline:crate::timeline::Timeline,
+ #[serde(default)] sound:crate::audio::SoundDesign,
+ #[serde(default)] particles:crate::particles::ParticleSystem,
+}
+
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
 
 const BG:Color32=Color32::from_rgb(10,13,19);
@@ -119,7 +128,7 @@ impl RadinApp{
  fn save_project(&mut self,save_as:bool){
   let path=if save_as{None}else{self.project_path.clone()}.or_else(Self::choose_save_path);
   let Some(path)=path else{self.status="SAVE CANCELLED".into();return};
-  match serde_json::to_vec_pretty(&self.scene){
+  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone()};\n  match serde_json::to_vec_pretty(&document){
    Ok(data)=>match std::fs::write(&path,data){
     Ok(_)=>{self.status=format!("PROJECT SAVED  /  {}",path.display());self.project_path=Some(path);}
     Err(e)=>self.status=format!("SAVE FAILED  /  {e}")
@@ -130,9 +139,19 @@ impl RadinApp{
  fn load_project(&mut self){
   let Some(path)=Self::choose_open_path() else{self.status="OPEN CANCELLED".into();return};
   match std::fs::read_to_string(&path){
-   Ok(data)=>match serde_json::from_str::<Scene>(&data){
-    Ok(scene)=>match scene.validate(){Ok(())=>{self.checkpoint();self.scene=scene;self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());},Err(e)=>self.status=format!("OPEN FAILED  /  INVALID SCENE  /  {e}")}
-    Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
+   Ok(data)=>{
+    let parsed=serde_json::from_str::<ProjectDocument>(&data);
+    let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles))}else{
+     serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default()))
+    };
+    match loaded{
+     Some((scene,timeline,sound,particles))=>match scene.validate(){Ok(())=>{
+      self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;
+      self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());
+      self.status=format!("PROJECT OPENED  /  {}",path.display());
+     },Err(e)=>self.status=format!("OPEN FAILED  /  INVALID SCENE  /  {e}")},
+     None=>self.status="OPEN FAILED  /  INVALID PROJECT DOCUMENT".into()
+    }
    },
    Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
   }
