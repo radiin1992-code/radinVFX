@@ -233,7 +233,36 @@ impl RadinApp{
       ui.label(RichText::new(if let Some(face)=self.selected_face{format!("ACTIVE FACE  /  {face}")}else{"CLICK A TRIANGLE IN THE VIEWPORT TO SELECT A FACE".into()}).monospace().size(9.0).color(if self.selected_face.is_some(){ORANGE}else{MUTED}));
      },
      CreateTab::Rig=>Self::reserved_panel(ui,"RIG SYSTEM","Skeleton hierarchy, skin weights, IK and pose tools are not connected yet."),
-     CreateTab::Material=>Self::reserved_panel(ui,"SURFACE LAB","PBR shader graph, texture maps and layered materials are not connected yet."),
+     CreateTab::Material=>{
+      Self::section_title(ui,"SURFACE LAB  /  004","Physically based material");
+      let Some(id)=self.selected else{ui.label(RichText::new("Select a mesh to edit its surface.").color(MUTED));return};
+      let Some(item)=self.scene.get_mut(id) else{return};
+      let props=&mut item.properties;
+      let color=props.get("materialColor").and_then(|v|v.as_array()).cloned().unwrap_or_else(||vec![serde_json::json!(93),serde_json::json!(157),serde_json::json!(255),serde_json::json!(255)]);
+      let mut rgba=[color.get(0).and_then(|v|v.as_u64()).unwrap_or(93)as u8,color.get(1).and_then(|v|v.as_u64()).unwrap_or(157)as u8,color.get(2).and_then(|v|v.as_u64()).unwrap_or(255)as u8,color.get(3).and_then(|v|v.as_u64()).unwrap_or(255)as u8];
+      ui.label(RichText::new("BASE COLOR").monospace().size(9.0).color(BLUE));
+      let before=rgba;
+      for (label,index) in [("Red",0),("Green",1),("Blue",2),("Alpha",3)]{ui.add(egui::Slider::new(&mut rgba[index],0..=255).text(label));}
+      if rgba!=before{props["materialColor"]=serde_json::json!(rgba);}
+      let mut metallic=props.get("metallic").and_then(|v|v.as_f64()).unwrap_or(0.0)as f32;
+      let mut roughness=props.get("roughness").and_then(|v|v.as_f64()).unwrap_or(0.55)as f32;
+      let mut emission=props.get("emission").and_then(|v|v.as_f64()).unwrap_or(0.0)as f32;
+      ui.separator();
+      ui.add(egui::Slider::new(&mut metallic,0.0..=1.0).text("Metallic"));
+      ui.add(egui::Slider::new(&mut roughness,0.02..=1.0).text("Roughness"));
+      ui.add(egui::Slider::new(&mut emission,0.0..=2.0).text("Emission"));
+      props["metallic"]=serde_json::json!(metallic);
+      props["roughness"]=serde_json::json!(roughness);
+      props["emission"]=serde_json::json!(emission);
+      ui.separator();
+      ui.label(RichText::new("MATERIAL PRESETS").monospace().size(9.0).color(BLUE));
+      ui.horizontal_wrapped(|ui|{
+       for (name,m,r,e,c) in [("MATTE",0.0,0.9,0.0,[150,160,175,255]),("METAL",1.0,0.22,0.0,[170,190,210,255]),("GLOW",0.0,0.3,1.4,[120,80,255,255]),("GLASS",0.0,0.08,0.0,[130,210,255,110])]{
+        if ui.button(name).clicked(){props["metallic"]=serde_json::json!(m);props["roughness"]=serde_json::json!(r);props["emission"]=serde_json::json!(e);props["materialColor"]=serde_json::json!(c);}
+       }
+      });
+      ui.label(RichText::new("Native viewport preview approximates metallic response and emission. Texture maps and a full shader graph are still pending.").size(9.0).color(ORANGE));
+     },
      CreateTab::Vfx=>{
       Self::section_title(ui,"PARTICLE ENGINE  /  005","VFX simulation");
       ui.label(RichText::new("Live deterministic CPU particle emitter.").size(10.0).color(MUTED));
