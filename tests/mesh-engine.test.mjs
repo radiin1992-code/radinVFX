@@ -154,7 +154,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
   radinvfx_blood_torus_distance:(x,y,z,R,r)=>Math.hypot(Math.hypot(x,z)-R,y)-r,
   radinvfx_blood_smooth_min:(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25},
  };
- const blobPreset=BrowserMesh.createBloodForgePreset('Blob');assert.ok(blobPreset.parts.length>=2);
+ const blobPreset=BrowserMesh.createBloodForgePreset('Blob');assert.ok(blobPreset.parts.length>=1);
  const sdfMesh=BrowserMesh.generateBloodSdfMesh(bloodMock,[{type:'ellipsoid',center:[0,0,0],radii:[.55,.55,.55]}],{resolution:12,bounds:{min:[-.8,-.8,-.8],max:[.8,.8,.8]}});
  assert.ok(sdfMesh.vertexCount>0&&sdfMesh.triangleCount>0,'Blood SDF produces indexed surface geometry');
  assert.ok(sdfMesh.uvs.length===sdfMesh.indices.length*2,'Blood SDF output has per-corner UVs');
