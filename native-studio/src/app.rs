@@ -3,13 +3,15 @@ use egui::{Color32, RichText, Stroke, Vec2};
 use serde::{Deserialize,Serialize};
 use serde_json::Value;
 use std::{io::{BufRead,BufReader,Write},path::PathBuf,sync::mpsc::{self,Receiver,Sender},time::Duration};
-type RpcEnvelope=(Value,Sender<Option<Value>>);\n#[derive(Serialize,Deserialize)]
+type RpcEnvelope=(Value,Sender<Option<Value>>);
+#[derive(Serialize,Deserialize)]
 struct ProjectDocument{
  version:u32,
  scene:Scene,
  #[serde(default)] timeline:crate::timeline::Timeline,
  #[serde(default)] sound:crate::audio::SoundDesign,
- #[serde(default)] particles:crate::particles::ParticleSystem,\n #[serde(default)] world:crate::world::WorldSettings,
+ #[serde(default)] particles:crate::particles::ParticleSystem,
+ #[serde(default)] world:crate::world::WorldSettings,
 }
 
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
@@ -128,7 +130,8 @@ impl RadinApp{
  fn save_project(&mut self,save_as:bool){
   let path=if save_as{None}else{self.project_path.clone()}.or_else(Self::choose_save_path);
   let Some(path)=path else{self.status="SAVE CANCELLED".into();return};
-  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone(),world:self.world.clone()};\n  match serde_json::to_vec_pretty(&document){
+  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone(),world:self.world.clone()};
+  match serde_json::to_vec_pretty(&document){
    Ok(data)=>match std::fs::write(&path,data){
     Ok(_)=>{self.status=format!("PROJECT SAVED  /  {}",path.display());self.project_path=Some(path);}
     Err(e)=>self.status=format!("SAVE FAILED  /  {e}")
