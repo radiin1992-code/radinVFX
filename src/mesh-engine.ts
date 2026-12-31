@@ -263,7 +263,7 @@ export function deform(input:MeshData,modifiers:MeshModifier[]):MeshData{
 
 
 export type UVProjection="planarXY"|"planarXZ"|"planarYZ"|"box";
-export function generateUV(data:MeshData,projection:UVProjection="box"):MeshData{
+export function generateUV(data:MeshData,projection:UVProjection="box",options:{preserveTopology?:boolean}={}):MeshData{
  const report=validateMeshData(data);if(!report.valid)throw Error("Cannot unwrap an invalid mesh");
  if(!["planarXY","planarXZ","planarYZ","box"].includes(projection))throw Error("Unknown UV projection");
  const rust=typeof window!=="undefined"?(window as any).radinRustMeshGenerateUV:null;
@@ -279,10 +279,10 @@ export function generateUV(data:MeshData,projection:UVProjection="box"):MeshData
    for(const id of ids)for(const axis of [u,v]){const span=max[axis]-min[axis];cornerUVs.push(Math.abs(span)<1e-8?.5:(data.positions[id*3+axis]-min[axis])/span)}
   }
  }
- const positions:number[]=[],uvs:number[]=[],indices:number[]=[],faceColors:string[]=[];
+ if(options.preserveTopology){const result=finishEdited(data,[...data.positions],[...data.indices]);result.uvs=cornerUVs;return result}
+ const positions:number[]=[],uvs:number[]=[],indices:number[]=[];
  for(let corner=0;corner<data.indices.length;corner++){const id=data.indices[corner];positions.push(...data.positions.slice(id*3,id*3+3));uvs.push(cornerUVs[corner*2],cornerUVs[corner*2+1]);indices.push(corner)}
- if(data.faceColors)faceColors.push(...data.faceColors);
- return finishEdited({...data,uvs},positions,indices);
+ const result=finishEdited(data,positions,indices);result.uvs=uvs;return result;
 }
 
 export function copyMesh(data:MeshData):MeshData{const report=validateMeshData(data);if(!report.valid)throw Error('Cannot copy invalid mesh data');return finishEdited(data,[...data.positions],[...data.indices])}
