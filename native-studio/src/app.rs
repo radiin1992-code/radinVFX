@@ -188,7 +188,7 @@ impl RadinApp{
       });
       ui.add_space(8.0);ui.separator();Self::section_title(ui,"BLOOD  /  SDF","Organic generators");
       ui.horizontal_wrapped(|ui|{
-       if Self::tool_card(ui,"B1","Creature","ELLIPSOID FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::creature_shape(),"Blood Creature");}
+       if Self::tool_card(ui,"B1","Creature","SMOOTH-UNION CREATURE",ORANGE,true){self.add_blood_mesh(crate::blood::creature_shape(),"Blood Creature");}
        if Self::tool_card(ui,"B2","Tentacle","CAPSULE FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Capsule{a:[0.0,-0.65,0.0],b:[0.0,0.65,0.0],radius:0.28},"Blood Tentacle");}
        if Self::tool_card(ui,"B3","Armor","ROUNDED FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::RoundedBox{half:[0.58,0.42,0.24],radius:0.18},"Blood Armor");}
        if Self::tool_card(ui,"B4","Ring","TORUS FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Torus{major:0.58,minor:0.19},"Blood Ring");}
@@ -350,7 +350,7 @@ impl eframe::App for RadinApp{
    ui.horizontal(|ui|{
     ui.label(RichText::new("02").monospace().size(10.0).color(BLUE));
     ui.label(RichText::new("WORKSPACE").monospace().size(11.0).strong().color(TEXT));
-    ui.separator();ui.label(RichText::new("PERSPECTIVE / WIREFRAME").monospace().size(8.0).color(MUTED));
+    ui.separator();ui.label(RichText::new("PERSPECTIVE / SHADED WIREFRAME").monospace().size(8.0).color(MUTED));
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
    });
    ui.add_space(6.0);
