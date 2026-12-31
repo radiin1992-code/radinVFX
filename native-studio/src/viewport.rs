@@ -114,7 +114,11 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
  for item in &scene.items{
   let Some(mesh)=&item.geometry else{continue};
   let active=Some(item.id)==*selected;
-  let material=material_color(item);let base=if active{Color32::from_rgba_unmultiplied(material.r().saturating_add(35),material.g().saturating_add(25),material.b().saturating_add(15),material.a())}else{material};
+  let material=material_color(item);
+  let metallic=item.properties.get("metallic").and_then(|v|v.as_f64()).unwrap_or(0.0)as f32;
+  let roughness=item.properties.get("roughness").and_then(|v|v.as_f64()).unwrap_or(0.55)as f32;
+  let emission=item.properties.get("emission").and_then(|v|v.as_f64()).unwrap_or(0.0)as f32;
+  let base=if active{Color32::from_rgba_unmultiplied(material.r().saturating_add(35),material.g().saturating_add(25),material.b().saturating_add(15),material.a())}else{material};
   let projected:Vec<Projected>=mesh.vertices.iter().map(|p|project(*p,item,*camera,rect)).collect();
   let mut faces:Vec<(f32,usize,[Pos2;3],Color32)>=Vec::with_capacity(mesh.indices.len()/3);
   for (face_index,tri) in mesh.indices.chunks_exact(3).enumerate(){
@@ -132,7 +136,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
    let nl=(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]).sqrt().max(1.0e-6);
    let light=[-0.35_f32,0.78_f32,0.52_f32];
    let diffuse=(n[0]*light[0]+n[1]*light[1]+n[2]*light[2]).abs()/nl;
-   let shade=((world.ambient+world.key_light*diffuse).clamp(0.0,2.0)*world.exposure).clamp(0.05,2.0);
+   let specular=(1.0-roughness).powi(2)*metallic*0.65;let shade=((world.ambient+world.key_light*diffuse+specular).clamp(0.0,2.0)*world.exposure+emission*0.25).clamp(0.05,2.0);
    let mut face_color=if active&&*selected_face==Some(face_index){ORANGE}else{lit_color(base,shade)};
    if world.fog_enabled{
     let fog_t=((((a.depth+b.depth+c.depth)/3.0)-world.fog_start)/(world.fog_end-world.fog_start).max(0.001)).clamp(0.0,1.0);
@@ -143,7 +147,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
   }
   faces.sort_by(|a,b|b.0.total_cmp(&a.0));
   for(_,_,points,color)in faces{
-   painter.add(egui::Shape::convex_polygon(points.to_vec(),color,Stroke::new(0.55,Color32::from_rgb(12,18,26))));
+   painter.add(egui::Shape::convex_polygon(points.to_vec(),color,Stroke::new(0.55,if emission>0.01{Color32::from_rgb(160,105,255)}else{Color32::from_rgb(12,18,26)})));
   }
   let mut edges=std::collections::HashSet::new();
   for t in mesh.indices.chunks_exact(3){
