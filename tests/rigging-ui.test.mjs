@@ -47,3 +47,7 @@ test('skeletal hierarchy is rendered in the viewport and follows timeline poses'
  assert.match(ui,/refreshRiggingViewportPose\(o\.id\)/);
  assert.match(app,/refreshRiggingViewportPose\(o\.id\)/);
 });
+
+test('timeline skinning does not replace geometry after topology changes',()=>{
+ assert.match(app,/meshData\.positions\.length===rig\.restPositions\.length/);
+});
