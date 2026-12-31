@@ -35,16 +35,16 @@ impl RadinApp{
   style.visuals.extreme_bg_color=Color32::from_rgb(8,11,16);
   style.visuals.faint_bg_color=PANEL_2;
   style.visuals.selection.bg_fill=MINT;
-  style.visuals.selection.stroke=Stroke::new(1.0,MINT);
+  style.visuals.selection.stroke=Stroke::new(1.0_f32,MINT);
   style.visuals.widgets.noninteractive.bg_fill=PANEL;
-  style.visuals.widgets.noninteractive.fg_stroke=Stroke::new(1.0,TEXT);
+  style.visuals.widgets.noninteractive.fg_stroke=Stroke::new(1.0_f32,TEXT);
   style.visuals.widgets.inactive.bg_fill=PANEL_2;
-  style.visuals.widgets.inactive.fg_stroke=Stroke::new(1.0,TEXT);
+  style.visuals.widgets.inactive.fg_stroke=Stroke::new(1.0_f32,TEXT);
   style.visuals.widgets.hovered.bg_fill=Color32::from_rgb(38,51,61);
-  style.visuals.widgets.hovered.fg_stroke=Stroke::new(1.0,MINT);
+  style.visuals.widgets.hovered.fg_stroke=Stroke::new(1.0_f32,MINT);
   style.visuals.widgets.active.bg_fill=Color32::from_rgb(53,71,57);
-  style.visuals.widgets.active.fg_stroke=Stroke::new(1.0,MINT);
-  style.visuals.window_stroke=Stroke::new(1.0,LINE);
+  style.visuals.widgets.active.fg_stroke=Stroke::new(1.0_f32,MINT);
+  style.visuals.window_stroke=Stroke::new(1.0_f32,LINE);
   style.visuals.widgets.noninteractive.corner_radius=egui::CornerRadius::same(5);
   style.visuals.widgets.inactive.corner_radius=egui::CornerRadius::same(5);
   style.visuals.widgets.hovered.corner_radius=egui::CornerRadius::same(5);
@@ -69,7 +69,7 @@ impl RadinApp{
   let fill=if enabled{PANEL_2}else{Color32::from_rgb(18,21,28)};
   let stroke=if enabled{LINE}else{Color32::from_rgb(31,36,45)};
   let response=ui.add_enabled_ui(enabled,|ui|{
-   egui::Frame::new().fill(fill).stroke(Stroke::new(1.0,stroke)).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
+   egui::Frame::new().fill(fill).stroke(Stroke::new(1.0_f32,stroke)).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
     ui.set_min_size(Vec2::new(112.0,55.0));
     ui.horizontal(|ui|{ui.label(RichText::new(code).monospace().size(10.0).strong().color(accent));ui.label(RichText::new(title).size(12.0).strong().color(TEXT));});
     ui.label(RichText::new(detail).size(9.0).color(MUTED));
@@ -80,7 +80,7 @@ impl RadinApp{
  fn create_drawer(&mut self,ctx:&egui::Context){
   if ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.create_open=false;return;}
   egui::Area::new(egui::Id::new("radinvfx-create-drawer")).order(egui::Order::Foreground).fixed_pos(egui::pos2(218.0,66.0)).show(ctx,|ui|{
-   egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).corner_radius(egui::CornerRadius::same(10)).shadow(egui::Shadow{ offset:[0,12], blur:28, spread:2, color:Color32::from_black_alpha(150)}).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
+   egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(10)).shadow(egui::Shadow{ offset:[0,12], blur:28, spread:2, color:Color32::from_black_alpha(150)}).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
     ui.set_min_width(440.0);ui.set_max_width(490.0);
     ui.horizontal(|ui|{
      ui.label(RichText::new("CREATE /").monospace().size(10.0).strong().color(MINT));
@@ -95,7 +95,7 @@ impl RadinApp{
       let active=self.tab==tab;
       let fill=if active{Color32::from_rgb(48,66,48)}else{PANEL_2};
       let col=if active{MINT}else{MUTED};
-      if ui.add(egui::Button::new(RichText::new(tab.label()).monospace().size(9.0).color(col)).fill(fill).stroke(Stroke::new(1.0,if active{MINT}else{LINE}))).clicked(){self.tab=tab;}
+      if ui.add(egui::Button::new(RichText::new(tab.label()).monospace().size(9.0).color(col)).fill(fill).stroke(Stroke::new(1.0_f32,if active{MINT}else{LINE}))).clicked(){self.tab=tab;}
      }
     });
     ui.add_space(8.0);ui.separator();
@@ -188,7 +188,7 @@ impl eframe::App for RadinApp{
   Self::theme(ctx);
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
-  egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
+  egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
     ui.label(RichText::new("R//").monospace().size(23.0).strong().color(MINT));
     ui.vertical(|ui|{ui.label(RichText::new("RADIN").monospace().size(12.0).strong().color(TEXT));ui.label(RichText::new("VFX WORKSHOP").monospace().size(8.0).color(MUTED));});
@@ -204,7 +204,7 @@ impl eframe::App for RadinApp{
     });
    });
   });
-  egui::SidePanel::left("radin-scene-dock").resizable(true).default_width(205.0).width_range(170.0..=270.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|{
+  egui::SidePanel::left("radin-scene-dock").resizable(true).default_width(205.0).width_range(170.0..=270.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|{
    ui.horizontal(|ui|{ui.label(RichText::new("01").monospace().size(10.0).color(MINT));ui.label(RichText::new("SCENE GRAPH").monospace().size(11.0).strong().color(TEXT));});
    ui.label(RichText::new("LIVE OBJECT HIERARCHY").monospace().size(8.0).color(MUTED));
    ui.add_space(9.0);
@@ -226,7 +226,7 @@ impl eframe::App for RadinApp{
    });
    if self.scene.items.is_empty(){ui.add_space(12.0);ui.label(RichText::new("Your scene is quiet.").size(11.0).color(MUTED));ui.label(RichText::new("Use BUILD to add the first form.").size(9.0).color(MUTED));}
   });
-  egui::SidePanel::right("radin-inspector-dock").resizable(true).default_width(235.0).width_range(190.0..=300.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|self.inspector(ui));
+  egui::SidePanel::right("radin-inspector-dock").resizable(true).default_width(235.0).width_range(190.0..=300.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|self.inspector(ui));
   egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(8))).show(ctx,|ui|{
    ui.horizontal(|ui|{
     ui.label(RichText::new("02").monospace().size(10.0).color(BLUE));
@@ -235,9 +235,9 @@ impl eframe::App for RadinApp{
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
    });
    ui.add_space(6.0);
-   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{viewport::draw(ui,&self.scene,self.selected,&mut self.camera);});
+   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{viewport::draw(ui,&self.scene,&mut self.selected,&mut self.camera);});
   });
-  egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
+  egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
     ui.label(RichText::new("●").color(MINT).size(9.0));
     ui.label(RichText::new(&self.status).monospace().size(8.0).color(TEXT));
