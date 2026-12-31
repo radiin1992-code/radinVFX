@@ -38,15 +38,15 @@ impl RadinApp{
     if line.trim().is_empty(){continue;}
     let request:Value=match serde_json::from_str(&line){Ok(value)=>value,Err(error)=>{
      let response=serde_json::json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":format!("Parse error: {error}")}});
-     if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\\n").is_err(){break;}
+     if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\n").is_err(){break;}
      let _=writer.flush();continue;
     }};
     let (reply_tx,reply_rx)=mpsc::channel();
     if rpc_tx.send((request,reply_tx)).is_err(){break;}
     match reply_rx.recv_timeout(Duration::from_secs(30)){
-     Ok(Some(response))=>{if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\\n").is_err(){break;}let _=writer.flush();}
+     Ok(Some(response))=>{if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\n").is_err(){break;}let _=writer.flush();}
      Ok(None)=>{},
-     Err(_)=>{let response=serde_json::json!({"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Native editor did not process the request in time"}});let _=serde_json::to_writer(&mut writer,&response);let _=writer.write_all(b"\\n");let _=writer.flush();}
+     Err(_)=>{let response=serde_json::json!({"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Native editor did not process the request in time"}});let _=serde_json::to_writer(&mut writer,&response);let _=writer.write_all(b"\n");let _=writer.flush();}
     }
    }
   });
