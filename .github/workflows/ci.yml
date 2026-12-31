@@ -134,11 +134,13 @@ jobs:
         with:
           version: 0.0.22
       - name: Check Blood source
-        run: blood check blood-engine/
+        working-directory: blood-engine
+        run: blood check
       - name: Build Blood SDF WebAssembly
+        working-directory: blood-engine
         run: |
-          mkdir -p public/wasm
-          blood build radinvfx.blood.root -o public/wasm/radinvfx_blood.wasm --cdylib --target wasm32-unknown-unknown
+          mkdir -p ../public/wasm
+          blood build radinvfx.blood.root --emit cdylib --target wasm32-unknown -o ../public/wasm/radinvfx_blood.wasm
       - name: Smoke-test Blood SDF ABI
         run: node scripts/test-blood-wasm.mjs
       - name: Upload experimental Blood runtime
