@@ -43,6 +43,7 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
 pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
+ let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
  let mut gizmo_started=false;
  if response.drag_started(){
   let pointer=response.interact_pointer_pos();
@@ -50,7 +51,6 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
   if let (Some(id),Some(pointer))=(*selected,pointer){
    if let Some(item)=scene.items.iter().find(|x|x.id==id){
     let mut anchor=grid.clone();anchor.position=item.position;
-    let center=project([0.0;3],&anchor,*camera,rect).screen;
     let ends=[project([1.0,0.0,0.0],&anchor,*camera,rect).screen,project([0.0,1.0,0.0],&anchor,*camera,rect).screen,project([0.0,0.0,1.0],&anchor,*camera,rect).screen];
     for axis in 0..3{let d=pointer.distance(ends[axis]);if d<13.0&&axis_hit.map(|(_,best)|d<best).unwrap_or(true){axis_hit=Some((axis,d));}}
     if let Some((axis,_))=axis_hit{camera.active_axis=axis as i8;camera.active_object=Some(id);gizmo_started=true;}
@@ -81,7 +81,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
  if response.hovered(){let scroll=ui.input(|i|i.smooth_scroll_delta.y);if scroll!=0.0{camera.zoom=(camera.zoom*(1.0+scroll*0.001)).clamp(0.35,3.5);}}
  let painter=ui.painter_at(rect);
  painter.rect_filled(rect,egui::CornerRadius::same(8),VOID);
- let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
+
  for i in -18..=18{
   let major=i%4==0;let col=if major{GRID_MAJOR}else{GRID};let width=if major{1.0_f32}else{0.55_f32};
   let a=project([i as f32,0.0,-18.0],&grid,*camera,rect).screen;
