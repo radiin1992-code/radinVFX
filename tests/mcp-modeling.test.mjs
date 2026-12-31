@@ -43,4 +43,16 @@ assert.deepEqual(saved.faceColors,['#ff0000','#00ff00'],'per-face colors survive
 assert.equal(saved.blockified,false,'block metadata is invalidated after topology changes');
 const invalid=await call('tools/call',{name:'modeling_mesh_generate_uv',arguments:{id:'mesh-uv-1',projection:'spherical'}},true);
 assert.match(invalid.jsonRpcError?.message||'',/Unsupported UV projection/,'unsupported projections are rejected');
+
+const toolNames=(await call('tools/list')).tools.map(t=>t.name);
+assert.ok(toolNames.includes('modeling_mesh_topology'),'MCP exposes indexed topology editing');
+await call('tools/call',{name:'modeling_mesh_set_geometry',arguments:{id:'mesh-uv-1',positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1]}});
+const cut=JSON.parse((await call('tools/call',{name:'modeling_mesh_topology',arguments:{id:'mesh-uv-1',operation:'loop_cut',edges:[[0,2]],factor:.5}})).content[0].text);
+assert.equal(cut.vertices,5);assert.equal(cut.triangles,4);
+await call('tools/call',{name:'modeling_mesh_set_geometry',arguments:{id:'mesh-uv-1',positions:[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,5,6,4,6,7]}});
+const bridge=JSON.parse((await call('tools/call',{name:'modeling_mesh_topology',arguments:{id:'mesh-uv-1',operation:'bridge',loop_a:[0,1,2,3],loop_b:[4,5,6,7]}})).content[0].text);
+assert.equal(bridge.triangles,12);
+await call('tools/call',{name:'modeling_mesh_set_geometry',arguments:{id:'mesh-uv-1',positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3]}});
+const bevel=JSON.parse((await call('tools/call',{name:'modeling_mesh_topology',arguments:{id:'mesh-uv-1',operation:'bevel',edge:[0,2],factor:.2}})).content[0].text);
+assert.equal(bevel.vertices,8);assert.equal(bevel.triangles,4);
 console.log('MCP modeling UV projection tests passed.');
