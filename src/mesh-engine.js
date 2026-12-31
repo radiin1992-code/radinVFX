@@ -135,7 +135,7 @@ function blockifyMeshData(mesh,resolution=16){
  function createBloodForgePreset(name='Creature'){
   const E=(center,radii)=>({type:'ellipsoid',center,radii}),C=(a,b,radius)=>({type:'capsule',a,b,radius});
   if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.9,.9])]};
-  if(name==='Tentacle')return{bounds:{min:[-.65,-1.6,-.65],max:[.65,1.6,.65]},parts:[C([0,-1.15,0],[.12,1.15,.05],.28)]};
+  if(name==='Tentacle')return{bounds:{min:[-.65,-1.6,-.65],max:[.65,1.6,.65]},parts:[C([0,-1.15,0],[0,1.15,0],.28)]};
   if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22}]};
   return{bounds:{min:[-1.3,-1.3,-1.3],max:[1.3,1.3,1.3]},parts:[E([0,0,0],[.9,.9,.9])]};
  }
