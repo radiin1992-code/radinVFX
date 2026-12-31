@@ -1,85 +1,254 @@
 use eframe::egui;
+use egui::{Color32, RichText, Stroke, Vec2};
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
-#[derive(Clone,Copy,PartialEq,Eq)]enum CreateTab{Geometry,Modeling,Rig,Material,Vfx,Sfx,Animation,Environment}
-pub struct RadinApp{scene:Scene,selected:Option<u64>,create_open:bool,tab:CreateTab,status:String,camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>}
+
+const BG:Color32=Color32::from_rgb(10,13,19);
+const PANEL:Color32=Color32::from_rgb(17,22,31);
+const PANEL_2:Color32=Color32::from_rgb(23,29,41);
+const LINE:Color32=Color32::from_rgb(42,52,68);
+const MUTED:Color32=Color32::from_rgb(128,145,166);
+const TEXT:Color32=Color32::from_rgb(226,234,244);
+const MINT:Color32=Color32::from_rgb(190,245,112);
+const BLUE:Color32=Color32::from_rgb(93,157,255);
+const ORANGE:Color32=Color32::from_rgb(255,174,100);
+
+#[derive(Clone,Copy,PartialEq,Eq)]
+enum CreateTab{Geometry,Modeling,Rig,Material,Vfx,Sfx,Animation,Environment}
+impl CreateTab{
+ fn label(self)->&'static str{match self{Self::Geometry=>"01  SHAPES",Self::Modeling=>"02  MESH LAB",Self::Rig=>"03  RIG",Self::Material=>"04  SURFACE",Self::Vfx=>"05  FX LAB",Self::Sfx=>"06  SOUND",Self::Animation=>"07  MOTION",Self::Environment=>"08  WORLD"}}
+}
+pub struct RadinApp{
+ scene:Scene,selected:Option<u64>,create_open:bool,tab:CreateTab,status:String,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,
+}
 impl RadinApp{
- pub fn new(_: &eframe::CreationContext<'_>)->Self{Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"Native Rust editor ready".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new()}}
+ pub fn new(_: &eframe::CreationContext<'_>)->Self{
+  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false}
+ }
+ fn theme(ctx:&egui::Context){
+  let mut style=(*ctx.style()).clone();
+  style.spacing.item_spacing=Vec2::new(7.0,7.0);
+  style.spacing.button_padding=Vec2::new(10.0,7.0);
+  style.visuals=egui::Visuals::dark();
+  style.visuals.window_fill=PANEL;
+  style.visuals.panel_fill=BG;
+  style.visuals.extreme_bg_color=Color32::from_rgb(8,11,16);
+  style.visuals.faint_bg_color=PANEL_2;
+  style.visuals.selection.bg_fill=MINT;
+  style.visuals.selection.stroke=Stroke::new(1.0,MINT);
+  style.visuals.widgets.noninteractive.bg_fill=PANEL;
+  style.visuals.widgets.noninteractive.fg_stroke=Stroke::new(1.0,TEXT);
+  style.visuals.widgets.inactive.bg_fill=PANEL_2;
+  style.visuals.widgets.inactive.fg_stroke=Stroke::new(1.0,TEXT);
+  style.visuals.widgets.hovered.bg_fill=Color32::from_rgb(38,51,61);
+  style.visuals.widgets.hovered.fg_stroke=Stroke::new(1.0,MINT);
+  style.visuals.widgets.active.bg_fill=Color32::from_rgb(53,71,57);
+  style.visuals.widgets.active.fg_stroke=Stroke::new(1.0,MINT);
+  style.visuals.window_stroke=Stroke::new(1.0,LINE);
+  style.visuals.widgets.noninteractive.corner_radius=egui::CornerRadius::same(5);
+  style.visuals.widgets.inactive.corner_radius=egui::CornerRadius::same(5);
+  style.visuals.widgets.hovered.corner_radius=egui::CornerRadius::same(5);
+  ctx.set_style(style);
+ }
  fn checkpoint(&mut self){self.undo.push(self.scene.clone());if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();}
- fn add_primitive(&mut self,kind:&str,name:&str){self.checkpoint();let id=self.scene.create_primitive(kind,name,24);self.selected=Some(id);self.status=format!("Mesh created · {name} · #{id}");}
- fn add_blood_mesh(&mut self,shape:crate::blood::Shape,name:&str){match crate::blood::mesh_from_shape(shape,28){Ok(geometry)=>{self.checkpoint();let id=self.scene.create_mesh("BloodSdfMesh",name,geometry);self.selected=Some(id);self.status=format!("Blood SDF mesh generated · #{id}");},Err(e)=>self.status=format!("Blood SDF failed: {e}")}}\n fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="Undo".into();}}
- fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="Redo".into();}}
- fn save_project(&mut self){match serde_json::to_string_pretty(&self.scene){Ok(data)=>match std::fs::write("radinvfx_project.json",data){Ok(_)=>self.status="Saved radinvfx_project.json in app working directory".into(),Err(e)=>self.status=format!("Save failed: {e}")},Err(e)=>self.status=format!("Serialize failed: {e}")}}
- fn load_project(&mut self){match std::fs::read_to_string("radinvfx_project.json"){Ok(data)=>match serde_json::from_str::<Scene>(&data){Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.status="Project loaded".into()},Err(e)=>self.status=format!("Project parse failed: {e}")},Err(e)=>self.status=format!("Open failed: {e}")}}
- fn create_window(&mut self,ctx:&egui::Context){if ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.create_open=false;}let mut open=self.create_open;
- egui::Window::new("CREATE WORKSPACE").id(egui::Id::new("radinvfx-create-workspace")).open(&mut open).collapsible(false).resizable(true).default_size([560.0,520.0]).show(ctx,|ui|{
-  ui.horizontal_wrapped(|ui|for(label,tab)in[("GEOMETRY",CreateTab::Geometry),("MODELING",CreateTab::Modeling),("RIG",CreateTab::Rig),("MATERIAL",CreateTab::Material),("VFX",CreateTab::Vfx),("SFX",CreateTab::Sfx),("ANIMATION",CreateTab::Animation),("ENVIRONMENT",CreateTab::Environment)]{if ui.selectable_label(self.tab==tab,label).clicked(){self.tab=tab;}});
-  ui.separator();egui::ScrollArea::vertical().show(ui,|ui|match self.tab{
-   CreateTab::Geometry=>{ui.heading("Primitive library");ui.label("Indexed editable meshes · 24 segment default");ui.horizontal_wrapped(|ui|for(n,k)in[("Cube","Cube"),("UV Sphere","UV Sphere"),("Icosphere","Icosphere"),("Cylinder","Cylinder"),("Cone","Cone"),("Torus","Torus"),("Capsule","Capsule"),("Plane","Plane"),("Wedge","Wedge"),("Ring","Ring")]{if ui.button(n).clicked(){self.add_primitive(k,n);}});},
-   CreateTab::Modeling=>{ui.heading("Mesh operations");ui.label("Operations currently implemented on indexed triangle meshes");let enabled=self.selected.and_then(|id|self.scene.items.iter().find(|x|x.id==id)).and_then(|x|x.geometry.as_ref()).is_some();ui.horizontal_wrapped(|ui|{
-    if ui.add_enabled(enabled,egui::Button::new("SUBDIVIDE")).clicked(){self.checkpoint();if let Some(id)=self.selected{if let Some(g)=self.scene.get_mut(id).and_then(|x|x.geometry.as_mut()){match mesh::subdivide(g,1){Ok(())=>self.status="Subdivision complete".into(),Err(e)=>self.status=e}}}}
-    if ui.add_enabled(enabled,egui::Button::new("FLIP NORMALS")).clicked(){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::flip_winding(g);self.status="Triangle winding flipped".into();}}
-    if ui.add_enabled(enabled,egui::Button::new("RECALCULATE NORMALS")).clicked(){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::recalculate_normals(g);self.status="Vertex normals recalculated".into();}}
-   });ui.add_enabled(false,egui::Button::new("EXTRUDE / BEVEL / LOOP CUT / BRIDGE / UV / SCULPT"));ui.horizontal_wrapped(|ui|{
-    if ui.button("BLOOD · ORGANIC CREATURE").clicked(){self.add_blood_mesh(crate::blood::Shape::Ellipsoid{radius:[0.72,0.9,0.62]},"Blood Creature");}
-    if ui.button("BLOOD · TENTACLE").clicked(){self.add_blood_mesh(crate::blood::Shape::Capsule{a:[0.0,-0.65,0.0],b:[0.0,0.65,0.0],radius:0.28},"Blood Tentacle");}
-    if ui.button("BLOOD · ROUNDED ARMOR").clicked(){self.add_blood_mesh(crate::blood::Shape::RoundedBox{half:[0.58,0.42,0.24],radius:0.18},"Blood Armor");}
-    if ui.button("BLOOD · TORUS").clicked(){self.add_blood_mesh(crate::blood::Shape::Torus{major:0.58,minor:0.19},"Blood Ring");}
-   });},
-   CreateTab::Rig=>{ui.heading("Rigging");ui.label("Rig data model and skin deformation are not connected yet.");for n in["Humanoid Rig","Creature Rig","Quadruped Rig","Tentacle Chain","Auto Weights","Weight Paint","Mirror Weights","IK Chain"]{ui.add_enabled(false,egui::Button::new(n));}},
-   CreateTab::Material=>{ui.heading("PBR material authoring");ui.label("Material UI is reserved; shader-backed material rendering is not connected yet.");for n in["Base Color","Metallic","Roughness","IOR","Transmission","Clearcoat","Emission","Normal Map","ORM Map","Layered Material"]{ui.add_enabled(false,egui::Button::new(n));}},
-   CreateTab::Vfx=>{ui.heading("Visual effects");ui.label("Particle simulation and render graph are not connected yet.");for n in["Particle System","Mesh Trail","Beam","Ribbon","Shockwave","Volumetric Fog","SDF Volume","Force Field","Turbulence","Color Grading"]{ui.add_enabled(false,egui::Button::new(n));}},
-   CreateTab::Sfx=>{ui.heading("Sound design");ui.label("Audio engine and spatial mixer are not connected yet.");for n in["Audio Layer","Impact","Whoosh","Ambience","Spatial Emitter","Reverb Bus","EQ","Compressor","Pitch Curve"]{ui.add_enabled(false,egui::Button::new(n));}},
-   CreateTab::Animation=>{ui.heading("Animation");ui.label("Timeline and skeletal animation are not connected yet.");for n in["Animation Clip","Keyframe Track","Pose Library","Motion Path","Constraint","Bake Action","Retarget Rig"]{ui.add_enabled(false,egui::Button::new(n));}},
-   CreateTab::Environment=>{ui.heading("World and lighting");ui.label("Lighting and atmosphere renderer integration pending.");for n in["Sun Light","Point Light","Spot Light","Area Light","Sky Atmosphere","Volumetric Cloud","Fog Layer","Reflection Probe","Camera"]{ui.add_enabled(false,egui::Button::new(n));}}
-  });ui.separator();ui.label("Disabled tools are not yet implemented; no placeholder action is exposed as functional.");
- });self.create_open=open;}
+ fn add_primitive(&mut self,kind:&str,name:&str){self.checkpoint();let id=self.scene.create_primitive(kind,name,24);self.selected=Some(id);self.status=format!("CREATED  /  {name}  /  #{id}");}
+ fn add_blood_mesh(&mut self,shape:crate::blood::Shape,name:&str){
+  match crate::blood::mesh_from_shape(shape,28){
+   Ok(geometry)=>{self.checkpoint();let id=self.scene.create_mesh("BloodSdfMesh",name,geometry);self.selected=Some(id);self.status=format!("BLOOD FIELD MESHED  /  #{id}");},
+   Err(e)=>self.status=format!("BLOOD ERROR  /  {e}")
+  }
+ }
+ fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="UNDO APPLIED".into();}}
+ fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="REDO APPLIED".into();}}
+ fn save_project(&mut self){match serde_json::to_string_pretty(&self.scene){Ok(data)=>match std::fs::write("radinvfx_project.json",data){Ok(_)=>self.status="PROJECT SAVED  /  radinvfx_project.json".into(),Err(e)=>self.status=format!("SAVE FAILED  /  {e}")},Err(e)=>self.status=format!("SERIALIZE FAILED  /  {e}")}}
+ fn load_project(&mut self){match std::fs::read_to_string("radinvfx_project.json"){Ok(data)=>match serde_json::from_str::<Scene>(&data){Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.status="PROJECT LOADED".into()},Err(e)=>self.status=format!("OPEN FAILED  /  {e}")},Err(e)=>self.status=format!("OPEN FAILED  /  {e}")}}
+ fn section_title(ui:&mut egui::Ui,kicker:&str,title:&str){
+  ui.horizontal(|ui|{ui.label(RichText::new(kicker).monospace().size(9.0).color(MINT).strong());ui.label(RichText::new(title).size(16.0).color(TEXT).strong());});
+ }
+ fn tool_card(ui:&mut egui::Ui,code:&str,title:&str,detail:&str,accent:Color32,enabled:bool)->bool{
+  let fill=if enabled{PANEL_2}else{Color32::from_rgb(18,21,28)};
+  let stroke=if enabled{LINE}else{Color32::from_rgb(31,36,45)};
+  let response=ui.add_enabled_ui(enabled,|ui|{
+   egui::Frame::new().fill(fill).stroke(Stroke::new(1.0,stroke)).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
+    ui.set_min_size(Vec2::new(112.0,55.0));
+    ui.horizontal(|ui|{ui.label(RichText::new(code).monospace().size(10.0).strong().color(accent));ui.label(RichText::new(title).size(12.0).strong().color(TEXT));});
+    ui.label(RichText::new(detail).size(9.0).color(MUTED));
+   });
+  }).response;
+  response.interact(egui::Sense::click()).clicked()
+ }
+ fn create_drawer(&mut self,ctx:&egui::Context){
+  if ctx.input(|i|i.key_pressed(egui::Key::Escape)){self.create_open=false;return;}
+  egui::Area::new(egui::Id::new("radinvfx-create-drawer")).order(egui::Order::Foreground).fixed_pos(egui::pos2(218.0,66.0)).show(ctx,|ui|{
+   egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).corner_radius(egui::CornerRadius::same(10)).shadow(egui::Shadow{ offset:[0,12], blur:28, spread:2, color:Color32::from_black_alpha(150)}).inner_margin(egui::Margin::same(14)).show(ui,|ui|{
+    ui.set_min_width(440.0);ui.set_max_width(490.0);
+    ui.horizontal(|ui|{
+     ui.label(RichText::new("CREATE /").monospace().size(10.0).strong().color(MINT));
+     ui.label(RichText::new("BUILD SOMETHING STRANGE").size(14.0).strong().color(TEXT));
+     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+      if ui.add(egui::Button::new(RichText::new("×").size(18.0).color(ORANGE)).fill(Color32::from_rgb(49,31,34))).clicked(){self.create_open=false;}
+     });
+    });
+    ui.add_space(8.0);
+    ui.horizontal_wrapped(|ui|{
+     for tab in [CreateTab::Geometry,CreateTab::Modeling,CreateTab::Rig,CreateTab::Material,CreateTab::Vfx,CreateTab::Sfx,CreateTab::Animation,CreateTab::Environment]{
+      let active=self.tab==tab;
+      let fill=if active{Color32::from_rgb(48,66,48)}else{PANEL_2};
+      let col=if active{MINT}else{MUTED};
+      if ui.add(egui::Button::new(RichText::new(tab.label()).monospace().size(9.0).color(col)).fill(fill).stroke(Stroke::new(1.0,if active{MINT}else{LINE}))).clicked(){self.tab=tab;}
+     }
+    });
+    ui.add_space(8.0);ui.separator();
+    egui::ScrollArea::vertical().max_height(430.0).show(ui,|ui|match self.tab{
+     CreateTab::Geometry=>{
+      Self::section_title(ui,"LIBRARY  /  001","Primitive forms");
+      ui.label(RichText::new("Clean indexed meshes. Select a form to add it to the live scene.").size(10.0).color(MUTED));
+      ui.add_space(9.0);
+      egui::Grid::new("radin-primitive-grid").num_columns(3).spacing(Vec2::new(8.0,8.0)).show(ui,|ui|{
+       for (code,title,kind) in [("01","Cube","Cube"),("02","UV Sphere","UV Sphere"),("03","Icosphere","Icosphere"),("04","Cylinder","Cylinder"),("05","Cone","Cone"),("06","Torus","Torus"),("07","Capsule","Capsule"),("08","Plane","Plane"),("09","Wedge","Wedge"),("10","Ring","Ring")]{
+        if Self::tool_card(ui,code,title,"ADD TO SCENE",BLUE,true){self.add_primitive(kind,title);}
+        if code=="03"||code=="06"||code=="09"{ui.end_row();}
+       }
+      });
+      ui.add_space(8.0);ui.separator();Self::section_title(ui,"BLOOD  /  SDF","Organic generators");
+      ui.horizontal_wrapped(|ui|{
+       if Self::tool_card(ui,"B1","Creature","ELLIPSOID FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Ellipsoid{radius:[0.72,0.9,0.62]},"Blood Creature");}
+       if Self::tool_card(ui,"B2","Tentacle","CAPSULE FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Capsule{a:[0.0,-0.65,0.0],b:[0.0,0.65,0.0],radius:0.28},"Blood Tentacle");}
+       if Self::tool_card(ui,"B3","Armor","ROUNDED FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::RoundedBox{half:[0.58,0.42,0.24],radius:0.18},"Blood Armor");}
+       if Self::tool_card(ui,"B4","Ring","TORUS FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Torus{major:0.58,minor:0.19},"Blood Ring");}
+      });
+     },
+     CreateTab::Modeling=>{
+      Self::section_title(ui,"MESH LAB  /  002","Topology operations");
+      ui.label(RichText::new("Destructive operations act on the selected indexed mesh.").size(10.0).color(MUTED));
+      let enabled=self.selected.and_then(|id|self.scene.items.iter().find(|x|x.id==id)).and_then(|x|x.geometry.as_ref()).is_some();
+      ui.add_space(10.0);
+      ui.horizontal_wrapped(|ui|{
+       if Self::tool_card(ui,"M1","Subdivide","SPLIT EACH TRIANGLE",MINT,enabled){self.checkpoint();if let Some(id)=self.selected{if let Some(g)=self.scene.get_mut(id).and_then(|x|x.geometry.as_mut()){match mesh::subdivide(g,1){Ok(())=>self.status="SUBDIVISION COMPLETE".into(),Err(e)=>self.status=e}}}}
+       if Self::tool_card(ui,"M2","Flip winding","REVERSE FACE ORDER",MINT,enabled){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::flip_winding(g);self.status="WINDING FLIPPED".into();}}
+       if Self::tool_card(ui,"M3","Recalculate","SMOOTH NORMALS",MINT,enabled){self.checkpoint();if let Some(g)=self.selected.and_then(|id|self.scene.get_mut(id)).and_then(|x|x.geometry.as_mut()){mesh::recalculate_normals(g);self.status="NORMALS RECALCULATED".into();}}
+      });
+      ui.add_space(10.0);ui.label(RichText::new("IN DEVELOPMENT").monospace().size(9.0).color(ORANGE));
+      ui.label(RichText::new("Extrude · Bevel · Loop Cut · Bridge · UV Unwrap · Sculpt").size(10.0).color(MUTED));
+     },
+     CreateTab::Rig=>Self::reserved_panel(ui,"RIG SYSTEM","Skeleton hierarchy, skin weights, IK and pose tools are not connected yet."),
+     CreateTab::Material=>Self::reserved_panel(ui,"SURFACE LAB","PBR shader graph, texture maps and layered materials are not connected yet."),
+     CreateTab::Vfx=>Self::reserved_panel(ui,"FX LAB","Particle simulation, trails, force fields and volumetric effects are not connected yet."),
+     CreateTab::Sfx=>Self::reserved_panel(ui,"SOUND DESIGN","Spatial audio emitters, buses and procedural sound tools are not connected yet."),
+     CreateTab::Animation=>Self::reserved_panel(ui,"MOTION SYSTEM","Keyframe timeline, rig animation and motion curves are not connected yet."),
+     CreateTab::Environment=>Self::reserved_panel(ui,"WORLD BUILDER","Lighting, atmosphere, fog and environment rendering are not connected yet."),
+    });
+    ui.separator();
+    ui.horizontal(|ui|{ui.label(RichText::new("RADIN / TOOL DECK").monospace().size(9.0).color(MUTED));ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|ui.label(RichText::new("ESC  CLOSE").monospace().size(9.0).color(MINT)));});
+   });
+  });
+ }
+ fn reserved_panel(ui:&mut egui::Ui,title:&str,description:&str){
+  ui.add_space(10.0);Self::section_title(ui,"WORKSPACE  /  LOCKED",title);
+  ui.label(RichText::new(description).size(11.0).color(MUTED));
+  ui.add_space(16.0);
+  ui.label(RichText::new("PIPELINE SLOT").monospace().size(9.0).color(ORANGE));
+  ui.label(RichText::new("This module is reserved for its real engine implementation.").size(10.0).color(TEXT));
+ }
  fn inspector(&mut self,ui:&mut egui::Ui){
-  ui.heading("PROPERTIES");let Some(id)=self.selected else{ui.label("Select an object in the hierarchy.");return};
-  if !self.scene.items.iter().any(|x|x.id==id){ui.label("Selection no longer exists.");return}
+  ui.label(RichText::new("OBJECT / INSPECTOR").monospace().size(10.0).strong().color(MINT));
+  ui.add_space(8.0);
+  let Some(id)=self.selected else{ui.label(RichText::new("No active selection").color(MUTED));ui.label(RichText::new("Choose an object from the scene tree.").size(10.0).color(MUTED));return};
+  if !self.scene.items.iter().any(|x|x.id==id){ui.label("Selection missing.");return}
   let before=self.scene.clone();let mut changed=false;let mut delete=false;
   if let Some(item)=self.scene.get_mut(id){
-   ui.label(format!("{}  ·  #{id}",item.kind));
+   egui::Frame::new().fill(PANEL_2).corner_radius(egui::CornerRadius::same(7)).inner_margin(egui::Margin::same(10)).show(ui,|ui|{
+    ui.label(RichText::new(&item.name).size(14.0).strong().color(TEXT));
+    ui.label(RichText::new(format!("{}  /  ID {:04}",item.kind,id)).monospace().size(9.0).color(MUTED));
+   });
+   ui.add_space(10.0);
+   ui.label(RichText::new("IDENTITY").monospace().size(9.0).color(BLUE));
    changed|=ui.text_edit_singleline(&mut item.name).changed();
-   ui.separator();ui.label("TRANSFORM");
-   for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.position[i]).speed(0.05).prefix("P ")).changed();});}
-   ui.separator();ui.label("SCALE");
-   for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.scale[i]).speed(0.02).range(0.001..=1000.0)).changed();});}
-   ui.separator();ui.label("ROTATION QUATERNION");for(i,label)in["X","Y","Z","W"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.rotation[i]).speed(0.005).range(-1.0..=1.0)).changed();});}
-   if let Some(g)=&item.geometry{let stats=mesh::topology_stats(g);ui.separator();ui.label("MESH DATA");ui.label(format!("Vertices  {}",stats.vertices));ui.label(format!("Triangles {}",stats.triangles));ui.label(format!("Edges     {}",stats.edges));ui.label(format!("Boundary  {}",stats.boundary_edges));ui.label(format!("Non-manifold {}",stats.non_manifold_edges));}
-   ui.separator();delete=ui.button("DELETE OBJECT").clicked();
+   ui.add_space(8.0);ui.label(RichText::new("POSITION").monospace().size(9.0).color(BLUE));
+   for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.position[i]).speed(0.05).fixed_decimals(3)).changed();});}
+   ui.add_space(7.0);ui.label(RichText::new("SCALE").monospace().size(9.0).color(BLUE));
+   for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.scale[i]).speed(0.02).range(0.001..=1000.0).fixed_decimals(3)).changed();});}
+   ui.add_space(7.0);ui.label(RichText::new("ROTATION / QUATERNION").monospace().size(9.0).color(BLUE));
+   for(i,label)in["X","Y","Z","W"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.rotation[i]).speed(0.005).range(-1.0..=1.0).fixed_decimals(3)).changed();});}
+   if let Some(g)=&item.geometry{
+    let stats=mesh::topology_stats(g);ui.add_space(10.0);
+    ui.label(RichText::new("TOPOLOGY").monospace().size(9.0).color(BLUE));
+    for(k,v)in[("VERTICES",stats.vertices),("TRIANGLES",stats.triangles),("EDGES",stats.edges),("BOUNDARY",stats.boundary_edges),("NON-MANIFOLD",stats.non_manifold_edges)]{
+     ui.horizontal(|ui|{ui.label(RichText::new(k).monospace().size(9.0).color(MUTED));ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|ui.label(RichText::new(v.to_string()).monospace().size(10.0).color(TEXT)));});
+    }
+   }
+   ui.add_space(12.0);delete=ui.add(egui::Button::new(RichText::new("DELETE OBJECT  ×").monospace().size(10.0).color(Color32::from_rgb(255,150,145))).fill(Color32::from_rgb(55,30,36))).clicked();
   }
-  if changed{self.undo.push(before);if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();self.status="Object properties updated".into();}
-  if delete{self.checkpoint();self.scene.remove(id);self.selected=None;self.status="Object deleted".into();}
+  if changed{self.undo.push(before);if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();self.status="OBJECT PROPERTIES UPDATED".into();}
+  if delete{self.checkpoint();self.scene.remove(id);self.selected=None;self.status="OBJECT DELETED".into();}
  }
 }
 impl eframe::App for RadinApp{
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame){
+  Self::theme(ctx);
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
-  egui::TopBottomPanel::top("topbar").show(ctx,|ui|ui.horizontal(|ui|{
-   ui.heading("radinVFX");ui.separator();
-   if ui.button("＋ CREATE").clicked(){self.create_open=!self.create_open;}
-   if ui.button("UNDO").clicked(){self.undo();}if ui.button("REDO").clicked(){self.redo();}
-   if ui.button("SAVE").clicked(){self.save_project();}if ui.button("OPEN").clicked(){self.load_project();}
-   ui.separator();ui.label("NATIVE RUST");
-   ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{ui.label(&self.status);});
-  }));
-  egui::SidePanel::left("scene_hierarchy").resizable(true).default_width(205.0).show(ctx,|ui|{
-   ui.heading("SCENE");ui.separator();
+  egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
+   ui.horizontal_centered(|ui|{
+    ui.label(RichText::new("R//").monospace().size(23.0).strong().color(MINT));
+    ui.vertical(|ui|{ui.label(RichText::new("RADIN").monospace().size(12.0).strong().color(TEXT));ui.label(RichText::new("VFX WORKSHOP").monospace().size(8.0).color(MUTED));});
+    ui.separator();
+    if ui.add(egui::Button::new(RichText::new(if self.create_open{"CLOSE  ×"}else{"＋  BUILD"}).monospace().size(10.0).strong().color(if self.create_open{ORANGE}else{MINT})).fill(Color32::from_rgb(31,44,37))).clicked(){self.create_open=!self.create_open;}
+    if ui.button(RichText::new("↶  UNDO").monospace().size(9.0)).clicked(){self.undo();}
+    if ui.button(RichText::new("↷  REDO").monospace().size(9.0)).clicked(){self.redo();}
+    if ui.button(RichText::new("SAVE").monospace().size(9.0)).clicked(){self.save_project();}
+    if ui.button(RichText::new("OPEN").monospace().size(9.0)).clicked(){self.load_project();}
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+     ui.label(RichText::new("● NATIVE CORE").monospace().size(9.0).color(MINT));
+     ui.label(RichText::new("STUDIO BUILD  /  01").monospace().size(9.0).color(MUTED));
+    });
+   });
+  });
+  egui::SidePanel::left("radin-scene-dock").resizable(true).default_width(205.0).width_range(170.0..=270.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|{
+   ui.horizontal(|ui|{ui.label(RichText::new("01").monospace().size(10.0).color(MINT));ui.label(RichText::new("SCENE GRAPH").monospace().size(11.0).strong().color(TEXT));});
+   ui.label(RichText::new("LIVE OBJECT HIERARCHY").monospace().size(8.0).color(MUTED));
+   ui.add_space(9.0);
+   ui.horizontal(|ui|{ui.label(RichText::new(format!("OBJECTS  {:02}",self.scene.items.len())).monospace().size(9.0).color(MUTED));ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("+").clicked(){self.create_open=true;self.tab=CreateTab::Geometry;});});
+   ui.separator();
    let entries:Vec<(u64,String,String)>=self.scene.items.iter().map(|x|(x.id,x.kind.clone(),x.name.clone())).collect();
-   for(id,kind,name)in entries{if ui.selectable_label(self.selected==Some(id),format!("{kind}  {name}")).clicked(){self.selected=Some(id);}}
-   if self.scene.items.is_empty(){ui.label("Scene is empty.");}
+   egui::ScrollArea::vertical().show(ui,|ui|{
+    for(id,kind,name)in entries{
+     let active=self.selected==Some(id);
+     let fill=if active{Color32::from_rgb(42,57,46)}else{Color32::TRANSPARENT};
+     egui::Frame::new().fill(fill).corner_radius(egui::CornerRadius::same(5)).inner_margin(egui::Margin::symmetric(6,5)).show(ui,|ui|{
+      ui.horizontal(|ui|{
+       ui.label(RichText::new(if kind=="Mesh"{"◇"}else{"◈"}).size(13.0).color(if active{MINT}else{BLUE}));
+       if ui.selectable_label(active,RichText::new(name).size(10.0).color(if active{TEXT}else{MUTED})).clicked(){self.selected=Some(id);}
+       ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|ui.label(RichText::new(format!("{id:03}")).monospace().size(8.0).color(MUTED)));
+      });
+     });
+    }
+   });
+   if self.scene.items.is_empty(){ui.add_space(12.0);ui.label(RichText::new("Your scene is quiet.").size(11.0).color(MUTED));ui.label(RichText::new("Use BUILD to add the first form.").size(9.0).color(MUTED));}
   });
-  egui::SidePanel::right("inspector").resizable(true).default_width(220.0).show(ctx,|ui|self.inspector(ui));
-  egui::CentralPanel::default().frame(egui::Frame::NONE.inner_margin(4.0)).show(ctx,|ui|{
-   ui.horizontal(|ui|{ui.label("VIEWPORT");ui.separator();ui.label("WIRE");if ui.button("FRAME ALL").clicked(){self.camera=ViewCamera::default();}});
-   viewport::draw(ui,&self.scene,self.selected,&mut self.camera);
+  egui::SidePanel::right("radin-inspector-dock").resizable(true).default_width(235.0).width_range(190.0..=300.0).frame(egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::same(11))).show(ctx,|ui|self.inspector(ui));
+  egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(8))).show(ctx,|ui|{
+   ui.horizontal(|ui|{
+    ui.label(RichText::new("02").monospace().size(10.0).color(BLUE));
+    ui.label(RichText::new("WORKSPACE").monospace().size(11.0).strong().color(TEXT));
+    ui.separator();ui.label(RichText::new("PERSPECTIVE / WIREFRAME").monospace().size(8.0).color(MUTED));
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
+   });
+   ui.add_space(6.0);
+   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{viewport::draw(ui,&self.scene,self.selected,&mut self.camera);});
   });
-  egui::TopBottomPanel::bottom("status").show(ctx,|ui|ui.horizontal(|ui|{
-   ui.label(format!("{} OBJECTS",self.scene.items.len()));ui.separator();
-   ui.label(format!("UNDO {}",self.undo.len()));ui.separator();ui.label("ESC closes Create · drag viewport to orbit · scroll to zoom");
-  }));
-  if self.create_open{self.create_window(ctx);}
-  let _=mcp::TOOL_NAMES;
+  egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
+   ui.horizontal_centered(|ui|{
+    ui.label(RichText::new("●").color(MINT).size(9.0));
+    ui.label(RichText::new(&self.status).monospace().size(8.0).color(TEXT));
+    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+     ui.label(RichText::new(format!("UNDO {:02}",self.undo.len())).monospace().size(8.0).color(MUTED));
+     ui.separator();ui.label(RichText::new(format!("{} OBJECTS",self.scene.items.len())).monospace().size(8.0).color(MUTED));
+     ui.separator();ui.label(RichText::new("RADIN / NATIVE").monospace().size(8.0).color(MINT));
+    });
+   });
+  });
+  if self.create_open{self.create_drawer(ctx);}
+  let _=(&self.show_help,&mcp::TOOL_NAMES);
  }
 }
