@@ -172,9 +172,10 @@ function blockifyMeshData(mesh,resolution=16){
    const nodeIds=corners.map(([dx,dy,dz])=>id(x+dx,y+dy,z+dz)),ds=nodeIds.map(n=>samples[n]);if(ds.every(v=>v>=0)||ds.every(v=>v<0))continue;
    const points=nodeIds.map(n=>{const qx=n%side,qy=Math.floor(n/side)%side,qz=Math.floor(n/(side*side));return[min[0]+qx*step[0],min[1]+qy*step[1],min[2]+qz*step[2]]});
    for(const tet of tets){const inside=tet.filter(k=>ds[k]<0),outside=tet.filter(k=>ds[k]>=0);if(!inside.length||!outside.length)continue;
-    const crossing=[];for(const [u,v] of tetEdges){const a=tet[u],b=tet[v];if((ds[a]<0)!==(ds[b]<0))crossing.push(edgeVertex(nodeIds[a],nodeIds[b],points[a],points[b],ds[a],ds[b]))}
-    if(crossing.length===3)addTriangle(crossing[0],crossing[1],crossing[2]);
-    else if(crossing.length===4){addTriangle(crossing[0],crossing[1],crossing[2]);addTriangle(crossing[0],crossing[2],crossing[3])}
+    const crossingVertex=(a,b)=>edgeVertex(nodeIds[a],nodeIds[b],points[a],points[b],ds[a],ds[b]);
+    if(inside.length===1){const a=inside[0],v=outside.map(b=>crossingVertex(a,b));addTriangle(v[0],v[1],v[2])}
+    else if(outside.length===1){const b=outside[0],v=inside.map(a=>crossingVertex(a,b));addTriangle(v[0],v[1],v[2])}
+    else if(inside.length===2&&outside.length===2){const a=inside[0],b=inside[1],c=outside[0],d=outside[1],v0=crossingVertex(a,c),v1=crossingVertex(a,d),v2=crossingVertex(b,d),v3=crossingVertex(b,c);addTriangle(v0,v1,v2);addTriangle(v0,v2,v3)}
    }
   }
   if(!indices.length)throw Error('Blood SDF produced no surface; enlarge bounds or adjust the shape');
