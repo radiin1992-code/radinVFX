@@ -39,6 +39,7 @@ impl RadinApp{
    for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.position[i]).speed(0.05).prefix("P ")).changed();});}
    ui.separator();ui.label("SCALE");
    for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.scale[i]).speed(0.02).range(0.001..=1000.0)).changed();});}
+   ui.separator();ui.label("ROTATION QUATERNION");for(i,label)in["X","Y","Z","W"].iter().enumerate(){ui.horizontal(|ui|{ui.label(*label);changed|=ui.add(egui::DragValue::new(&mut item.rotation[i]).speed(0.005).range(-1.0..=1.0)).changed();});}
    if let Some(g)=&item.geometry{let stats=mesh::topology_stats(g);ui.separator();ui.label("MESH DATA");ui.label(format!("Vertices  {}",stats.vertices));ui.label(format!("Triangles {}",stats.triangles));ui.label(format!("Edges     {}",stats.edges));ui.label(format!("Boundary  {}",stats.boundary_edges));ui.label(format!("Non-manifold {}",stats.non_manifold_edges));}
    ui.separator();delete=ui.button("DELETE OBJECT").clicked();
   }
