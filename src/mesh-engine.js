@@ -134,14 +134,10 @@ function blockifyMeshData(mesh,resolution=16){
 
  function createBloodForgePreset(name='Creature'){
   const E=(center,radii)=>({type:'ellipsoid',center,radii}),C=(a,b,radius)=>({type:'capsule',a,b,radius});
-  if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.78,.82]),E([-.48,.45,.12],[.32,.28,.3]),E([.48,.45,.12],[.32,.28,.3])]};
-  if(name==='Tentacle'){const parts=[C([0,-1.2,0],[0,-.55,0],.28)];for(let i=0;i<8;i++){const t=i/8,y=-.55+t*1.65,r=.24*(1-t*.72),x=Math.sin(t*Math.PI*1.35)*.38,z=Math.cos(t*Math.PI*1.35)*.18;parts.push(C([x,y,z],[Math.sin((t+.125)*Math.PI*1.35)*.38,y+.22,Math.cos((t+.125)*Math.PI*1.35)*.18],r))}return{bounds:{min:[-1,-1.4,-.8],max:[1,1.4,.8]},parts}}
-  if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22},E([0,.7,0],[.5,.4,.4]),C([-.78,.35,0],[-.98,-.28,0],.2),C([.78,.35,0],[.98,-.28,0],.2)]};
-  return{bounds:{min:[-1.4,-1.7,-1],max:[1.4,1.85,1]},parts:[
-   E([0,0,0],[.76,.94,.62]),E([0,1.02,0],[.56,.56,.52]),
-   C([-.48,.32,0],[-1.02,-.22,0],.25),C([.48,.32,0],[1.02,-.22,0],.25),
-   C([-.27,-.62,0],[-.34,-1.28,0],.28),C([.27,-.62,0],[.34,-1.28,0],.28)
-  ]};
+  if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.78,.82])]};
+  if(name==='Tentacle')return{bounds:{min:[-.65,-1.6,-.65],max:[.65,1.6,.65]},parts:[C([0,-1.15,0],[.12,1.15,.05],.28)]};
+  if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22}]};
+  return{bounds:{min:[-1.25,-1.65,-.95],max:[1.25,1.8,.95]},parts:[E([0,.05,0],[.72,1.18,.62])]};
  }
  function generateBloodSdfMesh(blood,parts,options={}){
   if(!blood||typeof blood.radinvfx_blood_ellipsoid_distance!=='function'||typeof blood.radinvfx_blood_smooth_min!=='function')throw Error('Blood SDF WebAssembly is not ready');
