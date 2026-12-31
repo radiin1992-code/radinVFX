@@ -77,12 +77,40 @@ pub fn primitive(name:&str,segments:usize)->MeshData{
   for i in 0..s{let u=std::f32::consts::TAU*i as f32/s as f32;for j in 0..minor{let v=std::f32::consts::TAU*j as f32/minor as f32;let r=0.35+tube*v.cos();m.vertices.push([r*u.cos(),tube*v.sin(),r*u.sin()]);}}
   for i in 0..s{for j in 0..minor{let a=(i*minor+j)as u32;let b=(((i+1)%s)*minor+j)as u32;let c=(i*minor+(j+1)%minor)as u32;let d=(((i+1)%s)*minor+(j+1)%minor)as u32;push_tri(&mut m,a,c,b);push_tri(&mut m,c,d,b);}}
  },
+ "circle"=>{
+  m.vertices.push([0.0,0.0,0.0]);
+  for i in 0..s{let a=std::f32::consts::TAU*i as f32/s as f32;m.vertices.push([0.5*a.cos(),0.0,0.5*a.sin()]);}
+  for i in 0..s{push_tri(&mut m,0,1+i as u32,1+((i+1)%s)as u32);}
+ },
+ "torus knot"|"torus_knot"=>{
+  let path_segments=s*2;let tube_segments=(s/2).max(8);let major=0.34_f32;let tube=0.075_f32;
+  let center=|t:f32|{let a=2.0*t;let b=3.0*t;let r=major+0.12*b.cos();[r*a.cos(),0.12*b.sin(),r*a.sin()]};
+  for i in 0..path_segments{
+   let t=std::f32::consts::TAU*i as f32/path_segments as f32;
+   let c=center(t);let before=center(t-0.001);let after=center(t+0.001);
+   let mut tangent=[after[0]-before[0],after[1]-before[1],after[2]-before[2]];
+   let tl=(tangent[0]*tangent[0]+tangent[1]*tangent[1]+tangent[2]*tangent[2]).sqrt().max(1e-8);for v in &mut tangent{*v/=tl;}
+   let up=if tangent[1].abs()>0.92{[1.0,0.0,0.0]}else{[0.0,1.0,0.0]};
+   let mut normal=[tangent[1]*up[2]-tangent[2]*up[1],tangent[2]*up[0]-tangent[0]*up[2],tangent[0]*up[1]-tangent[1]*up[0]];
+   let nl=(normal[0]*normal[0]+normal[1]*normal[1]+normal[2]*normal[2]).sqrt().max(1e-8);for v in &mut normal{*v/=nl;}
+   let binormal=[tangent[1]*normal[2]-tangent[2]*normal[1],tangent[2]*normal[0]-tangent[0]*normal[2],tangent[0]*normal[1]-tangent[1]*normal[0]];
+   for j in 0..tube_segments{
+    let v=std::f32::consts::TAU*j as f32/tube_segments as f32;let cv=v.cos();let sv=v.sin();
+    m.vertices.push([c[0]+tube*(normal[0]*cv+binormal[0]*sv),c[1]+tube*(normal[1]*cv+binormal[1]*sv),c[2]+tube*(normal[2]*cv+binormal[2]*sv)]);
+   }
+  }
+  for i in 0..path_segments{for j in 0..tube_segments{
+   let a=(i*tube_segments+j)as u32;let b=(((i+1)%path_segments)*tube_segments+j)as u32;
+   let c=(i*tube_segments+(j+1)%tube_segments)as u32;let d=(((i+1)%path_segments)*tube_segments+(j+1)%tube_segments)as u32;
+   push_tri(&mut m,a,c,b);push_tri(&mut m,c,d,b);
+  }}
+ },
  "wedge"=>{m.vertices=vec![[-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,-0.5,0.5],[-0.5,-0.5,0.5],[-0.5,0.5,-0.5],[0.5,0.5,-0.5]];for f in [[0,2,1],[0,3,2],[0,1,5],[0,5,4],[1,2,5],[2,3,4],[2,4,5],[3,0,4]]{push_tri(&mut m,f[0],f[1],f[2]);}},
  _=>return primitive("cube",s)
  }
  finish(m)
 }
-#[cfg(test)]mod tests{use super::*;#[test]fn primitives_have_valid_indexed_geometry(){for n in ["Cube","UV Sphere","Cylinder","Cone","Torus","Plane","Wedge","Ring","Capsule"]{let m=primitive(n,16);assert!(!m.vertices.is_empty(),"{n}");assert!(!m.indices.is_empty(),"{n}");assert_eq!(m.normals.len(),m.vertices.len());assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}}}
+#[cfg(test)]mod tests{use super::*;#[test]fn primitives_have_valid_indexed_geometry(){for n in ["Cube","UV Sphere","Cylinder","Cone","Torus","Torus Knot","Plane","Circle","Wedge","Ring","Capsule"]{let m=primitive(n,16);assert!(!m.vertices.is_empty(),"{n}");assert!(!m.indices.is_empty(),"{n}");assert_eq!(m.normals.len(),m.vertices.len());assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}}}
 
 #[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
 pub struct TopologyStats{pub vertices:usize,pub triangles:usize,pub edges:usize,pub boundary_edges:usize,pub non_manifold_edges:usize}
