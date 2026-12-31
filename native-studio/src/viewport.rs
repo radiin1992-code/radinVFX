@@ -44,6 +44,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
  let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
+ let mobile=rect.width()<720.0;
  let mut gizmo_started=false;
  if response.drag_started(){
   let pointer=response.interact_pointer_pos();
@@ -52,7 +53,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected
    if let Some(item)=scene.items.iter().find(|x|x.id==id){
     let mut anchor=grid.clone();anchor.position=item.position;
     let ends=[project([1.0,0.0,0.0],&anchor,*camera,rect).screen,project([0.0,1.0,0.0],&anchor,*camera,rect).screen,project([0.0,0.0,1.0],&anchor,*camera,rect).screen];
-    for axis in 0..3{let d=pointer.distance(ends[axis]);if d<13.0&&axis_hit.map(|(_,best)|d<best).unwrap_or(true){axis_hit=Some((axis,d));}}
+    for axis in 0..3{let d=pointer.distance(ends[axis]);if d<(if mobile{24.0}else{13.0})&&axis_hit.map(|(_,best)|d<best).unwrap_or(true){axis_hit=Some((axis,d));}}
     if let Some((axis,_))=axis_hit{camera.active_axis=axis as i8;camera.active_object=Some(id);gizmo_started=true;}
    }
   }
@@ -163,12 +164,12 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected
    let gx=project([1.0,0.0,0.0],&axis_item,*camera,rect).screen;
    let gy=project([0.0,1.0,0.0],&axis_item,*camera,rect).screen;
    let gz=project([0.0,0.0,1.0],&axis_item,*camera,rect).screen;
-   painter.line_segment([center,gx],Stroke::new(2.0,Color32::from_rgb(222,91,100)));
-   painter.line_segment([center,gy],Stroke::new(2.0,MINT));
-   painter.line_segment([center,gz],Stroke::new(2.0,BLUE));
-   painter.circle_filled(gx,4.0,Color32::from_rgb(222,91,100));
-   painter.circle_filled(gy,4.0,MINT);
-   painter.circle_filled(gz,4.0,BLUE);
+   painter.line_segment([center,gx],Stroke::new(if mobile{3.0}else{2.0},Color32::from_rgb(222,91,100)));
+   painter.line_segment([center,gy],Stroke::new(if mobile{3.0}else{2.0},MINT));
+   painter.line_segment([center,gz],Stroke::new(if mobile{3.0}else{2.0},BLUE));
+   painter.circle_filled(gx,if mobile{7.0}else{4.0},Color32::from_rgb(222,91,100));
+   painter.circle_filled(gy,if mobile{7.0}else{4.0},MINT);
+   painter.circle_filled(gz,if mobile{7.0}else{4.0},BLUE);
   }
  }
  if response.clicked(){
