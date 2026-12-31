@@ -1,6 +1,13 @@
 //! radinVFX deterministic low-level particle integration kernel.
 //! The same core compiles natively for tests and to WebAssembly for the Android WebView.
 
+mod mesh_analysis;
+mod mesh_deform;
+mod mesh_subdivide;
+mod mesh_smooth;
+mod mesh_transform;
+mod uv_projection;
+
 const MAX_FLOATS: usize = 6 * 4096;
 
 fn integrate_slice(data: &mut [f32], dt: f32, gravity: f32) {
@@ -35,7 +42,7 @@ fn integrate_physics_slice(data: &mut [f32], dt: f32, ax: f32, ay: f32, az: f32,
 }
 
 #[no_mangle]
-pub extern "C" fn radinvfx_version() -> u32 { 4 }
+pub extern "C" fn radinvfx_version() -> u32 { 10 }
 
 #[no_mangle]
 pub extern "C" fn radinvfx_alloc(float_count: usize) -> *mut f32 {
@@ -125,6 +132,140 @@ pub unsafe extern "C" fn radinvfx_mesh_validate(
     let indices = core::slice::from_raw_parts(indices_ptr, index_count);
     if indices.iter().any(|&i| i as usize >= vertex_count) { return -4; }
     (index_count / 3) as i32
+}
+
+/// Generate normalized UV coordinates: 1=XY, 2=XZ, 3=YZ, 4=box projection.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_generate_uv(
+    positions_ptr: *const f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    output_uv_ptr: *mut f32,
+    projection: u32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() || output_uv_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES
+        || index_count > MAX_MESH_INDICES || index_count % 3 != 0 { return -2; }
+    let positions=core::slice::from_raw_parts(positions_ptr,vertex_count*3);
+    let indices=core::slice::from_raw_parts(indices_ptr,index_count);
+    let uv=match uv_projection::generate_uv(positions,indices,projection) {
+        Ok(value)=>value, Err(code)=>return code
+    };
+    core::ptr::copy_nonoverlapping(uv.as_ptr(),output_uv_ptr,uv.len());
+    index_count as i32
+}
+
+/// Center or normalize an XYZ mesh buffer. Mode 1 centers; mode 2 normalizes.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_center_normalize(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    mode: u32,
+) -> i32 {
+    if positions_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES { return -2; }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr,vertex_count*3);
+    match mesh_transform::center_normalize(positions,mode) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
+}
+
+/// Flip every indexed triangle's winding in place.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_flip_normals(
+    indices_ptr: *mut u32,
+    index_count: usize,
+) -> i32 {
+    if indices_ptr.is_null() { return -1; }
+    if index_count > MAX_MESH_INDICES || index_count % 3 != 0 { return -2; }
+    let indices = core::slice::from_raw_parts_mut(indices_ptr,index_count);
+    match mesh_transform::flip_normals(indices) {
+        Ok(()) => (index_count/3) as i32,
+        Err(code) => code,
+    }
+}
+
+/// Apply one deterministic Laplacian smoothing pass over indexed neighbours.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_smooth(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    amount: f32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES
+        || index_count > MAX_MESH_INDICES || index_count % 3 != 0 {
+        return -2;
+    }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr, vertex_count * 3);
+    let indices = core::slice::from_raw_parts(indices_ptr, index_count);
+    match mesh_smooth::smooth(positions,indices,amount) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
+}
+
+/// Subdivide every indexed triangle into four, reusing one midpoint per
+/// undirected edge. Output capacities are expressed in vertices and indices.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_subdivide(
+    positions_ptr: *const f32,
+    vertex_count: usize,
+    indices_ptr: *const u32,
+    index_count: usize,
+    output_positions_ptr: *mut f32,
+    output_vertex_capacity: usize,
+    output_indices_ptr: *mut u32,
+    output_index_capacity: usize,
+    output_counts_ptr: *mut u32,
+) -> i32 {
+    if positions_ptr.is_null() || indices_ptr.is_null() || output_positions_ptr.is_null()
+        || output_indices_ptr.is_null() || output_counts_ptr.is_null() { return -1; }
+    if vertex_count < 3 || vertex_count > MAX_MESH_VERTICES
+        || index_count < 3 || index_count > MAX_MESH_INDICES / 4 || index_count % 3 != 0
+        || output_vertex_capacity > MAX_MESH_VERTICES || output_index_capacity > MAX_MESH_INDICES {
+        return -2;
+    }
+    let positions = core::slice::from_raw_parts(positions_ptr, vertex_count * 3);
+    let indices = core::slice::from_raw_parts(indices_ptr, index_count);
+    let (new_positions,new_indices) = match mesh_subdivide::subdivide(positions,indices) {
+        Ok(value) => value,
+        Err(code) => return code,
+    };
+    let new_vertex_count = new_positions.len()/3;
+    if new_vertex_count > output_vertex_capacity || new_indices.len() > output_index_capacity {
+        return -5;
+    }
+    core::ptr::copy_nonoverlapping(new_positions.as_ptr(),output_positions_ptr,new_positions.len());
+    core::ptr::copy_nonoverlapping(new_indices.as_ptr(),output_indices_ptr,new_indices.len());
+    let counts = core::slice::from_raw_parts_mut(output_counts_ptr,2);
+    counts[0] = new_vertex_count as u32;
+    counts[1] = new_indices.len() as u32;
+    (new_indices.len()/3) as i32
+}
+
+/// Apply a topology-preserving procedural modifier to an XYZ vertex buffer.
+/// Modifier IDs are shared with src/mesh-engine.ts. Returns vertex count or a
+/// negative validation code; indices are intentionally untouched.
+#[no_mangle]
+pub unsafe extern "C" fn radinvfx_mesh_deform(
+    positions_ptr: *mut f32,
+    vertex_count: usize,
+    modifier: u32,
+    amount: f32,
+    seed: f32,
+) -> i32 {
+    if positions_ptr.is_null() { return -1; }
+    if vertex_count == 0 || vertex_count > MAX_MESH_VERTICES { return -2; }
+    let positions = core::slice::from_raw_parts_mut(positions_ptr, vertex_count.saturating_mul(3));
+    match mesh_deform::deform(positions, modifier, amount, seed) {
+        Ok(()) => vertex_count as i32,
+        Err(code) => code,
+    }
 }
 
 // Roblox's official binary model serializer adapter.
