@@ -6,7 +6,8 @@ A separate native Rust editor target. This target does not use HTML, CSS, JavaSc
 
 - Native eframe / egui desktop application shell, with an Android native-activity dependency configuration.
 - Shared Rust scene graph used by the editor and the in-process MCP JSON-RPC handler.
-- Interactive wireframe viewport with orbit, zoom, object position/scale/quaternion rotation display, scene hierarchy, and inspector.
+- Custom Radin visual identity: ink-dark panels, acid-mint highlights, cobalt tool markers, orange Blood accents, compact monospace labels, scene graph dock, inspector dock, and floating Create tool deck.
+- Custom spatial canvas with a calibrated grid, colored origin axes, selected-object halo/label, orbit and zoom; scene hierarchy and transform inspector.
 - Indexed primitive meshes: cube, UV sphere, cylinder, cone, torus, capsule, plane, wedge, ring.
 - Topology operations: indexed triangle subdivision, winding flip, smooth-normal recalculation, edge/boundary/non-manifold statistics.
 - Undo/redo history for editor actions and JSON project save/load to the app working directory.
