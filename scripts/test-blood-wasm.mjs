@@ -32,7 +32,7 @@ assert.ok(topology.faces > 100, 'Blood SDF generated a useful triangle surface')
 
 for (const presetName of ['Creature', 'Blob', 'Tentacle', 'Organic Armor']) {
   const preset = meshEngine.createBloodForgePreset(presetName);
-  const organic = meshEngine.generateBloodSdfMesh(e, preset.parts, { bounds: preset.bounds, resolution: 16, blend: .18 });
+  const organic = meshEngine.generateBloodSdfMesh(e, preset.parts, { bounds: preset.bounds, resolution: 32, blend: .18 });
   const report = meshEngine.analyzeMeshTopology(organic);
   assert.equal(meshEngine.validateMeshData(organic).valid, true, presetName + ' preset has valid mesh buffers');
   assert.equal(report.watertight, true, presetName + ' preset is watertight: ' + JSON.stringify(report));
