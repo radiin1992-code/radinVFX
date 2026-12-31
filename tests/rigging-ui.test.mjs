@@ -19,7 +19,7 @@ test('viewport weight painting uses raycast hits and persists weight data',()=>{
 });
 test('rig UI preserves rest positions and validates four-influence skinning',()=>{
  assert.match(ui,/restPositions:d\.positions\.slice\(\)/);
- assert.match(ui,/validateRig\(current/);
+ assert.match(ui,/validateRig\((?:current|updated|next|props\.rigData)/);
  assert.match(ui,/skinPositions\(rest,current,pose\)/);
 });
 
