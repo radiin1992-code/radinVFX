@@ -29,4 +29,4 @@ impl ParticleSystem{
   }
  }
 }
-#[cfg(test)]mod tests{use super::*;#[test]fn emits_and_expires_particles(){let mut p=ParticleSystem::default();p.settings.rate=20.0;p.start();p.update(0.1);assert_eq!(p.particles.len(),2);p.settings.lifetime=0.05;p.update(0.1);assert!(p.particles.is_empty());}#[test]fn stopped_system_does_not_advance(){let mut p=ParticleSystem::default();p.update(0.1);assert_eq!(p.elapsed,0.0);}}
+#[cfg(test)]mod tests{use super::*;#[test]fn emits_and_expires_particles(){let mut p=ParticleSystem::default();p.settings.rate=20.0;p.settings.lifetime=0.05;p.start();p.update(0.1);assert_eq!(p.particles.len(),2);p.update(0.1);assert!(p.particles.is_empty());}#[test]fn stopped_system_does_not_advance(){let mut p=ParticleSystem::default();p.update(0.1);assert_eq!(p.elapsed,0.0);}}
