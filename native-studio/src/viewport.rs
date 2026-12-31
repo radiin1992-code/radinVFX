@@ -1,4 +1,4 @@
-use eframe::egui::{self,Color32,Pos2,Rect,RichText,Stroke,Vec2};
+use eframe::egui::{self,Color32,Pos2,Rect,Stroke,Vec2};
 use crate::scene::{Scene,SceneItem};
 
 const VOID:Color32=Color32::from_rgb(8,12,18);
@@ -76,7 +76,6 @@ pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:Option<u64>,camera:&mut ViewC
   painter.text(rect.center()+Vec2::new(0.0,-10.0),egui::Align2::CENTER_CENTER,"NOTHING HERE. YET.",egui::FontId::monospace(17.0),Color32::from_rgb(160,180,200));
   painter.text(rect.center()+Vec2::new(0.0,15.0),egui::Align2::CENTER_CENTER,"OPEN BUILD TO DROP YOUR FIRST FORM",egui::FontId::monospace(9.0),Color32::from_rgb(93,115,137));
  }
- let _=RichText::new("");
  response
 }
 const TEXT_COLOR:Color32=Color32::from_rgb(229,237,246);
