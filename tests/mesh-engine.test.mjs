@@ -155,5 +155,5 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const browserBridge=BrowserMesh.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(browserBridge.triangleCount,12);
  const browserBevel=BrowserMesh.bevelMeshEdge(quad,0,2,.2);assert.equal(browserBevel.triangleCount,4);
  console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, modifiers, indexed topology edits, loop cuts, bridge and bevel.");
- 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
+
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
