@@ -10,7 +10,8 @@ The native project lives in [native-studio](native-studio/).
 - Perspective 3D workspace with orbit/zoom, grid, shaded indexed meshes, object selection, and a live scene hierarchy.
 - Primitive mesh creation, editable transforms, mesh statistics, undo/redo, and JSON project persistence.
 - Blood signed-distance-field mesh generation using the compiled Blood kernel, with a Rust fallback for development.
-- In-process AI command handler that mutates the same scene data as the editor.
+- Line-delimited MCP stdio transport dispatching AI commands into the same live scene as manual editor operations.
+- Click-to-select triangle faces, touch-friendly axis translation, and manifold face extrusion.
 - Native test and build instructions are in [native-studio/README.md](native-studio/README.md).
 
 ## Build and test
@@ -36,6 +37,6 @@ The optional Python engine remains in `python-engine/` and is tested independent
 
 ## Current limitations
 
-This is an incremental native migration, not a finished production release. The native target still needs a production GPU renderer, full modeling operations, rigging/animation, PBR materials, VFX/SFX engines, persistent external MCP transport, Android APK packaging and Android storage integration. Native RBXM/RBXL export also needs to be connected to the editor's scene data and verified in Roblox Studio. No Android APK or device-tested release is claimed.
+This is an incremental native migration, not a finished production release. The native target still needs a production GPU renderer, more modeling operations, rigging/animation, PBR materials, VFX/SFX engines, a remote Cloudflare MCP bridge and Android Storage Access Framework integration. A CI workflow now attempts a native Android APK build; its result must be verified before treating an APK as available. Native RBXM/RBXL export also needs to be connected to the editor's scene data and verified in Roblox Studio. No Android APK or device-tested release is claimed.
 
 The native editor source contains no HTML UI.
