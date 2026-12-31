@@ -322,6 +322,52 @@ export function deleteFace(data:MeshData,index:number):MeshData{const d=copyMesh
 export function setFaceColor(data:MeshData,index:number,color:string):MeshData{const d=copyMesh(data);faceAt(d,index);if(!/^#[0-9a-f]{6}$/i.test(String(color)))throw Error('Triangle color must be a six-digit hex color');d.faceColors??=Array(d.indices.length/3).fill('#ffffff');d.faceColors[index]=color.toLowerCase();return finishEdited(d)}
 
 
+
+export function splitMeshEdge(data:MeshData,a:number,b:number,t=.5):MeshData{
+ const d=copyMesh(data),u=Math.trunc(a),v=Math.trunc(b),f=clamp(finite(t,.5),.001,.999);
+ if(u===v||u<0||v<0||u>=d.vertexCount||v>=d.vertexCount)throw Error("Edge endpoints are invalid");
+ let found=false;for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);if(tri.includes(u)&&tri.includes(v))found=true}
+ if(!found)throw Error("Selected edge does not exist");
+ const id=d.positions.length/3;for(let k=0;k<3;k++)d.positions.push(d.positions[u*3+k]*(1-f)+d.positions[v*3+k]*f);
+ if(d.uvs)for(let k=0;k<2;k++)d.uvs.push(d.uvs[u*2+k]*(1-f)+d.uvs[v*2+k]*f);
+ const next:number[]=[],colors:string[]=[];
+ for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3),color=d.faceColors?.[i/3]||'#ffffff',ia=tri.indexOf(u),ib=tri.indexOf(v);
+  if(ia<0||ib<0){next.push(...tri);if(d.faceColors)colors.push(color);continue}
+  const other=tri.find(n=>n!==u&&n!==v)!;
+  const cyclic=tri[0]===u&&tri[1]===v||tri[1]===u&&tri[2]===v||tri[2]===u&&tri[0]===v;
+  if(cyclic)next.push(u,id,other,id,v,other);else next.push(v,id,other,id,u,other);
+  if(d.faceColors)colors.push(color,color);
+ }
+ return finishEdited({...d,faceColors:d.faceColors?colors:undefined},d.positions,next);
+}
+export function loopCut(data:MeshData,edges:number[][],t=.5):MeshData{
+ if(!Array.isArray(edges)||!edges.length||edges.length>20000)throw Error("Loop cut requires one or more explicit mesh edges");
+ let result=copyMesh(data);for(const edge of edges){if(!Array.isArray(edge)||edge.length!==2)throw Error("Each loop-cut edge needs two vertex indices");result=splitMeshEdge(result,Number(edge[0]),Number(edge[1]),t)}
+ return result;
+}
+export function bridgeBoundaryLoops(data:MeshData,loopA:number[],loopB:number[]):MeshData{
+ const d=copyMesh(data),a=loopA.map(Number),b=loopB.map(Number);
+ if(a.length<3||a.length!==b.length||a.length>10000)throw Error("Bridge loops must have the same count of at least three vertices");
+ for(const loop of [a,b])if(new Set(loop).size!==loop.length||loop.some(n=>!Number.isInteger(n)||n<0||n>=d.vertexCount))throw Error("Bridge loop contains duplicate or invalid vertices");
+ const edges=new Map<string,number>();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const key=x<y?x+":"+y:y+":"+x;edges.set(key,(edges.get(key)||0)+1}}
+ for(const loop of [a,b])for(let i=0;i<loop.length;i++){const x=loop[i],y=loop[(i+1)%loop.length],key=x<y?x+":"+y:y+":"+x;if(edges.get(key)!==1)throw Error("Bridge inputs must be ordered boundary loops");}
+ const indices=[...d.indices],colors=d.faceColors?[...d.faceColors]:undefined;
+ for(let i=0;i<a.length;i++){const j=(i+1)%a.length;indices.push(a[i],a[j],b[j],a[i],b[j],b[i]);if(colors)colors.push('#ffffff','#ffffff')}
+ return finishEdited({...d,faceColors:colors},d.positions,indices);
+}
+export function bevelMeshEdge(data:MeshData,a:number,b:number,amount=.1):MeshData{
+ const d=copyMesh(data),u=Math.trunc(a),v=Math.trunc(b),t=clamp(Math.abs(finite(amount,.1)),.001,.45);
+ if(u===v||u<0||v<0||u>=d.vertexCount||v>=d.vertexCount)throw Error("Bevel edge endpoints are invalid");
+ const incident:number[]=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);if(tri.includes(u)&&tri.includes(v))incident.push(i/3)}
+ if(incident.length!==2)throw Error("Bevel requires a manifold edge shared by exactly two triangles");
+ const p=d.positions,point=(id:number)=>p.slice(id*3,id*3+3),lerp=(x:number[],y:number[])=>x.map((v,k)=>v*(1-t)+y[k]*t),faces=incident.map(face=>d.indices.slice(face*3,face*3+3)),third=faces.map(f=>f.find(n=>n!==u&&n!==v)!),newPairs=third.map(c=>{const base=p.length/3,pu=lerp(point(u),point(c)),pv=lerp(point(v),point(c));p.push(...pu,...pv);if(d.uvs){const cu=d.uvs.slice(c*2,c*2+2);for(const id of [u,v])for(let k=0;k<2;k++)d.uvs.push(d.uvs[id*2+k]*(1-t)+cu[k]*t)}return[base,base+1]});
+ const remove=new Set(incident),indices:number[]=[],colors:string[]=[];
+ for(let i=0;i<d.indices.length;i+=3){const face=i/3;if(remove.has(face))continue;indices.push(...d.indices.slice(i,i+3));if(d.faceColors)colors.push(d.faceColors[face]||'#ffffff')}
+ for(let n=0;n<2;n++){const [x,y]=newPairs[n],c=third[n];indices.push(x,y,c);if(d.faceColors)colors.push(d.faceColors[incident[n]]||'#ffffff')}
+ const [a0,b0]=newPairs[0],[a1,b1]=newPairs[1];indices.push(a0,b0,b1,a0,b1,a1);if(d.faceColors)colors.push('#ffffff','#ffffff');
+ return finishEdited({...d,faceColors:d.faceColors?colors:undefined},p,indices);
+}
+
 export type MeshValidation={valid:boolean;vertexCount:number;triangleCount:number;invalidVertices:number;invalidIndices:number;degenerateTriangles:number;bounds:{min:[number,number,number];max:[number,number,number]}};
 export function validateMeshData(input:unknown):MeshValidation{
  const data=input as Partial<MeshData>|null;
