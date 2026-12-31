@@ -53,7 +53,7 @@ impl RadinApp{
  fn checkpoint(&mut self){self.undo.push(self.scene.clone());if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();}
  fn add_primitive(&mut self,kind:&str,name:&str){self.checkpoint();let id=self.scene.create_primitive(kind,name,24);self.selected=Some(id);self.status=format!("CREATED  /  {name}  /  #{id}");}
  fn add_blood_mesh(&mut self,shape:crate::blood::Shape,name:&str){
-  match crate::blood::mesh_from_shape(shape,28){
+  match crate::blood::mesh_from_shape(&shape,28){
    Ok(geometry)=>{self.checkpoint();let id=self.scene.create_mesh("BloodSdfMesh",name,geometry);self.selected=Some(id);self.status=format!("BLOOD FIELD MESHED  /  #{id}");},
    Err(e)=>self.status=format!("BLOOD ERROR  /  {e}")
   }
@@ -112,7 +112,7 @@ impl RadinApp{
       });
       ui.add_space(8.0);ui.separator();Self::section_title(ui,"BLOOD  /  SDF","Organic generators");
       ui.horizontal_wrapped(|ui|{
-       if Self::tool_card(ui,"B1","Creature","ELLIPSOID FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Ellipsoid{radius:[0.72,0.9,0.62]},"Blood Creature");}
+       if Self::tool_card(ui,"B1","Creature","ELLIPSOID FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::creature_shape(),"Blood Creature");}
        if Self::tool_card(ui,"B2","Tentacle","CAPSULE FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Capsule{a:[0.0,-0.65,0.0],b:[0.0,0.65,0.0],radius:0.28},"Blood Tentacle");}
        if Self::tool_card(ui,"B3","Armor","ROUNDED FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::RoundedBox{half:[0.58,0.42,0.24],radius:0.18},"Blood Armor");}
        if Self::tool_card(ui,"B4","Ring","TORUS FIELD",ORANGE,true){self.add_blood_mesh(crate::blood::Shape::Torus{major:0.58,minor:0.19},"Blood Ring");}
