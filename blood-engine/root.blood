@@ -39,3 +39,61 @@ pub fn exported_ellipsoid_distance(x: f32, y: f32, z: f32, rx: f32, ry: f32, rz:
 pub fn exported_smooth_min(a: f32, b: f32, k: f32) -> f32 {
     smooth_min(a, b, k)
 }
+
+/// Signed distance to a capsule with endpoints A/B and constant radius.
+fn capsule_distance(x: f32, y: f32, z: f32, ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32, radius: f32) -> f32 {
+    let abx = bx - ax
+    let aby = by - ay
+    let abz = bz - az
+    let apx = x - ax
+    let apy = y - ay
+    let apz = z - az
+    let denom = (abx * abx + aby * aby + abz * abz).max(0.000001)
+    let t = ((apx * abx + apy * aby + apz * abz) / denom).max(0.0).min(1.0)
+    let dx = apx - abx * t
+    let dy = apy - aby * t
+    let dz = apz - abz * t
+    std.f32.sqrt(dx * dx + dy * dy + dz * dz) - radius.max(0.0001)
+}
+
+/// Signed distance to an axis-aligned rounded box centered at the origin.
+fn rounded_box_distance(x: f32, y: f32, z: f32, hx: f32, hy: f32, hz: f32, rounding: f32) -> f32 {
+    let r = rounding.max(0.0)
+    let qx = x.abs() - hx.max(0.0001) + r
+    let qy = y.abs() - hy.max(0.0001) + r
+    let qz = z.abs() - hz.max(0.0001) + r
+    let ox = qx.max(0.0)
+    let oy = qy.max(0.0)
+    let oz = qz.max(0.0)
+    std.f32.sqrt(ox * ox + oy * oy + oz * oz) + qx.max(qy).max(qz).min(0.0) - r
+}
+
+/// Signed distance to a torus around the Y axis.
+fn torus_distance(x: f32, y: f32, z: f32, major_radius: f32, minor_radius: f32) -> f32 {
+    let radial = std.f32.sqrt(x * x + z * z) - major_radius.max(0.0001)
+    std.f32.sqrt(radial * radial + y * y) - minor_radius.max(0.0001)
+}
+
+/// Smooth intersection helper (smooth maximum).
+@export("radinvfx_blood_smooth_max")
+pub fn exported_smooth_max(a: f32, b: f32, k: f32) -> f32 {
+    -smooth_min(-a, -b, k)
+}
+
+/// Capsule SDF export.
+@export("radinvfx_blood_capsule_distance")
+pub fn exported_capsule_distance(x: f32, y: f32, z: f32, ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32, radius: f32) -> f32 {
+    capsule_distance(x, y, z, ax, ay, az, bx, by, bz, radius)
+}
+
+/// Rounded-box SDF export.
+@export("radinvfx_blood_rounded_box_distance")
+pub fn exported_rounded_box_distance(x: f32, y: f32, z: f32, hx: f32, hy: f32, hz: f32, rounding: f32) -> f32 {
+    rounded_box_distance(x, y, z, hx, hy, hz, rounding)
+}
+
+/// Torus SDF export.
+@export("radinvfx_blood_torus_distance")
+pub fn exported_torus_distance(x: f32, y: f32, z: f32, major_radius: f32, minor_radius: f32) -> f32 {
+    torus_distance(x, y, z, major_radius, minor_radius)
+}
