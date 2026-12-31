@@ -62,3 +62,7 @@ test('two-bone IK rejects malformed vectors and non-positive lengths',()=>{
  assert.throws(()=>solveTwoBoneIK([0,0],[1,1,1],1,1),/finite XYZ vectors/);
  assert.throws(()=>solveTwoBoneIK([0,0,0],[1,1,1],0,1),/positive finite bone lengths/);
 });
+
+test('rigging enforces the mobile vertex safety ceiling',()=>{
+ assert.throws(()=>validateRig({bones,weights:[]},200001),/200,000/);
+});
