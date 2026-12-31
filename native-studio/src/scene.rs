@@ -5,7 +5,7 @@ use serde_json::{json, Value};
 pub struct SceneItem {
     pub id: u64, pub name: String, pub kind: String,
     pub position: [f32; 3], pub rotation: [f32; 4], pub scale: [f32; 3],
-    pub properties: Value,
+    pub properties: Value, pub geometry: Option<crate::mesh::MeshData>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Scene { pub items: Vec<SceneItem>, next_id: u64 }
@@ -15,9 +15,10 @@ impl Scene {
         self.next_id = self.next_id.max(1);
         let id = self.next_id; self.next_id += 1;
         self.items.push(SceneItem { id, name:name.into(), kind:kind.into(),
-            position:[0.0;3], rotation:[0.0,0.0,0.0,1.0], scale:[1.0;3], properties:json!({}) });
+            position:[0.0;3], rotation:[0.0,0.0,0.0,1.0], scale:[1.0;3], properties:json!({}), geometry:None });
         id
     }
+    pub fn create_primitive(&mut self, kind:&str, name:impl Into<String>, detail:usize)->u64 { let id=self.create("Mesh",name); if let Some(item)=self.get_mut(id){item.geometry=Some(crate::mesh::primitive(kind,detail));item.properties=json!({"primitive":kind,"detail":detail});} id }
     pub fn get_mut(&mut self,id:u64)->Option<&mut SceneItem>{self.items.iter_mut().find(|x|x.id==id)}
     pub fn remove(&mut self,id:u64)->bool{let n=self.items.len();self.items.retain(|x|x.id!=id);n!=self.items.len()}
 }
