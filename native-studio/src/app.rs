@@ -235,7 +235,7 @@ impl eframe::App for RadinApp{
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
    });
    ui.add_space(6.0);
-   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{viewport::draw(ui,&self.scene,&mut self.selected,&mut self.camera);});
+   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{let(_,gizmo_started)=viewport::draw(ui,&mut self.scene,&mut self.selected,&mut self.camera);if gizmo_started{self.checkpoint();self.status="MOVE GIZMO / AXIS LOCKED".into();}});
   });
   egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
