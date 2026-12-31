@@ -23,7 +23,7 @@ fn len(v:[f32;3])->f32{dot(v,v).sqrt()}
 pub fn smooth_min(a:f32,b:f32,k:f32)->f32{
  #[cfg(feature="blood-native")] unsafe { return radinvfx_blood_smooth_min(a,b,k); }
  #[cfg(not(feature="blood-native"))] {
-  if k<=0.0{return a.min(b)}let h=(0.5+0.5*(b-a)/k).clamp(0.0,1.0);b*(1.0-h)+a*h-k*h*(1.0-h)
+  if k<=0.000001{return a.min(b)}let h=((k-(a-b).abs())/k).max(0.0);a.min(b)-h*h*k*0.25
  }
 }
 pub fn distance(s:Shape,p:[f32;3])->f32{
@@ -49,5 +49,5 @@ mod tests{
  use super::*;
  #[test]fn source_is_embedded(){assert!(BLOOD_KERNEL_SOURCE.contains("namespace radinvfx.blood"));assert!(BLOOD_KERNEL_SOURCE.contains("radinvfx_blood_smooth_min"));}
  #[test]fn sdf_signs_are_consistent(){let s=Shape::Ellipsoid{radius:[1.0;3]};assert!(distance(s,[0.0;3])<0.0);assert!(distance(s,[2.0,0.0,0.0])>0.0);}
- #[cfg(feature="blood-native")]#[test]fn native_blood_abi_is_linked(){unsafe{assert_eq!(radinvfx_blood_version(),1);}}
+ #[test]fn sdf_mesh_is_closed(){let m=mesh_from_shape(Shape::Ellipsoid{radius:[0.7,0.8,0.6]},20).unwrap();let s=crate::mesh::topology_stats(&m);assert_eq!(s.boundary_edges,0);assert_eq!(s.non_manifold_edges,0);assert!(s.triangles>100);}\n #[cfg(feature="blood-native")]#[test]fn native_blood_abi_is_linked(){unsafe{assert_eq!(radinvfx_blood_version(),1);}}
 }
