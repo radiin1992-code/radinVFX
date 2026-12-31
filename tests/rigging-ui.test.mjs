@@ -40,3 +40,10 @@ test('custom child bones rebuild normalized weights without mutating the previou
  assert.match(ui,/const updated=\{bones:\[\.\.\.current\.bones,bone\],weights:autoWeights\(rest,\[\.\.\.current\.bones,bone\]\)/);
  assert.match(ui,/captureHistory\(\);props\.rigData=updated/);
 });
+
+test('skeletal hierarchy is rendered in the viewport and follows timeline poses',()=>{
+ assert.match(ui,/new T\.Bone\(\)/);
+ assert.match(ui,/new T\.Line\(/);
+ assert.match(ui,/refreshRiggingViewportPose\(o\.id\)/);
+ assert.match(app,/refreshRiggingViewportPose\(o\.id\)/);
+});
