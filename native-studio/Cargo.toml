@@ -14,6 +14,7 @@ rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "a
 
 [target.'cfg(target_os = "android")'.dependencies]
 eframe = { version = "0.31", default-features = false, features = ["glow", "default_fonts", "android-native-activity"] }
+winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
 
 [features]
 default = []
@@ -28,8 +29,6 @@ strip = "symbols"
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[target.'cfg(target_os = "android")'.dependencies]
-winit = { version = "0.30", default-features = false, features = ["android-native-activity"] }
 
 [package.metadata.android]
 package = "com.radin.vfx"
