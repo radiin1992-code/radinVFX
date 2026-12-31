@@ -65,10 +65,10 @@ jobs:
         run: cargo install cargo-apk --locked
       - name: Build native Android APK
         working-directory: native-studio
-        run: cargo apk build --release --target aarch64-linux-android --lib
+        run: cargo apk build --target aarch64-linux-android --lib
       - name: Upload native Android APK
         uses: actions/upload-artifact@v4
         with:
           name: radinVFX-native-android-apk
-          path: native-studio/target/release/apk/*.apk
+          path: native-studio/target/debug/apk/*.apk
           if-no-files-found: error
