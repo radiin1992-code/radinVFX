@@ -33,6 +33,31 @@ pub fn topology_stats(m:&MeshData)->TopologyStats{
 }
 pub fn recalculate_normals(m:&mut MeshData){*m=finish(m.clone());}
 pub fn flip_winding(m:&mut MeshData){for t in m.indices.chunks_exact_mut(3){t.swap(1,2);}recalculate_normals(m);}
+pub fn extrude_face(m:&mut MeshData,face_index:usize,distance:f32)->Result<(),String>{
+ if !distance.is_finite()||distance.abs()>1000.0{return Err("extrusion distance must be finite and within ±1000".into())}
+ if m.indices.len()%3!=0{return Err("mesh index buffer is not triangles".into())}
+ if face_index>=m.indices.len()/3{return Err("selected face index is out of range".into())}
+ if m.indices.iter().any(|&i|i as usize>=m.vertices.len()){return Err("mesh contains an out-of-range index".into())}
+ let offset=face_index*3;
+ let(a,b,c)=(m.indices[offset],m.indices[offset+1],m.indices[offset+2]);
+ let p=m.vertices[a as usize];let q=m.vertices[b as usize];let r=m.vertices[c as usize];
+ let u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]];let v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]];
+ let mut n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+ let length=(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]).sqrt();
+ if length<=1.0e-8{return Err("cannot extrude a degenerate face".into())}
+ for x in &mut n{*x=*x/length*distance;}
+ let start=m.vertices.len() as u32;
+ for index in [a,b,c]{let p=m.vertices[index as usize];m.vertices.push([p[0]+n[0],p[1]+n[1],p[2]+n[2]]);}
+ let(a2,b2,c2)=(start,start+1,start+2);
+ m.indices[offset..offset+3].copy_from_slice(&[a2,b2,c2]);
+ // Each side quad is split into two triangles. Winding is chosen to keep
+ // every old boundary edge opposite to its neighbouring face.
+ push_tri(m,a,b,b2);push_tri(m,a,b2,a2);
+ push_tri(m,b,c,c2);push_tri(m,b,c2,b2);
+ push_tri(m,c,a,a2);push_tri(m,c,a2,c2);
+ recalculate_normals(m);
+ Ok(())
+}
 pub fn subdivide(m:&mut MeshData,levels:usize)->Result<(),String>{
  use std::collections::HashMap;
  if m.indices.len()%3!=0{return Err("mesh index buffer is not triangles".into())}
@@ -54,4 +79,5 @@ pub fn subdivide(m:&mut MeshData,levels:usize)->Result<(),String>{
  use super::*;
  #[test]fn cube_is_closed_and_subdivision_preserves_closed_edges(){let mut m=primitive("cube",16);assert_eq!(topology_stats(&m).boundary_edges,0);subdivide(&mut m,1).unwrap();let s=topology_stats(&m);assert_eq!(s.triangles,48);assert_eq!(s.boundary_edges,0);}
  #[test]fn winding_flip_preserves_valid_indices(){let mut m=primitive("cube",16);flip_winding(&mut m);assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}
+ #[test]fn face_extrusion_preserves_closed_manifold_topology(){let mut m=primitive("cube",16);extrude_face(&mut m,0,0.5).unwrap();let s=topology_stats(&m);assert_eq!(s.triangles,18);assert_eq!(s.boundary_edges,0);assert_eq!(s.non_manifold_edges,0);}
 }
