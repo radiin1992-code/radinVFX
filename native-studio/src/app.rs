@@ -87,6 +87,23 @@ impl RadinApp{
  }
  fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="UNDO APPLIED".into();}}
  fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="REDO APPLIED".into();}}
+ fn duplicate_selected(&mut self){
+  let Some(id)=self.selected else{return};
+  let Some(source)=self.scene.items.iter().find(|x|x.id==id).cloned() else{return};
+  self.checkpoint();
+  let new_id=self.scene.create(&source.kind,format!("{} Copy",source.name));
+  if let Some(copy)=self.scene.get_mut(new_id){
+   copy.position=[source.position[0]+1.0,source.position[1],source.position[2]];
+   copy.rotation=source.rotation;copy.scale=source.scale;
+   copy.properties=source.properties;copy.geometry=source.geometry;
+  }
+  self.selected=Some(new_id);self.status=format!("DUPLICATED OBJECT  /  #{new_id}");
+ }
+ fn delete_selected(&mut self){
+  let Some(id)=self.selected else{return};
+  self.checkpoint();
+  if self.scene.remove(id){self.selected=None;self.status=format!("OBJECT DELETED  /  #{id}");}
+ }
  fn choose_save_path()->Option<PathBuf>{
   #[cfg(not(target_os="android"))]
   {rfd::FileDialog::new().add_filter("RadinVFX Project",&["radin","json"]).set_file_name("Untitled.radin").save_file()}
@@ -252,6 +269,12 @@ impl eframe::App for RadinApp{
   }
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
+  if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::S)){self.save_project(false);}
+  if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::S)){self.save_project(true);}
+  if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::O)){self.load_project();}
+  if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::D)){self.duplicate_selected();}
+  if !ctx.wants_keyboard_input()&&ctx.input(|i|i.key_pressed(egui::Key::Delete)||i.key_pressed(egui::Key::Backspace)){self.delete_selected();}
+  if !ctx.wants_keyboard_input()&&ctx.input(|i|i.key_pressed(egui::Key::F)){self.camera=ViewCamera::default();}
   egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
     ui.label(RichText::new("R//").monospace().size(23.0).strong().color(MINT));
