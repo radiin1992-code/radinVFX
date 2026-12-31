@@ -5,7 +5,8 @@ A separate native Rust editor target. This target does not use HTML, CSS, JavaSc
 ## Implemented in this branch
 
 - Native eframe / egui desktop application shell, with an Android native-activity dependency configuration.
-- Shared Rust scene graph used by the editor and the in-process MCP JSON-RPC handler.
+- Shared Rust scene graph used by the editor and MCP JSON-RPC commands.
+- Persistent line-delimited JSON-RPC stdio transport, with MCP requests dispatched on the UI thread into the same live scene.
 - Custom Radin visual identity: ink-dark panels, acid-mint highlights, cobalt tool markers, orange Blood accents, compact monospace labels, scene graph dock, inspector dock, and floating Create tool deck.
 - Custom spatial canvas with a calibrated grid, colored origin axes, selected-object halo/label, orbit and zoom; scene hierarchy and transform inspector.
 - Indexed primitive meshes: cube, UV sphere, cylinder, cone, torus, capsule, plane, wedge, ring.
@@ -30,7 +31,7 @@ To link the compiled Blood native library, build the Blood package for the host 
 - Extrude, bevel, loop-cut, bridge, UV unwrap, sculpt, texture painting, and mesh import.
 - Rig hierarchy, skin weights, IK, animation timeline, and animation export.
 - Shader-backed PBR materials, particle simulation, volumetric effects, spatial audio, and mixer.
-- Persistent stdio/network MCP transport and app lifecycle management for the AI connection.
+- Remote network/Cloudflare MCP bridge and external connection lifecycle management (local stdio transport is implemented).
 - Native RBXM/RBXL serializer and Roblox custom MeshPart upload.
 - Android APK packaging, Android SAF document picker, and physical-device verification.
 
