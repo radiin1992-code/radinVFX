@@ -85,8 +85,8 @@ impl RadinApp{
    Err(e)=>self.status=format!("BLOOD ERROR  /  {e}")
   }
  }
- fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="UNDO APPLIED".into();}}
- fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="REDO APPLIED".into();}}
+ fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.selected_face=None;self.status="UNDO APPLIED".into();}}
+ fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.selected_face=None;self.status="REDO APPLIED".into();}}
  fn duplicate_selected(&mut self){
   let Some(id)=self.selected else{return};
   let Some(source)=self.scene.items.iter().find(|x|x.id==id).cloned() else{return};
@@ -259,7 +259,7 @@ impl RadinApp{
    ui.add_space(12.0);delete=ui.add(egui::Button::new(RichText::new("DELETE OBJECT  ×").monospace().size(10.0).color(Color32::from_rgb(255,150,145))).fill(Color32::from_rgb(55,30,36))).clicked();
   }
   if changed{self.undo.push(before);if self.undo.len()>64{self.undo.remove(0);}self.redo.clear();self.status="OBJECT PROPERTIES UPDATED".into();}
-  if delete{self.checkpoint();self.scene.remove(id);self.selected=None;self.status="OBJECT DELETED".into();}
+  if delete{self.checkpoint();self.scene.remove(id);self.selected=None;self.selected_face=None;self.status="OBJECT DELETED".into();}
  }
 }
 impl eframe::App for RadinApp{
