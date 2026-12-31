@@ -39,7 +39,7 @@ pub fn distance(s:Shape,p:[f32;3])->f32{
  match s{
   Shape::Ellipsoid{radius:r}=>{let r=[r[0].max(1e-5),r[1].max(1e-5),r[2].max(1e-5)];let k0=len([p[0]/r[0],p[1]/r[1],p[2]/r[2]]);let k1=len([p[0]/(r[0]*r[0]),p[1]/(r[1]*r[1]),p[2]/(r[2]*r[2])]);if k1<=1e-6{-r[0].min(r[1]).min(r[2])}else{k0*(k0-1.0)/k1}},
   Shape::Capsule{a,b,radius}=>{let pa=sub(p,a);let ba=sub(b,a);let h=(dot(pa,ba)/dot(ba,ba).max(1e-8)).clamp(0.0,1.0);len(sub(pa,[ba[0]*h,ba[1]*h,ba[2]*h]))-radius.max(0.0)},
-  Shape::RoundedBox{half,radius}=>{let q=[p[0].abs()-half[0],p[1].abs()-half[1],p[2].abs()-half[2]];len([q[0].max(0.0),q[1].max(0.0),q[2].max(0.0)])+q[0].max(q[1]).max(q[2]).min(0.0)-radius.max(0.0)},
+  Shape::RoundedBox{half,radius}=>{let r=radius.max(0.0);let q=[p[0].abs()-half[0]+r,p[1].abs()-half[1]+r,p[2].abs()-half[2]+r];len([q[0].max(0.0),q[1].max(0.0),q[2].max(0.0)])+q[0].max(q[1]).max(q[2]).min(0.0)-r},
   Shape::Torus{major,minor}=>{let x=(p[0]*p[0]+p[2]*p[2]).sqrt()-major.max(0.0);(x*x+p[1]*p[1]).sqrt()-minor.max(0.0)}
  }
 }
