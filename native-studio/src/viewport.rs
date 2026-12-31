@@ -45,7 +45,7 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
 }
-pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
+pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::ParticleSystem,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
  let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
@@ -175,6 +175,17 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected
    painter.circle_filled(gx,if mobile{7.0}else{4.0},Color32::from_rgb(222,91,100));
    painter.circle_filled(gy,if mobile{7.0}else{4.0},MINT);
    painter.circle_filled(gz,if mobile{7.0}else{4.0},BLUE);
+  }
+ }
+ // Draw live particle simulation in the same perspective canvas as scene geometry.
+ for particle in &particles.particles{
+  let point=project(particle.position,&grid,*camera,rect);
+  if point.depth>0.2{
+   let fade=(1.0-particle.age/particle.lifetime.max(0.001)).clamp(0.0,1.0);
+   let radius=(particles.settings.size*rect.height()*0.22/point.depth).clamp(1.0,18.0);
+   let color=Color32::from_rgba_unmultiplied(255,176,96,(fade*225.0)as u8);
+   painter.circle_filled(point.screen,radius,color);
+   painter.circle_stroke(point.screen,radius,Stroke::new(0.7,Color32::from_rgba_unmultiplied(255,224,175,(fade*150.0)as u8)));
   }
  }
  if response.clicked(){
