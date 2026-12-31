@@ -21,6 +21,9 @@ fn ellipsoid_distance(x: f32, y: f32, z: f32, rx0: f32, ry0: f32, rz0: f32) -> f
     if k1 < 0.000001 { -rx.min(ry).min(rz) } else { k0 * (k0 - 1.0) / k1 }
 }
 
+/// Package entry point.
+pub fn root() -> u32 { 0u32 }
+
 /// Experimental kernel ABI version.
 @export("radinvfx_blood_version")
 pub fn version() -> u32 { 1 }
