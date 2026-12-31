@@ -11,6 +11,7 @@ assert.ok(rigPrimitive.attributes.JOINTS_0!==undefined&&rigPrimitive.attributes.
 assert.equal(rigged.gltf.skins.length,1);
 assert.equal(rigged.gltf.skins[0].joints.length,2);
 assert.equal(rigged.gltf.nodes[0].skin,0);
+assert.equal('rigData' in rigged.gltf.nodes[0].extras.properties,false,'skin data is encoded once in glTF attributes and inverse bind matrices');
 assert.ok(rigged.gltf.skins[0].inverseBindMatrices!==undefined);
 assert.equal(validatePortableGltf(rigged.gltf).valid,true);
 const riggedAnimated=buildPortableGltf([{id:'skin',name:'Animated Character',className:'MeshPart',position:[0,0,0],rotation:[0,0,0],size:[1,1,1],properties:{customMeshData:{positions:[0,0,0,1,0,0,0,1,0],indices:[0,1,2]},rigData:{bones:[{id:'root',name:'Root',parent:null,position:[0,0,0],rotation:[0,0,0,1]},{id:'spine',name:'Spine',parent:'root',position:[0,1,0],rotation:[0,0,0,1]}],weights:[[{boneId:'root',weight:1}],[{boneId:'spine',weight:1}],[{boneId:'spine',weight:.6},{boneId:'root',weight:.4}]]}}}],{tracks:{skin:[{t:0,rigPose:{}},{t:1,rigPose:{spine:{rotation:[0,0,Math.sin(.25),Math.cos(.25)],translation:[0,.5,0]}}}] }});
