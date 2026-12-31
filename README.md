@@ -28,6 +28,12 @@ The editor follows the useful workflow patterns of RuForma Studio—one persiste
 
 The baseplate is a scene object, not just a decorative viewport grid. The grid toggle remains independent.
 
+## Blood SDF organic remeshing
+
+The mesh editor's **Blood · Organic SDF Remesh** panel can replace a selected editable mesh with an indexed surface generated from smooth-unioned ellipsoid, capsule, rounded-box and torus distance fields. The presets include Creature, Blob, Tentacle and Organic Armor. Sampling is bounded for mobile memory use, and the marching-tetrahedra surface receives seam-aware per-corner box UVs without discarding its shared indexed topology. The editor validates the result and checks for boundary edges, non-manifold edges, winding conflicts and degenerate faces before accepting it; the previous geometry remains available through undo.
+
+The Blood WASM kernel is built and tested separately from the editor bundle. On a production Pages deployment, the Cloudflare gateway proxies `/wasm/radinvfx_blood.wasm` to the Pages static asset. The PR CI verifies the actual Blood WASM-to-mesh pipeline, including closed indexed topology; the publishing job places the verified Rust and Blood browser runtimes together on `main`. This is an online feature and requires the deployed WASM asset.
+
 ## Multi-language engine architecture
 
 radinVFX uses languages for real responsibilities instead of targeting arbitrary language percentages:
