@@ -8,7 +8,7 @@ test('mesh editor mounts the skeletal rig workspace',()=>{
  assert.match(app,/from '\.\/rigging-ui\.js'/);
 });
 test('rig workspace exposes creation, auto weights, pose, reset and IK',()=>{
- for(const label of ['Create Humanoid Rig','Recalculate Auto Weights','Apply Bone Pose','Reset Rig Pose','Key Bone Pose at Current Time','Solve IK Target']) assert.ok(ui.includes(label),label);
+ for(const label of ['Create Humanoid Rig','Recalculate Auto Weights','Apply Bone Pose','Reset Rig Pose','Key Bone Pose at Current Time','Add Child Bone','Solve IK Target']) assert.ok(ui.includes(label),label);
 });
 test('viewport weight painting uses raycast hits and persists weight data',()=>{
  assert.match(ui,/ray\.intersectObject\(mesh,false\)/);
@@ -34,4 +34,9 @@ test('rig pose key button uses the selected object timeline and current playhead
  assert.match(app,/addKeyframe,currentTime:\(\)=>currentTime/);
  assert.match(ui,/addKeyframe\(\)/);
  assert.match(ui,/Bone pose key saved/);
+});
+
+test('custom child bones rebuild normalized weights without mutating the previous rig snapshot',()=>{
+ assert.match(ui,/const updated=\{bones:\[\.\.\.current\.bones,bone\],weights:autoWeights\(rest,\[\.\.\.current\.bones,bone\]\)/);
+ assert.match(ui,/captureHistory\(\);props\.rigData=updated/);
 });
