@@ -38,3 +38,27 @@ test('rig animation interpolates shortest-path bone rotations and translations',
  const same=interpolateRigPose({arm:{rotation:[0,0,0,1]}},{arm:{rotation:[0,0,0,-1]}},.5);
  assert.ok(Math.abs(Math.abs(same.arm.rotation[3])-1)<1e-8);
 });
+
+test('rig validation rejects non-finite quaternions and non-normalized duplicate weights',()=>{
+ const badRotation={bones:[{...bones[0],rotation:[0,0,NaN,1]}],weights:[[{boneId:'root',weight:1}]]};
+ assert.throws(()=>validateRig(badRotation,1),/finite XYZW quaternion/);
+ const badWeights={bones:[...bones],weights:[[{boneId:'root',weight:.2}],[{boneId:'child',weight:.4}]]};
+ assert.throws(()=>validateRig(badWeights,2),/normalized to a sum of one/);
+});
+test('weight normalization merges duplicate bone entries before enforcing four influences',()=>{
+ const normalized=normalizeWeights([[{boneId:'a',weight:.2},{boneId:'a',weight:.3},{boneId:'b',weight:.5}]],['a','b'])[0];
+ assert.equal(normalized.length,2);
+ assert.ok(Math.abs(normalized.find(w=>w.boneId==='a').weight-.5)<1e-9);
+ assert.ok(Math.abs(normalized.reduce((sum,w)=>sum+w.weight,0)-1)<1e-9);
+});
+test('skinning writes directly into a fixed-size output buffer for large vertex arrays',()=>{
+ const positions=Array.from({length:3000},(_,i)=>i%3===0?i/3:0);
+ const rig={bones,weights:Array.from({length:1000},()=>[{boneId:'root',weight:1}])};
+ const result=skinPositions(positions,rig);
+ assert.equal(result.length,positions.length);
+ assert.deepEqual(result,positions);
+});
+test('two-bone IK rejects malformed vectors and non-positive lengths',()=>{
+ assert.throws(()=>solveTwoBoneIK([0,0],[1,1,1],1,1),/finite XYZ vectors/);
+ assert.throws(()=>solveTwoBoneIK([0,0,0],[1,1,1],0,1),/positive finite bone lengths/);
+});
