@@ -3,6 +3,7 @@ mod blood;
 mod mcp;
 mod mesh;
 mod scene;
+mod viewport;
 
 fn main() -> eframe::Result<()> {
     let options = eframe::NativeOptions {
