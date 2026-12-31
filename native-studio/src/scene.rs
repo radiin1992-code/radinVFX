@@ -8,7 +8,7 @@ pub struct SceneItem {
     pub properties: Value, pub geometry: Option<crate::mesh::MeshData>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct Scene { pub items: Vec<SceneItem>, next_id: u64 }
+pub struct Scene { pub items: Vec<SceneItem>, #[serde(default)] next_id: u64 }
 
 impl Scene {
     pub fn create(&mut self, kind: &str, name: impl Into<String>) -> u64 {
@@ -27,4 +27,5 @@ impl Scene {
 mod tests {
  use super::*;
  #[test] fn ids_are_unique_and_delete_is_exact(){let mut s=Scene::default();let a=s.create("Mesh","A");let b=s.create("Light","B");assert_ne!(a,b);assert!(s.remove(a));assert_eq!(s.items[0].id,b);}
+ #[test] fn old_project_without_next_id_loads_and_allocates_a_fresh_id(){let mut s:Scene=serde_json::from_value(serde_json::json!({"items":[{"id":7,"name":"Legacy","kind":"Mesh","position":[0,0,0],"rotation":[0,0,0,1],"scale":[1,1,1],"properties":{},"geometry":null}]})).unwrap();let next=s.create("Mesh","New");assert_eq!(next,1);assert_ne!(next,s.items[0].id);}
 }
