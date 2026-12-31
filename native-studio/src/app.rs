@@ -22,7 +22,7 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,selected_face:Option<usize>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,lobby:bool,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,lobby:bool,particles:crate::particles::ParticleSystem,sound:crate::audio::SoundDesign,timeline:crate::timeline::Timeline,timeline_time:f32,timeline_playing:bool,timeline_base:Option<Scene>,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
@@ -50,7 +50,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true,particles:crate::particles::ParticleSystem::default(),sound:crate::audio::SoundDesign::default(),timeline:crate::timeline::Timeline::default(),timeline_time:0.0,timeline_playing:false,timeline_base:None}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -212,9 +212,98 @@ impl RadinApp{
      },
      CreateTab::Rig=>Self::reserved_panel(ui,"RIG SYSTEM","Skeleton hierarchy, skin weights, IK and pose tools are not connected yet."),
      CreateTab::Material=>Self::reserved_panel(ui,"SURFACE LAB","PBR shader graph, texture maps and layered materials are not connected yet."),
-     CreateTab::Vfx=>Self::reserved_panel(ui,"FX LAB","Particle simulation, trails, force fields and volumetric effects are not connected yet."),
-     CreateTab::Sfx=>Self::reserved_panel(ui,"SOUND DESIGN","Spatial audio emitters, buses and procedural sound tools are not connected yet."),
-     CreateTab::Animation=>Self::reserved_panel(ui,"MOTION SYSTEM","Keyframe timeline, rig animation and motion curves are not connected yet."),
+     CreateTab::Vfx=>{
+      Self::section_title(ui,"PARTICLE ENGINE  /  005","VFX simulation");
+      ui.label(RichText::new("Live deterministic CPU particle emitter.").size(10.0).color(MUTED));
+      ui.add_space(8.0);
+      ui.horizontal(|ui|{
+       if ui.button(if self.particles.running{"PAUSE"}else{"▶ EMIT"}).clicked(){if self.particles.running{self.particles.stop();}else{self.particles.start();}}
+       if ui.button("CLEAR").clicked(){self.particles.clear();}
+       if ui.button("RESET").clicked(){self.particles=crate::particles::ParticleSystem::default();}
+      });
+      ui.label(RichText::new(format!("LIVE PARTICLES  {}   /   EMITTED {}",self.particles.particles.len(),self.particles.emitted)).monospace().size(9.0).color(MINT));
+      ui.add(egui::Slider::new(&mut self.particles.settings.rate,0.0..=500.0).text("Emission / sec"));
+      ui.add(egui::Slider::new(&mut self.particles.settings.lifetime,0.05..=12.0).text("Lifetime"));
+      ui.add(egui::Slider::new(&mut self.particles.settings.speed,0.0..=20.0).text("Initial speed"));
+      ui.add(egui::Slider::new(&mut self.particles.settings.spread,0.0..=5.0).text("Spread"));
+      ui.add(egui::Slider::new(&mut self.particles.settings.size,0.005..=1.0).text("Particle size"));
+      ui.add(egui::Slider::new(&mut self.particles.settings.gravity[1],-20.0..=20.0).text("Gravity Y"));
+      ui.checkbox(&mut self.particles.settings.looping,"Continuous emission");
+      ui.separator();
+      ui.label(RichText::new("EMITTER PRESET").monospace().size(9.0).color(BLUE));
+      ui.horizontal_wrapped(|ui|{
+       if ui.button("SPARKS").clicked(){self.particles.settings=crate::particles::ParticleSettings{rate:90.0,lifetime:0.8,speed:8.0,spread:1.0,gravity:[0.0,-5.0,0.0],size:0.035,looping:true,seed:12};}
+       if ui.button("SMOKE").clicked(){self.particles.settings=crate::particles::ParticleSettings{rate:24.0,lifetime:4.0,speed:1.2,spread:0.5,gravity:[0.0,0.8,0.0],size:0.22,looping:true,seed:23};}
+       if ui.button("BURST").clicked(){self.particles.settings=crate::particles::ParticleSettings{rate:500.0,lifetime:1.5,speed:10.0,spread:2.0,gravity:[0.0,-3.0,0.0],size:0.08,looping:false,seed:41};self.particles.clear();self.particles.start();}
+      });
+      ui.label(RichText::new("Simulation core is active; viewport particle rendering and GPU graph nodes remain to be ported.").size(9.0).color(ORANGE));
+     },
+     CreateTab::Sfx=>{
+      Self::section_title(ui,"SOUND DESIGN  /  006","Procedural audio lab");
+      ui.horizontal(|ui|{
+       ui.label("DESIGN");ui.text_edit_singleline(&mut self.sound.name);
+      });
+      ui.add(egui::Slider::new(&mut self.sound.sample_rate,8000..=96000).text("Sample rate"));
+      ui.add(egui::Slider::new(&mut self.sound.master_gain,0.0..=1.0).text("Master gain"));
+      ui.separator();
+      ui.label(RichText::new(format!("LAYERS  /  {}",self.sound.layers.len())).monospace().size(9.0).color(MINT));
+      ui.horizontal_wrapped(|ui|{
+       if ui.button("＋ OSCILLATOR").clicked(){self.sound.layers.push(crate::audio::SoundLayer::default());}
+       if ui.button("＋ NOISE").clicked(){let mut l=crate::audio::SoundLayer::default();l.name="Noise".into();l.waveform=crate::audio::Waveform::Noise;l.frequency=80.0;l.duration=0.6;self.sound.layers.push(l);}
+       if ui.button("＋ IMPACT").clicked(){let mut l=crate::audio::SoundLayer::default();l.name="Impact".into();l.waveform=crate::audio::Waveform::Sine;l.frequency=120.0;l.end_frequency=35.0;l.duration=0.35;l.release=0.3;l.gain=0.8;self.sound.layers.push(l);}
+      });
+      let mut remove=None;
+      for (i,layer) in self.sound.layers.iter_mut().enumerate(){
+       egui::CollapsingHeader::new(format!("{:02}  {}",i+1,layer.name)).default_open(i==0).show(ui,|ui|{
+        ui.checkbox(&mut layer.enabled,"Enabled");
+        ui.text_edit_singleline(&mut layer.name);
+        egui::ComboBox::from_id_salt(("radin-wave",i)).selected_text(match layer.waveform{crate::audio::Waveform::Sine=>"Sine",crate::audio::Waveform::Square=>"Square",crate::audio::Waveform::Saw=>"Saw",crate::audio::Waveform::Triangle=>"Triangle",crate::audio::Waveform::Noise=>"Noise"}).show_ui(ui,|ui|{
+         ui.selectable_value(&mut layer.waveform,crate::audio::Waveform::Sine,"Sine");ui.selectable_value(&mut layer.waveform,crate::audio::Waveform::Square,"Square");ui.selectable_value(&mut layer.waveform,crate::audio::Waveform::Saw,"Saw");ui.selectable_value(&mut layer.waveform,crate::audio::Waveform::Triangle,"Triangle");ui.selectable_value(&mut layer.waveform,crate::audio::Waveform::Noise,"Noise");
+        });
+        ui.add(egui::Slider::new(&mut layer.frequency,20.0..=20000.0).text("Frequency"));
+        ui.add(egui::Slider::new(&mut layer.end_frequency,20.0..=20000.0).text("End frequency"));
+        ui.add(egui::Slider::new(&mut layer.duration,0.01..=20.0).text("Duration"));
+        ui.add(egui::Slider::new(&mut layer.gain,0.0..=1.0).text("Gain"));
+        ui.add(egui::Slider::new(&mut layer.pan,-1.0..=1.0).text("Pan"));
+        ui.add(egui::Slider::new(&mut layer.attack,0.001..=5.0).text("Attack"));
+        ui.add(egui::Slider::new(&mut layer.decay,0.001..=5.0).text("Decay"));
+        ui.add(egui::Slider::new(&mut layer.sustain,0.0..=1.0).text("Sustain"));
+        ui.add(egui::Slider::new(&mut layer.release,0.001..=5.0).text("Release"));
+        if ui.small_button("REMOVE LAYER").clicked(){remove=Some(i);}
+       });
+      }
+      if let Some(i)=remove{self.sound.layers.remove(i);}
+      if ui.button("RENDER WAV  /  16-BIT STEREO").clicked(){
+       match self.sound.render_wav(){Ok(wav)=>match std::fs::write("radinvfx_sound.wav",&wav){Ok(())=>self.status=format!("WAV RENDERED  /  {} BYTES  /  radinvfx_sound.wav",wav.len()),Err(e)=>self.status=format!("WAV SAVE FAILED  /  {e}")},Err(e)=>self.status=format!("WAV RENDER FAILED  /  {e}")}
+      }
+      ui.label(RichText::new("Layer synthesis and PCM WAV rendering are native Rust. File picker / Android Downloads integration and spatial attachment are still pending.").size(9.0).color(ORANGE));
+     },
+     CreateTab::Animation=>{
+      Self::section_title(ui,"MOTION SYSTEM  /  007","Transform timeline");
+      ui.horizontal(|ui|{
+       ui.label("DURATION");ui.add(egui::DragValue::new(&mut self.timeline.duration).range(0.1..=600.0).speed(0.1));
+       ui.label("FPS");ui.add(egui::DragValue::new(&mut self.timeline.fps).range(1..=240));
+      });
+      ui.checkbox(&mut self.timeline.looping,"Loop playback");
+      ui.add(egui::Slider::new(&mut self.timeline_time,0.0..=self.timeline.duration.max(0.1)).text("Playhead"));
+      ui.horizontal_wrapped(|ui|{
+       if ui.button("◆ ADD KEY").clicked(){if let Some(id)=self.selected{match self.timeline.add_key(&self.scene,id,self.timeline_time){Ok(())=>self.status=format!("KEY ADDED  /  {:.2}s",self.timeline_time),Err(e)=>self.status=e}}else{self.status="SELECT AN OBJECT FIRST".into();}}
+       if ui.button(if self.timeline_playing{"■ STOP"}else{"▶ PLAY"}).clicked(){
+        if self.timeline_playing{self.timeline_playing=false;if let Some(base)=self.timeline_base.take(){self.scene=base;}}
+        else if !self.timeline.tracks.is_empty(){self.timeline_base=Some(self.scene.clone());self.timeline_time=0.0;self.timeline_playing=true;}
+       }
+       if ui.button("CLEAR KEYS").clicked(){self.timeline=crate::timeline::Timeline::default();self.timeline_playing=false;self.timeline_base=None;}
+      });
+      ui.separator();
+      ui.label(RichText::new(format!("TRACKS  {}   /   KEYS  {}",self.timeline.tracks.len(),self.timeline.tracks.iter().map(|t|t.keys.len()).sum::<usize>())).monospace().size(9.0).color(MINT));
+      for track in &self.timeline.tracks{
+       ui.label(RichText::new(format!("OBJECT  #{}  ·  {} KEYS",track.object_id,track.keys.len())).monospace().size(9.0).color(TEXT));
+       for (i,key) in track.keys.iter().enumerate(){ui.horizontal(|ui|{
+        if ui.small_button(format!("KEY {:02}  {:.2}s",i+1,key.time)).clicked(){self.timeline_time=key.time;self.timeline.apply(&mut self.scene,key.time);self.timeline_playing=false;self.timeline_base=None;}
+       });}
+      }
+      ui.label(RichText::new("Native transform keyframes, interpolation and playback are active. Character rigging, curves, events and MP4 baking remain to be ported.").size(9.0).color(ORANGE));
+     },
      CreateTab::Environment=>Self::reserved_panel(ui,"WORLD BUILDER","Lighting, atmosphere, fog and environment rendering are not connected yet."),
     });
     ui.separator();
@@ -342,6 +431,18 @@ impl eframe::App for RadinApp{
    if method=="tools/call"{self.status=format!("AI COMMAND EXECUTED  /  {} OBJECTS",self.scene.items.len());}
    let _=reply.send(response);
   }
+  let dt=ctx.input(|i|i.unstable_dt).clamp(0.0,0.1);
+  self.particles.update(dt);
+  if self.timeline_playing{
+   self.timeline_time+=dt;
+   if self.timeline_time>self.timeline.duration{
+    if self.timeline.looping&&self.timeline.duration>0.0{self.timeline_time=self.timeline_time.rem_euclid(self.timeline.duration);}
+    else{self.timeline_time=self.timeline.duration;self.timeline_playing=false;}
+   }
+   self.timeline.apply(&mut self.scene,self.timeline_time);
+   ctx.request_repaint();
+  }
+  if self.particles.running{ctx.request_repaint();}
   if self.lobby{self.lobby_screen(ctx);return;}
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
