@@ -18,7 +18,7 @@ test('viewport weight painting uses raycast hits and persists weight data',()=>{
  assert.match(ui,/persistLocalProject\(\)/);
 });
 test('rig UI preserves rest positions and validates four-influence skinning',()=>{
- assert.match(ui,/restPositions=d\.positions\.slice\(\)/);
+ assert.match(ui,/restPositions:d\.positions\.slice\(\)/);
  assert.match(ui,/validateRig\(current/);
  assert.match(ui,/skinPositions\(rest,current,pose\)/);
 });
