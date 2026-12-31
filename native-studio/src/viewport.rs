@@ -5,10 +5,11 @@ pub struct ViewCamera{pub yaw:f32,pub pitch:f32,pub zoom:f32}
 impl Default for ViewCamera{fn default()->Self{Self{yaw:0.72,pitch:0.48,zoom:1.0}}}
 fn project(p:[f32;3],item:&SceneItem,c:ViewCamera,rect:Rect)->Pos2{
  let mut x=p[0]*item.scale[0];let mut y=p[1]*item.scale[1];let mut z=p[2]*item.scale[2];
+ let q=item.rotation;let u=[q[0],q[1],q[2]];let uv=[u[1]*z-u[2]*y,u[2]*x-u[0]*z,u[0]*y-u[1]*x];let uuv=[u[1]*uv[2]-u[2]*uv[1],u[2]*uv[0]-u[0]*uv[2],u[0]*uv[1]-u[1]*uv[0]];x+=2.0*(q[3]*uv[0]+uuv[0]);y+=2.0*(q[3]*uv[1]+uuv[1]);z+=2.0*(q[3]*uv[2]+uuv[2]);
  let (sy,cy)=c.yaw.sin_cos();let nx=x*cy-z*sy;let nz=x*sy+z*cy;x=nx;z=nz;
  let (sp,cp)=c.pitch.sin_cos();let ny=y*cp-z*sp;let nz=y*sp+z*cp;y=ny;z=nz;
  x+=item.position[0];y+=item.position[1];z+=item.position[2];
- let depth=(z+5.0).max(0.35);let scale=rect.height().min(rect.width())*0.34*c.zoom/depth;
+ let scale=rect.height().min(rect.width())*0.085*c.zoom;
  Pos2::new(rect.center().x+x*scale,rect.center().y-y*scale)
 }
 pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:Option<u64>,camera:&mut ViewCamera)->egui::Response{
