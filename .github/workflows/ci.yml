@@ -1,64 +1,23 @@
-name: radinVFX CI
-permissions:
-  contents: write
+name: radinVFX Native CI
 
 concurrency:
-  group: radinvfx-${{ github.ref }}
+  group: radinvfx-native-ci-${{ github.ref }}
   cancel-in-progress: true
 
 on:
-  push:
-    branches: [main]
-    paths-ignore:
-      - 'public/wasm/**'
   pull_request:
     branches: [main]
+  push:
+    branches: [native-rust-studio]
+
 jobs:
-  smoke:
+  rust-engine:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: npm install
-      - name: Build standalone Android HTML
-        run: npm run build:standalone
-      - run: npm test
-      - name: Commit refreshed standalone HTML
-        if: github.event_name == 'push'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            npm run build:standalone
-            npm test
-            git add index.html
-            if git diff --cached --quiet; then
-              echo "Standalone HTML is already current."
-              exit 0
-            fi
-            git commit -m "build: refresh standalone Android HTML [skip ci]"
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "Push raced with another commit; rebuilding against latest main (attempt $attempt)."
-          done
-          echo "Could not publish standalone HTML after three attempts."
-          exit 1
-      - name: Upload standalone Android HTML
-        uses: actions/upload-artifact@v4
-        with:
-          name: radinvfx-standalone-html
-          path: index.html
-          if-no-files-found: error
-          retention-days: 7
-      - name: Report dependency advisories
-        run: |
-          npm audit --json > /tmp/radin-audit.json || true
-          node -e "const a=require('/tmp/radin-audit.json'); for (const [name, issue] of Object.entries(a.vulnerabilities || {})) console.log(name, JSON.stringify(issue))"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test shared Rust geometry and serialization core
+        run: cargo test --manifest-path rust-engine/Cargo.toml
 
   python-engine:
     runs-on: ubuntu-latest
@@ -67,115 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r python-engine/requirements.txt
-      - run: python -m unittest discover -s python-engine -p "test_*.py"
-
-  rust-core:
-    needs: smoke
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - name: Rust unit tests
-        run: cargo test --manifest-path rust-engine/Cargo.toml
-      - name: WebAssembly build
-        run: cargo build --manifest-path rust-engine/Cargo.toml --release --target wasm32-unknown-unknown
-      - name: Install matching wasm-bindgen CLI
-        uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-bindgen@0.2.131
-      - name: Generate browser WebAssembly bindings
-        run: |
-          mkdir -p public/wasm
-          wasm-bindgen --target web --out-dir public/wasm --out-name radinvfx_core rust-engine/target/wasm32-unknown-unknown/release/radinvfx_core.wasm
-      - name: Smoke-test Rust WebAssembly ABI
-        run: node scripts/test-rust-wasm.mjs
-      - name: Upload verified Rust WebAssembly runtime
-        uses: actions/upload-artifact@v4
-        with:
-          name: radinvfx-rust-wasm-v10
-          path: |
-            public/wasm/radinvfx_core.js
-            public/wasm/radinvfx_core_bg.wasm
-          if-no-files-found: error
-          retention-days: 14
-  blood-sdf:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Install WebAssembly linker
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld
-      - name: Install pinned Blood compiler
-        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.27
-        with:
-          version: 0.0.27
-      - name: Check Blood source
-        working-directory: blood-engine
-        run: blood check
-      - name: Build Blood SDF WebAssembly
-        working-directory: blood-engine
-        run: |
-          mkdir -p ../public/wasm
-          blood build radinvfx.blood.root --emit cdylib --target wasm32-unknown -o ../public/wasm/radinvfx_blood.wasm
-      - name: Smoke-test Blood SDF ABI
-        run: node scripts/test-blood-wasm.mjs
-      - name: Upload experimental Blood runtime
-        uses: actions/upload-artifact@v4
-        with:
-          name: radinvfx-blood-sdf-wasm
-          path: public/wasm/radinvfx_blood.wasm
-          if-no-files-found: error
-          retention-days: 14
-
-  publish-browser-wasm:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [rust-core, blood-sdf]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-          fetch-depth: 0
-      - uses: actions/download-artifact@v4
-        with:
-          name: radinvfx-rust-wasm-v10
-          path: /tmp/radin-wasm
-      - uses: actions/download-artifact@v4
-        with:
-          name: radinvfx-blood-sdf-wasm
-          path: /tmp/radin-wasm
-      - name: Publish both verified WASM runtimes atomically
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            git fetch origin main
-            git reset --hard origin/main
-            mkdir -p public/wasm
-            cp -a /tmp/radin-wasm/. public/wasm/
-            test -s public/wasm/radinvfx_core.js
-            test -s public/wasm/radinvfx_core_bg.wasm
-            test -s public/wasm/radinvfx_blood.wasm
-            git add public/wasm/radinvfx_core.js public/wasm/radinvfx_core_bg.wasm public/wasm/radinvfx_blood.wasm
-            if git diff --cached --quiet; then
-              echo "Both browser WASM runtimes are already current."
-              exit 0
-            fi
-            git commit -m "build: publish verified Rust and Blood WASM runtimes [skip ci]"
-            if git push origin HEAD:main; then
-              exit 0
-            fi
-            echo "Main advanced during publish; retrying against latest main (attempt $attempt)."
-          done
-          echo "Could not publish both WASM runtimes after three attempts."
-          exit 1
+      - name: Install Python engine dependencies
+        run: pip install -r python-engine/requirements.txt
+      - name: Test Python engine
+        run: python -m unittest discover -s python-engine -p "test_*.py"
