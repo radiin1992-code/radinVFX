@@ -40,7 +40,7 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
 }
-pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&mut ViewCamera)->(egui::Response,bool){
+pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
  let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
@@ -101,20 +101,20 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
  painter.text(rect.left_top()+Vec2::new(14.0,29.0),egui::Align2::LEFT_TOP,"PERSPECTIVE  /  ORBIT: DRAG  /  ZOOM: SCROLL",egui::FontId::monospace(8.0),Color32::from_rgb(89,109,130));
  painter.text(rect.right_top()+Vec2::new(-14.0,14.0),egui::Align2::RIGHT_TOP,format!("{:02} OBJECTS",scene.items.len()),egui::FontId::monospace(9.0),Color32::from_rgb(130,151,174));
 
- let mut pick:Option<(u64,f32)>=None;
+ let mut pick:Option<(u64,usize,f32)>=None;
  for item in &scene.items{
   let Some(mesh)=&item.geometry else{continue};
   let active=Some(item.id)==*selected;
   let base=if active{MINT}else{BLUE};
   let projected:Vec<Projected>=mesh.vertices.iter().map(|p|project(*p,item,*camera,rect)).collect();
-  let mut faces:Vec<(f32,[Pos2;3],Color32)>=Vec::with_capacity(mesh.indices.len()/3);
-  for tri in mesh.indices.chunks_exact(3){
+  let mut faces:Vec<(f32,usize,[Pos2;3],Color32)>=Vec::with_capacity(mesh.indices.len()/3);
+  for (face_index,tri) in mesh.indices.chunks_exact(3).enumerate(){
    let a=projected[tri[0] as usize];let b=projected[tri[1] as usize];let c=projected[tri[2] as usize];
    if a.depth<=0.2||b.depth<=0.2||c.depth<=0.2{continue}
    if let Some(pointer)=response.interact_pointer_pos(){
     if point_in_triangle(pointer,a.screen,b.screen,c.screen){
      let depth=(a.depth+b.depth+c.depth)/3.0;
-     if pick.map(|(_,d)|depth<d).unwrap_or(true){pick=Some((item.id,depth));}
+     if pick.map(|(_,_,d)|depth<d).unwrap_or(true){pick=Some((item.id,face_index,depth));}
     }
    }
    let u=[b.view[0]-a.view[0],b.view[1]-a.view[1],b.view[2]-a.view[2]];
@@ -124,10 +124,11 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
    let light=[-0.35_f32,0.78_f32,0.52_f32];
    let diffuse=(n[0]*light[0]+n[1]*light[1]+n[2]*light[2]).abs()/nl;
    let shade=0.28+0.72*diffuse;
-   faces.push(((a.depth+b.depth+c.depth)/3.0,[a.screen,b.screen,c.screen],lit_color(base,shade)));
+   let face_color=if active&&*selected_face==Some(face_index){ORANGE}else{lit_color(base,shade)};
+   faces.push(((a.depth+b.depth+c.depth)/3.0,face_index,[a.screen,b.screen,c.screen],face_color));
   }
   faces.sort_by(|a,b|b.0.total_cmp(&a.0));
-  for(_,points,color)in faces{
+  for(_,_,points,color)in faces{
    painter.add(egui::Shape::convex_polygon(points.to_vec(),color,Stroke::new(0.55,Color32::from_rgb(12,18,26))));
   }
   let mut edges=std::collections::HashSet::new();
@@ -138,6 +139,17 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
      let p=projected[a as usize];let q=projected[b as usize];
      if p.depth>0.2&&q.depth>0.2{
       painter.line_segment([p.screen,q.screen],Stroke::new(if active{1.15}else{0.55},if active{base}else{base.gamma_multiply(0.50)}));
+     }
+    }
+   }
+  }
+  if active{
+   if let Some(face_index)=*selected_face{
+    let start=face_index*3;
+    if start+2<mesh.indices.len(){
+     let tri=&mesh.indices[start..start+3];
+     for(a,b)in[(tri[0],tri[1]),(tri[1],tri[2]),(tri[2],tri[0])]{
+      painter.line_segment([projected[a as usize].screen,projected[b as usize].screen],Stroke::new(2.4,ORANGE));
      }
     }
    }
@@ -160,7 +172,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,selected:&mut Option<u64>,camera:&
   }
  }
  if response.clicked(){
-  *selected=pick.map(|(id,_)|id);
+  if let Some((id,face,_))=pick{*selected=Some(id);*selected_face=Some(face);}else{*selected=None;*selected_face=None;}
  }
  if scene.items.is_empty(){
   painter.text(rect.center()+Vec2::new(0.0,-10.0),egui::Align2::CENTER_CENTER,"NOTHING HERE. YET.",egui::FontId::monospace(17.0),Color32::from_rgb(160,180,200));
