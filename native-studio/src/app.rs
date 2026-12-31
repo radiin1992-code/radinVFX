@@ -1,5 +1,8 @@
 use eframe::egui;
 use egui::{Color32, RichText, Stroke, Vec2};
+use serde_json::Value;
+use std::{io::{BufRead,BufReader,Write},sync::mpsc::{self,Receiver,Sender},time::Duration};
+type RpcEnvelope=(Value,Sender<Option<Value>>);
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
 
 const BG:Color32=Color32::from_rgb(10,13,19);
@@ -19,11 +22,35 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
-  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false}
+  let (rpc_tx,rpc_rx)=mpsc::channel::<RpcEnvelope>();
+  std::thread::spawn(move||{
+   let stdin=std::io::stdin();
+   let mut reader=BufReader::new(stdin.lock());
+   let stdout=std::io::stdout();
+   let mut writer=stdout.lock();
+   loop{
+    let mut line=String::new();
+    match reader.read_line(&mut line){Ok(0)|Err(_)=>break,Ok(_)=>{}}
+    if line.trim().is_empty(){continue;}
+    let request:Value=match serde_json::from_str(&line){Ok(value)=>value,Err(error)=>{
+     let response=serde_json::json!({"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":format!("Parse error: {error}")}});
+     if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\\n").is_err(){break;}
+     let _=writer.flush();continue;
+    }};
+    let (reply_tx,reply_rx)=mpsc::channel();
+    if rpc_tx.send((request,reply_tx)).is_err(){break;}
+    match reply_rx.recv_timeout(Duration::from_secs(30)){
+     Ok(Some(response))=>{if serde_json::to_writer(&mut writer,&response).is_err()||writer.write_all(b"\\n").is_err(){break;}let _=writer.flush();}
+     Ok(None)=>{},
+     Err(_)=>{let response=serde_json::json!({"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"Native editor did not process the request in time"}});let _=serde_json::to_writer(&mut writer,&response);let _=writer.write_all(b"\\n");let _=writer.flush();}
+    }
+   }
+  });
+  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -186,6 +213,12 @@ impl RadinApp{
 impl eframe::App for RadinApp{
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame){
   Self::theme(ctx);
+  while let Ok((request,reply))=self.rpc_rx.try_recv(){
+   let method=request["method"].as_str().unwrap_or("unknown");
+   let response=mcp::handle_rpc(&mut self.scene,&request);
+   if method=="tools/call"{self.status=format!("AI COMMAND EXECUTED  /  {} OBJECTS",self.scene.items.len());}
+   let _=reply.send(response);
+  }
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
   egui::TopBottomPanel::top("radin-topbar").exact_height(54.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(13,7))).show(ctx,|ui|{
