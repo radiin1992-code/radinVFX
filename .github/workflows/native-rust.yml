@@ -1,0 +1,24 @@
+name: Native Rust Studio
+on:
+  push:
+    branches: [native-rust-studio]
+    paths:
+      - 'native-studio/**'
+      - '.github/workflows/native-rust.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native-studio/**'
+      - '.github/workflows/native-rust.yml'
+jobs:
+  native-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install native graphics build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Run native scene, mesh, Blood SDF and AI command tests
+        run: cargo test --manifest-path native-studio/Cargo.toml
+      - name: Check optimized native application
+        run: cargo check --release --manifest-path native-studio/Cargo.toml
