@@ -248,6 +248,11 @@ impl RadinApp{
    for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.position[i]).speed(0.05).fixed_decimals(3)).changed();});}
    ui.add_space(7.0);ui.label(RichText::new("SCALE").monospace().size(9.0).color(BLUE));
    for(i,label)in["X","Y","Z"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.scale[i]).speed(0.02).range(0.001..=1000.0).fixed_decimals(3)).changed();});}
+   ui.add_space(10.0);ui.label(RichText::new("MATERIAL / BASE COLOR").monospace().size(9.0).color(BLUE));
+   let stored=item.properties.get("materialColor").and_then(|v|v.as_array()).cloned().unwrap_or_else(||vec![serde_json::json!(112),serde_json::json!(174),serde_json::json!(255),serde_json::json!(255)]);
+   let channel=|i:usize|stored.get(i).and_then(|v|v.as_u64()).unwrap_or(255).min(255)as u8;
+   let mut color=Color32::from_rgba_unmultiplied(channel(0),channel(1),channel(2),channel(3));
+   if ui.color_edit_button_srgba(&mut color).changed(){item.properties["materialColor"]=serde_json::json!([color.r(),color.g(),color.b(),color.a()]);changed=true;}
    ui.add_space(7.0);ui.label(RichText::new("ROTATION / QUATERNION").monospace().size(9.0).color(BLUE));
    for(i,label)in["X","Y","Z","W"].iter().enumerate(){ui.horizontal(|ui|{ui.label(RichText::new(*label).monospace().size(10.0).color(MUTED));changed|=ui.add(egui::DragValue::new(&mut item.rotation[i]).speed(0.005).range(-1.0..=1.0).fixed_decimals(3)).changed();});}
    if let Some(g)=&item.geometry{
