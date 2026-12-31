@@ -150,7 +150,7 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
  const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
  assert.throws(()=>M.analyzeMeshTopology(malformed),/invalid mesh data/);
- assert.deepEqual(BrowserMesh.analyzeMeshTopology(quad),quadTopology,"browser topology diagnostics match module implementation");
+ assert.equal(JSON.stringify(BrowserMesh.analyzeMeshTopology(quad)),JSON.stringify(quadTopology),"browser topology diagnostics match module implementation");
  const cut=M.splitMeshEdge(quad,0,2,.5);assert.equal(cut.vertexCount,5);assert.equal(cut.triangleCount,4);assert.equal(cut.uvs.length,10);
  const bridgeBase={positions:[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,5,6,4,6,7],vertexCount:8,triangleCount:4};
  const bridged=M.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(bridged.triangleCount,12);
