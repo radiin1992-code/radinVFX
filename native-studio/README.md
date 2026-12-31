@@ -1,13 +1,36 @@
 # radinVFX Native Studio
 
-This directory begins the native Rust application track, separately from the legacy browser editor.
+A separate native Rust editor target. This target does not use HTML, CSS, JavaScript, or a WebView for its UI.
 
-- UI: eframe/egui native application; Android target uses eframe native-activity. No HTML/CSS/JavaScript/WebView UI is used by this target.
-- Scene: one Rust scene graph is shared by the UI and AI command handlers.
-- Create workspace: Geometry, Modeling, Rig, Material, VFX, SFX, Animation, Environment.
-- Blood: embeds the repository's blood-engine/root.blood source and provides CPU SDF preview functions. The Blood compiler/runtime is not yet linked.
-- MCP: mcp::dispatch is an in-process command surface. A network MCP transport and full schemas are still pending.
+## Implemented in this branch
 
-Desktop build: cargo run --manifest-path native-studio/Cargo.toml
+- Native eframe / egui desktop application shell, with an Android native-activity dependency configuration.
+- Shared Rust scene graph used by the editor and the in-process MCP JSON-RPC handler.
+- Interactive wireframe viewport with orbit, zoom, object position/scale/quaternion rotation display, scene hierarchy, and inspector.
+- Indexed primitive meshes: cube, UV sphere, cylinder, cone, torus, capsule, plane, wedge, ring.
+- Topology operations: indexed triangle subdivision, winding flip, smooth-normal recalculation, edge/boundary/non-manifold statistics.
+- Undo/redo history for editor actions and JSON project save/load to the app working directory.
+- Blood SDF field sampling and marching-tetrahedra mesh generation with shared edge caching and closed-manifold validation.
+- AI command surface for create, duplicate, delete, rename, transform, mesh statistics, SDF mesh generation, subdivision, winding flip, normal recalculation, and scene inspection.
+- Create panel can be toggled from the toolbar and closed with its window close control or Escape.
 
-Android packaging, renderer integration, persistence, full MCP transport, import/export, and real-device validation are not complete yet. The legacy HTML editor remains during migration and is not represented as the native product.
+## Build and test
+
+Desktop:
+
+    cargo run --manifest-path native-studio/Cargo.toml
+    cargo test --manifest-path native-studio/Cargo.toml
+
+To link the compiled Blood native library, build the Blood package for the host target and set RADINVFX_BLOOD_LIB_DIR, then enable the blood-native feature.
+
+## Explicitly not complete yet
+
+- GPU shaded renderer, picking/gizmos, and a production-grade camera system.
+- Extrude, bevel, loop-cut, bridge, UV unwrap, sculpt, texture painting, and mesh import.
+- Rig hierarchy, skin weights, IK, animation timeline, and animation export.
+- Shader-backed PBR materials, particle simulation, volumetric effects, spatial audio, and mixer.
+- Persistent stdio/network MCP transport and app lifecycle management for the AI connection.
+- Native RBXM/RBXL serializer and Roblox custom MeshPart upload.
+- Android APK packaging, Android SAF document picker, and physical-device verification.
+
+The legacy browser editor remains in the repository during migration. The native target is an incremental foundation, not a finished replacement or a verified Android release.
