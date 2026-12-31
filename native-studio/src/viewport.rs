@@ -20,7 +20,7 @@ pub fn draw(ui:&mut egui::Ui,scene:&Scene,selected:Option<u64>,camera:&mut ViewC
  let painter=ui.painter_at(rect);painter.rect_filled(rect,4.0,Color32::from_rgb(15,19,27));
  let grid=Color32::from_rgb(38,46,58);
  for i in -10..=10{let a=project([i as f32,0.0,-10.0],&grid_item(),*camera,rect);let b=project([i as f32,0.0,10.0],&grid_item(),*camera,rect);painter.line_segment([a,b],Stroke::new(0.7,grid));let a=project([-10.0,0.0,i as f32],&grid_item(),*camera,rect);let b=project([10.0,0.0,i as f32],&grid_item(),*camera,rect);painter.line_segment([a,b],Stroke::new(0.7,grid));}
- painter.text(rect.left_top()+Vec2::new(12.0,10.0),egui::Align2::LEFT_TOP,"PERSPECTIVE  ·  DRAG TO ORBIT  ·  SCROLL TO ZOOM",egui::FontId::monospace(10.0),Color32::from_rgb(133,151,174));
+ painter.text(rect.left_top()+Vec2::new(12.0,10.0),egui::Align2::LEFT_TOP,"ORTHOGRAPHIC  ·  DRAG TO ORBIT  ·  SCROLL TO ZOOM",egui::FontId::monospace(10.0),Color32::from_rgb(133,151,174));
  for item in &scene.items{
   let Some(mesh)=&item.geometry else{continue};
   let color=if Some(item.id)==selected{Color32::from_rgb(255,184,75)}else{Color32::from_rgb(99,177,218)};
