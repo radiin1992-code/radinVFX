@@ -146,7 +146,7 @@ impl RadinApp{
    Ok(data)=>{
     let parsed=serde_json::from_str::<ProjectDocument>(&data);
     let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles,doc.world,doc.rig))}else{
-     serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default()))
+     serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default(),crate::world::WorldSettings::default(),crate::rig::Rig::default()))
     };
     match loaded{
      Some((scene,timeline,sound,particles,world,rig))=>match scene.validate().and_then(|_|rig.validate()){Ok(())=>{
