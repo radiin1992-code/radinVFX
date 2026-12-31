@@ -130,6 +130,57 @@ function blockifyMeshData(mesh,resolution=16){
  function bridgeBoundaryLoops(data,loopA,loopB){const d=copyMesh(data),a=loopA.map(Number),b=loopB.map(Number);if(a.length<3||a.length!==b.length||a.length>10000)throw Error('Bridge loops must have matching counts of at least three');for(const loop of [a,b])if(new Set(loop).size!==loop.length||loop.some(n=>!Number.isInteger(n)||n<0||n>=d.vertexCount))throw Error('Bridge loop contains duplicate or invalid vertices');const edges=new Map();for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(const [x,y] of [[tri[0],tri[1]],[tri[1],tri[2]],[tri[2],tri[0]]]){const key=x<y?x+':'+y:y+':'+x;edges.set(key,(edges.get(key)||0)+1);}}for(const loop of [a,b])for(let i=0;i<loop.length;i++){const x=loop[i],y=loop[(i+1)%loop.length],key=x<y?x+':'+y:y+':'+x;if(edges.get(key)!==1)throw Error('Bridge inputs must be ordered boundary loops')}const indices=[...d.indices],colors=d.faceColors?[...d.faceColors]:undefined;for(let i=0;i<a.length;i++){const j=(i+1)%a.length;indices.push(a[i],a[j],b[j],a[i],b[j],b[i]);if(colors)colors.push('#ffffff','#ffffff')}return finishEdited({...d,faceColors:colors},d.positions,indices)}
  function bevelMeshEdge(data,a,b,amount=.1){const d=copyMesh(data),u=Math.trunc(a),v=Math.trunc(b),t=clamp(Math.abs(Number(amount)||.1),.001,.45);if(u===v||u<0||v<0||u>=d.vertexCount||v>=d.vertexCount)throw Error('Bevel edge endpoints are invalid');const incident=[];for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);if(tri.includes(u)&&tri.includes(v))incident.push(i/3)}if(incident.length!==2)throw Error('Bevel requires a manifold edge shared by exactly two triangles');const p=d.positions,point=id=>p.slice(id*3,id*3+3),lerp=(x,y)=>x.map((v,k)=>v*(1-t)+y[k]*t),faces=incident.map(face=>d.indices.slice(face*3,face*3+3)),third=faces.map(f=>f.find(n=>n!==u&&n!==v)),pairs=third.map(c=>{const base=p.length/3,pu=lerp(point(u),point(c)),pv=lerp(point(v),point(c));p.push(...pu,...pv);if(d.uvs){const cu=d.uvs.slice(c*2,c*2+2);for(const id of [u,v])for(let k=0;k<2;k++)d.uvs.push(d.uvs[id*2+k]*(1-t)+cu[k]*t)}return[base,base+1]});const remove=new Set(incident),indices=[],colors=[];for(let i=0;i<d.indices.length;i+=3){const face=i/3;if(remove.has(face))continue;indices.push(...d.indices.slice(i,i+3));if(d.faceColors)colors.push(d.faceColors[face]||'#ffffff')}for(let n=0;n<2;n++){const [x,y]=pairs[n],c=third[n];indices.push(x,y,c);if(d.faceColors)colors.push(d.faceColors[incident[n]]||'#ffffff')}const [a0,b0]=pairs[0],[a1,b1]=pairs[1];indices.push(a0,b0,b1,a0,b1,a1);if(d.faceColors)colors.push('#ffffff','#ffffff');return finishEdited({...d,faceColors:d.faceColors?colors:undefined},p,indices)}
 
+
+ function createBloodForgePreset(name='Creature'){
+  const E=(center,radii)=>({type:'ellipsoid',center,radii}),C=(a,b,radius)=>({type:'capsule',a,b,radius});
+  if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.78,.82]),E([-.48,.45,.12],[.32,.28,.3]),E([.48,.45,.12],[.32,.28,.3])]};
+  if(name==='Tentacle'){const parts=[C([0,-1.2,0],[0,-.55,0],.28)];for(let i=0;i<8;i++){const t=i/8,y=-.55+t*1.65,r=.24*(1-t*.72),x=Math.sin(t*Math.PI*1.35)*.38,z=Math.cos(t*Math.PI*1.35)*.18;parts.push(C([x,y,z],[Math.sin((t+.125)*Math.PI*1.35)*.38,y+.22,Math.cos((t+.125)*Math.PI*1.35)*.18],r))}return{bounds:{min:[-1,-1.4,-.8],max:[1,1.4,.8]},parts}}
+  if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22},E([0,.7,0],[.5,.4,.4]),C([-.78,.35,0],[-.98,-.28,0],.2),C([.78,.35,0],[.98,-.28,0],.2)]};
+  return{bounds:{min:[-1.35,-1.5,-.78],max:[1.35,1.75,.78]},parts:[
+   E([0,0,0],[.58,.78,.43]),E([0,1.02,0],[.43,.46,.38]),C([0,.48,0],[0,.78,0],.24),
+   C([-.42,.42,0],[-.91,-.08,0],.17),C([.42,.42,0],[.91,-.08,0],.17),
+   C([-.27,-.55,0],[-.34,-1.2,.02],.2),C([.27,-.55,0],[.34,-1.2,.02],.2),
+   C([-.91,-.08,0],[-.94,-.42,.12],.14),C([.91,-.08,0],[.94,-.42,.12],.14),
+   C([-.22,1.38,0],[-.36,1.67,-.03],.095),C([.22,1.38,0],[.36,1.67,-.03],.095)
+  ]};
+ }
+ function generateBloodSdfMesh(blood,parts,options={}){
+  if(!blood||typeof blood.radinvfx_blood_ellipsoid_distance!=='function'||typeof blood.radinvfx_blood_smooth_min!=='function')throw Error('Blood SDF WebAssembly is not ready');
+  if(!Array.isArray(parts)||!parts.length||parts.length>128)throw Error('Blood forge requires 1–128 SDF parts');
+  const resolution=clamp(Math.trunc(Number(options.resolution)||28),12,56),blend=clamp(Number(options.blend)||.18,.001,1),bounds=options.bounds||{min:[-1.3,-1.5,-.8],max:[1.3,1.7,.8]},min=bounds.min.map(Number),max=bounds.max.map(Number);
+  if(min.length!==3||max.length!==3||min.some((v,i)=>!Number.isFinite(v)||v>=max[i])||max.some(v=>!Number.isFinite(v)))throw Error('Blood forge bounds are invalid');
+  const ext=max.map((v,i)=>v-min[i]),step=ext.map(v=>v/resolution),side=resolution+1,total=side*side*side;
+  if(total>200000)throw Error('Blood grid exceeds the safe mobile memory limit');
+  const samples=new Float32Array(total),id=(x,y,z)=>(z*side+y)*side+x;
+  const sdf=(x,y,z)=>{
+   let result=Infinity;
+   for(const part of parts){const c=part.center||[0,0,0];let d;
+    if(part.type==='ellipsoid'){const q=[x-c[0],y-c[1],z-c[2]],r=part.radii||[.5,.5,.5];d=blood.radinvfx_blood_ellipsoid_distance(q[0],q[1],q[2],r[0],r[1],r[2])}
+    else if(part.type==='capsule'){const a=part.a||[0,0,0],b=part.b||[0,1,0];d=blood.radinvfx_blood_capsule_distance(x,y,z,...a,...b,Number(part.radius)||.1)}
+    else if(part.type==='roundedBox'){const q=[x-c[0],y-c[1],z-c[2]],h=part.halfSize||[.5,.5,.5];d=blood.radinvfx_blood_rounded_box_distance(q[0],q[1],q[2],h[0],h[1],h[2],Number(part.rounding)||.05)}
+    else if(part.type==='torus'){const q=[x-c[0],y-c[1],z-c[2]];d=blood.radinvfx_blood_torus_distance(q[0],q[1],q[2],Number(part.majorRadius)||.5,Number(part.minorRadius)||.15)}
+    else throw Error('Unsupported Blood SDF primitive: '+part.type);
+    result=result===Infinity?d:blood.radinvfx_blood_smooth_min(result,d,Number(part.blend)||blend);
+   }
+   return result;
+  };
+  for(let z=0;z<side;z++)for(let y=0;y<side;y++)for(let x=0;x<side;x++)samples[id(x,y,z)]=sdf(min[0]+x*step[0],min[1]+y*step[1],min[2]+z*step[2]);
+  const positions=[],indices=[],edgeCache=new Map(),corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]],tets=[[0,5,1,6],[0,1,2,6],[0,2,3,6],[0,3,7,6],[0,7,4,6],[0,4,5,6]],tetEdges=[[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]];
+  const edgeVertex=(a,b,pa,pb,da,db)=>{const key=a<b?a+':'+b:b+':'+a;if(edgeCache.has(key))return edgeCache.get(key);const t=clamp(da/(da-db||1e-12),0,1),v=pa.map((n,k)=>n+(pb[k]-n)*t),index=positions.length/3;positions.push(...v);edgeCache.set(key,index);return index};
+  const addTriangle=(a,b,c)=>{const A=positions.slice(a*3,a*3+3),B=positions.slice(b*3,b*3+3),C=positions.slice(c*3,c*3+3),ab=B.map((v,k)=>v-A[k]),ac=C.map((v,k)=>v-A[k]),normal=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],length=Math.hypot(...normal);if(length<1e-10)return;const center=A.map((v,k)=>(v+B[k]+C[k])/3),eps=Math.min(...step)*.2,n=normal.map(v=>v/length),plus=sdf(center[0]+n[0]*eps,center[1]+n[1]*eps,center[2]+n[2]*eps),minus=sdf(center[0]-n[0]*eps,center[1]-n[1]*eps,center[2]-n[2]*eps);if(plus<minus)indices.push(a,c,b);else indices.push(a,b,c)};
+  for(let z=0;z<resolution;z++)for(let y=0;y<resolution;y++)for(let x=0;x<resolution;x++){
+   const nodeIds=corners.map(([dx,dy,dz])=>id(x+dx,y+dy,z+dz)),ds=nodeIds.map(n=>samples[n]);if(ds.every(v=>v>=0)||ds.every(v=>v<0))continue;
+   const points=nodeIds.map(n=>{const qx=n%side,qy=Math.floor(n/side)%side,qz=Math.floor(n/(side*side));return[min[0]+qx*step[0],min[1]+qy*step[1],min[2]+qz*step[2]]});
+   for(const tet of tets){const inside=tet.filter(k=>ds[k]<0),outside=tet.filter(k=>ds[k]>=0);if(!inside.length||!outside.length)continue;
+    const crossing=[];for(const [u,v] of tetEdges){const a=tet[u],b=tet[v];if((ds[a]<0)!==(ds[b]<0))crossing.push(edgeVertex(nodeIds[a],nodeIds[b],points[a],points[b],ds[a],ds[b]))}
+    if(crossing.length===3)addTriangle(crossing[0],crossing[1],crossing[2]);
+    else if(crossing.length===4){addTriangle(crossing[0],crossing[1],crossing[2]);addTriangle(crossing[0],crossing[2],crossing[3])}
+   }
+  }
+  if(!indices.length)throw Error('Blood SDF produced no surface; enlarge bounds or adjust the shape');
+  if(positions.length/3>180000)throw Error('Blood surface exceeds the safe vertex limit');
+  const mesh=finish(positions,indices);mesh.blockified=false;return generateUV(mesh,'box');
+ }
  function validateMeshData(input){const p=Array.isArray(input?.positions)?input.positions:[],idx=Array.isArray(input?.indices)?input.indices:[],vc=Math.floor(p.length/3),tc=Math.floor(idx.length/3);let invalidVertices=0,invalidIndices=0,degenerateTriangles=0;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3){const v=p.slice(i,i+3).map(Number);if(v.length!==3||!v.every(Number.isFinite)){invalidVertices++;continue}for(let k=0;k<3;k++){min[k]=Math.min(min[k],v[k]);max[k]=Math.max(max[k],v[k])}}for(const n of idx)if(!Number.isInteger(n)||n<0||n>=vc)invalidIndices++;for(let i=0;i+2<idx.length;i+=3){const a=idx[i]*3,b=idx[i+1]*3,c=idx[i+2]*3;if([a,b,c].some(n=>!Number.isInteger(n)||n<0||n+2>=p.length))continue;const ab=[p[b]-p[a],p[b+1]-p[a+1],p[b+2]-p[a+2]],ac=[p[c]-p[a],p[c+1]-p[a+1],p[c+2]-p[a+2]],cross=[ab[1]*ac[2]-ab[2]*ac[1],ab[2]*ac[0]-ab[0]*ac[2],ab[0]*ac[1]-ab[1]*ac[0]],area=cross.reduce((n,x)=>n+x*x,0);if(!Number.isFinite(area)||area<1e-18)degenerateTriangles++}const valid=p.length>=9&&p.length%3===0&&idx.length>=3&&idx.length%3===0&&!invalidVertices&&!invalidIndices;return{valid,vertexCount:vc,triangleCount:tc,invalidVertices,invalidIndices,degenerateTriangles,bounds:{min:min.every(Number.isFinite)?min:[0,0,0],max:max.every(Number.isFinite)?max:[0,0,0]}}}
- return{MESH_TYPES:types,MESH_MODIFIERS:['subdivide','merge','extrude','shell','solidify','wireframe','bevel','screw','displaceX','displaceY','displaceZ','mirrorX','mirrorY','mirrorZ','arrayX','arrayY','arrayZ','radialArray','smooth','relax','inflate','spherize','squash','pinch','flatten','twist','twistX','twistZ','bend','bendX','bendZ','shearX','shearY','shearZ','bulge','ripple','radialWave','taper','wave','noise','displace','decimate','flipNormals','center','normalize'],createMeshData,blockifyMeshData,deform,validateMeshData,generateUV,copyMesh,meshStats,moveVertex,setVertex,extrudeFace,insetFace,mergeVertices,dissolveFace,triangulate,getFaceInfo,transformFace,setFaceVertices,subdivideFace,flipFace,deleteFace,setFaceColor,splitMeshEdge,loopCut,bridgeBoundaryLoops,bevelMeshEdge};
+ return{MESH_TYPES:types,MESH_MODIFIERS:['subdivide','merge','extrude','shell','solidify','wireframe','bevel','screw','displaceX','displaceY','displaceZ','mirrorX','mirrorY','mirrorZ','arrayX','arrayY','arrayZ','radialArray','smooth','relax','inflate','spherize','squash','pinch','flatten','twist','twistX','twistZ','bend','bendX','bendZ','shearX','shearY','shearZ','bulge','ripple','radialWave','taper','wave','noise','displace','decimate','flipNormals','center','normalize'],createMeshData,blockifyMeshData,deform,validateMeshData,generateUV,copyMesh,meshStats,moveVertex,setVertex,extrudeFace,insetFace,mergeVertices,dissolveFace,triangulate,getFaceInfo,transformFace,setFaceVertices,subdivideFace,flipFace,deleteFace,setFaceColor,splitMeshEdge,loopCut,bridgeBoundaryLoops,bevelMeshEdge,createBloodForgePreset,generateBloodSdfMesh};
 })();
