@@ -134,10 +134,10 @@ function blockifyMeshData(mesh,resolution=16){
 
  function createBloodForgePreset(name='Creature'){
   const E=(center,radii)=>({type:'ellipsoid',center,radii}),C=(a,b,radius)=>({type:'capsule',a,b,radius});
-  if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.78,.82])]};
+  if(name==='Blob')return{bounds:{min:[-1.25,-1.1,-1.1],max:[1.25,1.1,1.1]},parts:[E([0,0,0],[.9,.9,.9])]};
   if(name==='Tentacle')return{bounds:{min:[-.65,-1.6,-.65],max:[.65,1.6,.65]},parts:[C([0,-1.15,0],[.12,1.15,.05],.28)]};
   if(name==='Organic Armor')return{bounds:{min:[-1.2,-1.25,-.8],max:[1.2,1.25,.8]},parts:[{type:'roundedBox',center:[0,0,0],halfSize:[.78,.92,.46],rounding:.22}]};
-  return{bounds:{min:[-1.25,-1.65,-.95],max:[1.25,1.8,.95]},parts:[E([0,.05,0],[.72,1.18,.62])]};
+  return{bounds:{min:[-1.25,-1.65,-.95],max:[1.25,1.8,.95]},parts:[E([0,0,0],[.9,.9,.9])]};
  }
  function generateBloodSdfMesh(blood,parts,options={}){
   if(!blood||typeof blood.radinvfx_blood_ellipsoid_distance!=='function'||typeof blood.radinvfx_blood_smooth_min!=='function')throw Error('Blood SDF WebAssembly is not ready');
