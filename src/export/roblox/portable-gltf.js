@@ -1,7 +1,7 @@
 import { createMeshData as createPrimitiveMesh } from '../../../mcp/mesh-generator.js';
 const encoder=new TextEncoder();
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
-const portableProperties=p=>{const out={...p};delete out.customMeshData;delete out.textureData;delete out.baseColorTexture;return out};
+const portableProperties=p=>{const out={...p};delete out.customMeshData;delete out.textureData;delete out.baseColorTexture;delete out.rigData;delete out.rigPose;return out};
 const hexColor=value=>{let h=String(value||'#9b83e8').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return Number.isFinite(n)?[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]:[.6,.5,.9]};
 const cube=()=>({positions:[-.5,-.5,-.5,.5,-.5,-.5,.5,.5,-.5,-.5,.5,-.5,-.5,-.5,.5,.5,-.5,.5,.5,.5,.5,-.5,.5,.5],indices:[0,2,1,0,3,2,4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7]});
 function normals(mesh){const p=mesh.positions,ix=mesh.indices,n=new Float64Array(p.length);for(let i=0;i<ix.length;i+=3){const a=ix[i]*3,b=ix[i+1]*3,c=ix[i+2]*3,ux=p[b]-p[a],uy=p[b+1]-p[a+1],uz=p[b+2]-p[a+2],vx=p[c]-p[a],vy=p[c+1]-p[a+1],vz=p[c+2]-p[a+2],q=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];for(const k of [a,b,c])for(let j=0;j<3;j++)n[k+j]+=q[j]}for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;for(let j=0;j<3;j++)n[i+j]/=l}return Array.from(n)}
