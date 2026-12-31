@@ -37871,13 +37871,14 @@ input:focus,select:focus{outline:2px solid #51d9ef88;outline-offset:1px}
  };
  window.radinCloseMobilePanels=closeSheets;
  const panel=which=>{
-  closeSheets();
   const target=which==='objects'||which==='create'?left:right;
+  if(active===which&&target.classList.contains('mobile-open')){closeSheets();return}
+  closeSheets();
   target.classList.add('mobile-open');target.setAttribute('aria-hidden','false');
   document.body.classList.add('mobile-panel-open');active=which;setActive(which);
   if(which==='create')setTimeout(()=>left.querySelector('.tools')?.scrollIntoView({block:'start',behavior:'smooth'}),60);
  };
- window.radinOpenMobilePanel=which=>panel(which==='objects'?'objects':'props');
+ window.radinOpenMobilePanel=which=>panel(which==='create'?'create':which==='objects'?'objects':'props');
  const openDock=which=>{
   closeSheets();if(!dock)return;
   document.body.classList.add('mobile-dock-open');
