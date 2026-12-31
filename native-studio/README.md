@@ -10,10 +10,10 @@ A separate native Rust editor target. This target does not use HTML, CSS, JavaSc
 - Custom Radin visual identity: ink-dark panels, acid-mint highlights, cobalt tool markers, orange Blood accents, compact monospace labels, scene graph dock, inspector dock, and floating Create tool deck.
 - Custom spatial canvas with a calibrated grid, colored origin axes, selected-object halo/label, orbit and zoom; scene hierarchy and transform inspector.
 - Indexed primitive meshes: cube, UV sphere, cylinder, cone, torus, capsule, plane, wedge, ring.
-- Topology operations: indexed triangle subdivision, winding flip, smooth-normal recalculation, edge/boundary/non-manifold statistics.
+- Topology operations: indexed triangle subdivision, selected-face extrusion with manifold side walls, winding flip, smooth-normal recalculation, edge/boundary/non-manifold statistics.
 - Undo/redo history for editor actions, JSON project persistence, and native desktop Save / Save As / Open file dialogs. Android currently falls back to the app working directory; the Android Storage Access Framework picker is still pending.
 - Blood SDF field sampling and marching-tetrahedra mesh generation with shared edge caching and closed-manifold validation, including a multi-part smooth-union creature generator.
-- AI command surface for create, duplicate, delete, rename, transform, mesh statistics, SDF mesh generation (ellipsoid, capsule, rounded box, torus, and composite creature), subdivision, winding flip, normal recalculation, and scene inspection.
+- AI command surface for create, duplicate, delete, rename, transform, mesh statistics, SDF mesh generation (ellipsoid, capsule, rounded box, torus, and composite creature), subdivision, face extrusion, winding flip, normal recalculation, and scene inspection.
 - Create panel can be toggled from the toolbar and closed with its window close control or Escape.
 
 ## Build and test
@@ -28,7 +28,7 @@ To link the compiled Blood native library, build the Blood package for the host 
 ## Explicitly not complete yet
 
 - GPU shaded renderer, picking/gizmos, and a production-grade camera system.
-- Extrude, bevel, loop-cut, bridge, UV unwrap, sculpt, texture painting, and mesh import.
+- Bevel, loop-cut, bridge, UV unwrap, sculpt, texture painting, and mesh import.
 - Rig hierarchy, skin weights, IK, animation timeline, and animation export.
 - Shader-backed PBR materials, particle simulation, volumetric effects, spatial audio, and mixer.
 - Remote network/Cloudflare MCP bridge and external connection lifecycle management (local stdio transport is implemented).
