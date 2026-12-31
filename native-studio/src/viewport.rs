@@ -45,7 +45,7 @@ fn lit_color(base:Color32,intensity:f32)->Color32{
  let k=intensity.clamp(0.18,1.0);
  Color32::from_rgb((base.r() as f32*k) as u8,(base.g() as f32*k) as u8,(base.b() as f32*k) as u8)
 }
-pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::ParticleSystem,world:&crate::world::WorldSettings,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
+pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::ParticleSystem,world:&crate::world::WorldSettings,rig:&crate::rig::Rig,selected:&mut Option<u64>,selected_face:&mut Option<usize>,camera:&mut ViewCamera)->(egui::Response,bool){
  let available=ui.available_size().max(Vec2::new(220.0,240.0));
  let(rect,response)=ui.allocate_exact_size(available,egui::Sense::click_and_drag());
  let grid=SceneItem{id:0,name:String::new(),kind:String::new(),position:[0.0;3],rotation:[0.0,0.0,0.0,1.0],scale:[1.0;3],properties:serde_json::json!({}),geometry:None};
@@ -187,6 +187,17 @@ pub fn draw(ui:&mut egui::Ui,scene:&mut Scene,particles:&crate::particles::Parti
    painter.circle_filled(gx,if mobile{7.0}else{4.0},Color32::from_rgb(222,91,100));
    painter.circle_filled(gy,if mobile{7.0}else{4.0},MINT);
    painter.circle_filled(gz,if mobile{7.0}else{4.0},BLUE);
+  }
+ }
+ // Draw editable skeleton bones over the scene.
+ for bone in &rig.bones{
+  let head=project(bone.head,&grid,*camera,rect);
+  let tail=project(bone.tail,&grid,*camera,rect);
+  if head.depth>0.2&&tail.depth>0.2{
+   painter.line_segment([head.screen,tail.screen],Stroke::new(3.0,Color32::from_rgb(190,95,255)));
+   painter.circle_filled(head.screen,4.0,Color32::from_rgb(255,190,90));
+   painter.circle_filled(tail.screen,3.0,Color32::from_rgb(110,190,255));
+   painter.text(tail.screen+Vec2::new(5.0,-5.0),egui::Align2::LEFT_BOTTOM,&bone.name,egui::FontId::monospace(8.0),Color32::from_rgb(220,190,255));
   }
  }
  // Draw live particle simulation in the same perspective canvas as scene geometry.
