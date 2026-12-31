@@ -77,6 +77,21 @@ The Python service exposes `POST /v1/mesh/analyze` for validated mesh buffers. I
 
 The hierarchy offers per-object delete controls, the red Delete Selected action, Delete/Backspace keyboard support, and undo recovery. Buttons receive contextual icons, including the dedicated MCP connection glyph.
 
+## Skeletal rigging, weight paint and animation
+
+The Blender workspace includes a real skeletal-rig workflow for editable meshes:
+
+- Create a seven-bone starter humanoid rig, then add custom child bones under any selected parent to build creature-specific hierarchies.
+- Generate automatic inverse-distance skin weights, normalized to one with at most four bone influences per vertex.
+- Paint weights directly on the 3D viewport with a radial brush (replace, add, subtract and adjacency-aware smooth), plus a per-vertex heatmap.
+- Pose bones with quaternion-based local rotations and translations; the mesh deforms with linear-blend skinning from immutable rest positions.
+- Solve a two-bone IK target and key bone poses directly into the animation timeline. Playback interpolates bone rotations with shortest-path quaternion slerp; timeline baking preserves skeletal pose tracks.
+- Portable glTF/GLB export writes `JOINTS_0`, `WEIGHTS_0`, the bone hierarchy, inverse-bind matrices and skeletal animation channels. The export validator checks skin and animation references.
+
+MCP agents can create complete custom rigs and operate them with `modeling_rig_create`, `modeling_rig_auto_weights`, `modeling_rig_paint_weights`, `modeling_rig_pose`, `modeling_rig_reset_pose`, `modeling_rig_analyze` and `modeling_rig_solve_ik`. Topology-changing edits invalidate the old weight layout; the editor and MCP require weights to be recalculated before painting or posing again.
+
+This is a practical skeletal foundation, not a complete Blender rigging system: automatic humanoid detection, multi-chain IK/constraints, advanced deformers and Roblox Studio round-trip verification remain separate work.
+
 ## Flipbook baking
 
 The editor now bakes transparent PNG flipbooks directly with the browser Canvas API. **Bake Flipbook locally** runs a deterministic particle preview on the current device and exports an 8×8 sprite sheet without calling a hosted Python service, Render, or a paid API. The bake includes core emitter settings, multi-point color/size/transparency curves, particle rotation, time scaling, global drag, force/gravity, velocity and rotation-over-life, turbulence/noise, attraction/repulsion, vortex/tornado/orbit, spring, speed limits, collision/plane collision, wind, color-over-life, size-over-life, and alpha-over-life graph behavior. This keeps the Android web-wrapper workflow self-contained; particle counts and duration are capped to protect mobile devices. The `python-engine/` folder remains an optional reference implementation and is not required by the deployed editor.
