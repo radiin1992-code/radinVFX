@@ -175,3 +175,31 @@ The MCP agent tools are:
 - `agent_stop`: stop movement or following.
 
 Agent state is stored per authenticated MCP project in the Cloudflare D1 database. The editor sends a small heartbeat with the avatar position and activity; screenshot data is cleared from persistent state after it has been returned to the MCP client. The observation camera uses a 480 × 270 render target to limit mobile GPU and network cost.
+
+## Organic creature generation and experimental Blood kernel
+
+The MCP tool `modeling_create_creature` builds one continuous local triangle mesh from signed-distance shapes. Shapes currently include `Ball`, `Limb`, and `Box`; `Add` blends them together, `Cut` carves away material, `Keep` intersects the current result, and `mirror` creates a matching shape across the X axis. The result is one scene `MeshPart` with UV coordinates and a bounded triangle budget, rather than a collection of separate Parts.
+
+Example shape recipe (pass as the `shapes` field to the MCP tool):
+
+```json
+{
+  "name": "Stone Golem",
+  "position": [0, 3, 0],
+  "detail": 22,
+  "blend": 0.2,
+  "color": "#8b9baf",
+  "shapes": [
+    { "form": "Ball", "how": "Add", "at": [0, 0, 0], "size": [2.4, 2.8, 1.7] },
+    { "form": "Ball", "how": "Add", "at": [0, 1.65, 0], "size": [1.35, 1.3, 1.25] },
+    { "form": "Limb", "how": "Add", "at": [-0.85, 0.45, 0], "to": [-1.25, -0.85, 0], "radius": 0.42, "end_radius": 0.3, "mirror": true },
+    { "form": "Limb", "how": "Add", "at": [-0.45, 2.05, 0], "to": [-0.7, 2.65, 0], "radius": 0.2, "end_radius": 0.04, "mirror": true },
+    { "form": "Ball", "how": "Cut", "at": [0, 1.7, -0.61], "size": [0.8, 0.24, 0.3] }
+  ]
+}
+```
+
+This first generator is a foundation, not a finished sculpting suite: it does not yet include paint regions, fur/scales, ring/cylinder forms, remeshing brushes, a skeleton, or automatic Roblox mesh asset upload. A generated local mesh can be inspected and edited in radinVFX; a Roblox `MeshPart` that references a custom mesh asset still requires a valid uploaded Roblox asset ID.
+
+The repository also contains an **experimental Blood 0.0.22** kernel under `blood-engine/`. Blood is used for a small scalar SDF prototype compiled to `wasm32-unknown`; it is not replacing Rust. Rust remains the production geometry and serialization core while the Blood kernel is checked and benchmarked against it. CI builds the Blood WebAssembly module and smoke-tests its exported scalar functions.
+
