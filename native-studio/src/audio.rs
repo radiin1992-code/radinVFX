@@ -12,7 +12,7 @@ impl SoundDesign{
  pub fn render_wav(&self)->Result<Vec<u8>,String>{
   let rate=self.sample_rate.clamp(8000,96000);let duration=self.layers.iter().filter(|l|l.enabled).map(|l|l.duration+l.release).fold(0.0_f32,f32::max).clamp(0.01,120.0);
   let frames=(duration*rate as f32)as usize;let data_len=frames.checked_mul(4).ok_or("audio buffer too large")?;
-  if data_len>64*1024*1024{return Err("audio render exceeds 64 MiB limit".into())}
+  if data_len>32*1024*1024{return Err("audio render exceeds 32 MiB limit".into())}
   let mut pcm=Vec::with_capacity(data_len);let mut seed=0x524144494e_u64;
   for n in 0..frames{let t=n as f32/rate as f32;let mut left=0.0;let mut right=0.0;
    for layer in self.layers.iter().filter(|l|l.enabled){
