@@ -49,6 +49,7 @@ impl Scene {
         }
         Ok(())
     }
+    pub fn get(&self,id:u64)->Option<&SceneItem>{self.items.iter().find(|x|x.id==id)}
     pub fn get_mut(&mut self,id:u64)->Option<&mut SceneItem>{self.items.iter_mut().find(|x|x.id==id)}
     pub fn remove(&mut self,id:u64)->bool{let n=self.items.len();self.items.retain(|x|x.id!=id);n!=self.items.len()}
 }
