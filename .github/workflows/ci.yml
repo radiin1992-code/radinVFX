@@ -95,7 +95,7 @@ jobs:
       - name: Upload verified Rust WebAssembly runtime
         uses: actions/upload-artifact@v4
         with:
-          name: radinvfx-rust-wasm-v7
+          name: radinvfx-rust-wasm-v10
           path: |
             public/wasm/radinvfx_core.js
             public/wasm/radinvfx_core_bg.wasm
@@ -147,7 +147,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: radinvfx-rust-wasm-v7
+          name: radinvfx-rust-wasm-v10
           path: /tmp/radin-wasm
       - uses: actions/download-artifact@v4
         with:
