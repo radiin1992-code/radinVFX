@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node mcp/server.js"
+    "start": "node mcp/server.js",
+    "test": "node tests/assembly-builder.test.mjs && node tests/creature-forge.test.mjs && node tests/mesh-generator.test.mjs && node tests/oauth-smoke.mjs && node tests/cloudflare-worker.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3",
