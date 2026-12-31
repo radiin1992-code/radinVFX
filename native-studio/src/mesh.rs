@@ -2,6 +2,15 @@ use serde::{Deserialize,Serialize};
 #[derive(Clone,Debug,Serialize,Deserialize,Default,PartialEq)]
 pub struct MeshData{pub vertices:Vec<[f32;3]>,pub indices:Vec<u32>,pub normals:Vec<[f32;3]>}
 fn push_tri(m:&mut MeshData,a:u32,b:u32,c:u32){m.indices.extend([a,b,c]);}
+fn normalize_radius(p:[f32;3],radius:f32)->[f32;3]{let l=(p[0]*p[0]+p[1]*p[1]+p[2]*p[2]).sqrt().max(1.0e-8);[p[0]/l*radius,p[1]/l*radius,p[2]/l*radius]}
+fn icosphere_midpoint(vertices:&mut Vec<[f32;3]>,cache:&mut std::collections::HashMap<(u32,u32),u32>,a:u32,b:u32)->u32{
+ let key=if a<b{(a,b)}else{(b,a)};
+ if let Some(&id)=cache.get(&key){return id}
+ let p=vertices[a as usize];let q=vertices[b as usize];
+ let id=vertices.len() as u32;
+ vertices.push(normalize_radius([(p[0]+q[0])*0.5,(p[1]+q[1])*0.5,(p[2]+q[2])*0.5],0.5));
+ cache.insert(key,id);id
+}
 fn finish(mut m:MeshData)->MeshData{
  let mut n=vec![[0.0;3];m.vertices.len()];
  for t in m.indices.chunks_exact(3){let a=m.vertices[t[0] as usize];let b=m.vertices[t[1] as usize];let c=m.vertices[t[2] as usize];let u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];let v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let q=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];for i in t{for k in 0..3{n[*i as usize][k]+=q[k];}}}
@@ -13,9 +22,62 @@ pub fn primitive(name:&str,segments:usize)->MeshData{
  match name.to_ascii_lowercase().as_str(){
  "cube"|"part"|"box"=>{m.vertices=vec![[-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,0.5,-0.5],[-0.5,0.5,-0.5],[-0.5,-0.5,0.5],[0.5,-0.5,0.5],[0.5,0.5,0.5],[-0.5,0.5,0.5]];for f in [[0,2,1],[0,3,2],[4,5,6],[4,6,7],[0,1,5],[0,5,4],[1,2,6],[1,6,5],[2,3,7],[2,7,6],[3,0,4],[3,4,7]]{push_tri(&mut m,f[0],f[1],f[2]);}},
  "plane"|"grid"=>{m.vertices=vec![[-0.5,0.0,-0.5],[0.5,0.0,-0.5],[0.5,0.0,0.5],[-0.5,0.0,0.5]];push_tri(&mut m,0,2,1);push_tri(&mut m,0,3,2);},
- "uv sphere"|"sphere"|"icosphere"=>{let rings=(s/2).max(4);for y in 0..=rings{let v=y as f32/rings as f32;let phi=std::f32::consts::PI*v;for x in 0..=s{let u=x as f32/s as f32;let th=std::f32::consts::TAU*u;m.vertices.push([phi.sin()*th.cos()*0.5,phi.cos()*0.5,phi.sin()*th.sin()*0.5]);}}for y in 0..rings{for x in 0..s{let a=(y*(s+1)+x)as u32;let b=a+(s+1)as u32;push_tri(&mut m,a,b,a+1);push_tri(&mut m,a+1,b,b+1);}}},
- "cylinder"|"cone"|"capsule"=>{let cone=name.eq_ignore_ascii_case("cone");let capsule=name.eq_ignore_ascii_case("capsule");let rows=if capsule{8}else{1};for y in 0..=rows{let t=y as f32/rows as f32;let yy=-0.5+t;let radius=if cone{0.5*(1.0-t)}else if capsule{(0.5_f32.powi(2)-(yy.abs()-0.25).max(0.0).powi(2)).max(0.0).sqrt()}else{0.5};for x in 0..s{let a=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([radius*a.cos(),yy,radius*a.sin()]);}}for y in 0..rows{for x in 0..s{let a=(y*s+x)as u32;let b=(y*s+(x+1)%s)as u32;let c=((y+1)*s+x)as u32;let d=((y+1)*s+(x+1)%s)as u32;push_tri(&mut m,a,c,b);push_tri(&mut m,b,c,d);}}},
- "torus"|"ring"=>{let tube=if name.eq_ignore_ascii_case("ring"){0.08}else{0.18};let minor=(s/2).max(8);for i in 0..=s{let u=std::f32::consts::TAU*i as f32/s as f32;for j in 0..=minor{let v=std::f32::consts::TAU*j as f32/minor as f32;let r=0.35+tube*v.cos();m.vertices.push([r*u.cos(),tube*v.sin(),r*u.sin()]);}}for i in 0..s{for j in 0..minor{let a=(i*(minor+1)+j)as u32;let b=a+(minor+1)as u32;push_tri(&mut m,a,b,a+1);push_tri(&mut m,a+1,b,b+1);}}},
+ "uv sphere"|"sphere"=>{
+  let rings=(s/2).max(4);
+  m.vertices.push([0.0,0.5,0.0]);
+  for y in 1..rings{let phi=std::f32::consts::PI*y as f32/rings as f32;for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([phi.sin()*th.cos()*0.5,phi.cos()*0.5,phi.sin()*th.sin()*0.5]);}}
+  let bottom=m.vertices.len() as u32;m.vertices.push([0.0,-0.5,0.0]);
+  let ring=|row:usize,x:usize|1+((row-1)*s+x)as u32;
+  for x in 0..s{let a=ring(1,x);let b=ring(1,(x+1)%s);push_tri(&mut m,0,b,a);}
+  for y in 1..(rings-1){for x in 0..s{let a=ring(y,x);let b=ring(y+1,x);let c=ring(y,(x+1)%s);let d=ring(y+1,(x+1)%s);push_tri(&mut m,a,b,c);push_tri(&mut m,c,b,d);}}
+  let last=rings-1;for x in 0..s{let a=ring(last,x);let b=ring(last,(x+1)%s);push_tri(&mut m,bottom,a,b);}
+ },
+ "icosphere"=>{
+  let t=(1.0+5.0_f32.sqrt())*0.5;
+  m.vertices=vec![[-1.0,t,0.0],[1.0,t,0.0],[-1.0,-t,0.0],[1.0,-t,0.0],[0.0,-1.0,t],[0.0,1.0,t],[0.0,-1.0,-t],[0.0,1.0,-t],[t,0.0,-1.0],[t,0.0,1.0],[-t,0.0,-1.0],[-t,0.0,1.0]];
+  for p in &mut m.vertices{*p=normalize_radius(*p,0.5);}
+  let mut faces:Vec<[u32;3]>=vec![[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+  let levels=(s/12).clamp(1,3);
+  for _ in 0..levels{
+   let mut cache=std::collections::HashMap::new();let mut next=Vec::with_capacity(faces.len()*4);
+   for [a,b,c] in faces{let ab=icosphere_midpoint(&mut m.vertices,&mut cache,a,b);let bc=icosphere_midpoint(&mut m.vertices,&mut cache,b,c);let ca=icosphere_midpoint(&mut m.vertices,&mut cache,c,a);next.extend([[a,ab,ca],[b,bc,ab],[c,ca,bc],[ab,bc,ca]]);}
+   faces=next;
+  }
+  for f in faces{push_tri(&mut m,f[0],f[1],f[2]);}
+ },
+ "cylinder"=>{
+  for y in [-0.5_f32,0.5_f32]{for x in 0..s{let a=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([0.5*a.cos(),y,0.5*a.sin()]);}}
+  let bottom_center=(2*s)as u32;let top_center=bottom_center+1;m.vertices.push([0.0,-0.5,0.0]);m.vertices.push([0.0,0.5,0.0]);
+  for x in 0..s{let next=(x+1)%s;let b=x as u32;let bn=next as u32;let t=(s+x)as u32;let tn=(s+next)as u32;push_tri(&mut m,b,t,bn);push_tri(&mut m,bn,t,tn);push_tri(&mut m,bottom_center,bn,b);push_tri(&mut m,top_center,tn,t);}
+ },
+ "cone"=>{
+  for x in 0..s{let a=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([0.5*a.cos(),-0.5,0.5*a.sin()]);}
+  let apex=s as u32;let center=apex+1;m.vertices.push([0.0,0.5,0.0]);m.vertices.push([0.0,-0.5,0.0]);
+  for x in 0..s{let next=(x+1)%s;push_tri(&mut m,x as u32,apex,next as u32);push_tri(&mut m,center,x as u32,next as u32);}
+ },
+ "capsule"=>{
+  let hemi=(s/4).max(4);let radius=0.35_f32;let half=0.15_f32;
+  m.vertices.push([0.0,half+radius,0.0]);
+  for i in 1..=hemi{let phi=std::f32::consts::FRAC_PI_2*i as f32/hemi as f32;let y=half+radius*phi.cos();let r=radius*phi.sin();for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([r*th.cos(),y,r*th.sin()]);}}
+  for x in 0..s{let a=1+x as u32;let b=1+((x+1)%s)as u32;push_tri(&mut m,0,b,a);}
+  let bottom_ring_start=m.vertices.len() as u32;
+  for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([radius*th.cos(),-half,radius*th.sin()]);}
+  let ring_count=hemi+1;
+  for row in 0..(ring_count-1){let upper=1+(row*s)as u32;let lower=upper+s as u32;for x in 0..s{let next=(x+1)%s;let a=upper+x as u32;let b=lower+x as u32;let c=upper+next as u32;let d=lower+next as u32;push_tri(&mut m,a,b,c);push_tri(&mut m,c,b,d);}}
+  for x in 0..s{let next=(x+1)%s;let a=bottom_ring_start+x as u32;let b=bottom_ring_start+next as u32;push_tri(&mut m,a,bottom_ring_start+s as u32+0,b);}
+  // Lower hemisphere interior rings and bottom pole.
+  let lower_start=m.vertices.len() as u32;
+  for i in 1..hemi{let phi=std::f32::consts::FRAC_PI_2+std::f32::consts::FRAC_PI_2*i as f32/hemi as f32;let y=-half+radius*phi.cos();let r=radius*phi.sin();for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([r*th.cos(),y,r*th.sin()]);}}
+  let bottom_pole=m.vertices.len() as u32;m.vertices.push([0.0,-half-radius,0.0]);
+  let mut previous=bottom_ring_start;
+  for row in 0..(hemi-1){let next_ring=lower_start+(row*s)as u32;for x in 0..s{let next=(x+1)%s;let a=previous+x as u32;let b=next_ring+x as u32;let c=previous+next as u32;let d=next_ring+next as u32;push_tri(&mut m,a,b,c);push_tri(&mut m,c,b,d);}previous=next_ring;}
+  for x in 0..s{let a=previous+x as u32;let b=previous+((x+1)%s)as u32;push_tri(&mut m,bottom_pole,a,b);}
+ },
+ "torus"|"ring"=>{
+  let tube=if name.eq_ignore_ascii_case("ring"){0.08}else{0.18};let minor=(s/2).max(8);
+  for i in 0..s{let u=std::f32::consts::TAU*i as f32/s as f32;for j in 0..minor{let v=std::f32::consts::TAU*j as f32/minor as f32;let r=0.35+tube*v.cos();m.vertices.push([r*u.cos(),tube*v.sin(),r*u.sin()]);}}
+  for i in 0..s{for j in 0..minor{let a=(i*minor+j)as u32;let b=(((i+1)%s)*minor+j)as u32;let c=(i*minor+(j+1)%minor)as u32;let d=(((i+1)%s)*minor+(j+1)%minor)as u32;push_tri(&mut m,a,c,b);push_tri(&mut m,c,d,b);}}
+ },
  "wedge"=>{m.vertices=vec![[-0.5,-0.5,-0.5],[0.5,-0.5,-0.5],[0.5,-0.5,0.5],[-0.5,-0.5,0.5],[-0.5,0.5,-0.5],[0.5,0.5,-0.5]];for f in [[0,2,1],[0,3,2],[0,1,5],[0,5,4],[1,2,5],[2,3,4],[2,4,5],[3,0,4]]{push_tri(&mut m,f[0],f[1],f[2]);}},
  _=>return primitive("cube",s)
  }
