@@ -1,4 +1,8 @@
 name: Native Rust Studio
+
+concurrency:
+  group: radinvfx-native-${{ github.ref }}
+  cancel-in-progress: true
 on:
   push:
     branches: [native-rust-studio]
