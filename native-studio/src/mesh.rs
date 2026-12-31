@@ -29,7 +29,7 @@ pub fn primitive(name:&str,segments:usize)->MeshData{
   let bottom=m.vertices.len() as u32;m.vertices.push([0.0,-0.5,0.0]);
   let ring=|row:usize,x:usize|1+((row-1)*s+x)as u32;
   for x in 0..s{let a=ring(1,x);let b=ring(1,(x+1)%s);push_tri(&mut m,0,b,a);}
-  for y in 1..(rings-1){for x in 0..s{let a=ring(y,x);let b=ring(y+1,x);let c=ring(y,(x+1)%s);let d=ring(y+1,(x+1)%s);push_tri(&mut m,a,b,c);push_tri(&mut m,c,b,d);}}
+  for y in 1..(rings-1){for x in 0..s{let a=ring(y,x);let b=ring(y+1,x);let c=ring(y,(x+1)%s);let d=ring(y+1,(x+1)%s);push_tri(&mut m,a,c,b);push_tri(&mut m,c,d,b);}}
   let last=rings-1;for x in 0..s{let a=ring(last,x);let b=ring(last,(x+1)%s);push_tri(&mut m,bottom,a,b);}
  },
  "icosphere"=>{
@@ -64,7 +64,6 @@ pub fn primitive(name:&str,segments:usize)->MeshData{
   for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([radius*th.cos(),-half,radius*th.sin()]);}
   let ring_count=hemi+1;
   for row in 0..(ring_count-1){let upper=1+(row*s)as u32;let lower=upper+s as u32;for x in 0..s{let next=(x+1)%s;let a=upper+x as u32;let b=lower+x as u32;let c=upper+next as u32;let d=lower+next as u32;push_tri(&mut m,a,b,c);push_tri(&mut m,c,b,d);}}
-  for x in 0..s{let next=(x+1)%s;let a=bottom_ring_start+x as u32;let b=bottom_ring_start+next as u32;push_tri(&mut m,a,bottom_ring_start+s as u32+0,b);}
   // Lower hemisphere interior rings and bottom pole.
   let lower_start=m.vertices.len() as u32;
   for i in 1..hemi{let phi=std::f32::consts::FRAC_PI_2+std::f32::consts::FRAC_PI_2*i as f32/hemi as f32;let y=-half+radius*phi.cos();let r=radius*phi.sin();for x in 0..s{let th=std::f32::consts::TAU*x as f32/s as f32;m.vertices.push([r*th.cos(),y,r*th.sin()]);}}
@@ -142,4 +141,5 @@ pub fn subdivide(m:&mut MeshData,levels:usize)->Result<(),String>{
  #[test]fn cube_is_closed_and_subdivision_preserves_closed_edges(){let mut m=primitive("cube",16);assert_eq!(topology_stats(&m).boundary_edges,0);subdivide(&mut m,1).unwrap();let s=topology_stats(&m);assert_eq!(s.triangles,48);assert_eq!(s.boundary_edges,0);}
  #[test]fn winding_flip_preserves_valid_indices(){let mut m=primitive("cube",16);flip_winding(&mut m);assert!(m.indices.iter().all(|i|(*i as usize)<m.vertices.len()));}
  #[test]fn face_extrusion_preserves_closed_manifold_topology(){let mut m=primitive("cube",16);extrude_face(&mut m,0,0.5).unwrap();let s=topology_stats(&m);assert_eq!(s.triangles,18);assert_eq!(s.boundary_edges,0);assert_eq!(s.non_manifold_edges,0);}
+ #[test]fn closed_primitives_have_no_boundary_or_non_manifold_edges(){for name in ["Cube","UV Sphere","Icosphere","Cylinder","Cone","Torus","Ring","Capsule","Wedge"]{let m=primitive(name,24);let s=topology_stats(&m);assert_eq!(s.boundary_edges,0,"{name} boundary edges");assert_eq!(s.non_manifold_edges,0,"{name} non-manifold edges");}}
 }
