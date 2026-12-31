@@ -203,5 +203,8 @@ This generator is still a foundation rather than a finished sculpting suite. The
 
 **Sculpt interaction note:** the current touch workflow applies one localized brush stamp at a tapped surface point. It is not yet a continuous finger-drag sculpt stroke, and high-resolution remeshing is not yet implemented.
 
-The repository also contains an **experimental Blood 0.0.26** kernel under `blood-engine/`. Blood is now used for a broader scalar SDF kernel compiled to `wasm32-unknown`, including ellipsoid, capsule, rounded-box and torus distance fields plus smooth union/intersection operations. The kernel is called from CI ABI tests and is being evaluated as a second geometry-compute backend; it is not replacing Rust yet. Rust remains the production geometry and serialization core while the Blood kernel is checked and benchmarked against it. CI builds the Blood WebAssembly module and smoke-tests its exported scalar functions.
+The repository also contains an **experimental Blood 0.0.27** kernel under `blood-engine/`. Blood is now used for a broader scalar SDF kernel compiled to `wasm32-unknown`, including ellipsoid, capsule, rounded-box and torus distance fields plus smooth union/intersection operations. The kernel is called from CI ABI tests and is being evaluated as a second geometry-compute backend; it is not replacing Rust yet. Rust remains the production geometry and serialization core while the Blood kernel is checked and benchmarked against it. CI builds the Blood WebAssembly module and smoke-tests its exported scalar functions.
 
+
+
+Blood compiler pin: `0.0.27`. Blood remains experimental/pre-alpha; production file serialization and scene validation stay on the Rust path until the Blood backend has passed equivalent compatibility and fuzz tests.
