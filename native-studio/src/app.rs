@@ -9,7 +9,7 @@ struct ProjectDocument{
  scene:Scene,
  #[serde(default)] timeline:crate::timeline::Timeline,
  #[serde(default)] sound:crate::audio::SoundDesign,
- #[serde(default)] particles:crate::particles::ParticleSystem,
+ #[serde(default)] particles:crate::particles::ParticleSystem,\n #[serde(default)] world:crate::world::WorldSettings,
 }
 
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
@@ -31,7 +31,7 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,selected_face:Option<usize>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,lobby:bool,particles:crate::particles::ParticleSystem,sound:crate::audio::SoundDesign,timeline:crate::timeline::Timeline,timeline_time:f32,timeline_playing:bool,timeline_base:Option<Scene>,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,lobby:bool,particles:crate::particles::ParticleSystem,sound:crate::audio::SoundDesign,timeline:crate::timeline::Timeline,timeline_time:f32,timeline_playing:bool,timeline_base:Option<Scene>,world:crate::world::WorldSettings,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
@@ -59,7 +59,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true,particles:crate::particles::ParticleSystem::default(),sound:crate::audio::SoundDesign::default(),timeline:crate::timeline::Timeline::default(),timeline_time:0.0,timeline_playing:false,timeline_base:None}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true,particles:crate::particles::ParticleSystem::default(),sound:crate::audio::SoundDesign::default(),timeline:crate::timeline::Timeline::default(),timeline_time:0.0,timeline_playing:false,timeline_base:None,world:crate::world::WorldSettings::default()}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -128,7 +128,7 @@ impl RadinApp{
  fn save_project(&mut self,save_as:bool){
   let path=if save_as{None}else{self.project_path.clone()}.or_else(Self::choose_save_path);
   let Some(path)=path else{self.status="SAVE CANCELLED".into();return};
-  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone()};\n  match serde_json::to_vec_pretty(&document){
+  let document=ProjectDocument{version:2,scene:self.scene.clone(),timeline:self.timeline.clone(),sound:self.sound.clone(),particles:self.particles.clone(),world:self.world.clone()};\n  match serde_json::to_vec_pretty(&document){
    Ok(data)=>match std::fs::write(&path,data){
     Ok(_)=>{self.status=format!("PROJECT SAVED  /  {}",path.display());self.project_path=Some(path);}
     Err(e)=>self.status=format!("SAVE FAILED  /  {e}")
@@ -141,12 +141,12 @@ impl RadinApp{
   match std::fs::read_to_string(&path){
    Ok(data)=>{
     let parsed=serde_json::from_str::<ProjectDocument>(&data);
-    let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles))}else{
+    let loaded=if let Ok(doc)=parsed{Some((doc.scene,doc.timeline,doc.sound,doc.particles,doc.world))}else{
      serde_json::from_str::<Scene>(&data).ok().map(|scene|(scene,crate::timeline::Timeline::default(),crate::audio::SoundDesign::default(),crate::particles::ParticleSystem::default()))
     };
     match loaded{
-     Some((scene,timeline,sound,particles))=>match scene.validate(){Ok(())=>{
-      self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;
+     Some((scene,timeline,sound,particles,world))=>match scene.validate(){Ok(())=>{
+      self.checkpoint();self.scene=scene;self.timeline=timeline;self.sound=sound;self.particles=particles;self.world=world;
       self.selected=None;self.selected_face=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());
       self.status=format!("PROJECT OPENED  /  {}",path.display());
      },Err(e)=>self.status=format!("OPEN FAILED  /  INVALID SCENE  /  {e}")},
@@ -323,7 +323,29 @@ impl RadinApp{
       }
       ui.label(RichText::new("Native transform keyframes, interpolation and playback are active. Character rigging, curves, events and MP4 baking remain to be ported.").size(9.0).color(ORANGE));
      },
-     CreateTab::Environment=>Self::reserved_panel(ui,"WORLD BUILDER","Lighting, atmosphere, fog and environment rendering are not connected yet."),
+     CreateTab::Environment=>{
+      Self::section_title(ui,"WORLD BUILDER  /  008","Lighting & atmosphere");
+      ui.label(RichText::new("Live viewport environment controls.").size(10.0).color(MUTED));
+      ui.add_space(8.0);
+      ui.label(RichText::new("BACKGROUND").monospace().size(9.0).color(BLUE));
+      for (label,index) in [("Red",0),("Green",1),("Blue",2)]{ui.add(egui::Slider::new(&mut self.world.background[index],0..=255).text(label));}
+      ui.label(RichText::new("GRID COLOR").monospace().size(9.0).color(BLUE));
+      for (label,index) in [("Grid R",0),("Grid G",1),("Grid B",2)]{ui.add(egui::Slider::new(&mut self.world.grid[index],0..=180).text(label));}
+      ui.separator();
+      ui.add(egui::Slider::new(&mut self.world.ambient,0.0..=1.0).text("Ambient light"));
+      ui.add(egui::Slider::new(&mut self.world.key_light,0.0..=2.0).text("Key light"));
+      ui.add(egui::Slider::new(&mut self.world.exposure,0.1..=3.0).text("Exposure"));
+      ui.separator();
+      ui.checkbox(&mut self.world.fog_enabled,"Enable distance fog");
+      ui.add_enabled(self.world.fog_enabled,egui::Slider::new(&mut self.world.fog_start,0.0..=100.0).text("Fog start"));
+      ui.add_enabled(self.world.fog_enabled,egui::Slider::new(&mut self.world.fog_end,0.1..=200.0).text("Fog end"));
+      ui.label(RichText::new("FOG COLOR").monospace().size(9.0).color(BLUE));
+      for (label,index) in [("Fog R",0),("Fog G",1),("Fog B",2)]{ui.add_enabled(self.world.fog_enabled,egui::Slider::new(&mut self.world.fog_color[index],0..=255).text(label));}
+      ui.separator();
+      ui.checkbox(&mut self.world.bloom_enabled,"Bloom highlight");
+      ui.add_enabled(self.world.bloom_enabled,egui::Slider::new(&mut self.world.bloom_strength,0.0..=1.0).text("Bloom strength"));
+      ui.label(RichText::new("Settings are stored in the project. Bloom is a preview approximation; full HDR post-processing is still pending.").size(9.0).color(ORANGE));
+     },
     });
     ui.separator();
     ui.horizontal(|ui|{ui.label(RichText::new("RADIN / TOOL DECK").monospace().size(9.0).color(MUTED));ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|ui.label(RichText::new("ESC  CLOSE").monospace().size(9.0).color(MINT)));});
@@ -543,7 +565,7 @@ impl eframe::App for RadinApp{
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|if ui.small_button("FRAME").clicked(){self.camera=ViewCamera::default();});
    });
    ui.add_space(6.0);
-   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{let(_,gizmo_started)=viewport::draw(ui,&mut self.scene,&self.particles,&mut self.selected,&mut self.selected_face,&mut self.camera);if gizmo_started{self.checkpoint();self.status="MOVE GIZMO / AXIS LOCKED".into();}});
+   egui::Frame::new().fill(Color32::from_rgb(8,12,18)).stroke(Stroke::new(1.0_f32,LINE)).corner_radius(egui::CornerRadius::same(8)).show(ui,|ui|{let(_,gizmo_started)=viewport::draw(ui,&mut self.scene,&self.particles,&self.world,&mut self.selected,&mut self.selected_face,&mut self.camera);if gizmo_started{self.checkpoint();self.status="MOVE GIZMO / AXIS LOCKED".into();}});
   });
   egui::TopBottomPanel::bottom("radin-statusbar").exact_height(29.0).frame(egui::Frame::new().fill(Color32::from_rgb(13,17,25)).stroke(Stroke::new(1.0_f32,LINE)).inner_margin(egui::Margin::symmetric(12,5))).show(ctx,|ui|{
    ui.horizontal_centered(|ui|{
