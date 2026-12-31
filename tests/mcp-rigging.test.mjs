@@ -8,7 +8,7 @@ test('MCP exposes full skeletal rig create, weight, pose and reset operations',(
 });
 test('MCP rig tools use the shared validated skinning engine',()=>{
  for(const symbol of ['autoWeights','validateRig','paintWeights','skinPositions','solveTwoBoneIK']) assert.match(source,new RegExp('\\b'+symbol+'\\b'));
- assert.match(source,/rig\.restPositions=rest\.slice\(\)/);
+ assert.match(source,/restPositions:rest\.slice\(\)/);
  assert.match(source,/d\.positions=positions/);
 });
 test('read-only rig inspection and IK do not write scene state',()=>{
