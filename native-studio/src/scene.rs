@@ -19,7 +19,8 @@ impl Scene {
         id
     }
     pub fn create_primitive(&mut self, kind:&str, name:impl Into<String>, detail:usize)->u64 { let id=self.create("Mesh",name); if let Some(item)=self.get_mut(id){item.geometry=Some(crate::mesh::primitive(kind,detail));item.properties=json!({"primitive":kind,"detail":detail});} id }
-    pub fn create_mesh(&mut self,kind:&str,name:impl Into<String>,geometry:crate::mesh::MeshData)->u64{let id=self.create(kind,name);if let Some(item)=self.get_mut(id){item.geometry=Some(geometry);}id}\n    pub fn get_mut(&mut self,id:u64)->Option<&mut SceneItem>{self.items.iter_mut().find(|x|x.id==id)}
+    pub fn create_mesh(&mut self,kind:&str,name:impl Into<String>,geometry:crate::mesh::MeshData)->u64{let id=self.create(kind,name);if let Some(item)=self.get_mut(id){item.geometry=Some(geometry);}id}
+    pub fn get_mut(&mut self,id:u64)->Option<&mut SceneItem>{self.items.iter_mut().find(|x|x.id==id)}
     pub fn remove(&mut self,id:u64)->bool{let n=self.items.len();self.items.retain(|x|x.id!=id);n!=self.items.len()}
 }
 #[cfg(test)]
