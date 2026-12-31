@@ -146,6 +146,11 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
 
  const quad={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
+ const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
+ const closedTopology=M.analyzeMeshTopology(M.createMeshData("Sphere",12));assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
+ const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
+ assert.throws(()=>M.analyzeMeshTopology(malformed),/invalid mesh data/);
+ assert.deepEqual(BrowserMesh.analyzeMeshTopology(quad),quadTopology,"browser topology diagnostics match module implementation");
  const cut=M.splitMeshEdge(quad,0,2,.5);assert.equal(cut.vertexCount,5);assert.equal(cut.triangleCount,4);assert.equal(cut.uvs.length,10);
  const bridgeBase={positions:[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,5,6,4,6,7],vertexCount:8,triangleCount:4};
  const bridged=M.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(bridged.triangleCount,12);
