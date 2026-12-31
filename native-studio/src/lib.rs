@@ -1,4 +1,7 @@
 mod app;
+mod audio;
+mod particles;
+mod timeline;
 mod blood;
 mod mcp;
 mod mesh;
