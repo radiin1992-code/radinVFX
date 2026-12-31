@@ -22,7 +22,7 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,selected_face:Option<usize>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,mobile_show_scene:bool,mobile_show_inspector:bool,lobby:bool,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
@@ -50,7 +50,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false}
+  Self{scene:Scene::default(),selected:None,selected_face:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None,mobile_show_scene:false,mobile_show_inspector:false,lobby:true}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -222,6 +222,68 @@ impl RadinApp{
    });
   });
  }
+
+ fn lobby_screen(&mut self,ctx:&egui::Context){
+  egui::CentralPanel::default().frame(egui::Frame::new().fill(BG).inner_margin(egui::Margin::same(18))).show(ctx,|ui|{
+   ui.vertical_centered(|ui|{
+    ui.add_space((ui.available_height()*0.10).clamp(18.0,72.0));
+    ui.label(RichText::new("✦").size(58.0).color(Color32::from_rgb(177,70,255)));
+    ui.add_space(8.0);
+    ui.label(RichText::new("radinVFX").monospace().size(34.0).strong().color(TEXT));
+    ui.label(RichText::new("NATIVE  /  3D + VFX WORKSHOP").monospace().size(10.0).strong().color(MINT));
+    ui.add_space(8.0);
+    ui.label(RichText::new("Create a world. Shape every detail.").size(13.0).color(MUTED));
+    ui.add_space(30.0);
+    let recent_exists=self.project_path.as_ref().map(|p|p.exists()).unwrap_or(false)
+      || PathBuf::from("radinvfx_project.radin").exists();
+    let card_width=ui.available_width().min(430.0);
+    ui.allocate_ui_with_layout(Vec2::new(card_width,ui.available_height()),egui::Layout::top_down(egui::Align::Center),|ui|{
+     let new_btn=egui::Button::new(RichText::new("＋   NEW PROJECT").monospace().size(14.0).strong().color(Color32::from_rgb(9,14,18)))
+      .fill(MINT).min_size(Vec2::new(card_width.min(360.0),54.0));
+     if ui.add(new_btn).clicked(){
+      self.scene=Scene::default();self.selected=None;self.selected_face=None;self.undo.clear();self.redo.clear();
+      self.project_path=None;self.camera=ViewCamera::default();self.create_open=false;self.lobby=false;self.status="NEW PROJECT CREATED".into();
+     }
+     ui.add_space(12.0);
+     let open_btn=egui::Button::new(RichText::new("OPEN PROJECT").monospace().size(12.0).strong().color(TEXT))
+      .fill(PANEL_2).stroke(Stroke::new(1.0,LINE)).min_size(Vec2::new(card_width.min(360.0),48.0));
+     if ui.add(open_btn).clicked(){self.load_project();if self.project_path.is_some(){self.lobby=false;}}
+     ui.add_space(22.0);
+     egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0,LINE)).corner_radius(egui::CornerRadius::same(9))
+      .inner_margin(egui::Margin::same(14)).show(ui,|ui|{
+       ui.set_min_width(card_width.min(360.0));
+       ui.horizontal(|ui|{
+        ui.label(RichText::new("RECENT PROJECT").monospace().size(10.0).strong().color(MINT));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
+         ui.label(RichText::new(if recent_exists{"AVAILABLE"}else{"NO SAVES YET"}).monospace().size(8.0).color(MUTED));
+        });
+       });
+       ui.separator();
+       if recent_exists{
+        let name=self.project_path.as_ref().and_then(|p|p.file_name()).and_then(|x|x.to_str()).unwrap_or("radinvfx_project.radin").to_owned();
+        ui.horizontal(|ui|{
+         ui.label(RichText::new("◈").size(22.0).color(Color32::from_rgb(177,70,255)));
+         ui.vertical(|ui|{
+          ui.label(RichText::new(name).strong().color(TEXT));
+          ui.label(RichText::new("LOCAL PROJECT  /  DEVICE STORAGE").monospace().size(8.0).color(MUTED));
+         });
+        });
+        if ui.add(egui::Button::new(RichText::new("CONTINUE").monospace().size(10.0).color(MINT)).fill(PANEL_2).min_size(Vec2::new(ui.available_width(),38.0))).clicked(){
+         if self.project_path.is_none(){self.load_project();}
+         if self.project_path.is_some(){self.lobby=false;}
+        }
+       }else{
+        ui.label(RichText::new("Your saved projects will appear here.").size(10.0).color(MUTED));
+        ui.label(RichText::new("Start a project or open an existing .radin file.").size(9.0).color(MUTED));
+       }
+      });
+     ui.add_space(24.0);
+     ui.label(RichText::new("R//   RADIN VFX STUDIO     •     NATIVE RUST").monospace().size(8.0).color(MUTED));
+    });
+   });
+  });
+ }
+
  fn reserved_panel(ui:&mut egui::Ui,title:&str,description:&str){
   ui.add_space(10.0);Self::section_title(ui,"WORKSPACE  /  LOCKED",title);
   ui.label(RichText::new(description).size(11.0).color(MUTED));
@@ -280,6 +342,7 @@ impl eframe::App for RadinApp{
    if method=="tools/call"{self.status=format!("AI COMMAND EXECUTED  /  {} OBJECTS",self.scene.items.len());}
    let _=reply.send(response);
   }
+  if self.lobby{self.lobby_screen(ctx);return;}
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::Z)){self.undo();}
   if ctx.input(|i|i.modifiers.command&&i.modifiers.shift&&i.key_pressed(egui::Key::Z)){self.redo();}
   if ctx.input(|i|i.modifiers.command&&i.key_pressed(egui::Key::S)){self.save_project(false);}
@@ -293,6 +356,7 @@ impl eframe::App for RadinApp{
     ui.label(RichText::new("R//").monospace().size(if mobile{18.0}else{23.0}).strong().color(MINT));
     if !mobile{ui.vertical(|ui|{ui.label(RichText::new("RADIN").monospace().size(12.0).strong().color(TEXT));ui.label(RichText::new("VFX WORKSHOP").monospace().size(8.0).color(MUTED));});}
     ui.separator();
+    if ui.button(RichText::new("HOME").monospace().size(9.0).color(Color32::from_rgb(177,70,255))).clicked(){self.lobby=true;self.create_open=false;}
     if ui.add(egui::Button::new(RichText::new(if self.create_open{"×"}else{"＋ BUILD"}).monospace().size(10.0).strong().color(if self.create_open{ORANGE}else{MINT})).fill(Color32::from_rgb(31,44,37))).clicked(){self.create_open=!self.create_open;}
     if ui.button(RichText::new(if mobile{"UNDO"}else{"↶  UNDO"}).monospace().size(9.0)).clicked(){self.undo();}
     if !mobile&&ui.button(RichText::new("↷  REDO").monospace().size(9.0)).clicked(){self.redo();}
