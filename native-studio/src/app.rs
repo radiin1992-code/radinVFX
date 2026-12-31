@@ -1,7 +1,7 @@
 use eframe::egui;
 use egui::{Color32, RichText, Stroke, Vec2};
 use serde_json::Value;
-use std::{io::{BufRead,BufReader,Write},sync::mpsc::{self,Receiver,Sender},time::Duration};
+use std::{io::{BufRead,BufReader,Write},path::PathBuf,sync::mpsc::{self,Receiver,Sender},time::Duration};
 type RpcEnvelope=(Value,Sender<Option<Value>>);
 use crate::{mcp,mesh,scene::Scene,viewport::{self,ViewCamera}};
 
@@ -22,7 +22,7 @@ impl CreateTab{
 }
 pub struct RadinApp{
  scene:Scene,selected:Option<u64>,create_open:bool,tab:CreateTab,status:String,
- camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,
+ camera:ViewCamera,undo:Vec<Scene>,redo:Vec<Scene>,show_help:bool,rpc_rx:Receiver<RpcEnvelope>,project_path:Option<PathBuf>,
 }
 impl RadinApp{
  pub fn new(_: &eframe::CreationContext<'_>)->Self{
@@ -50,7 +50,7 @@ impl RadinApp{
     }
    }
   });
-  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx}
+  Self{scene:Scene::default(),selected:None,create_open:false,tab:CreateTab::Geometry,status:"SYSTEM READY  /  MCP STDIO READY".into(),camera:ViewCamera::default(),undo:Vec::new(),redo:Vec::new(),show_help:false,rpc_rx,project_path:None}
  }
  fn theme(ctx:&egui::Context){
   let mut style=(*ctx.style()).clone();
@@ -87,8 +87,39 @@ impl RadinApp{
  }
  fn undo(&mut self){if let Some(prev)=self.undo.pop(){self.redo.push(self.scene.clone());self.scene=prev;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="UNDO APPLIED".into();}}
  fn redo(&mut self){if let Some(next)=self.redo.pop(){self.undo.push(self.scene.clone());self.scene=next;self.selected=self.selected.filter(|id|self.scene.items.iter().any(|x|x.id==*id));self.status="REDO APPLIED".into();}}
- fn save_project(&mut self){match serde_json::to_string_pretty(&self.scene){Ok(data)=>match std::fs::write("radinvfx_project.json",data){Ok(_)=>self.status="PROJECT SAVED  /  radinvfx_project.json".into(),Err(e)=>self.status=format!("SAVE FAILED  /  {e}")},Err(e)=>self.status=format!("SERIALIZE FAILED  /  {e}")}}
- fn load_project(&mut self){match std::fs::read_to_string("radinvfx_project.json"){Ok(data)=>match serde_json::from_str::<Scene>(&data){Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.status="PROJECT LOADED".into()},Err(e)=>self.status=format!("OPEN FAILED  /  {e}")},Err(e)=>self.status=format!("OPEN FAILED  /  {e}")}}
+ fn choose_save_path()->Option<PathBuf>{
+  #[cfg(not(target_os="android"))]
+  {rfd::FileDialog::new().add_filter("RadinVFX Project",&["radin","json"]).set_file_name("Untitled.radin").save_file()}
+  #[cfg(target_os="android")]
+  {Some(PathBuf::from("radinvfx_project.radin"))}
+ }
+ fn choose_open_path()->Option<PathBuf>{
+  #[cfg(not(target_os="android"))]
+  {rfd::FileDialog::new().add_filter("RadinVFX Project",&["radin","json"]).pick_file()}
+  #[cfg(target_os="android")]
+  {Some(PathBuf::from("radinvfx_project.radin"))}
+ }
+ fn save_project(&mut self,save_as:bool){
+  let path=if save_as{None}else{self.project_path.clone()}.or_else(Self::choose_save_path);
+  let Some(path)=path else{self.status="SAVE CANCELLED".into();return};
+  match serde_json::to_vec_pretty(&self.scene){
+   Ok(data)=>match std::fs::write(&path,data){
+    Ok(_)=>{self.status=format!("PROJECT SAVED  /  {}",path.display());self.project_path=Some(path);}
+    Err(e)=>self.status=format!("SAVE FAILED  /  {e}")
+   },
+   Err(e)=>self.status=format!("SERIALIZE FAILED  /  {e}")
+  }
+ }
+ fn load_project(&mut self){
+  let Some(path)=Self::choose_open_path() else{self.status="OPEN CANCELLED".into();return};
+  match std::fs::read_to_string(&path){
+   Ok(data)=>match serde_json::from_str::<Scene>(&data){
+    Ok(scene)=>{self.checkpoint();self.scene=scene;self.selected=None;self.camera=ViewCamera::default();self.project_path=Some(path.clone());self.status=format!("PROJECT OPENED  /  {}",path.display());}
+    Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
+   },
+   Err(e)=>self.status=format!("OPEN FAILED  /  {e}")
+  }
+ }
  fn section_title(ui:&mut egui::Ui,kicker:&str,title:&str){
   ui.horizontal(|ui|{ui.label(RichText::new(kicker).monospace().size(9.0).color(MINT).strong());ui.label(RichText::new(title).size(16.0).color(TEXT).strong());});
  }
@@ -229,7 +260,8 @@ impl eframe::App for RadinApp{
     if ui.add(egui::Button::new(RichText::new(if self.create_open{"CLOSE  ×"}else{"＋  BUILD"}).monospace().size(10.0).strong().color(if self.create_open{ORANGE}else{MINT})).fill(Color32::from_rgb(31,44,37))).clicked(){self.create_open=!self.create_open;}
     if ui.button(RichText::new("↶  UNDO").monospace().size(9.0)).clicked(){self.undo();}
     if ui.button(RichText::new("↷  REDO").monospace().size(9.0)).clicked(){self.redo();}
-    if ui.button(RichText::new("SAVE").monospace().size(9.0)).clicked(){self.save_project();}
+    if ui.button(RichText::new("SAVE").monospace().size(9.0)).clicked(){self.save_project(false);}
+    if ui.button(RichText::new("SAVE AS").monospace().size(9.0)).clicked(){self.save_project(true);}
     if ui.button(RichText::new("OPEN").monospace().size(9.0)).clicked(){self.load_project();}
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
      ui.label(RichText::new("● NATIVE CORE").monospace().size(9.0).color(MINT));
