@@ -575,26 +575,26 @@ else if(p.name==='modeling_rig_create'){
 else if(p.name==='modeling_rig_auto_weights'){
  const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
  const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!rig)throw Error('Create a rig before calculating weights');
- rig.weights=autoWeights(rig.restPositions||d.positions,rig.bones);rig.restPositions=rig.restPositions||d.positions.slice();validateRig(rig,rig.weights.length);o.properties.rigData=rig;
- out={id:o.id,vertices:rig.weights.length,bones:rig.bones.length,normalized:true,max_influences:Math.max(...rig.weights.map(row=>row.length))};
+ const rest=rig.restPositions?.length===d.positions.length?rig.restPositions:d.positions.slice(),updated={...rig,weights:autoWeights(rest,rig.bones),restPositions:rest.slice()};validateRig(updated,rest.length/3);d.positions=rest.slice();d.vertexCount=rest.length/3;d.triangleCount=d.indices.length/3;o.properties.rigData=updated;o.properties.rigPose={};
+ out={id:o.id,vertices:updated.weights.length,bones:updated.bones.length,normalized:true,max_influences:Math.max(...updated.weights.map(row=>row.length)),rest_pose_reset:true};
 }
 else if(p.name==='modeling_rig_paint_weights'){
  const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
- const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!d?.indices||!rig)throw Error('Create a rig before painting weights');
+ const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!d?.indices||!rig)throw Error('Create a rig before painting weights');if(rig.weights?.length!==d.positions.length/3||rig.restPositions?.length!==d.positions.length)throw Error('Mesh topology changed; recalculate rig weights before painting');
  const adjacency=Array.from({length:d.positions.length/3},()=>new Set());for(let i=0;i<d.indices.length;i+=3){const tri=d.indices.slice(i,i+3);for(let j=0;j<3;j++){const x=tri[j],y=tri[(j+1)%3];adjacency[x]?.add(y);adjacency[y]?.add(x)}}
  const result=paintWeights(rig.restPositions||d.positions,rig,{boneId:a.bone_id,center:a.center.map(Number),radius:Number(a.radius),strength:a.strength===undefined?1:Number(a.strength),weight:a.weight===undefined?1:Number(a.weight),mode:a.mode||'replace',adjacency:adjacency.map(row=>[...row])});
  o.properties.rigData=rig;out={id:o.id,...result,normalized:true};
 }
 else if(p.name==='modeling_rig_pose'){
  const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
- const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!rig)throw Error('Create a rig before posing');
+ const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!rig)throw Error('Create a rig before posing');if(rig.weights?.length!==d.positions.length/3||rig.restPositions?.length!==d.positions.length)throw Error('Mesh topology changed; recalculate rig weights before posing');
  const pose=a.pose;if(!pose||typeof pose!=='object'||Array.isArray(pose)||Object.keys(pose).length>256)throw Error('Pose must be a bone-ID map with at most 256 entries');
  const rest=rig.restPositions||d.positions.slice(),positions=skinPositions(rest,rig,pose);rig.restPositions=rest.slice();o.properties.rigData=rig;o.properties.rigPose=pose;d.positions=positions;d.vertexCount=positions.length/3;d.triangleCount=d.indices.length/3;o.mesh_revision=(o.mesh_revision||0)+1;
  out={id:o.id,bones:Object.keys(pose).length,vertices:positions.length/3,skinned:true,mesh_revision:o.mesh_revision};
 }
 else if(p.name==='modeling_rig_reset_pose'){
  const o=s.find(x=>x.id===a.id);if(!o||!['MeshPart','SpecialMesh'].includes(o.className))throw Error('Editable mesh not found');
- const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!rig?.restPositions)throw Error('Rig rest positions are unavailable');
+ const d=o.properties?.customMeshData||o.meshData,rig=o.properties?.rigData;if(!d?.positions||!rig?.restPositions)throw Error('Rig rest positions are unavailable');if(rig.restPositions.length!==d.positions.length)throw Error('Mesh topology changed; recalculate rig weights before resetting pose');
  d.positions=rig.restPositions.slice();d.vertexCount=d.positions.length/3;d.triangleCount=d.indices.length/3;o.properties.rigPose={};o.mesh_revision=(o.mesh_revision||0)+1;
  out={id:o.id,reset:true,vertices:d.vertexCount,mesh_revision:o.mesh_revision};
 }
