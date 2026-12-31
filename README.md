@@ -199,7 +199,9 @@ Example shape recipe (pass as the `shapes` field to the MCP tool):
 }
 ```
 
-This first generator is a foundation, not a finished sculpting suite: it does not yet include paint regions, fur/scales, ring/cylinder forms, remeshing brushes, a skeleton, or automatic Roblox mesh asset upload. A generated local mesh can be inspected and edited in radinVFX; a Roblox `MeshPart` that references a custom mesh asset still requires a valid uploaded Roblox asset ID.
+This generator is still a foundation rather than a finished sculpting suite. The editor now has localized Inflate, Smooth, Flatten, Grab, Pinch, Twist and Noise brush operations with radius/falloff, and a viewport surface-pick action applies a brush stamp at the tapped mesh position without discarding the custom geometry. Continuous drag-sculpt strokes, remeshing, paint regions, fur/scales, a full skeleton workflow and automatic Roblox mesh-asset upload are still future work. A generated local mesh can be inspected and edited in radinVFX; a Roblox `MeshPart` that references a custom mesh asset still requires a valid uploaded Roblox asset ID.
+
+**Sculpt interaction note:** the current touch workflow applies one localized brush stamp at a tapped surface point. It is not yet a continuous finger-drag sculpt stroke, and high-resolution remeshing is not yet implemented.
 
 The repository also contains an **experimental Blood 0.0.26** kernel under `blood-engine/`. Blood is now used for a broader scalar SDF kernel compiled to `wasm32-unknown`, including ellipsoid, capsule, rounded-box and torus distance fields plus smooth union/intersection operations. The kernel is called from CI ABI tests and is being evaluated as a second geometry-compute backend; it is not replacing Rust yet. Rust remains the production geometry and serialization core while the Blood kernel is checked and benchmarked against it. CI builds the Blood WebAssembly module and smoke-tests its exported scalar functions.
 
