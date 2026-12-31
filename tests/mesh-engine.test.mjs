@@ -160,6 +160,8 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.ok(sdfMesh.uvs.length===sdfMesh.indices.length*2,'Blood SDF output has per-corner UVs');
  assert.equal(BrowserMesh.validateMeshData(sdfMesh).valid,true,'Blood SDF output validates');
  
+ const preservedUV=M.generateUV(quad,'box',{preserveTopology:true});assert.equal(preservedUV.vertexCount,quad.vertexCount);assert.deepEqual(preservedUV.indices,quad.indices);assert.equal(preservedUV.uvs.length,quad.indices.length*2,'preserved indexed UVs remain per-corner');
+ const browserPreservedUV=BrowserMesh.generateUV(quad,'box',{preserveTopology:true});assert.equal(browserPreservedUV.vertexCount,quad.vertexCount);assert.deepEqual(Array.from(browserPreservedUV.indices),quad.indices);assert.deepEqual(Array.from(browserPreservedUV.uvs),preservedUV.uvs);
  const quadTopology=M.analyzeMeshTopology(quad);assert.equal(quadTopology.boundaryEdges,4);assert.equal(quadTopology.boundaryLoops,1);assert.equal(quadTopology.components,1);assert.equal(quadTopology.watertight,false);
  const closedIndexed={positions:[0,0,0,1,0,0,0,1,0,0,0,1],indices:[0,2,1,0,1,3,1,2,3,2,0,3],vertexCount:4,triangleCount:4};const closedTopology=M.analyzeMeshTopology(closedIndexed);assert.equal(closedTopology.boundaryEdges,0);assert.equal(closedTopology.watertight,true);
  const nonManifold={positions:[0,0,0,1,0,0,0,1,0,0,-1,0,0,0,1],indices:[0,1,2,1,0,3,0,1,4],vertexCount:5,triangleCount:3};assert.equal(M.analyzeMeshTopology(nonManifold).nonManifoldEdges,1);
