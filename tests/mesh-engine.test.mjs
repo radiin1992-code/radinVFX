@@ -144,5 +144,16 @@ const validReport=M.validateMeshData(M.createMeshData("Sphere",16));
  assert.throws(()=>M.deform(malformed,[{type:"noise",amount:.2}]),/invalid mesh data/,"modifier engine rejects malformed indices before touching geometry");
  assert.throws(()=>M.copyMesh(malformed),/invalid mesh data/,"mesh copy rejects malformed buffers");
  assert.throws(()=>M.meshStats(malformed),/invalid mesh data/,"mesh stats rejects malformed buffers");
- console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
+
+ const quad={positions:[0,0,0,1,0,0,1,1,0,0,1,0],indices:[0,1,2,0,2,3],uvs:[0,0,1,0,1,1,0,1],vertexCount:4,triangleCount:2};
+ const cut=M.splitMeshEdge(quad,0,2,.5);assert.equal(cut.vertexCount,5);assert.equal(cut.triangleCount,4);assert.equal(cut.uvs.length,10);
+ const bridgeBase={positions:[0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],indices:[0,2,1,0,3,2,4,5,6,4,6,7],vertexCount:8,triangleCount:4};
+ const bridged=M.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(bridged.triangleCount,12);
+ const beveled=M.bevelMeshEdge(quad,0,2,.2);assert.equal(beveled.triangleCount,4);assert.equal(beveled.vertexCount,8);
+ assert.throws(()=>M.bevelMeshEdge(quad,0,1,.2),/manifold edge/);
+ const browserCut=BrowserMesh.splitMeshEdge(quad,0,2,.5);assert.equal(browserCut.triangleCount,4);
+ const browserBridge=BrowserMesh.bridgeBoundaryLoops(bridgeBase,[0,1,2,3],[4,5,6,7]);assert.equal(browserBridge.triangleCount,12);
+ const browserBevel=BrowserMesh.bevelMeshEdge(quad,0,2,.2);assert.equal(browserBevel.triangleCount,4);
+ console.log("radinVFX Mesh Engine 10 tests passed: 30 procedural mesh types, modifiers, indexed topology edits, loop cuts, bridge and bevel.");
+ 30 procedural mesh types, 24 modifiers, topology, detail caps and deterministic noise.");
 } finally { execFileSync("node",["-e","require('fs').rmSync('.tmp-mesh-engine.mjs',{force:true})"]); }
