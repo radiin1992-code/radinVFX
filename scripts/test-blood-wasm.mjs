@@ -29,6 +29,15 @@ assert.ok(topology.watertight, 'Blood SDF surface is not watertight: ' + JSON.st
 assert.equal(topology.boundaryEdges, 0, 'Blood SDF surface has no boundary cracks');
 assert.equal(topology.nonManifoldEdges, 0, 'Blood SDF surface has no non-manifold edges');
 assert.ok(topology.faces > 100, 'Blood SDF generated a useful triangle surface');
+
+for (const presetName of ['Creature', 'Blob', 'Tentacle', 'Organic Armor']) {
+  const preset = meshEngine.createBloodForgePreset(presetName);
+  const organic = meshEngine.generateBloodSdfMesh(e, preset.parts, { bounds: preset.bounds, resolution: 16, blend: .18 });
+  const report = meshEngine.analyzeMeshTopology(organic);
+  assert.equal(meshEngine.validateMeshData(organic).valid, true, presetName + ' preset has valid mesh buffers');
+  assert.equal(report.watertight, true, presetName + ' preset is watertight: ' + JSON.stringify(report));
+  assert.equal(organic.uvs.length, organic.indices.length * 2, presetName + ' preset has per-corner UVs');
+}
 console.log('Blood WASM → marching-tetrahedra → indexed watertight mesh integration tests passed.');
 
 console.log('Blood WASM scalar SDF ABI smoke tests passed.');
