@@ -130,9 +130,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y clang lld
       - name: Install pinned Blood compiler
-        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.22
+        uses: anomalyco/blood/.github/actions/setup-blood@v0.0.26
         with:
-          version: 0.0.22
+          version: 0.0.26
       - name: Check Blood source
         working-directory: blood-engine
         run: blood check
